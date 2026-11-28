@@ -27,6 +27,8 @@ $fault = null;
 add_filter('query', function ($q) use (&$sql, $fix) {
     $n = preg_replace('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', 'T', $q);
     $n = preg_replace("/(_transient_timeout_\w+', ')\d+/", '$1TS', $n);
+    // The hourly gate's next time (3.31.167): a Unix time from time(), which differs between the two runs by the seconds between them.
+    if (strpos($n, 'ews_org_moves_next_check') !== false) $n = preg_replace("/'\d{10}'/", "'TS'", $n);
     $sql[] = $fix(trim(preg_replace('/\s+/', ' ', $n)));
     return $q;
 }, 1);
