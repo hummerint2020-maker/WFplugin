@@ -155,7 +155,7 @@ trait EWS_Office_Minimum_Trait {
         return $out;
     }
 
-    /** The Attendance page's part (null when off). @param string[] $dates @param array<int,array<string,string>> $override the planner's draft (3.31.168) */
+    /** The Attendance page's part (null when off). @param string[] $dates @param array<int,array<string,string>> $override the planner's draft (3.31.170) */
     private function om_attendance($dates,array $override=[]){
         if(!$this->om_enabled())return null;
         // By department (3.31.154): the viewer's department when it has its own settings, or the one an administrator picked; else the company.

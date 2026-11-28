@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.31.168
+## 3.31.170
 ### Schedule planner (docs/tasks/schedule-planner.md, mockups docs/mockups/schedule-planner/)
 Owner's request (2026-11-28): "an AI that makes the schedule, but free". A new switch (wp-admin → Features → **Schedule planner**),
 **off by default**: off, nothing shows, nothing is read and every planner action refuses.
@@ -30,6 +30,13 @@ Owner's request (2026-11-28): "an AI that makes the schedule, but free". A new s
   `ews_feature_schedule_planner`, `ews_schedule_planner`, `ews_feature_planner_gemini`, `ews_planner_gemini_key`, `ews_planner_drafts`.
 - Tests: unit `SchedulePlannerTest`; e2e `tests/e2e_schedule_planner.py` (with a fake Google, nothing leaves the test site).
   Golden: the org gate's next time (3.31.167) is now normalised in the trace (it is seconds apart between the two runs).
+
+## 3.31.168
+### Skeleton loading (docs/tasks/skeleton-loading.md, mockup /mnt/project-files/skeleton-loading/), off by default
+- **A grey outline of the next screen while it loads.** A new switch (wp-admin → Features → **Skeleton loading**). On: after a tap on the app's menu (side menu, bottom bar, More), the tapped item is active at once and, if the next screen takes longer than 150 ms, its outline shows in place of the old screen: request cards for My requests and the other request lists, the counters and cards for My approvals, a table for Schedule and Attendance, a general outline for the rest. Back returns the page as it was. The Attendance cards show grey rows while their list loads instead of "Loading…". The shimmer stops for people who ask for reduced motion; a screen reader hears "Loading…".
+- Off (the default) nothing changes: no attribute, script or style is added. Turning it on or off is in the Audit Log.
+- UI only: no database change.
+- Tests: unit test for which outline a view gets; a browser test (off, on with a slow page, a fast page, a phone in Arabic, reduced motion).
 
 ## 3.31.167
 ### Performance from the production System health (owner's request, 2026-11-22)

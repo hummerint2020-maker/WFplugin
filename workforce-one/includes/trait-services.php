@@ -70,7 +70,7 @@ trait EWS_Services_Trait {
             foreach($days as $d=>$st)$parts[]=date_i18n('D',strtotime($d)).' '.$st;
             $this->notify($uid,'schedule',__('Next week\'s schedule is final','workforce-one'),implode(' · ',$parts),['url'=>$link,'entity'=>'week_lock']);
         };
-        // The schedule planner's Apply (3.31.168): one message per person with their week (owner, decision 9).
+        // The schedule planner's Apply (3.31.170): one message per person with their week (owner, decision 9).
         $week_planned=function($uid,$days){
             $parts=[];
             foreach($days as $d=>$st)$parts[]=date_i18n('D d M',strtotime($d)).': '.$st;

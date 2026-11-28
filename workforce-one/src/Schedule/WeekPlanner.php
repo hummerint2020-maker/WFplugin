@@ -4,7 +4,7 @@ namespace WorkforceOne\Schedule;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The schedule planner (docs/tasks/schedule-planner.md, 3.31.168): fills the empty days of one week with Office or WFH.
+ * The schedule planner (docs/tasks/schedule-planner.md, 3.31.170): fills the empty days of one week with Office or WFH.
  *
  * The rules, in this order:
  *  1. The office minimums (the company's, each department's with its own settings, the managers'): the tightest day first.

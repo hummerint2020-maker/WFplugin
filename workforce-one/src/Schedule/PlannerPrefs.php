@@ -4,7 +4,7 @@ namespace WorkforceOne\Schedule;
 if (!defined('ABSPATH')) exit;
 
 /**
- * An employee's preferred days (schedule planner, 3.31.168): seven letters, Sunday first: 'o' the office, 'h' home, '-' either.
+ * An employee's preferred days (schedule planner, 3.31.170): seven letters, Sunday first: 'o' the office, 'h' home, '-' either.
  * Pure: no WordPress calls.
  */
 final class PlannerPrefs

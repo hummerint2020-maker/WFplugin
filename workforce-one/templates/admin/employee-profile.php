@@ -133,7 +133,7 @@ $money = static function ($n) { return number_format((float) $n, 2); };
         <p style="color:#667085;margin:8px 0 0"><?php esc_html_e('The shift before ends the day before on its own. A later day: the change waits until then.', 'workforce-one'); ?><?php if ($shift_history['can_past']): ?> <?php esc_html_e('A past day counts those days again (lateness, overtime, hours); closed payroll months do not change.', 'workforce-one'); ?><?php endif; ?></p>
         <?php endif; ?>
     </div></section>
-<?php if (!empty($planner)) include __DIR__ . '/planner-profile.php'; /* schedule planner (3.31.168): null when off */ ?>
+<?php if (!empty($planner)) include __DIR__ . '/planner-profile.php'; /* schedule planner (3.31.170): null when off */ ?>
     <section class="ews-profile-panel"><h2>Recent Attendance</h2><div class="ews-profile-body" style="padding:0"><table class="ews-profile-table"><thead><tr><th>Date</th><th>Planned</th><th>Sign In</th><th>Sign Out</th><th>Result</th></tr></thead><tbody>
         <?php if (!$recent): ?><tr><td colspan="5" class="ews-profile-empty">No attendance records in the selected period.</td></tr><?php endif; ?>
         <?php foreach ($recent as $r): ?><tr><td><?php echo esc_html($r['date']); ?></td><td><?php echo esc_html($r['planned']); ?></td><td><?php echo esc_html($r['sign_in']); ?></td><td><?php echo esc_html($r['sign_out']); ?></td><td><span class="ews-profile-badge <?php echo esc_attr($r['class']); ?>"><?php echo esc_html($r['result']); ?></span></td></tr><?php endforeach; ?>

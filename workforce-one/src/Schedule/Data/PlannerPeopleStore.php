@@ -4,7 +4,7 @@ namespace WorkforceOne\Schedule\Data;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The schedule planner's people (3.31.168): each employee's own number of office days (set by an administrator) and the days
+ * The schedule planner's people (3.31.170): each employee's own number of office days (set by an administrator) and the days
  * they prefer (set in the app). One row per employee that has either; the table exists once the planner was turned on.
  */
 interface PlannerPeopleStore

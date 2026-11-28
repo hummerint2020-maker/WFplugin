@@ -4,7 +4,7 @@ namespace WorkforceOne\Schedule;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The schedule planner's Gemini assistant (3.31.168, docs/tasks/schedule-planner.md §5): what is sent, how the answer is read and
+ * The schedule planner's Gemini assistant (3.31.170, docs/tasks/schedule-planner.md §5): what is sent, how the answer is read and
  * which of its changes are allowed.
  *
  * Sent (owner, binding): only the week being planned: names, departments, who is a manager, the draft's days (leave, trips and

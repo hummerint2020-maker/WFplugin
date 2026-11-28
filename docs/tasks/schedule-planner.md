@@ -510,7 +510,7 @@ The mockup sentences go in Features and under the box: "Sent to Google: employee
 | `ScheduleDayStore::rowsBetween` | only called by the planner | – |
 
 Golden `expected.json` for the release:
-- `pages`: the two `ews31-features` entries (reason "Schedule planner (3.31.168): two new switches in Features, off by default").
+- `pages`: the two `ews31-features` entries (reason "Schedule planner (3.31.170): two new switches in Features, off by default").
 - `hooks_added`: the nine `admin_post_ews_sp_*` names (and the filters if added with `add_filter`, though `apply_filters` names are not inventoried).
 - `actions`: `{}`.
 - No other page may differ.
@@ -674,7 +674,7 @@ Golden `expected.json` for the release:
 
 ### 10. Commit sequence and release
 
-Release **3.31.168** (current 3.31.167: employee-schedule-manager.php header lines 5 and 13, CHANGELOG.md top). Bump the header, `EWS_VERSION`, the CHANGELOG section and `expected.json` "release".
+Release **3.31.170** (current 3.31.167: employee-schedule-manager.php header lines 5 and 13, CHANGELOG.md top). Bump the header, `EWS_VERSION`, the CHANGELOG section and `expected.json` "release".
 
 1. **Settings and storage:** `Options` entries, `PlannerSettings`, `PlannerPrefs`, `SecretBox`, `PlannerPeopleStore` and table, `ensure_planner_schema`, uninstall drop, unit tests. Nothing is wired yet.
 2. **Pure engine:** `WeekPlanner`, `PlanCheck`, `PlanDraft` with unit tests (the largest test commit).
@@ -683,7 +683,7 @@ Release **3.31.168** (current 3.31.167: employee-schedule-manager.php header lin
 5. **Attendance page:** trait-schedule-planner.php (views, Plan, Discard, Apply, Refresh, Edit handlers), PlannerHooks, template partials, `om_attendance` override argument, attendance-grid.js seams, schedule-planner.js, app-planner.css plus RTL, the e2e suite part 1 (off / plan / edit / apply / concurrency / lock / leave).
 6. **Employee side:** My Profile card, admin profile panel, both save handlers, e2e part 2.
 7. **Gemini:** `GeminiContract`, `AssistantTransport` and the WordPress transport, `PlanAssistant`, ask/undo handlers, the box, error messages, the e2e mu-plugin and part 3, privacy text.
-8. **Release:** version 3.31.168, CHANGELOG, Arabic .po/.mo plus the message catalog rebuild, golden `hooks_added`, full check run, then the reviewer pass per CLAUDE.md.
+8. **Release:** version 3.31.170, CHANGELOG, Arabic .po/.mo plus the message catalog rebuild, golden `hooks_added`, full check run, then the reviewer pass per CLAUDE.md.
 
 ### Critical Files for Implementation
 - /home/user/WFplugin/workforce-one/includes/trait-attendance-grid.php (`attendance_content()`, line 95), together with /home/user/WFplugin/workforce-one/templates/app/attendance.php and /home/user/WFplugin/workforce-one/assets/js/attendance-grid.js

@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 use WorkforceOne\Schedule\PlannerPrefs;
 
-/** SQL adapter for the schedule planner's people (3.31.168). Each save upserts only its own columns. */
+/** SQL adapter for the schedule planner's people (3.31.170). Each save upserts only its own columns. */
 final class WordPressPlannerPeopleStore implements PlannerPeopleStore
 {
     /** @var \wpdb */

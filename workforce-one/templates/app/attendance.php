@@ -13,7 +13,7 @@
  * @var string[] $dates
  * @var string $today
  * @var int $current_emp_id
- * @var string $planner_html          the schedule planner's bar or draft (3.31.168; '' when off or not an administrator)
+ * @var string $planner_html          the schedule planner's bar or draft (3.31.170; '' when off or not an administrator)
  * @var array<int,array<string,array{planned:string,actual:string,badge:array{class:string,label:string,detail:string}}>> $days
  * @var array<string,int> $summary      Present / Late / Absent / Leave day counts
  * @var array<string,array{recorded:int,absent:int}> $day_summary
@@ -260,7 +260,7 @@ $wl_readonly = $week_lock && $week_lock['locked'] && !$week_lock['override'];
     </section>
 
     <?php echo $office_min_html; // phpcs:ignore WordPress.Security.EscapeOutput -- templates/app/office-minimum.php escapes ?>
-<?php if ($planner_html !== ''): echo $planner_html; /* phpcs:ignore WordPress.Security.EscapeOutput -- templates/app/planner.php escapes (schedule planner, 3.31.168) */ endif; ?>
+<?php if ($planner_html !== ''): echo $planner_html; /* phpcs:ignore WordPress.Security.EscapeOutput -- templates/app/planner.php escapes (schedule planner, 3.31.170) */ endif; ?>
 
     <form method="post" action="<?php echo esc_url($post_url); ?>" id="ews-grid-form"<?php if ($branch): ?> data-ews-branch-statuses="<?php echo esc_attr(wp_json_encode($branch['statuses'])); ?>"<?php endif; ?>>
         <input type="hidden" name="action" value="ews31_att_grid_save">

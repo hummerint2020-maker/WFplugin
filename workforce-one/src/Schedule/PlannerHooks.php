@@ -3,7 +3,7 @@ namespace WorkforceOne\Schedule;
 
 if (!defined('ABSPATH')) exit;
 
-/** WordPress hooks of the schedule planner (3.31.168). Always registered; each handler refuses while the planner is off. */
+/** WordPress hooks of the schedule planner (3.31.170). Always registered; each handler refuses while the planner is off. */
 final class PlannerHooks
 {
     /** @param object $plugin The plugin instance that implements the handlers. */

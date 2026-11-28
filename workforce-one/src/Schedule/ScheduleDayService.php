@@ -48,7 +48,7 @@ final class ScheduleDayService
         return $this->store->rowsOnDates([$date]);
     }
 
-    /** Every row from $from to $to (the schedule planner's fair rotation, 3.31.168). @return object[] */
+    /** Every row from $from to $to (the schedule planner's fair rotation, 3.31.170). @return object[] */
     public function rowsBetween(string $from, string $to): array
     {
         return $this->store->rowsBetween($from, $to);

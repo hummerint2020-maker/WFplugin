@@ -1,6 +1,6 @@
 <?php
 /**
- * My Profile: "My preferred days" (schedule planner, 3.31.168). Shown only with the planner and preferred days on.
+ * My Profile: "My preferred days" (schedule planner, 3.31.170). Shown only with the planner and preferred days on.
  * @var array{prefs:array<int,string>,days:int[],names:array<int,string>,office_days:int,post_url:string,saved:bool} $sp_prefs
  */
 if (!defined('ABSPATH')) exit;

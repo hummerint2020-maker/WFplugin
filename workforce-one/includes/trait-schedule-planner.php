@@ -13,7 +13,7 @@ use WorkforceOne\Support\SecretBox;
 use WorkforceOne\Ui\Icons;
 
 /**
- * Schedule planner (3.31.168, docs/tasks/schedule-planner.md; Feature Configuration → Schedule planner, off by default).
+ * Schedule planner (3.31.170, docs/tasks/schedule-planner.md; Feature Configuration → Schedule planner, off by default).
  *
  * "Plan the week" on the Attendance page (administrators only) fills the week's empty days with Office or WFH by the office
  * minimum, each person's office days, their preferred days and a fair rotation (src/Schedule/WeekPlanner.php). The result is a

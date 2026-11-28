@@ -9,7 +9,7 @@ use WorkforceOne\Platform\Transaction;
 use WorkforceOne\Schedule\Data\ScheduleDayStore;
 
 /**
- * Apply the schedule planner's draft (3.31.168): all of it or nothing.
+ * Apply the schedule planner's draft (3.31.170): all of it or nothing.
  *
  * Each day is inserted as the Attendance grid inserts an empty day (ScheduleDayService::saveIfUnchanged): the UNIQUE
  * employee_date key settles a day someone else set meanwhile, and that is a conflict: everything is rolled back and nobody is told.

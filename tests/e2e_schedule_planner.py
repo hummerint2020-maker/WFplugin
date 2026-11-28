@@ -1,4 +1,4 @@
-"""Behaviour tests for the schedule planner (3.31.168, docs/tasks/schedule-planner.md), HTTP on a real site.
+"""Behaviour tests for the schedule planner (3.31.170, docs/tasks/schedule-planner.md), HTTP on a real site.
 
 Pins: off, nothing shows and every action refuses; only administrators plan; the draft fills only the empty days of next week
 (not leave, not a pending leave request, not a saved day) with Office or WFH, by each person's office days and the office minimum,

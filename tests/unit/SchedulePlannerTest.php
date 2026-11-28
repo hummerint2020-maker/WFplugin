@@ -8,7 +8,7 @@ use WorkforceOne\Schedule\WeekPlanner as P;
 use WorkforceOne\Settings\PlannerSettings;
 use WorkforceOne\Support\SecretBox;
 
-/** The schedule planner's pure parts (3.31.168, docs/tasks/schedule-planner.md). Week: Sunday 13 – Thursday 17 December 2026. */
+/** The schedule planner's pure parts (3.31.170, docs/tasks/schedule-planner.md). Week: Sunday 13 – Thursday 17 December 2026. */
 final class SchedulePlannerTest extends TestCase
 {
     private const WEEK = ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'];

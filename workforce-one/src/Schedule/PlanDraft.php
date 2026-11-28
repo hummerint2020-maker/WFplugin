@@ -4,7 +4,7 @@ namespace WorkforceOne\Schedule;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The schedule planner's draft (3.31.168): what the administrator sees before Apply. Kept per administrator and week
+ * The schedule planner's draft (3.31.170): what the administrator sees before Apply. Kept per administrator and week
  * (includes/trait-schedule-planner.php); nothing in it is in the schedule until Apply.
  *
  * Shape: {v, week, dates, attempt, rev, created_at, cells: eid => date => {status, src: plan|manual|ai}, overs, batches}

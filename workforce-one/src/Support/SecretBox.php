@@ -4,7 +4,7 @@ namespace WorkforceOne\Support;
 if (!defined('ABSPATH')) exit;
 
 /**
- * A secret kept in the database (the schedule planner's Gemini key, 3.31.168): XSalsa20-Poly1305 with a key derived from the
+ * A secret kept in the database (the schedule planner's Gemini key, 3.31.170): XSalsa20-Poly1305 with a key derived from the
  * wp-config salts, as the daily workers' national ids (src/DailyWorkers/NationalId.php). Never stored in plain text: without
  * sodium, nothing is stored.
  * Pure: no WordPress calls.

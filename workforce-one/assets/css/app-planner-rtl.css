@@ -1,4 +1,4 @@
-/* Schedule planner (3.31.168, templates/app/planner.php and planner-prefs.php). Logical properties: the -rtl copy is identical. */
+/* Schedule planner (3.31.170, templates/app/planner.php and planner-prefs.php). Logical properties: the -rtl copy is identical. */
 .wfo-sp{display:flex;flex-direction:column;gap:10px;margin-block:12px}
 .wfo-sp-msg{margin:0}
 .wfo-sp-bar,.wfo-sp-draft{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;background:#f4f1ff;border:1px solid #ddd3ff}

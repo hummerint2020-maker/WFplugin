@@ -510,14 +510,14 @@ final class Services
         return $this->made[__FUNCTION__];
     }
 
-    /** The schedule planner's people (3.31.168). */
+    /** The schedule planner's people (3.31.170). */
     public function plannerPeople(): PlannerPeopleStore
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressPlannerPeopleStore($this->db);
         return $this->made[__FUNCTION__];
     }
 
-    /** Applying the schedule planner's draft (3.31.168). */
+    /** Applying the schedule planner's draft (3.31.170). */
     public function planApply(): PlanApplyService
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new PlanApplyService($this->scheduleDayStore(), $this->scheduleNotifier, $this->audit, $this->clock, $this->tx);

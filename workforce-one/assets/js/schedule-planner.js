@@ -1,4 +1,4 @@
-/* Schedule planner on the Attendance page (3.31.168, templates/app/planner.php).
+/* Schedule planner on the Attendance page (3.31.170, templates/app/planner.php).
    A day of the draft (td[data-sp]) is changed with the grid's own picker (attendance-grid.js sends "ews:cellset"); the change
    is kept in the draft on the server, one at a time, and the panel's numbers and warnings come back. Apply waits for them and
    refuses while the grid has changes of its own that are not saved. */

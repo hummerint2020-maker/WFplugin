@@ -15,6 +15,6 @@ interface ScheduleNotifier
     /** "Next week's schedule is final", with the person's days. @param array<string,string> $days date => status */
     public function weekFinal(int $wpUserId, array $days, string $link): void;
 
-    /** The schedule planner applied the person's days (3.31.168): one message with their week. @param array<string,string> $days date => status */
+    /** The schedule planner applied the person's days (3.31.170): one message with their week. @param array<string,string> $days date => status */
     public function weekPlanned(int $wpUserId, array $days): void;
 }

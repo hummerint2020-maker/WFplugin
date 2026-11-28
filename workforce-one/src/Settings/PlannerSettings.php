@@ -4,7 +4,7 @@ namespace WorkforceOne\Settings;
 if (!defined('ABSPATH')) exit;
 
 /**
- * Schedule planner settings (3.31.168, option ews_schedule_planner; the switches are ews_feature_schedule_planner and
+ * Schedule planner settings (3.31.170, option ews_schedule_planner; the switches are ews_feature_schedule_planner and
  * ews_feature_planner_gemini). Keys at their defaults are never stored.
  * Pure: no WordPress calls.
  */

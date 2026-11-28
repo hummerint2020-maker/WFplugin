@@ -1,6 +1,6 @@
 <?php
 /**
- * Schedule planner on the Attendance page (3.31.168, docs/tasks/schedule-planner.md; mockups docs/mockups/schedule-planner).
+ * Schedule planner on the Attendance page (3.31.170, docs/tasks/schedule-planner.md; mockups docs/mockups/schedule-planner).
  * The bar ("Plan the week") or the draft: its numbers, what it could not meet, Apply / Plan again / Discard and the Gemini box.
  * Styles: assets/css/app-planner.css. Script: assets/js/schedule-planner.js (a day of the draft changed on the grid).
  *
