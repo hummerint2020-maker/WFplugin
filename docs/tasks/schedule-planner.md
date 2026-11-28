@@ -29,6 +29,18 @@
    - **A change that breaks a rule** (e.g. the office minimum) is still put in the draft, with a yellow warning on that change; the administrator decides before Apply.
    - **Its own switch, off by default,** under the planner's switch. With it off, or with no key, there is no box and nothing is sent anywhere.
 
+**Fourth round (2026-11-28, the design's open questions):**
+
+9. **Notifications on Apply:** one message per employee with their whole week (not one per day as the grid does).
+10. **Extra office days to reach a minimum:** at most 1 per person per week; beyond that, a warning.
+11. **Leave in the week reduces office days in proportion:** target × (working days left ÷ working days), rounded to the nearest (3 days, 2 of 5 on leave → 2).
+12. **Days of a pending (not yet approved) leave request are left empty.**
+13. **The current week:** only days after today are filled.
+14. **Settings and the Gemini key:** WordPress administrators only.
+15. **Manual edits of the draft** may use any schedule type, as on the grid. The planner itself fills Office or WFH only.
+16. **The administrator's Gemini sentence is kept in the Audit Log.**
+17. Not asked, design defaults kept: a marked preference outranks rotation (rotation works on "Either" days); no team names are sent to Gemini (departments only, per the binding list); employees are not shown whether their preferences were met (not in this release).
+
 ## House rules that apply
 
 - **Off by default, behind its own switch.** With it off, nothing changes: no button, no profile fields, the same pages and queries.
