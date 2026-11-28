@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.31.168
+### Schedule planner (docs/tasks/schedule-planner.md, mockups docs/mockups/schedule-planner/)
+Owner's request (2026-11-28): "an AI that makes the schedule, but free". A new switch (wp-admin → Features → **Schedule planner**),
+**off by default**: off, nothing shows, nothing is read and every planner action refuses.
+- **Plan the week** (Attendance page, WordPress administrators only): a planner built into the plugin (it runs on the site, free,
+  no data leaves it) fills only the **empty** days of a week with Office or WFH. In this order: the office minimum (the company's,
+  each department's with its own settings, the managers'), each person's office days (a company default, 3; an administrator can
+  give someone their own number on their profile; leave, trips, holidays and a pending leave request reduce it in proportion),
+  the days each employee prefers (My Profile in the app), then a fair rotation over the last 8 weeks. To reach a minimum a person
+  gets at most one day over their number; what it still cannot meet is listed under the draft.
+- **A draft first:** the proposed days show with a dashed outline on the grid and in the minimum's numbers; nothing is saved.
+  Any proposed day can be changed on the grid (any schedule type). **Apply the draft** saves it all or nothing: a day someone set
+  meanwhile refuses everything (Refresh the draft drops it). Then the Audit Log has one row per day in the grid's format and a
+  summary, and each employee gets **one** message with their week. Plan again, Discard. Past days, today, leave, holidays, pending
+  leave requests and final weeks (Week lock) are never planned.
+- **Gemini assistant (optional, its own switch, off):** with the company's own Gemini API key (Google AI Studio, stored
+  encrypted, never shown again), a box under the draft takes a change in plain words ("Put Emp3 in the office on Monday"). Only the
+  planned week is sent (names, departments, who is a manager, the draft's days with leave sent only as "fixed", the rules, the
+  sentence): never past weeks, attendance, contact details or pay. Only day changes that are allowed go in the draft; one that breaks
+  a rule goes in with a warning; Undo. The free tier's daily limit, a refused key and an unreachable Google each have a clear message.
+- New: the table `ews_planner_people` (made when the planner is first turned on; dropped on uninstall), the options
+  `ews_feature_schedule_planner`, `ews_schedule_planner`, `ews_feature_planner_gemini`, `ews_planner_gemini_key`, `ews_planner_drafts`.
+- Tests: unit `SchedulePlannerTest`; e2e `tests/e2e_schedule_planner.py` (with a fake Google, nothing leaves the test site).
+  Golden: the org gate's next time (3.31.167) is now normalised in the trace (it is seconds apart between the two runs).
+
 ## 3.31.167
 ### Performance from the production System health (owner's request, 2026-11-22)
 The production System health showed no errors and no failed jobs, only reads repeated in a loop. Nothing changes in what anyone

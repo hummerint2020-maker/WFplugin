@@ -10533,3 +10533,441 @@ msgstr "🎉 إنجاز جديد!"
 #: includes/trait-system-messages.php
 msgid "An & joined to a word or to # cannot be used in this text. Put a space after it."
 msgstr "لا يمكن استخدام & ملاصقة لكلمة أو لعلامة # في هذا النص. ضع مسافة بعدها."
+
+#, php-format
+msgid "%1$d in the office, the minimum is %2$d"
+msgstr "%1$d في المكتب، والحد الأدنى %2$d"
+
+#, php-format
+msgid "to reach %s's minimum"
+msgstr "للوصول إلى الحد الأدنى يوم %s"
+
+msgid "Nothing to plan: every day of this week is already set."
+msgstr "لا يوجد ما يُخطَّط: كل أيام هذا الأسبوع محددة بالفعل."
+
+msgid "The draft was discarded. Nothing was saved."
+msgstr "تم إلغاء المسودة. لم يُحفظ شيء."
+
+msgid "This week is final: it cannot be planned or applied."
+msgstr "هذا الأسبوع نهائي: لا يمكن تخطيطه أو تطبيق مسودة عليه."
+
+msgid "This week has no day left to plan."
+msgstr "لم يتبقَّ في هذا الأسبوع يوم للتخطيط."
+
+msgid "The draft is no longer available. Plan the week again."
+msgstr "المسودة لم تعد متاحة. خطّط الأسبوع مرة أخرى."
+
+msgid "The draft changed in another window. Reload the page."
+msgstr "تغيّرت المسودة في نافذة أخرى. أعد تحميل الصفحة."
+
+msgid "Another request on this draft is still running. Try again in a moment."
+msgstr "هناك طلب آخر على هذه المسودة لم ينتهِ بعد. حاول مرة أخرى بعد لحظات."
+
+msgid "The planner needs an active Office and WFH schedule type."
+msgstr "يحتاج المخطط إلى نوعَي جدول مفعّلين: مكتب (Office) ومن المنزل (WFH)."
+
+msgid "The working days changed since the draft was made. Plan the week again."
+msgstr "تغيّرت أيام العمل بعد إنشاء المسودة. خطّط الأسبوع مرة أخرى."
+
+msgid "Nothing was applied: the database refused a day. See the Audit Log."
+msgstr "لم يُطبَّق شيء: رفضت قاعدة البيانات أحد الأيام. راجع سجل المراجعة."
+
+msgid "Gemini did not find a change to make. Try naming the person and the day."
+msgstr "لم يجد Gemini تغييرًا يقوم به. جرّب ذكر اسم الشخص واليوم."
+
+msgid "Could not reach Gemini. Try again in a minute."
+msgstr "تعذّر الوصول إلى Gemini. حاول مرة أخرى بعد دقيقة."
+
+msgid "The Gemini free tier's limit is used up for now (it resets daily). Try again later, or change the draft by hand."
+msgstr "انتهى حد الباقة المجانية من Gemini حاليًا (يتجدد يوميًا). حاول لاحقًا، أو عدّل المسودة يدويًا."
+
+#, php-format
+msgid "Try again in %d seconds."
+msgstr "حاول مرة أخرى بعد %d ثانية."
+
+msgid "Google refused the API key. An administrator can paste a new key in Feature Configuration."
+msgstr "رفضت Google مفتاح API. يمكن لمدير الموقع لصق مفتاح جديد في إعدادات الميزات."
+
+msgid "The Gemini model is not available to this key."
+msgstr "نموذج Gemini غير متاح لهذا المفتاح."
+
+msgid "Gemini is busy. Try again in a minute."
+msgstr "Gemini مشغول. حاول مرة أخرى بعد دقيقة."
+
+msgid "Gemini's answer could not be read. Nothing was changed."
+msgstr "تعذّرت قراءة رد Gemini. لم يتغير شيء."
+
+msgid "Write what to change, in 500 characters or fewer."
+msgstr "اكتب التغيير المطلوب في 500 حرف أو أقل."
+
+msgid "Gemini's changes were undone."
+msgstr "تم التراجع عن تغييرات Gemini."
+
+msgid "This action is not available."
+msgstr "هذا الإجراء غير متاح."
+
+msgid "office"
+msgstr "مكتب"
+
+msgid "home"
+msgstr "المنزل"
+
+#, php-format
+msgid "%1$d manager in the office, the minimum is %2$d"
+msgid_plural "%1$d managers in the office, the minimum is %2$d"
+msgstr[0] "%1$d مديرين في المكتب، والحد الأدنى %2$d"
+msgstr[1] "%1$d مدير في المكتب، والحد الأدنى %2$d"
+msgstr[2] "%1$d مديران في المكتب، والحد الأدنى %2$d"
+msgstr[3] "%1$d مديرين في المكتب، والحد الأدنى %2$d"
+msgstr[4] "%1$d مديرًا في المكتب، والحد الأدنى %2$d"
+msgstr[5] "%1$d مدير في المكتب، والحد الأدنى %2$d"
+
+#, php-format
+msgid "%d on leave or away"
+msgid_plural "%d on leave or away"
+msgstr[0] "%d في إجازة أو خارج المكتب"
+msgstr[1] "%d في إجازة أو خارج المكتب"
+msgstr[2] "%d في إجازة أو خارج المكتب"
+msgstr[3] "%d في إجازة أو خارج المكتب"
+msgstr[4] "%d في إجازة أو خارج المكتب"
+msgstr[5] "%d في إجازة أو خارج المكتب"
+
+#, php-format
+msgid "%d has reached their office days this week"
+msgid_plural "%d have reached their office days this week"
+msgstr[0] "%d وصلوا لأيام مكتبهم هذا الأسبوع"
+msgstr[1] "%d وصل لأيام مكتبه هذا الأسبوع"
+msgstr[2] "%d وصلا لأيام مكتبهما هذا الأسبوع"
+msgstr[3] "%d وصلوا لأيام مكتبهم هذا الأسبوع"
+msgstr[4] "%d وصلوا لأيام مكتبهم هذا الأسبوع"
+msgstr[5] "%d وصلوا لأيام مكتبهم هذا الأسبوع"
+
+#, php-format
+msgid "%d is set to work from home"
+msgid_plural "%d are set to work from home"
+msgstr[0] "%d محدد لهم العمل من المنزل"
+msgstr[1] "%d محدد له العمل من المنزل"
+msgstr[2] "%d محدد لهما العمل من المنزل"
+msgstr[3] "%d محدد لهم العمل من المنزل"
+msgstr[4] "%d محدد لهم العمل من المنزل"
+msgstr[5] "%d محدد لهم العمل من المنزل"
+
+#, php-format
+msgid "Office %1$d day instead of %2$d"
+msgid_plural "Office %1$d days instead of %2$d"
+msgstr[0] "مكتب %1$d أيام بدل %2$d"
+msgstr[1] "مكتب %1$d يوم بدل %2$d"
+msgstr[2] "مكتب %1$d يومين بدل %2$d"
+msgstr[3] "مكتب %1$d أيام بدل %2$d"
+msgstr[4] "مكتب %1$d يومًا بدل %2$d"
+msgstr[5] "مكتب %1$d يوم بدل %2$d"
+
+#, php-format
+msgid "only %d free day this week"
+msgid_plural "only %d free days this week"
+msgstr[0] "%d أيام متاحة هذا الأسبوع"
+msgstr[1] "%d يوم فقط متاح هذا الأسبوع"
+msgstr[2] "%d يومان فقط متاحان هذا الأسبوع"
+msgstr[3] "%d أيام فقط متاحة هذا الأسبوع"
+msgstr[4] "%d يومًا فقط متاحًا هذا الأسبوع"
+msgstr[5] "%d يوم فقط متاح هذا الأسبوع"
+
+#, php-format
+msgid "The draft is ready: %d day proposed. Nothing is saved until you apply it."
+msgid_plural "The draft is ready: %d days proposed. Nothing is saved until you apply it."
+msgstr[0] "المسودة جاهزة: %d يوم مقترح. لن يُحفظ شيء حتى تطبّقها."
+msgstr[1] "المسودة جاهزة: %d يوم مقترح. لن يُحفظ شيء حتى تطبّقها."
+msgstr[2] "المسودة جاهزة: %d يومان مقترحان. لن يُحفظ شيء حتى تطبّقها."
+msgstr[3] "المسودة جاهزة: %d أيام مقترحة. لن يُحفظ شيء حتى تطبّقها."
+msgstr[4] "المسودة جاهزة: %d يومًا مقترحًا. لن يُحفظ شيء حتى تطبّقها."
+msgstr[5] "المسودة جاهزة: %d يوم مقترح. لن يُحفظ شيء حتى تطبّقها."
+
+#, php-format
+msgid "The draft was applied: %d day saved. Each employee got one message with their week."
+msgid_plural "The draft was applied: %d days saved. Each employee got one message with their week."
+msgstr[0] "تم تطبيق المسودة: حُفظ %d يوم. وصلت كل موظف رسالة واحدة بأسبوعه."
+msgstr[1] "تم تطبيق المسودة: حُفظ %d يوم. وصلت كل موظف رسالة واحدة بأسبوعه."
+msgstr[2] "تم تطبيق المسودة: حُفظ %d يومان. وصلت كل موظف رسالة واحدة بأسبوعه."
+msgstr[3] "تم تطبيق المسودة: حُفظت %d أيام. وصلت كل موظف رسالة واحدة بأسبوعه."
+msgstr[4] "تم تطبيق المسودة: حُفظ %d يومًا. وصلت كل موظف رسالة واحدة بأسبوعه."
+msgstr[5] "تم تطبيق المسودة: حُفظ %d يوم. وصلت كل موظف رسالة واحدة بأسبوعه."
+
+#, php-format
+msgid "Nothing was applied: %d day was set by someone else since your draft, or is now leave or a holiday. Refresh the draft, check it, then apply."
+msgid_plural "Nothing was applied: %d days were set by someone else since your draft, or are now leave or a holiday. Refresh the draft, check it, then apply."
+msgstr[0] "لم يُطبَّق شيء: %d من أيام المسودة حدده شخص آخر بعد إنشائها، أو أصبح إجازة أو عطلة. حدّث المسودة وراجعها ثم طبّقها."
+msgstr[1] "لم يُطبَّق شيء: %d من أيام المسودة حدده شخص آخر بعد إنشائها، أو أصبح إجازة أو عطلة. حدّث المسودة وراجعها ثم طبّقها."
+msgstr[2] "لم يُطبَّق شيء: %d من أيام المسودة حدده شخص آخر بعد إنشائها، أو أصبح إجازة أو عطلة. حدّث المسودة وراجعها ثم طبّقها."
+msgstr[3] "لم يُطبَّق شيء: %d من أيام المسودة حدده شخص آخر بعد إنشائها، أو أصبح إجازة أو عطلة. حدّث المسودة وراجعها ثم طبّقها."
+msgstr[4] "لم يُطبَّق شيء: %d من أيام المسودة حدده شخص آخر بعد إنشائها، أو أصبح إجازة أو عطلة. حدّث المسودة وراجعها ثم طبّقها."
+msgstr[5] "لم يُطبَّق شيء: %d من أيام المسودة حدده شخص آخر بعد إنشائها، أو أصبح إجازة أو عطلة. حدّث المسودة وراجعها ثم طبّقها."
+
+#, php-format
+msgid "The draft was refreshed: %d day that is no longer free left it."
+msgid_plural "The draft was refreshed: %d days that are no longer free left it."
+msgstr[0] "تم تحديث المسودة: خرج منها %d من الأيام التي لم تعد متاحة."
+msgstr[1] "تم تحديث المسودة: خرج منها %d من الأيام التي لم تعد متاحة."
+msgstr[2] "تم تحديث المسودة: خرج منها %d من الأيام التي لم تعد متاحة."
+msgstr[3] "تم تحديث المسودة: خرج منها %d من الأيام التي لم تعد متاحة."
+msgstr[4] "تم تحديث المسودة: خرج منها %d من الأيام التي لم تعد متاحة."
+msgstr[5] "تم تحديث المسودة: خرج منها %d من الأيام التي لم تعد متاحة."
+
+#, php-format
+msgid "Gemini changed %d day in the draft."
+msgid_plural "Gemini changed %d days in the draft."
+msgstr[0] "غيّر Gemini %d يوم في المسودة."
+msgstr[1] "غيّر Gemini %d يوم في المسودة."
+msgstr[2] "غيّر Gemini %d يومين في المسودة."
+msgstr[3] "غيّر Gemini %d أيام في المسودة."
+msgstr[4] "غيّر Gemini %d يومًا في المسودة."
+msgstr[5] "غيّر Gemini %d يوم في المسودة."
+
+#, php-format
+msgid "It also asked for %d change that cannot be made (a saved day, leave or a day not planned): left out."
+msgid_plural "It also asked for %d changes that cannot be made (saved days, leave or days not planned): left out."
+msgstr[0] "وطلب أيضًا %d من التغييرات لا يمكن تنفيذها (يوم محفوظ، أو إجازة، أو يوم غير مخطط): تم تجاهلها."
+msgstr[1] "وطلب أيضًا %d من التغييرات لا يمكن تنفيذها (يوم محفوظ، أو إجازة، أو يوم غير مخطط): تم تجاهلها."
+msgstr[2] "وطلب أيضًا %d من التغييرات لا يمكن تنفيذها (يوم محفوظ، أو إجازة، أو يوم غير مخطط): تم تجاهلها."
+msgstr[3] "وطلب أيضًا %d من التغييرات لا يمكن تنفيذها (يوم محفوظ، أو إجازة، أو يوم غير مخطط): تم تجاهلها."
+msgstr[4] "وطلب أيضًا %d من التغييرات لا يمكن تنفيذها (يوم محفوظ، أو إجازة، أو يوم غير مخطط): تم تجاهلها."
+msgstr[5] "وطلب أيضًا %d من التغييرات لا يمكن تنفيذها (يوم محفوظ، أو إجازة، أو يوم غير مخطط): تم تجاهلها."
+
+#, php-format
+msgid "%d day was changed by hand since and was left as it is."
+msgid_plural "%d days were changed by hand since and were left as they are."
+msgstr[0] "%d من الأيام غُيّرت يدويًا بعد ذلك وتُركت كما هي."
+msgstr[1] "%d من الأيام غُيّرت يدويًا بعد ذلك وتُركت كما هي."
+msgstr[2] "%d من الأيام غُيّرت يدويًا بعد ذلك وتُركت كما هي."
+msgstr[3] "%d من الأيام غُيّرت يدويًا بعد ذلك وتُركت كما هي."
+msgstr[4] "%d من الأيام غُيّرت يدويًا بعد ذلك وتُركت كما هي."
+msgstr[5] "%d من الأيام غُيّرت يدويًا بعد ذلك وتُركت كما هي."
+
+msgid "Your schedule is ready"
+msgstr "جدولك جاهز"
+
+msgid "This week is final: it cannot be planned."
+msgstr "هذا الأسبوع نهائي: لا يمكن تخطيطه."
+
+msgid "Schedule planner"
+msgstr "مخطط الجدول"
+
+msgid "Plan the week"
+msgstr "خطّط الأسبوع"
+
+msgid "Fills the empty days only (Office or WFH) by the office minimum, each person's office days, a fair rotation and preferred days. You see a draft before anything is saved."
+msgstr "يملأ الأيام الفارغة فقط (مكتب أو من المنزل) حسب الحد الأدنى للمكتب، وأيام المكتب لكل شخص، والتوزيع العادل، والأيام المفضلة. ستشاهد مسودة قبل حفظ أي شيء."
+
+#, php-format
+msgid "Plan next week (%s)"
+msgstr "خطّط الأسبوع القادم (%s)"
+
+msgid "Plan the rest of this week"
+msgstr "خطّط باقي هذا الأسبوع"
+
+msgid "Draft schedule"
+msgstr "مسودة الجدول"
+
+msgid "You have changes on the grid that are not saved yet. Save or undo them first."
+msgstr "لديك تغييرات في الجدول لم تُحفظ بعد. احفظها أو تراجع عنها أولًا."
+
+msgid "Saving your change to the draft…"
+msgstr "جارٍ حفظ تغييرك في المسودة…"
+
+msgid "The change was not kept in the draft. Reload the page."
+msgstr "لم يُحفظ التغيير في المسودة. أعد تحميل الصفحة."
+
+msgid "Draft: nothing saved yet"
+msgstr "مسودة: لم يُحفظ شيء بعد"
+
+msgid "Proposed days have a dashed outline. Change any of them on the grid before applying; the results and the cards still show the saved schedule."
+msgstr "الأيام المقترحة لها إطار متقطع. غيّر أيًّا منها في الجدول قبل التطبيق؛ النتائج والبطاقات ما زالت تعرض الجدول المحفوظ."
+
+msgid "Apply the draft"
+msgstr "تطبيق المسودة"
+
+msgid "Plan again? Your own changes and Gemini's changes to this draft will be lost."
+msgstr "التخطيط من جديد؟ ستضيع تغييراتك وتغييرات Gemini على هذه المسودة."
+
+msgid "Plan again"
+msgstr "خطّط من جديد"
+
+msgid "Discard"
+msgstr "إلغاء"
+
+msgid "other"
+msgstr "أخرى"
+
+msgid "of preferred days met"
+msgstr "من الأيام المفضلة تحققت"
+
+msgid "Refresh the draft"
+msgstr "تحديث المسودة"
+
+#, php-format
+msgid "%1$s also has a draft for this week (since %2$s). The first one applied wins."
+msgstr "لدى %1$s أيضًا مسودة لهذا الأسبوع (منذ %2$s). أول مسودة تُطبَّق هي المعتمدة."
+
+msgid "These are in the draft only. Check them on the grid before \"Apply the draft\"."
+msgstr "هذه التغييرات في المسودة فقط. راجعها في الجدول قبل «تطبيق المسودة»."
+
+msgid "Undo these changes"
+msgstr "التراجع عن هذه التغييرات"
+
+msgid "Ask Gemini for a change"
+msgstr "اطلب تعديلًا من Gemini"
+
+msgid "e.g. Put Emp3 in the office on Monday"
+msgstr "مثلًا: اجعل Emp3 في المكتب يوم الاثنين"
+
+msgid "Sent to Google: employee names, departments, who is a manager, this week's days, office days, preferred days and the rules. No past weeks, attendance, contact details or pay. The free tier has a daily limit."
+msgstr "يُرسل إلى Google: أسماء الموظفين، والأقسام، ومن هو المدير، وأيام هذا الأسبوع، وأيام المكتب، والأيام المفضلة، والقواعد. لا أسابيع سابقة ولا حضور ولا بيانات تواصل ولا رواتب. الباقة المجانية لها حد يومي."
+
+msgid "day proposed"
+msgid_plural "days proposed"
+msgstr[0] "يوم مقترح"
+msgstr[1] "يوم مقترح"
+msgstr[2] "يومان مقترحان"
+msgstr[3] "أيام مقترحة"
+msgstr[4] "يومًا مقترحًا"
+msgstr[5] "يوم مقترح"
+
+#, php-format
+msgid "%d day of the draft was set by someone else since. Refresh the draft before applying."
+msgid_plural "%d days of the draft were set by someone else since. Refresh the draft before applying."
+msgstr[0] "%d من أيام المسودة حدده شخص آخر بعد إنشائها. حدّث المسودة قبل التطبيق."
+msgstr[1] "%d من أيام المسودة حدده شخص آخر بعد إنشائها. حدّث المسودة قبل التطبيق."
+msgstr[2] "%d من أيام المسودة حدده شخص آخر بعد إنشائها. حدّث المسودة قبل التطبيق."
+msgstr[3] "%d من أيام المسودة حدده شخص آخر بعد إنشائها. حدّث المسودة قبل التطبيق."
+msgstr[4] "%d من أيام المسودة حدده شخص آخر بعد إنشائها. حدّث المسودة قبل التطبيق."
+msgstr[5] "%d من أيام المسودة حدده شخص آخر بعد إنشائها. حدّث المسودة قبل التطبيق."
+
+#, php-format
+msgid "%d thing it could not meet"
+msgid_plural "%d things it could not meet"
+msgstr[0] "%d أمر لم يستطع تحقيقه"
+msgstr[1] "%d أمر لم يستطع تحقيقه"
+msgstr[2] "%d أمران لم يستطع تحقيقهما"
+msgstr[3] "%d أمور لم يستطع تحقيقها"
+msgstr[4] "%d أمرًا لم يستطع تحقيقه"
+msgstr[5] "%d أمر لم يستطع تحقيقه"
+
+#, php-format
+msgid "Gemini changed %d day in the draft:"
+msgid_plural "Gemini changed %d days in the draft:"
+msgstr[0] "غيّر Gemini %d يوم في المسودة:"
+msgstr[1] "غيّر Gemini %d يوم في المسودة:"
+msgstr[2] "غيّر Gemini %d يومين في المسودة:"
+msgstr[3] "غيّر Gemini %d أيام في المسودة:"
+msgstr[4] "غيّر Gemini %d يومًا في المسودة:"
+msgstr[5] "غيّر Gemini %d يوم في المسودة:"
+
+msgid "Either"
+msgstr "لا فرق"
+
+msgid "My preferred days"
+msgstr "أيامي المفضلة"
+
+msgid "Preferred days saved."
+msgstr "تم حفظ الأيام المفضلة."
+
+msgid "Choose the days you prefer to be in the office or at home. The planner tries to follow them when it makes the schedule."
+msgstr "اختر الأيام التي تفضّل أن تكون فيها في المكتب أو في المنزل. يحاول المخطط اتباعها عند إعداد الجدول."
+
+#, php-format
+msgid "Your office days a week: %d. The office minimum and any leave come first."
+msgid_plural "Your office days a week: %d. The office minimum and any leave come first."
+msgstr[0] "أيام مكتبك في الأسبوع: %d. الحد الأدنى للمكتب وأي إجازة لهما الأولوية."
+msgstr[1] "أيام مكتبك في الأسبوع: %d. الحد الأدنى للمكتب وأي إجازة لهما الأولوية."
+msgstr[2] "أيام مكتبك في الأسبوع: %d. الحد الأدنى للمكتب وأي إجازة لهما الأولوية."
+msgstr[3] "أيام مكتبك في الأسبوع: %d. الحد الأدنى للمكتب وأي إجازة لهما الأولوية."
+msgstr[4] "أيام مكتبك في الأسبوع: %d. الحد الأدنى للمكتب وأي إجازة لهما الأولوية."
+msgstr[5] "أيام مكتبك في الأسبوع: %d. الحد الأدنى للمكتب وأي إجازة لهما الأولوية."
+
+msgid "Office days saved."
+msgstr "تم حفظ أيام المكتب."
+
+#, php-format
+msgid "Enter a number from 0 to %d. Nothing was saved."
+msgstr "أدخل رقمًا من 0 إلى %d. لم يُحفظ شيء."
+
+msgid "Office days a week"
+msgstr "أيام المكتب في الأسبوع"
+
+#, php-format
+msgid "Company default (%d)"
+msgstr "افتراضي الشركة (%d)"
+
+msgid "A different number:"
+msgstr "عدد مختلف:"
+
+msgid "days"
+msgstr "أيام"
+
+msgid "For example managers 5 days. Leave and holidays reduce the number in their week."
+msgstr "مثلًا المديرون 5 أيام. الإجازات والعطلات تُنقص العدد في أسبوعها."
+
+msgid "Preferred days"
+msgstr "الأيام المفضلة"
+
+msgid "None chosen"
+msgstr "لم يختر أيامًا"
+
+msgid "The employee sets these in the app."
+msgstr "يحددها الموظف من التطبيق."
+
+msgid "Only administrators can change this."
+msgstr "يمكن لمديري الموقع فقط تغيير هذا."
+
+msgid "A \"Plan the week\" button on the Attendance page for administrators: fills the empty days with Office or WFH and shows a draft before saving. It runs on your own server: free, and no data leaves the site."
+msgstr "زر «خطّط الأسبوع» في صفحة الحضور لمديري الموقع: يملأ الأيام الفارغة بمكتب أو من المنزل ويعرض مسودة قبل الحفظ. يعمل على خادمك: مجانًا، ولا تخرج أي بيانات من الموقع."
+
+msgid "Only site administrators can change the schedule planner."
+msgstr "يمكن لمديري الموقع فقط تغيير مخطط الجدول."
+
+msgid "Office days a week (default)"
+msgstr "أيام المكتب في الأسبوع (افتراضي)"
+
+msgid "Can be changed for any employee on their profile. Leave and holidays reduce it in their week."
+msgstr "يمكن تغييره لأي موظف من ملفه. الإجازات والعطلات تُنقصه في أسبوعها."
+
+msgid "Takes into account"
+msgstr "يراعي"
+
+msgid "Preferred days (employees choose them in the app)"
+msgstr "الأيام المفضلة (يختارها الموظفون من التطبيق)"
+
+msgid "Fair rotation: nobody gets the same days every week"
+msgstr "التوزيع العادل: لا يحصل أحد على نفس الأيام كل أسبوع"
+
+msgid "The office minimum comes from its own settings. Leave, holidays, pending leave requests and final weeks are never changed."
+msgstr "الحد الأدنى للمكتب يؤخذ من إعداداته. الإجازات والعطلات وطلبات الإجازة المعلّقة والأسابيع النهائية لا تتغير أبدًا."
+
+msgid "Gemini assistant (optional)"
+msgstr "مساعد Gemini (اختياري)"
+
+msgid "A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it."
+msgstr "خانة تحت المسودة تكتب فيها التعديل بكلام عادي ويعدّل Gemini المسودة. المخطط المدمج يعمل بدونه."
+
+msgid "Turn the Gemini assistant on"
+msgstr "تشغيل مساعد Gemini"
+
+msgid "Gemini API key"
+msgstr "مفتاح Gemini API"
+
+msgid "A key is saved. Leave the box empty to keep it."
+msgstr "يوجد مفتاح محفوظ. اترك الخانة فارغة للاحتفاظ به."
+
+msgid "Remove the saved key"
+msgstr "حذف المفتاح المحفوظ"
+
+msgid "The saved key can no longer be read (the site's security keys changed). Paste it again."
+msgstr "لم يعد من الممكن قراءة المفتاح المحفوظ (تغيّرت مفاتيح أمان الموقع). الصقه مرة أخرى."
+
+msgid "This server cannot store the key safely (PHP sodium is missing)."
+msgstr "لا يستطيع هذا الخادم حفظ المفتاح بأمان (إضافة PHP sodium غير موجودة)."
+
+msgid "From Google AI Studio (Get API key). Stored encrypted and never shown again."
+msgstr "من Google AI Studio (Get API key). يُحفظ مشفّرًا ولا يُعرض مرة أخرى."
+
+msgid "Each use sends Google the employee names, departments, who is a manager, the planned week's days, office days, preferred days and the rules: never past weeks, attendance, contact details or pay. On the free tier Google may use this data to improve its products."
+msgstr "كل استخدام يرسل إلى Google أسماء الموظفين، والأقسام، ومن هو المدير، وأيام الأسبوع المخطط، وأيام المكتب، والأيام المفضلة، والقواعد: لا أسابيع سابقة ولا حضور ولا بيانات تواصل ولا رواتب أبدًا. في الباقة المجانية قد تستخدم Google هذه البيانات لتحسين منتجاتها."

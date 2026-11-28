@@ -155,13 +155,13 @@ trait EWS_Office_Minimum_Trait {
         return $out;
     }
 
-    /** The Attendance page's part (null when off). @param string[] $dates */
-    private function om_attendance($dates){
+    /** The Attendance page's part (null when off). @param string[] $dates @param array<int,array<string,string>> $override the planner's draft (3.31.168) */
+    private function om_attendance($dates,array $override=[]){
         if(!$this->om_enabled())return null;
         // By department (3.31.154): the viewer's department when it has its own settings, or the one an administrator picked; else the company.
         $dept=$this->om_viewer_dept(absint(wp_unslash($_GET['om_dept']??0)));
         $cfg=$this->om_cfg($dept);$p=$this->om_people_for($dept);
-        $days=$this->om_days($dates,[],$dept);
+        $days=$this->om_days($dates,$override,$dept);
         $short=array_keys(array_filter($days,function($d){return $d && $d['short']>0;}));
         wp_enqueue_style('workforce-one-requests');
         wp_enqueue_script('workforce-one-sheet');

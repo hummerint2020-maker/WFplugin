@@ -11,6 +11,7 @@
  * @var array<string,array> $face_fields        key => [label, min, max, step]
  * @var int[] $detector_sizes
  * @var array{attempts:int,attempt_days:int,alert:int,photo:int,photo_days:int,photo_viewers:string} $evidence  Settings\SignInEvidence (3.31.92)
+ * @var array<string,mixed> $planner      schedule planner (3.31.168): on, gemini, settings, key (none|set|unreadable), can, sodium, types_ok
  * @var array<string,mixed> $splash
  * @var array<string,mixed> $offline        Settings\OfflineScreen::config() (3.31.93)
  * @var array<string,array> $offline_texts   OfflineScreen::TEXTS
@@ -326,6 +327,32 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
         <?php else: ?><p><?php esc_html_e('No team has a manager yet: set them on the Teams page.', 'workforce-one'); ?></p><?php endif; ?>
         <p class="description"><?php esc_html_e('From the Teams page; a manager of two teams counts once, and people without attendance tracking are not counted. Uses the same "in the office" statuses and reminder as the minimum above.', 'workforce-one'); ?></p></td></tr>
 </table></div></div></div>
+
+<div class="wfo-feature-section" id="ews-schedule-planner"><div class="wfo-feature-head">
+    <div><div class="wfo-feature-title"><?php esc_html_e('Schedule planner', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('A "Plan the week" button on the Attendance page for administrators: fills the empty days with Office or WFH and shows a draft before saving. It runs on your own server: free, and no data leaves the site.', 'workforce-one'); ?></div></div>
+    <?php if ($planner['can']) { ?><input type="hidden" name="schedule_planner_present" value="1"><?php $switch('schedule_planner_enabled', $planner['on']); } else { ?><span class="wfo-feature-status"><?php echo $planner['on'] ? esc_html__('Enabled', 'workforce-one') : esc_html__('Disabled', 'workforce-one'); ?></span><?php } ?>
+</div>
+<?php if (!$planner['can']): ?><p class="description"><?php esc_html_e('Only site administrators can change the schedule planner.', 'workforce-one'); ?></p><?php endif; ?>
+<?php if (!$planner['types_ok']): ?><p class="description" style="color:#b32d2e"><?php esc_html_e('The planner needs an active Office and WFH schedule type.', 'workforce-one'); ?></p><?php endif; ?>
+<fieldset<?php echo $planner['can'] ? '' : ' disabled'; ?>><table class="form-table" role="presentation">
+    <tr><th scope="row"><label for="ews-sp-days"><?php esc_html_e('Office days a week (default)', 'workforce-one'); ?></label></th><td><input id="ews-sp-days" type="number" class="small-text" name="sp_office_days" min="0" max="7" value="<?php echo (int) $planner['settings']['office_days']; ?>"> <?php esc_html_e('days', 'workforce-one'); ?>
+        <p class="description"><?php esc_html_e('Can be changed for any employee on their profile. Leave and holidays reduce it in their week.', 'workforce-one'); ?></p></td></tr>
+    <tr><th scope="row"><?php esc_html_e('Takes into account', 'workforce-one'); ?></th><td>
+        <label><input type="checkbox" name="sp_prefs" value="1" <?php checked((int) $planner['settings']['prefs'], 1); ?>> <?php esc_html_e('Preferred days (employees choose them in the app)', 'workforce-one'); ?></label><br>
+        <label><input type="checkbox" name="sp_rotation" value="1" <?php checked((int) $planner['settings']['rotation'], 1); ?>> <?php esc_html_e('Fair rotation: nobody gets the same days every week', 'workforce-one'); ?></label>
+        <p class="description"><?php esc_html_e('The office minimum comes from its own settings. Leave, holidays, pending leave requests and final weeks are never changed.', 'workforce-one'); ?></p></td></tr>
+</table>
+<h3><?php esc_html_e('Gemini assistant (optional)', 'workforce-one'); ?></h3>
+<p><?php esc_html_e('A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it.', 'workforce-one'); ?></p>
+<p><label><input type="checkbox" name="planner_gemini_enabled" value="1" <?php checked($planner['gemini']); ?>> <?php esc_html_e('Turn the Gemini assistant on', 'workforce-one'); ?></label></p>
+<table class="form-table" role="presentation"><tr><th scope="row"><label for="ews-sp-key"><?php esc_html_e('Gemini API key', 'workforce-one'); ?></label></th><td>
+    <input id="ews-sp-key" type="password" class="regular-text" name="sp_gemini_key" value="" placeholder="AIza…" autocomplete="off">
+    <?php if ($planner['key'] === 'set'): ?><p><?php esc_html_e('A key is saved. Leave the box empty to keep it.', 'workforce-one'); ?> <label><input type="checkbox" name="sp_gemini_remove" value="1"> <?php esc_html_e('Remove the saved key', 'workforce-one'); ?></label></p>
+    <?php elseif ($planner['key'] === 'unreadable'): ?><p style="color:#b32d2e"><?php esc_html_e('The saved key can no longer be read (the site\'s security keys changed). Paste it again.', 'workforce-one'); ?></p><?php endif; ?>
+    <?php if (!$planner['sodium']): ?><p style="color:#b32d2e"><?php esc_html_e('This server cannot store the key safely (PHP sodium is missing).', 'workforce-one'); ?></p><?php endif; ?>
+    <p class="description"><?php esc_html_e('From Google AI Studio (Get API key). Stored encrypted and never shown again.', 'workforce-one'); ?></p></td></tr></table>
+<div class="notice notice-warning inline"><p><?php esc_html_e('Each use sends Google the employee names, departments, who is a manager, the planned week\'s days, office days, preferred days and the rules: never past weeks, attendance, contact details or pay. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
+</fieldset></div>
 
 <div class="wfo-feature-section" id="ews-week-lock"><div class="wfo-feature-head">
     <div><div class="wfo-feature-title"><?php esc_html_e('Week lock', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('From a fixed time every week, next week\'s schedule is final and stays final: managers can no longer change it. Leave and swaps are still applied, and attendance is still fixed through corrections. Off by default.', 'workforce-one'); ?></div></div>

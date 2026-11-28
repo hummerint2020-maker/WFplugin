@@ -1,0 +1,611 @@
+<?php
+if (!defined('ABSPATH')) exit;
+
+use WorkforceOne\Schedule\GeminiContract;
+use WorkforceOne\Schedule\ManagerMinimum;
+use WorkforceOne\Schedule\OfficeMinimum;
+use WorkforceOne\Schedule\PlanCheck;
+use WorkforceOne\Schedule\PlanDraft;
+use WorkforceOne\Schedule\PlannerPrefs;
+use WorkforceOne\Schedule\WeekPlanner;
+use WorkforceOne\Settings\PlannerSettings;
+use WorkforceOne\Support\SecretBox;
+use WorkforceOne\Ui\Icons;
+
+/**
+ * Schedule planner (3.31.168, docs/tasks/schedule-planner.md; Feature Configuration → Schedule planner, off by default).
+ *
+ * "Plan the week" on the Attendance page (administrators only) fills the week's empty days with Office or WFH by the office
+ * minimum, each person's office days, their preferred days and a fair rotation (src/Schedule/WeekPlanner.php). The result is a
+ * draft kept per administrator and week (a transient): its days show dashed on the grid, can be changed by hand, and nothing is
+ * in the schedule until "Apply the draft", all or nothing (src/Schedule/PlanApplyService.php). An optional Gemini assistant
+ * (its own switch and the company's key) changes the draft from a sentence; only the planned week is sent (owner, binding).
+ *
+ * Off: no button, no profile fields, no reads; every handler refuses.
+ * Behaviour: tests/e2e_schedule_planner.py.
+ */
+trait EWS_Schedule_Planner_Trait {
+
+    private function sp_enabled(){ return (bool)$this->option('ews_feature_schedule_planner'); }
+
+    private function sp_settings(){ return PlannerSettings::config(get_option('ews_schedule_planner',[])); }
+
+    /** Only WordPress administrators plan, apply, and change the planner's settings and key (owner, decisions 5 and 14). */
+    private function sp_admin(){ return current_user_can('manage_options'); }
+
+    private function sp_gemini_switch(){ return (bool)$this->option('ews_feature_planner_gemini'); }
+
+    /** The Gemini box shows only with both switches on and a key that opens. */
+    private function sp_gemini_on(){ return $this->sp_enabled() && $this->sp_gemini_switch() && $this->sp_key()!==''; }
+
+    /** A 32-byte key from the wp-config salts (never stored), as the daily workers' national ids. */
+    private function sp_key_secret(){
+        $salt=defined('AUTH_SALT') && AUTH_SALT ? AUTH_SALT : wp_salt('auth');
+        return hash('sha256',$salt.'|workforce-one|planner-gemini-v1',true);
+    }
+
+    private function sp_key(){
+        $sealed=(string)get_option('ews_planner_gemini_key','');
+        return $sealed===''?'':(string)(SecretBox::open($sealed,$this->sp_key_secret())??'');
+    }
+
+    /** 'none' | 'set' | 'unreadable' (the salts changed). */
+    private function sp_key_state(){
+        $sealed=(string)get_option('ews_planner_gemini_key','');
+        if($sealed==='')return 'none';
+        return SecretBox::open($sealed,$this->sp_key_secret())===null?'unreadable':'set';
+    }
+
+    private function sp_people_store(){ return $this->services()->plannerPeople(); }
+
+    /** The two types the planner fills with, and which saved statuses count as the office / home. @return array{office:string,home:string,office_statuses:list<string>,home_statuses:list<string>} */
+    private function sp_types(){
+        static $cache=null;
+        if($cache!==null)return $cache;
+        $active=$this->schedule_type_names(true);
+        $om=$this->om_enabled()?array_values(array_intersect($this->om_settings()['statuses'],$active)):[];
+        $office=$om[0]??'';
+        $first=function($ok)use($active){foreach($active as $s){if($ok((string)$s))return (string)$s;}return '';};
+        if($office==='')$office=$first(function($s){return Icons::forStatus($s)[1]==='office';});
+        $home=$first(function($s){return strcasecmp($s,'WFH')===0;});
+        if($home==='')$home=$first(function($s){return Icons::forStatus($s)[1]==='wfh';});
+        $office_statuses=$om?:($office!==''?[$office]:[]);
+        $home_statuses=array_values(array_filter(array_map('strval',$active),function($s)use($office_statuses){return !in_array($s,$office_statuses,true)&&Icons::forStatus($s)[1]==='wfh';}));
+        if($home!==''&&!in_array($home,$home_statuses,true))$home_statuses[]=$home;
+        return $cache=['office'=>$office,'home'=>$home,'office_statuses'=>$office_statuses,'home_statuses'=>$home_statuses];
+    }
+
+    /** The week of a date: its working dates, the days that can be filled and whether it can be planned. @return array<string,mixed> */
+    private function sp_week($raw){
+        [$dates]=$this->week_dates_configured($raw);
+        $dates=array_values((array)$dates);
+        if(!$dates)return ['dates'=>[],'open'=>[],'holidays'=>[],'status'=>'none'];
+        $today=current_time('Y-m-d');
+        $holidays=$this->company_leave_dates($dates[0],$dates[count($dates)-1]);
+        $open=array_values(array_filter($dates,function($d)use($today,$holidays){return $d>$today&&!isset($holidays[$d]);}));
+        $status=$this->week_lock_is_locked($dates[0])?'locked':($open?'open':'past');
+        return ['dates'=>$dates,'open'=>$open,'holidays'=>$holidays,'status'=>$status,'current'=>$dates[0]<=$today&&$today<=$dates[count($dates)-1]];
+    }
+
+    /**
+     * Everything the planner needs for a week, read once for everyone (docs/tasks/schedule-planner.md §2.5).
+     * @param array<string,mixed> $wk sp_week() @return array<string,mixed> WeekPlanner input
+     */
+    private function sp_input(array $wk,$attempt=0){
+        $dates=$wk['dates'];
+        $t=$this->sp_types();
+        $cfg=$this->sp_settings();
+        $op=$this->om_people();
+        $own=$this->sp_people_store()->all();
+        $people=[];
+        foreach($op['people'] as $eid=>$w){
+            $n=$own[$eid]['office_days']??null;
+            $people[(int)$eid]=['name'=>(string)$w['name'],'dept'=>(int)$w['dept'],'manager'=>isset($op['managers'][$eid]),'target'=>$n===null?(int)$cfg['office_days']:(int)$n];
+        }
+        $blocked=[];
+        // A pending leave request's days are left empty (owner, decision 12).
+        foreach($this->leave_pending_newest_first(array_keys($people)) as $l){
+            foreach($dates as $d)if($d>=(string)$l->start_date&&$d<=(string)$l->end_date)$blocked[(int)$l->employee_id][$d]=true;
+        }
+        $prefs=[];
+        if($cfg['prefs'])foreach($own as $eid=>$r){$p=PlannerPrefs::decode($r['prefs']);if($p)$prefs[(int)$eid]=$p;}
+        $in=['week'=>$dates,'open'=>$wk['open'],'holidays'=>$wk['holidays'],'office'=>$t['office'],'home'=>$t['home'],
+            'office_statuses'=>$t['office_statuses'],'home_statuses'=>$t['home_statuses'],'people'=>$people,'fixed'=>$this->om_schedule_map($dates),
+            'blocked'=>$blocked,'prefs'=>$prefs,'history'=>[],'history_weeks'=>0,'constraints'=>$this->sp_constraints($wk['open'],$people,$op),
+            'options'=>['prefs'=>(bool)$cfg['prefs'],'rotation'=>(bool)$cfg['rotation'],'max_extra'=>WeekPlanner::MAX_EXTRA],'seed'=>$dates[0].'|'.(int)$attempt];
+        if($cfg['rotation']){
+            $weeks=max(0,min(26,(int)apply_filters('ews_planner_rotation_weeks',8)));
+            if($weeks){
+                $from=date('Y-m-d',strtotime($dates[0].' -'.(7*$weeks).' days'));$to=date('Y-m-d',strtotime($dates[0].' -1 day'));
+                $in['history_weeks']=$weeks;
+                foreach($this->services()->scheduleDays()->rowsBetween($from,$to) as $r){
+                    $eid=(int)$r->employee_id;
+                    if(isset($people[$eid])&&in_array((string)$r->status,$t['office_statuses'],true)){$w=(int)date('w',strtotime((string)$r->work_date));$in['history'][$eid][$w]=($in['history'][$eid][$w]??0)+1;}
+                }
+            }
+        }
+        return $in;
+    }
+
+    /** The office minimums as rules: the company's, its managers', each department with its own settings and its managers. @return list<array<string,mixed>> */
+    private function sp_constraints(array $open,array $people,array $op){
+        if(!$this->om_enabled())return [];
+        $per=function($fn)use($open){$m=[];foreach($open as $d)$m[$d]=(int)$fn($d);return $m;};
+        $out=[];
+        $c0=$this->om_cfg(0);
+        $all=array_keys($people);
+        $managers=array_values(array_intersect(array_map('intval',array_keys($op['managers'])),$all));
+        $out[]=['id'=>'company','kind'=>'company','dept'=>0,'members'=>$all,'min'=>$per(function($d)use($c0){return OfficeMinimum::minimumFor($c0,$d);})];
+        if(!empty($c0['mgr']))$out[]=['id'=>'mgr','kind'=>'mgr','dept'=>0,'members'=>$managers,'min'=>$per(function($d)use($c0){return ManagerMinimum::minimumFor($c0,$d);})];
+        foreach(array_keys($this->om_own_depts()) as $dept){
+            $cfg=$this->om_cfg($dept);
+            $members=array_values(array_intersect(array_map('intval',array_keys($this->om_people_for($dept)['people'])),$all));
+            $out[]=['id'=>'dept:'.$dept,'kind'=>'dept','dept'=>(int)$dept,'members'=>$members,'min'=>$per(function($d)use($cfg){return OfficeMinimum::minimumFor($cfg,$d);})];
+            if(!empty($cfg['mgr']))$out[]=['id'=>'dept_mgr:'.$dept,'kind'=>'dept_mgr','dept'=>(int)$dept,'members'=>array_values(array_intersect($members,$managers)),
+                'min'=>$per(function($d)use($cfg){return ManagerMinimum::minimumFor($cfg,$d);})];
+        }
+        return $out;
+    }
+
+    /* ------------------------------------------------------------------ the draft (per administrator and week) */
+
+    private function sp_draft_key($uid,$week){ return 'ews_sp_draft_'.(int)$uid.'_'.str_replace('-','',(string)$week); }
+
+    /** @return array<string,mixed>|null */
+    private function sp_draft_get($uid,$week){
+        $d=get_transient($this->sp_draft_key($uid,$week));
+        return is_array($d)&&($d['v']??0)===1?$d:null;
+    }
+
+    /** Kept until the end of the week's last day, 7 days at most. */
+    private function sp_draft_put($uid,array $draft){
+        $last=(string)end($draft['dates']);
+        $ttl=max(HOUR_IN_SECONDS,min(7*DAY_IN_SECONDS,strtotime($last.' 23:59:59')-(int)current_time('timestamp')));
+        set_transient($this->sp_draft_key($uid,$draft['week']),$draft,$ttl);
+        $index=(array)get_option('ews_planner_drafts',[]);
+        $index[(string)$draft['week']][(int)$uid]=current_time('mysql');
+        update_option('ews_planner_drafts',$this->sp_index_clean($index),false);
+    }
+
+    private function sp_draft_delete($uid,$week){
+        delete_transient($this->sp_draft_key($uid,$week));
+        $index=(array)get_option('ews_planner_drafts',[]);
+        unset($index[(string)$week][(int)$uid]);
+        if(empty($index[(string)$week]))unset($index[(string)$week]);
+        if($index)update_option('ews_planner_drafts',$this->sp_index_clean($index),false);else delete_option('ews_planner_drafts');
+    }
+
+    /** Weeks that ended are dropped from the index. */
+    private function sp_index_clean(array $index){
+        $cut=date('Y-m-d',strtotime(current_time('Y-m-d').' -7 days'));
+        foreach(array_keys($index) as $w)if((string)$w<$cut)unset($index[$w]);
+        return $index;
+    }
+
+    /* ------------------------------------------------------------------ the Attendance page */
+
+    /**
+     * The planner's part of the Attendance page: null when off or not an administrator (nothing is read).
+     * @param string[] $dates @param int[] $page_ids the employees on this page
+     * @return array<string,mixed>|null
+     */
+    private function sp_attendance_view(array $dates,array $page_ids){
+        if(!$this->sp_enabled()||!$this->sp_admin()||!$dates)return null;
+        $wk=$this->sp_week($dates[0]);
+        $uid=get_current_user_id();
+        $t=$this->sp_types();
+        $view=['mode'=>'bar','week'=>$dates[0],'wk'=>$wk,'types_ok'=>$t['office']!==''&&$t['home']!=='','post_url'=>admin_url('admin-post.php'),
+            'message'=>$this->sp_message(sanitize_key($_GET['sp_msg']??''),absint($_GET['sp_n']??0),absint($_GET['sp_d']??0)),'proposed'=>[],'om_override'=>[]];
+        if($wk['current']){
+            [$next]=$this->week_dates_configured(date('Y-m-d',strtotime($dates[count($dates)-1].' +1 day')));
+            $view['next']=$next?['week'=>$next[0],'label'=>date_i18n('j M',strtotime($next[0])).' – '.date_i18n('j M',strtotime($next[count($next)-1]))]:null;
+        }
+        $draft=$this->sp_draft_get($uid,$dates[0]);
+        if($draft&&array_values($draft['dates'])!==array_values($dates)){$this->sp_draft_delete($uid,$dates[0]);$draft=null;$view['message']=$this->sp_message('days_changed');}
+        $this->sp_assets();
+        if(!$draft){
+            $view['mode']=$wk['status']==='open'?'bar':$wk['status'];
+            return $view;
+        }
+        $in=$this->sp_input($wk,(int)$draft['attempt']);
+        $cells=PlanDraft::statuses($draft);
+        // A day saved by someone since the draft: the saved day shows, and the panel says how many.
+        $taken=0;$live=[];
+        foreach($cells as $eid=>$days)foreach($days as $d=>$st){if(isset($in['fixed'][$eid][$d])){$taken++;continue;}$live[$eid][$d]=$st;}
+        $check=PlanCheck::run($in,$live,(array)$draft['overs']);
+        $page=array_flip(array_map('intval',$page_ids));
+        foreach($live as $eid=>$days)if(isset($page[$eid]))foreach($days as $d=>$st)$view['proposed'][$eid][$d]=['status'=>$st,'src'=>$draft['cells'][$eid][$d]['src']];
+        $others=[];
+        foreach((array)(get_option('ews_planner_drafts',[])[$dates[0]]??[]) as $other=>$at)if((int)$other!==$uid){$u=get_userdata((int)$other);if($u)$others[]=['name'=>$u->display_name,'at'=>(string)$at];}
+        return array_merge($view,['mode'=>'draft','draft'=>$draft,'check'=>$check,'taken'=>$taken,'om_override'=>$live,'others'=>$others,
+            'names'=>array_map(function($p){return $p['name'];},$in['people']),'depts'=>$this->people_department_names(),
+            'gemini'=>$this->sp_gemini_on()&&$wk['status']==='open','last_batch'=>$draft['batches']?end($draft['batches']):null,
+            'warn_text'=>function($w)use($in){return $this->sp_warning_text($w,array_map(function($p){return $p['name'];},$in['people']),$this->people_department_names());}]);
+    }
+
+    private function sp_assets(){
+        $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
+        $ver=defined('EWS_VERSION')?EWS_VERSION:'1';
+        wp_enqueue_style('workforce-one-planner',$root.'assets/css/app-planner.css',['workforce-one'],$ver);
+        wp_style_add_data('workforce-one-planner','rtl','replace');
+        wp_enqueue_script('workforce-one-planner',$root.'assets/js/schedule-planner.js',['workforce-one-attendance-grid'],$ver,true);
+    }
+
+    /** The panel's HTML (the page, and the answer to a change made by hand). */
+    private function sp_panel_html(array $view){ return $this->render_template('app/planner',['sp'=>$view]); }
+
+    /** One warning in words (the mockup's sentences). @param array<string,mixed> $w @param array<int,string> $names @param array<int,string> $depts */
+    private function sp_warning_text(array $w,array $names,array $depts){
+        $day=function($d){return date_i18n('D j',strtotime($d));};
+        switch($w['kind']){
+            case 'day': case 'dept_day': case 'mgr_day': case 'dept_mgr_day':
+                $mgr=in_array($w['kind'],['mgr_day','dept_mgr_day'],true);
+                $label=$day($w['date']).(in_array($w['kind'],['dept_day','dept_mgr_day'],true)?' · '.($depts[(int)$w['dept']]??''):'');
+                $text=$mgr
+                    /* translators: 1: managers in the office, 2: the managers' minimum */
+                    ?sprintf(_n('%1$d manager in the office, the minimum is %2$d','%1$d managers in the office, the minimum is %2$d',(int)$w['office'],'workforce-one'),(int)$w['office'],(int)$w['min'])
+                    /* translators: 1: people in the office, 2: the minimum */
+                    :sprintf(__('%1$d in the office, the minimum is %2$d','workforce-one'),(int)$w['office'],(int)$w['min']);
+                $why=[];
+                /* translators: %d: people on leave or away */
+                if(!empty($w['leave']))$why[]=sprintf(_n('%d on leave or away','%d on leave or away',(int)$w['leave'],'workforce-one'),(int)$w['leave']);
+                /* translators: %d: people who already have their office days */
+                if(!empty($w['capped']))$why[]=sprintf(_n('%d has reached their office days this week','%d have reached their office days this week',(int)$w['capped'],'workforce-one'),(int)$w['capped']);
+                /* translators: %d: people set to work from home by hand */
+                if(!empty($w['home_set']))$why[]=sprintf(_n('%d is set to work from home','%d are set to work from home',(int)$w['home_set'],'workforce-one'),(int)$w['home_set']);
+                return ['label'=>$label,'text'=>$text.($why?': '.implode(', ',$why):'').'.'];
+            case 'person_over': case 'person_under':
+                /* translators: 1: office days the person has, 2: their number */
+                $text=sprintf(_n('Office %1$d day instead of %2$d','Office %1$d days instead of %2$d',(int)$w['days'],'workforce-one'),(int)$w['days'],(int)$w['target']);
+                /* translators: %s: a weekday */
+                if(!empty($w['for']))$text.=': '.sprintf(__('to reach %s\'s minimum','workforce-one'),date_i18n('l',strtotime($w['for']['date'])));
+                /* translators: %d: free days left in the week */
+                elseif($w['kind']==='person_under'&&isset($w['free'])&&$w['free']<$w['target'])$text.=': '.sprintf(_n('only %d free day this week','only %d free days this week',(int)$w['free'],'workforce-one'),(int)$w['free']);
+                return ['label'=>(string)($names[(int)$w['eid']]??''),'text'=>$text.'.'];
+        }
+        return ['label'=>'','text'=>''];
+    }
+
+    /** A result shown above the panel. @return array{type:string,text:string}|null */
+    private function sp_message($code,$n=0,$d=0){
+        switch($code){
+            case '': return null;
+            /* translators: %d: days in the draft */
+            case 'planned': return ['type'=>'success','text'=>sprintf(_n('The draft is ready: %d day proposed. Nothing is saved until you apply it.','The draft is ready: %d days proposed. Nothing is saved until you apply it.',$n,'workforce-one'),$n)];
+            case 'nothing': return ['type'=>'info','text'=>__('Nothing to plan: every day of this week is already set.','workforce-one')];
+            case 'discarded': return ['type'=>'info','text'=>__('The draft was discarded. Nothing was saved.','workforce-one')];
+            /* translators: %d: days applied */
+            case 'applied': return ['type'=>'success','text'=>sprintf(_n('The draft was applied: %d day saved. Each employee got one message with their week.','The draft was applied: %d days saved. Each employee got one message with their week.',$n,'workforce-one'),$n)];
+            /* translators: %d: days changed by someone else */
+            case 'changed': return ['type'=>'error','text'=>sprintf(_n('Nothing was applied: %d day was set by someone else since your draft, or is now leave or a holiday. Refresh the draft, check it, then apply.','Nothing was applied: %d days were set by someone else since your draft, or are now leave or a holiday. Refresh the draft, check it, then apply.',$n,'workforce-one'),$n)];
+            /* translators: %d: days taken out of the draft */
+            case 'refreshed': return ['type'=>'info','text'=>sprintf(_n('The draft was refreshed: %d day that is no longer free left it.','The draft was refreshed: %d days that are no longer free left it.',$n,'workforce-one'),$n)];
+            case 'locked': return ['type'=>'error','text'=>__('This week is final: it cannot be planned or applied.','workforce-one')];
+            case 'past': return ['type'=>'error','text'=>__('This week has no day left to plan.','workforce-one')];
+            case 'expired': return ['type'=>'error','text'=>__('The draft is no longer available. Plan the week again.','workforce-one')];
+            case 'stale': return ['type'=>'error','text'=>__('The draft changed in another window. Reload the page.','workforce-one')];
+            case 'busy': return ['type'=>'error','text'=>__('Another request on this draft is still running. Try again in a moment.','workforce-one')];
+            case 'types': return ['type'=>'error','text'=>__('The planner needs an active Office and WFH schedule type.','workforce-one')];
+            case 'days_changed': return ['type'=>'error','text'=>__('The working days changed since the draft was made. Plan the week again.','workforce-one')];
+            case 'error': return ['type'=>'error','text'=>__('Nothing was applied: the database refused a day. See the Audit Log.','workforce-one')];
+            /* translators: %d: days Gemini changed */
+            case 'ai_ok': return ['type'=>'success','text'=>sprintf(_n('Gemini changed %d day in the draft.','Gemini changed %d days in the draft.',$n,'workforce-one'),$n)
+                /* translators: %d: changes Gemini asked for that cannot be made */
+                .($d?' '.sprintf(_n('It also asked for %d change that cannot be made (a saved day, leave or a day not planned): left out.','It also asked for %d changes that cannot be made (saved days, leave or days not planned): left out.',$d,'workforce-one'),$d):'')];
+            case 'ai_unclear': return ['type'=>'info','text'=>__('Gemini did not find a change to make. Try naming the person and the day.','workforce-one')];
+            case 'ai_reach': return ['type'=>'error','text'=>__('Could not reach Gemini. Try again in a minute.','workforce-one')];
+            /* translators: %d: seconds */
+            case 'ai_quota': return ['type'=>'error','text'=>__('The Gemini free tier\'s limit is used up for now (it resets daily). Try again later, or change the draft by hand.','workforce-one').($n?' '.sprintf(__('Try again in %d seconds.','workforce-one'),$n):'')];
+            case 'ai_key': return ['type'=>'error','text'=>__('Google refused the API key. An administrator can paste a new key in Feature Configuration.','workforce-one')];
+            case 'ai_model': return ['type'=>'error','text'=>__('The Gemini model is not available to this key.','workforce-one')];
+            case 'ai_busy': return ['type'=>'error','text'=>__('Gemini is busy. Try again in a minute.','workforce-one')];
+            case 'ai_unreadable': return ['type'=>'error','text'=>__('Gemini\'s answer could not be read. Nothing was changed.','workforce-one')];
+            case 'ai_text': return ['type'=>'error','text'=>__('Write what to change, in 500 characters or fewer.','workforce-one')];
+            /* translators: %d: days left as they were */
+            case 'undone': return ['type'=>'info','text'=>__('Gemini\'s changes were undone.','workforce-one').($n?' '.sprintf(_n('%d day was changed by hand since and was left as it is.','%d days were changed by hand since and were left as they are.',$n,'workforce-one'),$n):'')];
+        }
+        return null;
+    }
+
+    /* ------------------------------------------------------------------ handlers */
+
+    /** The checks every handler starts with. $json: answer with JSON instead of a page. */
+    private function sp_guard($nonce_action='ews_sp',$json=false){
+        nocache_headers();
+        $fail=function($code,$status)use($json){
+            if($json)wp_send_json(['ok'=>false,'error'=>$code],$status);
+            wp_die(esc_html__('This action is not available.','workforce-one'),'',['response'=>$status]);
+        };
+        if(!$this->sp_enabled())$fail('off',404);
+        if(!is_user_logged_in())$fail('login',403);
+        if(!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce']??'')),$nonce_action))$fail('nonce',403);
+        if($nonce_action==='ews_sp'&&!$this->sp_admin())$fail('access',403);
+    }
+
+    /** The week posted, checked: a planned week that is open. @return array<string,mixed> */
+    private function sp_posted_week($json=false){
+        $raw=sanitize_text_field(wp_unslash($_POST['week']??''));
+        $wk=$this->valid_date($raw)?$this->sp_week($raw):['dates'=>[],'status'=>'none'];
+        if(!$wk['dates']||$wk['dates'][0]!==$raw)$this->sp_done('expired',0,0,$json,400);
+        if($wk['status']!=='open')$this->sp_done($wk['status']==='locked'?'locked':'past',0,0,$json,409);
+        return $wk;
+    }
+
+    /** Back to the Attendance page with a result (or JSON). */
+    private function sp_done($code,$n=0,$d=0,$json=false,$status=200,array $extra=[]){
+        if($json)wp_send_json(['ok'=>$status<300,'code'=>$code,'message'=>$this->sp_message($code,$n,$d)]+$extra,$status);
+        $this->sp_redirect(['sp_msg'=>$code]+($n?['sp_n'=>$n]:[])+($d?['sp_d'=>$d]:[]));
+    }
+
+    /** Back where the form was, the previous result cleared. */
+    private function sp_redirect(array $args){
+        $u=remove_query_arg(['sp_msg','sp_n','sp_d','grid_saved','grid_skipped','grid_invalid','grid_conflict','grid_locked','grid_leave','saved'],wp_get_referer()?:$this->app_home_url());
+        wp_safe_redirect(add_query_arg($args,$u));exit;
+    }
+
+    public function sp_plan_handler(){
+        $this->sp_guard();
+        $wk=$this->sp_posted_week();
+        $t=$this->sp_types();
+        if($t['office']===''||$t['home']==='')$this->sp_done('types');
+        $uid=get_current_user_id();
+        $old=$this->sp_draft_get($uid,$wk['dates'][0]);
+        $attempt=$old?(int)$old['attempt']+1:absint($_POST['attempt']??0);
+        $in=$this->sp_input($wk,$attempt);
+        $plan=WeekPlanner::plan($in);
+        $n=0;foreach($plan['cells'] as $days)$n+=count($days);
+        if(!$n){if($old)$this->sp_draft_delete($uid,$wk['dates'][0]);$this->sp_done('nothing');}
+        $draft=PlanDraft::fromPlan($wk['dates'][0],$wk['dates'],$attempt,$plan,$uid,current_time('mysql'));
+        $this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$draft){$this->sp_draft_put($uid,$draft);});
+        $check=PlanCheck::run($in,$plan['cells'],$plan['overs']);
+        $this->audit('schedule_planner_planned','schedule',0,$wk['dates'][0].' | '.$n.' days proposed | '.count($check['warnings']).' warnings | attempt '.$attempt);
+        $this->sp_done('planned',$n);
+    }
+
+    public function sp_discard_handler(){
+        $this->sp_guard();
+        $week=sanitize_text_field(wp_unslash($_POST['week']??''));
+        $uid=get_current_user_id();
+        if($this->valid_date($week)&&$this->sp_draft_get($uid,$week)){
+            $this->sp_draft_delete($uid,$week);
+            $this->audit('schedule_planner_discarded','schedule',0,$week);
+        }
+        $this->sp_done('discarded');
+    }
+
+    /** A day of the draft changed by hand on the grid (JSON). */
+    public function sp_edit_handler(){
+        $this->sp_guard('ews_sp',true);
+        $wk=$this->sp_posted_week(true);
+        $uid=get_current_user_id();$week=$wk['dates'][0];
+        $eid=absint($_POST['employee']??0);$date=sanitize_text_field(wp_unslash($_POST['date']??''));$status=sanitize_text_field(wp_unslash($_POST['status']??''));
+        if($status!==''&&!in_array($status,$this->schedule_type_names(true),true))wp_send_json(['ok'=>false,'error'=>'status'],400);
+        $result=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$eid,$date,$status){
+            $draft=$this->sp_draft_get($uid,$week);
+            if(!$draft)return 'expired';
+            if((int)($_POST['rev']??0)!==(int)$draft['rev'])return 'stale';
+            if(!PlanDraft::has($draft,$eid,$date))return 'expired';
+            $draft=PlanDraft::setCell($draft,$eid,$date,$status);
+            $this->sp_draft_put($uid,$draft);
+            return $draft;
+        },'busy',5);
+        if(!is_array($result))$this->sp_done($result,0,0,true,409);
+        wp_send_json(['ok'=>true,'rev'=>(int)$result['rev'],'html'=>$this->sp_panel_html($this->sp_attendance_view($wk['dates'],[]))]);
+    }
+
+    /** The days no longer free leave the draft; the rest and the changes made by hand stay. */
+    public function sp_refresh_handler(){
+        $this->sp_guard();
+        $wk=$this->sp_posted_week();
+        $uid=get_current_user_id();$week=$wk['dates'][0];
+        $n=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$wk){
+            $draft=$this->sp_draft_get($uid,$week);
+            if(!$draft)return -1;
+            $in=$this->sp_input($wk,(int)$draft['attempt']);
+            $r=PlanDraft::dropTaken($draft,$in['fixed'],$in['blocked'],$in['holidays']+array_fill_keys(array_diff($wk['dates'],$wk['open']),'past'),array_keys($in['people']));
+            $this->sp_draft_put($uid,$r['draft']);
+            return $r['dropped'];
+        },-2,5);
+        if($n===-1)$this->sp_done('expired');
+        if($n===-2)$this->sp_done('busy');
+        $this->sp_done('refreshed',(int)$n);
+    }
+
+    public function sp_apply_handler(){
+        $this->sp_guard();
+        $wk=$this->sp_posted_week();
+        $uid=get_current_user_id();$week=$wk['dates'][0];
+        $draft=$this->sp_draft_get($uid,$week);
+        if(!$draft)$this->sp_done('expired');
+        if((int)($_POST['rev']??0)!==(int)$draft['rev'])$this->sp_done('stale');
+        $result=$this->ews_with_lock('sp_apply_'.$week,function()use($uid,$wk,$draft){
+            $in=$this->sp_input($wk,(int)$draft['attempt']);
+            $cells=PlanDraft::statuses($draft);
+            // Every day is checked again: still empty, not a pending leave or a holiday, after today, someone still planned, a type still active.
+            $active=$this->schedule_type_names(true);
+            $r=PlanDraft::dropTaken($draft,$in['fixed'],$in['blocked'],$in['holidays']+array_fill_keys(array_diff($wk['dates'],$wk['open']),'past'),array_keys($in['people']));
+            $bad=$r['dropped'];
+            foreach($cells as $days)foreach($days as $st)if(!in_array($st,$active,true))$bad++;
+            if($bad)return ['code'=>'changed','n'=>$bad];
+            $check=PlanCheck::run($in,$cells,(array)$draft['overs']);
+            $src=PlanDraft::sources($draft);
+            $n=0;foreach($cells as $days)$n+=count($days);
+            $summary=$wk['dates'][0].' | '.$n.' days | planner '.$src['plan'].', by hand '.$src['manual'].', Gemini '.$src['ai'].' | '.count($check['warnings']).' warnings open';
+            $res=$this->services()->planApply()->apply($cells,$uid,$summary);
+            if(!$res['ok'])return $res['error']?['code'=>'error','n'=>0]:['code'=>'changed','n'=>count($res['conflicts'])];
+            return ['code'=>'applied','n'=>$res['inserted']];
+        },['code'=>'busy','n'=>0],10);
+        if($result['code']==='applied')$this->sp_draft_delete($uid,$week);
+        else $this->audit('schedule_planner_apply_refused','schedule',0,$week.' | '.$result['code'].' | '.$result['n']);
+        if($result['code']==='applied')$this->sp_redirect(['sp_msg'=>'applied','sp_n'=>$result['n']]);
+        $this->sp_done($result['code'],(int)$result['n']);
+    }
+
+    /** Ask Gemini to change the draft (docs/tasks/schedule-planner.md §5). */
+    public function sp_ask_handler(){
+        $this->sp_guard();
+        if(!$this->sp_gemini_on())$this->sp_done('ai_key');
+        $wk=$this->sp_posted_week();
+        $uid=get_current_user_id();$week=$wk['dates'][0];
+        $text=trim(sanitize_textarea_field(wp_unslash($_POST['text']??'')));
+        if($text===''||mb_strlen($text)>GeminiContract::MAX_SENTENCE)$this->sp_done('ai_text');
+        $draft=$this->sp_draft_get($uid,$week);
+        if(!$draft)$this->sp_done('expired');
+        if((int)($_POST['rev']??0)!==(int)$draft['rev'])$this->sp_done('stale');
+        $out=$this->ews_with_lock('sp_ask_'.$uid,function()use($uid,$wk,$week,$draft,$text){
+            $in=$this->sp_input($wk,(int)$draft['attempt']);
+            $cells=PlanDraft::statuses($draft);
+            $sent=GeminiContract::week($in,$cells,$this->people_department_names(),$text);
+            $model=(string)apply_filters('ews_planner_gemini_model',GeminiContract::DEFAULT_MODEL);
+            if(!GeminiContract::validModel($model))$model=GeminiContract::DEFAULT_MODEL;
+            if(function_exists('set_time_limit'))@set_time_limit(60);
+            $res=wp_remote_post(GeminiContract::url($model),['timeout'=>25,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
+                'headers'=>['Content-Type'=>'application/json','x-goog-api-key'=>$this->sp_key()],'body'=>wp_json_encode(GeminiContract::body($sent['data']))]);
+            $status=is_wp_error($res)?0:(int)wp_remote_retrieve_response_code($res);
+            $parsed=GeminiContract::parse($status,is_wp_error($res)?'':(string)wp_remote_retrieve_body($res),is_wp_error($res)?'':(string)wp_remote_retrieve_header($res,'retry-after'));
+            $base=$week.' | HTTP '.$status.' | ';
+            if(!$parsed['ok']){$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
+            $v=GeminiContract::validate($parsed['changes'],$sent['refs'],$in,$cells);
+            if(!$v['valid']){$this->audit('planner_gemini_ask','schedule',0,$base.'no change | dropped '.$v['dropped'].' | '.$text);return ['ai_unclear',0,0];}
+            // Each change in order, with what it does to the rules (a change that breaks one still goes in, warned: owner, decision 8).
+            $changes=[];$now=$cells;$warned=0;
+            foreach($v['valid'] as $c){
+                $after=$now;$after[$c['eid']][$c['date']]=$c['to'];
+                $c['warn']=PlanCheck::delta($in,$now,$after,$c['eid'],$c['date']);
+                if($c['warn'])$warned++;
+                $changes[]=$c;$now=$after;
+            }
+            $saved=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$draft,$changes,$text){
+                $cur=$this->sp_draft_get($uid,$week);
+                if(!$cur||(int)$cur['rev']!==(int)$draft['rev'])return false;
+                $this->sp_draft_put($uid,PlanDraft::addBatch($cur,strtolower(wp_generate_password(10,false,false)),current_time('mysql'),$text,$changes));
+                return true;
+            },false,5);
+            if(!$saved)return ['stale',0,0];
+            $this->audit('planner_gemini_ask','schedule',0,$base.count($changes).' changed, '.$warned.' warned, '.$v['dropped'].' dropped | '.$text);
+            return ['ai_ok',count($changes),$v['dropped']];
+        },['busy',0,0],0);
+        $this->sp_done($out[0],$out[1],$out[2]);
+    }
+
+    public function sp_undo_handler(){
+        $this->sp_guard();
+        $wk=$this->sp_posted_week();
+        $uid=get_current_user_id();$week=$wk['dates'][0];
+        $batch=sanitize_key(wp_unslash($_POST['batch']??''));
+        $out=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$batch){
+            $draft=$this->sp_draft_get($uid,$week);
+            if(!$draft)return ['expired',0];
+            if((int)($_POST['rev']??0)!==(int)$draft['rev'])return ['stale',0];
+            $r=PlanDraft::undoBatch($draft,$batch);
+            if(!$r['found'])return ['expired',0];
+            $this->sp_draft_put($uid,$r['draft']);
+            $this->audit('planner_gemini_undo','schedule',0,$week.' | '.$r['undone'].' undone, '.$r['skipped'].' kept');
+            return ['undone',$r['skipped']];
+        },['busy',0],5);
+        $this->sp_done($out[0],$out[1]);
+    }
+
+    /* ------------------------------------------------------------------ the people: preferred days (app) and their own number (admin) */
+
+    /** My Profile's card (null unless the planner and preferred days are on and the person's attendance is tracked). @param object $emp */
+    private function sp_my_prefs_view($emp){
+        if(!$this->sp_enabled()||!$emp)return null;
+        $cfg=$this->sp_settings();
+        if(!$cfg['prefs']||!$this->employee_attendance_enabled((int)$emp->id))return null;
+        $row=$this->sp_people_store()->one((int)$emp->id);
+        $this->sp_assets_profile();
+        return ['prefs'=>PlannerPrefs::decode($row['prefs']??null),'days'=>$this->working_days(),'names'=>$this->working_day_names(),
+            'office_days'=>$row['office_days']??$cfg['office_days'],'post_url'=>admin_url('admin-post.php'),'saved'=>sanitize_key($_GET['profile_updated']??'')==='prefs'];
+    }
+
+    private function sp_assets_profile(){
+        $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
+        wp_enqueue_style('workforce-one-planner',$root.'assets/css/app-planner.css',['workforce-one'],defined('EWS_VERSION')?EWS_VERSION:'1');
+        wp_style_add_data('workforce-one-planner','rtl','replace');
+    }
+
+    public function sp_prefs_save_handler(){
+        $this->sp_guard('ews_sp_prefs');
+        $emp=$this->current_employee();
+        if(!$emp||!$this->sp_settings()['prefs']||!$this->employee_attendance_enabled((int)$emp->id))wp_die(esc_html__('This action is not available.','workforce-one'),'',['response'=>403]);
+        $prefs=PlannerPrefs::encode(array_map('sanitize_key',(array)wp_unslash($_POST['sp_pref']??[])),$this->working_days());
+        $this->sp_people_store()->savePrefs((int)$emp->id,$prefs,get_current_user_id(),current_time('mysql'));
+        $this->audit('planner_prefs_saved','employee',(int)$emp->id,$prefs);
+        $u=remove_query_arg(['profile_updated','profile_error'],wp_get_referer()?:$this->app_home_url());
+        wp_safe_redirect(add_query_arg(['ews_view'=>'profile','profile_updated'=>'prefs'],$u));exit;
+    }
+
+    /** The employee's profile in wp-admin: their own number of office days (administrators) and their preferred days. @return array<string,mixed>|null */
+    private function sp_profile_view($employee_id){
+        if(!$this->sp_enabled())return null;
+        $row=$this->sp_people_store()->one((int)$employee_id);
+        $names=$this->working_day_names();$prefs=PlannerPrefs::decode($row['prefs']??null);$words=[];
+        foreach($prefs as $w=>$c)$words[]=$names[$w].' '.($c==='o'?__('office','workforce-one'):__('home','workforce-one'));
+        return ['default'=>$this->sp_settings()['office_days'],'own'=>$row['office_days']??null,'prefs'=>$words,'can'=>$this->sp_admin(),
+            'working'=>count($this->working_days()),'post_url'=>admin_url('admin-post.php'),'saved'=>isset($_GET['sp_saved']),'error'=>isset($_GET['sp_error'])];
+    }
+
+    public function sp_employee_save_handler(){
+        $this->sp_guard();
+        $eid=absint($_POST['employee_id']??0);
+        $back=admin_url('admin.php?page=ews31-employee-profile&employee_id='.$eid);
+        $days=PlannerSettings::officeDaysFromPost(sanitize_key($_POST['sp_mode']??''),sanitize_text_field(wp_unslash($_POST['sp_days']??'')),count($this->working_days()));
+        if(!$eid||$days===false){wp_safe_redirect(add_query_arg('sp_error',1,$back).'#ews-planner');exit;}
+        $old=$this->sp_people_store()->one($eid)['office_days']??null;
+        if($old!==$days){
+            $this->sp_people_store()->saveOfficeDays($eid,$days,get_current_user_id(),current_time('mysql'));
+            $this->audit('planner_office_days_saved','employee',$eid,($old===null?'default':$old).' → '.($days===null?'default':$days));
+        }
+        wp_safe_redirect(add_query_arg('sp_saved',1,$back).'#ews-planner');exit;
+    }
+
+    /* ------------------------------------------------------------------ Feature Configuration */
+
+    /** @return array<string,mixed> */
+    private function sp_features_view(){
+        $t=$this->sp_types();
+        return ['on'=>$this->sp_enabled(),'gemini'=>$this->sp_gemini_switch(),'settings'=>$this->sp_settings(),'key'=>$this->sp_key_state(),
+            'can'=>$this->sp_admin(),'sodium'=>SecretBox::available(),'types_ok'=>$t['office']!==''&&$t['home']!==''];
+    }
+
+    /**
+     * Validates the planner's part of the Features form (before anything is saved). @param array<string,mixed> $post unslashed
+     * @return array<string,mixed>|null what to save; null when the form has no planner part or the person may not change it
+     */
+    private function sp_features_validate(array $post){
+        if(!isset($post['schedule_planner_present'])||!$this->sp_admin())return null;
+        $s=PlannerSettings::fromPost($post);
+        if($s['error']!=='')$this->features_redirect(['features_error'=>$s['error']]);
+        $key=trim((string)($post['sp_gemini_key']??''));
+        if($key!==''&&!PlannerSettings::validKey($key))$this->features_redirect(['features_error'=>'sp_key']);
+        if($key!==''&&!SecretBox::available())$this->features_redirect(['features_error'=>'sp_sodium']);
+        return ['on'=>!empty($post['schedule_planner_enabled']),'gemini'=>!empty($post['planner_gemini_enabled']),'settings'=>$s['value'],'key'=>$key,'remove'=>!empty($post['sp_gemini_remove'])];
+    }
+
+    /** Saves what sp_features_validate() returned: each value only when it changed, so a save that leaves the planner off writes nothing. */
+    private function sp_features_save($v){
+        if(!$v)return;
+        if($this->sp_enabled()!==$v['on']){
+            update_option('ews_feature_schedule_planner',$v['on']?1:0,false);
+            if($v['on'])$this->sp_people_store()->ensureSchema();
+            $this->audit('schedule_planner_feature_update','settings',0,$v['on']?'enabled':'disabled');
+        }
+        $stored=get_option('ews_schedule_planner',[]);
+        if(PlannerSettings::config($stored)!==PlannerSettings::config($v['settings'])){
+            if($v['settings'])update_option('ews_schedule_planner',$v['settings'],false);else delete_option('ews_schedule_planner');
+            $this->audit('schedule_planner_settings_update','settings',0,wp_json_encode(PlannerSettings::config($v['settings'])));
+        }
+        if($this->sp_gemini_switch()!==$v['gemini']){
+            update_option('ews_feature_planner_gemini',$v['gemini']?1:0,false);
+            $this->audit('planner_gemini_feature_update','settings',0,$v['gemini']?'enabled':'disabled');
+        }
+        if($v['key']!==''){
+            update_option('ews_planner_gemini_key',SecretBox::seal($v['key'],$this->sp_key_secret()),false);
+            $this->audit('planner_gemini_key_saved','settings',0,'');
+        }elseif($v['remove']&&get_option('ews_planner_gemini_key','')!==''){
+            delete_option('ews_planner_gemini_key');
+            $this->audit('planner_gemini_key_removed','settings',0,'');
+        }
+    }
+}

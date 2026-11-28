@@ -135,6 +135,7 @@ $filters = ['all' => __('All', 'workforce-one'), 'Men' => __('Men', 'workforce-o
                     <?php endforeach; ?>
                 </ol>
             </section>
+<?php if (!empty($sp_prefs)) include __DIR__ . '/planner-prefs.php'; /* schedule planner (3.31.168): null when off */ ?>
 
             <?php if ($leave_balances): ?>
             <section class="wfo-profile-card" aria-labelledby="wfo-bal-title">

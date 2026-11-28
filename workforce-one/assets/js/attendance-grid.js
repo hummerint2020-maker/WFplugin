@@ -12,7 +12,7 @@
     function init() {
         var form = document.getElementById('ews-grid-form');
         if (!form) return;
-        var cells = Array.prototype.slice.call(form.querySelectorAll('td.ews-att-day[data-employee]:not([data-held])'));
+        var cells = Array.prototype.slice.call(form.querySelectorAll('td.ews-att-day[data-employee]:not([data-held]):not([data-sp])'));   // a planner draft's day (data-sp, 3.31.168) is saved by the planner, not here
         var picker = document.getElementById('wfo-attg-picker');
         var scrim = form.querySelector('.wfo-attg-scrim');
         var title = document.getElementById('wfo-attg-picker-title');
@@ -68,6 +68,7 @@
         }
 
         function setValue(td, value) {
+            var before = td.dataset.value;
             td.dataset.value = value;
             td.setAttribute('data-planned', value);
             Array.prototype.slice.call(td.classList).forEach(function (c) { if (c.indexOf('ews-plan-') === 0) td.classList.remove(c); });
@@ -78,6 +79,7 @@
                 if (!takesBranch(value)) td.setAttribute('data-branch', '');
                 setBranch(td, td.getAttribute('data-branch') || '');
             } else td.classList.toggle('is-changed', value !== td.dataset.original);
+            if (td.hasAttribute('data-sp')) td.dispatchEvent(new CustomEvent('ews:cellset', { bubbles: true, detail: { value: value, before: before } }));
         }
 
         function closePicker(focusBack) {

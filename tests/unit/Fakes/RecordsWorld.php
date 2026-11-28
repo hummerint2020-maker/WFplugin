@@ -107,6 +107,7 @@ final class RecordsWorld
         return new ScheduleDayService($this->days, $this->peoplePort(), new class implements ScheduleNotifier {
             public function dayChanged(int $u, string $d, string $s, int $id): void {}
             public function weekFinal(int $u, array $days, string $link): void {}
+            public function weekPlanned(int $u, array $days): void {}
         }, $this->auditPort(), $this->clock());
     }
 

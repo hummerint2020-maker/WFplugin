@@ -86,6 +86,7 @@ trait EWS_Features_Trait {
             'confirm_labels'=>FeatureSettings::CONFIRM_ACTIONS,
             'confirm'=>FeatureSettings::confirmState($this->option('ews_confirmation_actions')),
             'privacy_html'=>$this->privacy_settings_section(),
+            'planner'=>$this->sp_features_view(),   // schedule planner (3.31.168)
             'office_minimum'=>$om_tab['settings'],'om_teams'=>$this->om_admin_teams($om_tab['dept']),'om_managers'=>$this->om_admin_managers($om_tab['dept']),'om_statuses'=>$this->schedule_type_names(true),
             'om_departments'=>$om_tab['departments'],'om_dept'=>$om_tab['dept'],'om_dept_own'=>$om_tab['own'],
             'week_lock'=>$this->week_lock_settings(),'week_lock_next'=>$this->week_lock_next(),'timezone'=>wp_timezone_string(),'week_lock_can'=>$this->week_lock_can_override(),
@@ -123,6 +124,7 @@ trait EWS_Features_Trait {
             if($wl_error!=='')$this->features_redirect(['features_error'=>'wl_'.$wl_error]);
         }
         $occ=$this->occasions_validate($post);   // Occasions (3.31.145)
+        $sp=$this->sp_features_validate($post);   // Schedule planner (3.31.168)
         [$early,$error]=FeatureSettings::earlyLeave($post['early_leave_max']??120,$post['early_leave_monthly']??240);
         if($error)$this->features_redirect(['features_error'=>$error]);
 
@@ -204,6 +206,7 @@ trait EWS_Features_Trait {
             if($hl!==$this->hr_letter_settings())update_option('ews_hr_letters',$hl,false);
         }
         $this->occasions_store($occ);
+        $this->sp_features_save($sp);
         // System health (3.31.110): the switch, how many requests give query detail, how long the daily history is kept.
         if(isset($post['health_present'])){
             $was=$this->health_enabled();$now=$flag('health_enabled')?1:0;

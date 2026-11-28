@@ -108,6 +108,11 @@ final class WordPressScheduleDayStore implements ScheduleDayStore
         return (array) $this->db->get_results($this->db->prepare("SELECT employee_id,work_date,status FROM {$this->table} WHERE work_date IN ($ph) ORDER BY work_date ASC", ...$dates));
     }
 
+    public function rowsBetween(string $from, string $to): array
+    {
+        return (array) $this->db->get_results($this->db->prepare("SELECT employee_id,work_date,status FROM {$this->table} WHERE work_date BETWEEN %s AND %s", $from, $to));
+    }
+
     public function calendarEvents(string $start, string $end): array
     {
         return (array) $this->db->get_results($this->db->prepare(

@@ -90,6 +90,7 @@ final class LeaveReturnServiceTest extends TestCase
             new class implements ScheduleNotifier {
                 public function dayChanged(int $u, string $d, string $s, int $id): void {}
                 public function weekFinal(int $u, array $days, string $link): void {}
+                public function weekPlanned(int $u, array $days): void {}
             }, $this->audit, $clock);
         return new LeaveReturnService($this->store, $this->site, $days, $this->tx, $this->audit, $clock);
     }

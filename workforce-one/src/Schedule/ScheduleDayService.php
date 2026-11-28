@@ -49,6 +49,12 @@ final class ScheduleDayService
     }
 
     /** @return array<int,string> employee id => the day's status, for everyone with a row that day (the Smart Nudges cron, 3.31.148) */
+    /** Every row from $from to $to (the schedule planner's fair rotation, 3.31.168). @return object[] */
+    public function rowsBetween(string $from, string $to): array
+    {
+        return $this->store->rowsBetween($from, $to);
+    }
+
     public function statusesOn(string $date): array
     {
         $out = [];

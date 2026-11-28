@@ -70,6 +70,13 @@ trait EWS_Services_Trait {
             foreach($days as $d=>$st)$parts[]=date_i18n('D',strtotime($d)).' '.$st;
             $this->notify($uid,'schedule',__('Next week\'s schedule is final','workforce-one'),implode(' · ',$parts),['url'=>$link,'entity'=>'week_lock']);
         };
+        // The schedule planner's Apply (3.31.168): one message per person with their week (owner, decision 9).
+        $week_planned=function($uid,$days){
+            $parts=[];
+            foreach($days as $d=>$st)$parts[]=date_i18n('D d M',strtotime($d)).': '.$st;
+            $this->notify($uid,'schedule',__('Your schedule is ready','workforce-one'),esc_html(implode(' · ',$parts)),
+                ['type'=>'info','entity'=>'schedule_planner','url'=>add_query_arg('ews_view','schedule',$this->app_home_url())]);
+        };
         $reassign=function($employee,$from,$to,&$pending){return $this->approval_reassign_supervisor($employee,$from,$to,$pending);};
         $tell_manager=function($employee,$to,$pending){$this->approval_reassign_notify($employee,$to,$pending);};
         // An employee's account or status may make a waiting substitute able to take what waits (3.31.151): the next page load syncs.
@@ -149,11 +156,12 @@ trait EWS_Services_Trait {
                     return $claimed===1;
                 }
             },
-            new class($day_changed,$week_final) implements ScheduleNotifier {
-                private $changed;private $final;
-                public function __construct(callable $changed,callable $final){ $this->changed=$changed;$this->final=$final; }
+            new class($day_changed,$week_final,$week_planned) implements ScheduleNotifier {
+                private $changed;private $final;private $planned;
+                public function __construct(callable $changed,callable $final,callable $planned){ $this->changed=$changed;$this->final=$final;$this->planned=$planned; }
                 public function dayChanged(int $wpUserId,string $date,string $status,int $scheduleId): void { ($this->changed)($wpUserId,$date,$status,$scheduleId); }
                 public function weekFinal(int $wpUserId,array $days,string $link): void { ($this->final)($wpUserId,$days,$link); }
+                public function weekPlanned(int $wpUserId,array $days): void { ($this->planned)($wpUserId,$days); }
             },
             new class($db) implements Transaction {
                 private $db;

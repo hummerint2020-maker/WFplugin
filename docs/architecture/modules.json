@@ -257,14 +257,16 @@
         "attendance-cards",
         "office-minimum",
         "shift-history",
-        "week-lock"
+        "week-lock",
+        "schedule-planner"
       ],
       "tables": [
         "schedule",
         "schedule_swaps",
         "company_calendar",
         "employee_shift_periods",
-        "shift_versions"
+        "shift_versions",
+        "planner_people"
       ],
       "api": [
         "working_days",
@@ -314,7 +316,12 @@
         "shift_prime_people",
         "schedule_table_name",
         "swap_notice_text",
-        "prime_shift_cache"
+        "prime_shift_cache",
+        "sp_my_prefs_view",
+        "sp_profile_view",
+        "sp_features_view",
+        "sp_features_validate",
+        "sp_features_save"
       ],
       "layered": [
         {
@@ -341,6 +348,15 @@
           "traits_clean": [
             "week-lock"
           ]
+        },
+        {
+          "slice": "planner",
+          "tables": ["planner_people"],
+          "store": "workforce-one/src/Schedule/Data/WordPressPlannerPeopleStore.php",
+          "services": ["workforce-one/src/Schedule/PlanApplyService.php"],
+          "reads": [],
+          "moved": [],
+          "traits_clean": ["schedule-planner"]
         }
       ],
       "exports": [

@@ -13,6 +13,7 @@
  * @var string[] $dates
  * @var string $today
  * @var int $current_emp_id
+ * @var string $planner_html          the schedule planner's bar or draft (3.31.168; '' when off or not an administrator)
  * @var array<int,array<string,array{planned:string,actual:string,badge:array{class:string,label:string,detail:string}}>> $days
  * @var array<string,int> $summary      Present / Late / Absent / Leave day counts
  * @var array<string,array{recorded:int,absent:int}> $day_summary
@@ -259,6 +260,7 @@ $wl_readonly = $week_lock && $week_lock['locked'] && !$week_lock['override'];
     </section>
 
     <?php echo $office_min_html; // phpcs:ignore WordPress.Security.EscapeOutput -- templates/app/office-minimum.php escapes ?>
+<?php if ($planner_html !== ''): echo $planner_html; /* phpcs:ignore WordPress.Security.EscapeOutput -- templates/app/planner.php escapes (schedule planner, 3.31.168) */ endif; ?>
 
     <form method="post" action="<?php echo esc_url($post_url); ?>" id="ews-grid-form"<?php if ($branch): ?> data-ews-branch-statuses="<?php echo esc_attr(wp_json_encode($branch['statuses'])); ?>"<?php endif; ?>>
         <input type="hidden" name="action" value="ews31_att_grid_save">
@@ -286,7 +288,7 @@ $wl_readonly = $week_lock && $week_lock['locked'] && !$week_lock['override'];
                     <tr class="ews-att-employee-row <?php echo esc_attr(trim(($current_emp_id === $eid ? 'current-user ' : '') . (!empty($e->_schedule_team_manager) ? 'team-manager' : ''))); ?>" <?php echo $row_attrs($e); ?>>
                         <td class="ews-att-employee"><?php echo $avatar($e); ?><div><strong><?php echo $badges($e); ?></strong><small><?php echo esc_html($e->domain_name); ?></small><?php if (!empty($e->_schedule_primary_team)): ?><span class="ews-att-team-label"><?php echo esc_html($e->_schedule_primary_team); ?></span><?php endif; ?></div></td>
                         <?php foreach ($dates as $i => $d): $day = $days[$eid][$d]; $planned = (string) $day['planned']; $is_held = isset($held[$eid][$d]); $cell_ro = $wl_readonly || $is_held; ?>
-                        <td class="ews-att-day <?php echo $d === $today ? 'is-today ' : ''; ?><?php echo esc_attr($plan_class($planned)); ?>"<?php echo $is_held ? ' data-held="1"' : ''; ?> data-employee="<?php echo $eid; ?>" data-day="<?php echo (int) $i; ?>" data-status="<?php echo esc_attr($day['actual']); ?>" data-planned="<?php echo esc_attr($planned); ?>"<?php if ($branch): $pb = (int) ($branch['planned'][$eid][$d] ?? 0); ?> data-branch="<?php echo $pb ? $pb : ''; ?>" data-branches="<?php echo esc_attr(implode(',', $branch['mine'][$eid] ?? [])); ?>" data-main-name="<?php echo esc_attr($branch['names'][$branch['main'][$eid] ?? 0] ?? ''); ?>"<?php endif; ?>>
+                        <td class="ews-att-day <?php echo $d === $today ? 'is-today ' : ''; ?><?php echo esc_attr($plan_class($planned)); ?><?php echo isset($day['proposed']) ? ' wfo-sp-proposed" data-sp="' . esc_attr($day['proposed']) . '" data-sp-date="' . esc_attr($d) : ''; ?>"<?php echo $is_held ? ' data-held="1"' : ''; ?> data-employee="<?php echo $eid; ?>" data-day="<?php echo (int) $i; ?>" data-status="<?php echo esc_attr($day['actual']); ?>" data-planned="<?php echo esc_attr($planned); ?>"<?php if ($branch): $pb = (int) ($branch['planned'][$eid][$d] ?? 0); ?> data-branch="<?php echo $pb ? $pb : ''; ?>" data-branches="<?php echo esc_attr(implode(',', $branch['mine'][$eid] ?? [])); ?>" data-main-name="<?php echo esc_attr($branch['names'][$branch['main'][$eid] ?? 0] ?? ''); ?>"<?php endif; ?>>
                             <?php $cell_title = $e->name . ' · ' . date_i18n('D d M', strtotime($d)); ?><button type="button" class="wfo-attg-chip"<?php echo $cell_ro ? ' disabled aria-disabled="true"' : ' data-ews-cell aria-haspopup="dialog"'; ?><?php echo $is_held ? ' title="' . esc_attr__('Approved leave: HR records a return from leave', 'workforce-one') . '"' : ''; ?> data-title="<?php echo esc_attr($cell_title); ?>"><span class="screen-reader-text"><?php echo esc_html($cell_title); ?></span><span class="wfo-attg-dname" aria-hidden="true"><?php echo esc_html(date_i18n('D', strtotime($d))); ?></span><b><?php echo esc_html($planned !== '' ? $planned : $not_set); ?></b><?php if ($cell_ro): ?><span class="wfo-wl-cell-lock" aria-hidden="true"><?php echo Icons::svg('lock', 12, 2.4); ?></span><?php endif; ?><?php if ($branch): $pb = (int) ($branch['planned'][$eid][$d] ?? 0); $takes = in_array($planned, $branch['statuses'], true); ?><small class="wfo-attg-branch<?php echo $pb ? '' : ' is-main'; ?>"<?php echo $takes ? '' : ' hidden'; ?>><?php echo esc_html($pb && isset($branch['names'][$pb]) ? $branch['names'][$pb] : ($branch['names'][$branch['main'][$eid] ?? 0] ?? '')); ?></small><?php endif; ?></button>
                             <div class="ews-att-result <?php echo esc_attr($day['badge']['class']); ?>"><?php echo $result($day['badge'], 'small'); ?></div>
                         </td>
