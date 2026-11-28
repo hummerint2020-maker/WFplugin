@@ -21,7 +21,7 @@ final class Hub
     public const CHANGED = 'changed';
     /** The request moved to another approval level since the page was opened: nothing was changed (3.31.122). */
     public const MOVED = 'moved';
-    /** A schedule change approved with some days not applied: they changed since the request (3.31.168). */
+    /** A schedule change approved with some days not applied (changed since, too far back, a closed month...) (3.31.168). */
     public const SC_PARTIAL = 'sc_partial';
     /** A schedule change not approved: a day changed since the request and the setting is "apply nothing" (3.31.168). */
     public const SC_CHANGED = 'sc_changed';
@@ -114,7 +114,7 @@ final class Hub
             self::ERROR => 'The request could not be processed.',
             self::CHANGED => 'Nothing was changed: a schedule day of this swap changed since the request. You can reject it.',
             self::MOVED => 'This request moved to another level since you opened the page; nothing was changed.',
-            self::SC_PARTIAL => 'Approved: some days were not applied because they changed since the request; My requests and the Audit Log list them.',
+            self::SC_PARTIAL => 'Approved, but not every day was applied; My requests and the Audit Log say why for each day.',
             self::SC_CHANGED => 'Nothing was changed: a day of this schedule change changed since the request. You can reject it.',
         ];
         return $messages[$key] ?? null;

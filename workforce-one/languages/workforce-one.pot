@@ -13583,7 +13583,7 @@ msgstr ""
 msgid "Approved: the days were applied and each employee was told."
 msgstr ""
 
-msgid "Approved, but not every day was applied: some changed since the request. My requests and the Audit Log list them."
+msgid "Approved, but not every day was applied. My requests and the Audit Log say why for each day."
 msgstr ""
 
 msgid "Rejected, and the manager was told."
@@ -13672,7 +13672,7 @@ msgid "Your schedule change was partly applied"
 msgstr ""
 
 #, php-format
-msgid "Request #%1$d: %2$d day(s) applied; %3$d not, because they changed before the decision. See My requests."
+msgid "Request #%1$d: %2$d day(s) applied; %3$d not. My requests says why for each day."
 msgstr ""
 
 msgid "Your schedule change was rejected"
@@ -13889,7 +13889,8 @@ msgid "Your schedule change was approved but not applied"
 msgstr ""
 
 #. translators: %d: request number
-msgid "Request #%d: none of the days was applied, because they all changed before the decision. See My requests."
+msgid "Request #%d: none of the days was applied. My requests says why for each day."
+msgstr ""
 
 #. translators: 1: number of days, 2: leave type, 3: first day, 4: last day, 5: the company holidays, 6: days the leave counts now
 #: includes/trait-services.php:188
@@ -14566,3 +14567,9 @@ msgstr ""
 #. translators: %d: days
 msgid "Now more than %d days ago: approving will not apply this day."
 msgstr ""
+
+#. translators: %d: days
+msgid "%d day too far back"
+msgid_plural "%d days too far back"
+msgstr[0] ""
+msgstr[1] ""

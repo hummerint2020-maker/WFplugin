@@ -228,7 +228,7 @@ trait EWS_Schedule_Change_Trait {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only
         if(isset($_GET['scd_done'])){
             $m=['approved'=>__('Approved: the days were applied and each employee was told.','workforce-one'),
-                'partial'=>__('Approved, but not every day was applied: some changed since the request. My requests and the Audit Log list them.','workforce-one'),
+                'partial'=>__('Approved, but not every day was applied. My requests and the Audit Log say why for each day.','workforce-one'),
                 'rejected'=>__('Rejected, and the manager was told.','workforce-one'),
                 'advanced'=>__('Approved at your level. It moves to the next one.','workforce-one')];
             $k=sanitize_key($_GET['scd_done']);
@@ -265,18 +265,19 @@ trait EWS_Schedule_Change_Trait {
         if(!$c)return null;
         $r=$c['request'];
         $refuse=$this->sc_settings()['changed_day']==='refuse';
-        $days=[];$changed=0;$people=[];
+        $days=[];$changed=0;$tooOld=0;$people=[];
         $past=(int)$this->sc_settings()['past_days'];
         $oldest=\WorkforceOne\Schedule\ScheduleChangeRules::addDays(current_time('Y-m-d'),-$past);
         foreach($c['days'] as $d){
             $people[(int)$d['employee']]=true;
             $warn='';
             /* translators: %d: days */
-            if((string)$d['date']<$oldest)$warn=sprintf(__('Now more than %d days ago: approving will not apply this day.','workforce-one'),$past);
+            if((string)$d['date']<$oldest){$tooOld++;$warn=sprintf(__('Now more than %d days ago: approving will not apply this day.','workforce-one'),$past);}
             elseif($d['changed']){
                 $changed++;
-                /* translators: %s: the day's status now */
-                $now=$d['leave']?__('Changed since the request: now a leave.','workforce-one'):sprintf(__('Changed since the request: now %s.','workforce-one'),$d['now']!==null?$d['now']:__('Not Set','workforce-one'));
+                $now=$d['leave']?__('Changed since the request: now a leave.','workforce-one'):sprintf(
+                    /* translators: %s: the day's status now */
+                    __('Changed since the request: now %s.','workforce-one'),$d['now']!==null?$d['now']:__('Not Set','workforce-one'));
                 $warn=$now.' '.($refuse?__('While it stays so, approving changes nothing.','workforce-one'):__('This day will be skipped.','workforce-one'));
             }
             $days[]=$d+['warn'=>$warn];
@@ -290,6 +291,8 @@ trait EWS_Schedule_Change_Trait {
         elseif((string)$r->first_date<current_time('Y-m-d'))$facts[]=[__('Pay','workforce-one'),__('The month is still open in Payroll. Past days change absence and lateness.','workforce-one')];
         /* translators: %d: days */
         $pills=$changed?[[sprintf(_n('%d day changed since','%d days changed since',$changed,'workforce-one'),$changed),'is-warn']]:[];
+        /* translators: %d: days */
+        if($tooOld)$pills[]=[sprintf(_n('%d day too far back','%d days too far back',$tooOld,'workforce-one'),$tooOld),'is-warn'];
         return ['employee_id'=>(int)$r->requester_employee_id,'tone'=>'schedule','kind'=>__('Schedule change','workforce-one'),'what'=>$what,'facts'=>$facts,'pills'=>$pills,
             'sc_days'=>$this->sc_day_rows($days),'since'=>(string)$r->requested_at,'action'=>'ews_schedule_change_decide','nonce'=>'ews_schedule_change_decide',
             'fields'=>['request_id'=>(int)$r->id],'bulk'=>false,'decisions'=>['yes'=>['approve',__('Approve','workforce-one')],'no'=>['reject',__('Reject','workforce-one')]]];
@@ -383,9 +386,9 @@ trait EWS_Schedule_Change_Trait {
             /* translators: 1: request number, 2: days */
             'approved'=>[__('Your schedule change was approved','workforce-one'),sprintf(_n('Request #%1$d: the %2$d day was applied.','Request #%1$d: the %2$d days were applied.',$n,'workforce-one'),$id,$n)],
             /* translators: 1: request number, 2: days applied, 3: days not applied */
-            'partial'=>$n-$skipped>0?[__('Your schedule change was partly applied','workforce-one'),sprintf(__('Request #%1$d: %2$d day(s) applied; %3$d not, because they changed before the decision. See My requests.','workforce-one'),$id,$n-$skipped,$skipped)]
+            'partial'=>$n-$skipped>0?[__('Your schedule change was partly applied','workforce-one'),sprintf(__('Request #%1$d: %2$d day(s) applied; %3$d not. My requests says why for each day.','workforce-one'),$id,$n-$skipped,$skipped)]
                 /* translators: %d: request number */
-                :[__('Your schedule change was approved but not applied','workforce-one'),sprintf(__('Request #%d: none of the days was applied, because they all changed before the decision. See My requests.','workforce-one'),$id)],
+                :[__('Your schedule change was approved but not applied','workforce-one'),sprintf(__('Request #%d: none of the days was applied. My requests says why for each day.','workforce-one'),$id)],
             'rejected'=>[__('Your schedule change was rejected','workforce-one'),trim((string)($detail['note']??''))!==''
                 /* translators: 1: request number, 2: reason */
                 ?sprintf(__('Request #%1$d was rejected. Reason: %2$s','workforce-one'),$id,$this->sc_note_text($detail['note']))
@@ -410,8 +413,11 @@ trait EWS_Schedule_Change_Trait {
         if(!$uid||!$days)return;
         ksort($days);
         $parts=[];
-        /* translators: 1: day, 2: status */
-        foreach($days as $d=>$st)$parts[]=sprintf($kind==='applied'?__('%1$s is now %2$s','workforce-one'):__('%1$s to %2$s','workforce-one'),$this->sc_day($d),$st);
+        foreach($days as $d=>$st)$parts[]=sprintf($kind==='applied'
+            /* translators: 1: day, 2: status */
+            ?__('%1$s is now %2$s','workforce-one')
+            /* translators: 1: day, 2: status */
+            :__('%1$s to %2$s','workforce-one'),$this->sc_day($d),$st);
         $url=add_query_arg(['ews_view'=>'schedule','week'=>(string)array_key_first($days)],$this->app_home_url());
         if($kind==='applied')$this->notify($uid,'schedule',__('Your schedule changed','workforce-one'),implode(' · ',$parts),['url'=>$url,'entity_id'=>(int)$request_id,'push'=>true]);
         else $this->notify($uid,'schedule',__('A change of your schedule was asked','workforce-one'),__('Your manager asked HR to change:','workforce-one').' '.implode(' · ',$parts),['url'=>$url,'entity_id'=>(int)$request_id]);

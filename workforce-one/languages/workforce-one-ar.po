@@ -9978,8 +9978,8 @@ msgstr "ماتبعتش للموارد البشرية"
 msgid "Approved: the days were applied and each employee was told."
 msgstr "تمت الموافقة: الأيام اتطبقت وكل موظف وصله إشعار."
 
-msgid "Approved, but not every day was applied: some changed since the request. My requests and the Audit Log list them."
-msgstr "تمت الموافقة، بس مش كل الأيام اتطبقت: فيه أيام اتغيرت بعد الطلب. هتلاقيهم في طلباتي وسجل التدقيق."
+msgid "Approved, but not every day was applied. My requests and the Audit Log say why for each day."
+msgstr "تمت الموافقة، بس مش كل الأيام اتطبقت. طلباتي وسجل التدقيق بيقولوا السبب لكل يوم."
 
 msgid "Rejected, and the manager was told."
 msgstr "اترفض، والمدير وصله إشعار."
@@ -10087,8 +10087,8 @@ msgid "Your schedule change was partly applied"
 msgstr "طلب تعديل الجدول اتطبق جزء منه"
 
 #, php-format
-msgid "Request #%1$d: %2$d day(s) applied; %3$d not, because they changed before the decision. See My requests."
-msgstr "الطلب #%1$d: %2$d يوم اتطبق؛ و%3$d لأ، لأنهم اتغيروا قبل القرار. شوف طلباتي."
+msgid "Request #%1$d: %2$d day(s) applied; %3$d not. My requests says why for each day."
+msgstr "الطلب رقم %1$d: اتطبق %2$d يوم، و%3$d لأ. طلباتي بتقول السبب لكل يوم."
 
 msgid "Your schedule change was rejected"
 msgstr "طلب تعديل الجدول اترفض"
@@ -10308,8 +10308,8 @@ msgid "Your schedule change was approved but not applied"
 msgstr "طلب تعديل الجدول اتوافق عليه بس ماتطبقش"
 
 #. translators: %d: request number
-msgid "Request #%d: none of the days was applied, because they all changed before the decision. See My requests."
-msgstr "الطلب رقم %d: ولا يوم اتطبق، لأن كل الأيام اتغيرت قبل القرار. شوف طلباتي."
+msgid "Request #%d: none of the days was applied. My requests says why for each day."
+msgstr "الطلب رقم %d: ولا يوم اتطبق. طلباتي بتقول السبب لكل يوم."
 
 #. translators: 1: number of days, 2: leave type, 3: first day, 4: last day, 5: the company holidays, 6: days the leave counts now
 #: includes/trait-services.php:188
@@ -10994,3 +10994,13 @@ msgstr "ماتطبقش: وقت القرار كان فات عليه أكتر من
 #. translators: %d: days
 msgid "Now more than %d days ago: approving will not apply this day."
 msgstr "فات عليه دلوقتي أكتر من %d يوم: الموافقة مش هتطبّق اليوم ده."
+
+#. translators: %d: days
+msgid "%d day too far back"
+msgid_plural "%d days too far back"
+msgstr[0] "%d يوم فات عليه أكتر من الحد"
+msgstr[1] "%d يوم فات عليه أكتر من الحد"
+msgstr[2] "%d يوم فات عليه أكتر من الحد"
+msgstr[3] "%d يوم فات عليه أكتر من الحد"
+msgstr[4] "%d يوم فات عليه أكتر من الحد"
+msgstr[5] "%d يوم فات عليه أكتر من الحد"
