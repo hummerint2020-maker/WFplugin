@@ -47,6 +47,9 @@ references, always shown escaped and marked "it can be wrong". Its changes stay 
 Reliability seen on the site: newer models think before answering and timed out at 25 s, and Google answered 503 when busy, so the
 planner now waits 45 s, asks newer models for light thinking, and tries once more, then another model the key may use.
 
+**Owner, 2026-11-28 (review finding 11):** planning the rest of the current week keeps each person's number as it is (only leave,
+trips, holidays and pending leave reduce it); days already past do not. To think about later.
+
 ## House rules that apply
 
 - **Off by default, behind its own switch.** With it off, nothing changes: no button, no profile fields, the same pages and queries.
