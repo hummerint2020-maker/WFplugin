@@ -42,6 +42,12 @@ final class ScheduleDayService
         return $this->store->find($employeeId, $date);
     }
 
+    /** Every schedule row of that day (employee_id, work_date, status), in the stored order (3.31.167, the Smart Nudges cron). @return object[] */
+    public function rowsOn(string $date): array
+    {
+        return $this->store->rowsOnDates([$date]);
+    }
+
     /** @return array<int,string> employee id => the day's status, for everyone with a row that day (the Smart Nudges cron, 3.31.148) */
     public function statusesOn(string $date): array
     {
@@ -105,7 +111,7 @@ final class ScheduleDayService
     }
 
     /**
-     * A schedule change request's approved day (3.31.167), inside the caller's transaction: written only while the day is
+     * A schedule change request's approved day (3.31.168), inside the caller's transaction: written only while the day is
      * still what it was when the change was asked ($expected; null: there was no row). Nobody is told here and nothing is
      * audited: the caller tells each employee once and writes the Audit Log after COMMIT.
      * - A row: one conditional UPDATE. Nothing changed: 'already' when the day is now the asked status, else 'changed'.

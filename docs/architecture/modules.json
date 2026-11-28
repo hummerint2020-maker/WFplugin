@@ -333,7 +333,8 @@
         "sc_close_all",
         "sc_expire_tick",
         "sc_admin_view",
-        "sc_settings_from_post"
+        "sc_settings_from_post",
+        "prime_shift_cache"
       ],
       "layered": [
         {

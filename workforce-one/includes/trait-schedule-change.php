@@ -5,7 +5,7 @@ use WorkforceOne\Requests\Hub;
 use WorkforceOne\Schedule\ScheduleChangeSettings;
 
 /**
- * Schedule change requests (3.31.167, week lock release 2; design docs/tasks/schedule-change-request.md, mockups
+ * Schedule change requests (3.31.168, week lock release 2; design docs/tasks/schedule-change-request.md, mockups
  * docs/mockups/schedule-change/). Off by default (Feature Configuration → Week lock → Change requests to HR), and only while the
  * week lock and My approvals are on. A manager changes days of a final week on the Attendance grid and sends them to HR with a
  * reason; HR approves or rejects the whole request (My approvals, the Requests page); the days still as they were asked are

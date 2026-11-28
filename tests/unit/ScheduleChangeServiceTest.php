@@ -17,7 +17,7 @@ require_once __DIR__ . '/Fakes/MemoryScheduleDayStore.php';
 require_once __DIR__ . '/Fakes/MemoryScheduleChangeStore.php';
 
 /**
- * Schedule change requests (3.31.167, docs/tasks/schedule-change-request.md): asking, deciding, applying with the guard,
+ * Schedule change requests (3.31.168, docs/tasks/schedule-change-request.md): asking, deciding, applying with the guard,
  * withdrawing and closing, on in-memory stores (no WordPress, no database). The transaction fake rolls both stores back.
  */
 final class ScheduleChangeServiceTest extends TestCase
