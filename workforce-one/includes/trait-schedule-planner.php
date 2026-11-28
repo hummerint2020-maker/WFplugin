@@ -53,6 +53,7 @@ trait EWS_Schedule_Planner_Trait {
     private function sp_key_state(){
         $sealed=(string)get_option('ews_planner_gemini_key','');
         if($sealed==='')return 'none';
+        if(!SecretBox::available())return 'nosodium';
         return SecretBox::open($sealed,$this->sp_key_secret())===null?'unreadable':'set';
     }
 
@@ -64,8 +65,9 @@ trait EWS_Schedule_Planner_Trait {
         if($cache!==null)return $cache;
         $active=$this->schedule_type_names(true);
         $om=$this->om_enabled()?array_values(array_intersect($this->om_settings()['statuses'],$active)):[];
-        $office=$om[0]??'';
-        $first=function($ok)use($active){foreach($active as $s){if($ok((string)$s))return (string)$s;}return '';};
+        $first=function($ok,$list=null)use($active){foreach($list??$active as $s){if($ok((string)$s))return (string)$s;}return '';};
+        // Among the statuses that count as the office (review 4): the one named Office, else one with the office icon, else the first.
+        $office=$om?($first(function($s){return strcasecmp($s,'Office')===0;},$om)?:$first(function($s){return Icons::forStatus($s)[1]==='office';},$om)?:$om[0]):'';
         if($office==='')$office=$first(function($s){return Icons::forStatus($s)[1]==='office';});
         $home=$first(function($s){return strcasecmp($s,'WFH')===0;});
         if($home==='')$home=$first(function($s){return Icons::forStatus($s)[1]==='wfh';});
@@ -91,7 +93,7 @@ trait EWS_Schedule_Planner_Trait {
      * Everything the planner needs for a week, read once for everyone (docs/tasks/schedule-planner.md §2.5).
      * @param array<string,mixed> $wk sp_week() @return array<string,mixed> WeekPlanner input
      */
-    private function sp_input(array $wk,$attempt=0){
+    private function sp_input(array $wk,$attempt=0,$history=false){
         $dates=$wk['dates'];
         $t=$this->sp_types();
         $cfg=$this->sp_settings();
@@ -113,7 +115,7 @@ trait EWS_Schedule_Planner_Trait {
             'office_statuses'=>$t['office_statuses'],'home_statuses'=>$t['home_statuses'],'people'=>$people,'fixed'=>$this->om_schedule_map($dates),
             'blocked'=>$blocked,'prefs'=>$prefs,'history'=>[],'history_weeks'=>0,'constraints'=>$this->sp_constraints($wk['open'],$people,$op),
             'options'=>['prefs'=>(bool)$cfg['prefs'],'rotation'=>(bool)$cfg['rotation'],'max_extra'=>WeekPlanner::MAX_EXTRA],'seed'=>$dates[0].'|'.(int)$attempt];
-        if($cfg['rotation']){
+        if($cfg['rotation']&&$history){   // the past weeks are read only to make a plan (review 9)
             $weeks=max(0,min(26,(int)apply_filters('ews_planner_rotation_weeks',8)));
             if($weeks){
                 $from=date('Y-m-d',strtotime($dates[0].' -'.(7*$weeks).' days'));$to=date('Y-m-d',strtotime($dates[0].' -1 day'));
@@ -158,10 +160,11 @@ trait EWS_Schedule_Planner_Trait {
     }
 
     /** Kept until the end of the week's last day, 7 days at most. */
-    private function sp_draft_put($uid,array $draft){
+    private function sp_draft_put($uid,array $draft,$index=false){
         $last=(string)end($draft['dates']);
         $ttl=max(HOUR_IN_SECONDS,min(7*DAY_IN_SECONDS,strtotime($last.' 23:59:59')-(int)current_time('timestamp')));
         set_transient($this->sp_draft_key($uid,$draft['week']),$draft,$ttl);
+        if(!$index)return;
         $index=(array)get_option('ews_planner_drafts',[]);
         $index[(string)$draft['week']][(int)$uid]=current_time('mysql');
         update_option('ews_planner_drafts',$this->sp_index_clean($index),false);
@@ -198,7 +201,7 @@ trait EWS_Schedule_Planner_Trait {
             'message'=>$this->sp_message(sanitize_key($_GET['sp_msg']??''),absint($_GET['sp_n']??0),absint($_GET['sp_d']??0)),'proposed'=>[],'om_override'=>[]];
         if($wk['current']){
             [$next]=$this->week_dates_configured(date('Y-m-d',strtotime($dates[count($dates)-1].' +1 day')));
-            $view['next']=$next?['week'=>$next[0],'label'=>date_i18n('j M',strtotime($next[0])).' – '.date_i18n('j M',strtotime($next[count($next)-1]))]:null;
+            $view['next']=$next&&$this->sp_week($next[0])['status']==='open'?['week'=>$next[0],'label'=>date_i18n('j M',strtotime($next[0])).' – '.date_i18n('j M',strtotime($next[count($next)-1]))]:null;
         }
         $draft=$this->sp_draft_get($uid,$dates[0]);
         if($draft&&array_values($draft['dates'])!==array_values($dates)){$this->sp_draft_delete($uid,$dates[0]);$draft=null;$view['message']=$this->sp_message('days_changed');}
@@ -339,6 +342,9 @@ trait EWS_Schedule_Planner_Trait {
 
     /** Back where the form was, the previous result cleared. */
     private function sp_redirect(array $args){
+        // Back to the week that was posted (review 2: "Plan next week" from the current week shows next week's draft).
+        $week=sanitize_text_field(wp_unslash($_POST['week']??''));
+        if($this->valid_date($week)&&!isset($args['week']))$args=['ews_view'=>'attendance','week'=>$week]+$args;
         $u=remove_query_arg(['sp_msg','sp_n','sp_d','grid_saved','grid_skipped','grid_invalid','grid_conflict','grid_locked','grid_leave','saved'],wp_get_referer()?:$this->app_home_url());
         wp_safe_redirect(add_query_arg($args,$u));exit;
     }
@@ -351,12 +357,12 @@ trait EWS_Schedule_Planner_Trait {
         $uid=get_current_user_id();
         $old=$this->sp_draft_get($uid,$wk['dates'][0]);
         $attempt=$old?(int)$old['attempt']+1:absint($_POST['attempt']??0);
-        $in=$this->sp_input($wk,$attempt);
+        $in=$this->sp_input($wk,$attempt,true);
         $plan=WeekPlanner::plan($in);
         $n=0;foreach($plan['cells'] as $days)$n+=count($days);
         if(!$n){if($old)$this->sp_draft_delete($uid,$wk['dates'][0]);$this->sp_done('nothing');}
         $draft=PlanDraft::fromPlan($wk['dates'][0],$wk['dates'],$attempt,$plan,$uid,current_time('mysql'));
-        $this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$draft){$this->sp_draft_put($uid,$draft);});
+        if(!$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$draft){$this->sp_draft_put($uid,$draft,true);return true;},false,5))$this->sp_done('busy');
         $check=PlanCheck::run($in,$plan['cells'],$plan['overs']);
         $this->audit('schedule_planner_planned','schedule',0,$wk['dates'][0].' | '.$n.' days proposed | '.count($check['warnings']).' warnings | attempt '.$attempt);
         $this->sp_done('planned',$n);
@@ -380,11 +386,15 @@ trait EWS_Schedule_Planner_Trait {
         $uid=get_current_user_id();$week=$wk['dates'][0];
         $eid=absint($_POST['employee']??0);$date=sanitize_text_field(wp_unslash($_POST['date']??''));$status=sanitize_text_field(wp_unslash($_POST['status']??''));
         if($status!==''&&!in_array($status,$this->schedule_type_names(true),true))wp_send_json(['ok'=>false,'error'=>'status'],400);
-        $result=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$eid,$date,$status){
+        $result=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$wk,$eid,$date,$status){
             $draft=$this->sp_draft_get($uid,$week);
             if(!$draft)return 'expired';
             if((int)($_POST['rev']??0)!==(int)$draft['rev'])return 'stale';
-            if(!PlanDraft::has($draft,$eid,$date))return 'expired';
+            if(!PlanDraft::has($draft,$eid,$date)){
+                // A day taken out of the draft ("Not set") may come back while it is still free (review 7).
+                $in=$this->sp_input($wk,(int)$draft['attempt']);
+                if($status===''||!isset($in['people'][$eid])||!in_array($date,$in['open'],true)||isset($in['fixed'][$eid][$date])||!empty($in['blocked'][$eid][$date]))return 'expired';
+            }
             $draft=PlanDraft::setCell($draft,$eid,$date,$status);
             $this->sp_draft_put($uid,$draft);
             return $draft;
@@ -415,10 +425,12 @@ trait EWS_Schedule_Planner_Trait {
         $this->sp_guard();
         $wk=$this->sp_posted_week();
         $uid=get_current_user_id();$week=$wk['dates'][0];
-        $draft=$this->sp_draft_get($uid,$week);
-        if(!$draft)$this->sp_done('expired');
-        if((int)($_POST['rev']??0)!==(int)$draft['rev'])$this->sp_done('stale');
-        $result=$this->ews_with_lock('sp_apply_'.$week,function()use($uid,$wk,$draft){
+        $rev=(int)($_POST['rev']??0);
+        // The draft's lock too (review 6): a change saved in another tab meanwhile is never lost by applying an older draft.
+        $result=$this->ews_with_lock('sp_apply_'.$week,function()use($uid,$wk,$week,$rev){return $this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$wk,$week,$rev){
+            $draft=$this->sp_draft_get($uid,$week);
+            if(!$draft)return ['code'=>'expired','n'=>0];
+            if($rev!==(int)$draft['rev'])return ['code'=>'stale','n'=>0];
             $in=$this->sp_input($wk,(int)$draft['attempt']);
             $cells=PlanDraft::statuses($draft);
             // Every day is checked again: still empty, not a pending leave or a holiday, after today, someone still planned, a type still active.
@@ -431,12 +443,14 @@ trait EWS_Schedule_Planner_Trait {
             $src=PlanDraft::sources($draft);
             $n=0;foreach($cells as $days)$n+=count($days);
             $summary=$wk['dates'][0].' | '.$n.' days | planner '.$src['plan'].', by hand '.$src['manual'].', Gemini '.$src['ai'].' | '.count($check['warnings']).' warnings open';
-            $res=$this->services()->planApply()->apply($cells,$uid,$summary);
+            $users=[];
+            foreach($this->people_active_users() as $u)if(!empty($u->wp_user_id))$users[(int)$u->id]=(int)$u->wp_user_id;
+            $res=$this->services()->planApply()->apply($cells,$uid,$summary,$users);
             if(!$res['ok'])return $res['error']?['code'=>'error','n'=>0]:['code'=>'changed','n'=>count($res['conflicts'])];
+            $this->sp_draft_delete($uid,$week);
             return ['code'=>'applied','n'=>$res['inserted']];
-        },['code'=>'busy','n'=>0],10);
-        if($result['code']==='applied')$this->sp_draft_delete($uid,$week);
-        else $this->audit('schedule_planner_apply_refused','schedule',0,$week.' | '.$result['code'].' | '.$result['n']);
+        },['code'=>'busy','n'=>0],5);},['code'=>'busy','n'=>0],10);
+        if($result['code']!=='applied'&&!in_array($result['code'],['expired','stale'],true))$this->audit('schedule_planner_apply_refused','schedule',0,$week.' | '.$result['code'].' | '.$result['n']);
         if($result['code']==='applied')$this->sp_redirect(['sp_msg'=>'applied','sp_n'=>$result['n']]);
         $this->sp_done($result['code'],(int)$result['n']);
     }
@@ -462,7 +476,7 @@ trait EWS_Schedule_Planner_Trait {
             $res=wp_remote_post(GeminiContract::url($model),['timeout'=>25,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
                 'headers'=>['Content-Type'=>'application/json','x-goog-api-key'=>$this->sp_key()],'body'=>wp_json_encode(GeminiContract::body($sent['data']))]);
             $status=is_wp_error($res)?0:(int)wp_remote_retrieve_response_code($res);
-            $parsed=GeminiContract::parse($status,is_wp_error($res)?'':(string)wp_remote_retrieve_body($res),is_wp_error($res)?'':(string)wp_remote_retrieve_header($res,'retry-after'));
+            $parsed=GeminiContract::parse($status,is_wp_error($res)?'':(string)wp_remote_retrieve_body($res),is_wp_error($res)?'':implode(',',(array)wp_remote_retrieve_header($res,'retry-after')));
             $base=$week.' | HTTP '.$status.' | ';
             if(!$parsed['ok']){$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
             $v=GeminiContract::validate($parsed['changes'],$sent['refs'],$in,$cells);
@@ -472,6 +486,7 @@ trait EWS_Schedule_Planner_Trait {
             foreach($v['valid'] as $c){
                 $after=$now;$after[$c['eid']][$c['date']]=$c['to'];
                 $c['warn']=PlanCheck::delta($in,$now,$after,$c['eid'],$c['date']);
+                $c['from_src']=(string)($draft['cells'][$c['eid']][$c['date']]['src']??'plan');   // Undo restores it (review 10)
                 if($c['warn'])$warned++;
                 $changes[]=$c;$now=$after;
             }
@@ -551,7 +566,7 @@ trait EWS_Schedule_Planner_Trait {
         $eid=absint($_POST['employee_id']??0);
         $back=admin_url('admin.php?page=ews31-employee-profile&employee_id='.$eid);
         $days=PlannerSettings::officeDaysFromPost(sanitize_key($_POST['sp_mode']??''),sanitize_text_field(wp_unslash($_POST['sp_days']??'')),count($this->working_days()));
-        if(!$eid||$days===false){wp_safe_redirect(add_query_arg('sp_error',1,$back).'#ews-planner');exit;}
+        if(!$eid||$days===false||!$this->services()->people()->activeBrief($eid)){wp_safe_redirect(add_query_arg('sp_error',1,$back).'#ews-planner');exit;}
         $old=$this->sp_people_store()->one($eid)['office_days']??null;
         if($old!==$days){
             $this->sp_people_store()->saveOfficeDays($eid,$days,get_current_user_id(),current_time('mysql'));

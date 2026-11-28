@@ -192,6 +192,8 @@ final class SchedulePlannerTest extends TestCase
             ['eid' => 1, 'date' => '2026-12-15', 'from' => 'WFH', 'to' => 'Office', 'warn' => []]]);
         $this->assertSame('ai', $d['cells'][1]['2026-12-14']['src']);
         $d = PlanDraft::setCell($d, 1, '2026-12-15', 'WFH');   // changed by hand since
+        $m = PlanDraft::addBatch(PlanDraft::setCell($d, 2, '2026-12-14', 'WFH'), 'b2', 'now', 't', [['eid' => 2, 'date' => '2026-12-14', 'from' => 'WFH', 'to' => 'Office', 'warn' => [], 'from_src' => 'manual']]);
+        $this->assertSame(['status' => 'WFH', 'src' => 'manual'], PlanDraft::undoBatch($m, 'b2')['draft']['cells'][2]['2026-12-14']);   // a day changed by hand stays the person's
         $u = PlanDraft::undoBatch($d, 'b1');
         $this->assertSame([1, 1, true], [$u['undone'], $u['skipped'], $u['found']]);
         $this->assertSame('Office', $u['draft']['cells'][1]['2026-12-14']['status']);
@@ -265,7 +267,7 @@ final class SchedulePlannerTest extends TestCase
         $this->assertSame([['person' => 'p1', 'date' => '2026-12-14', 'to' => 'home']], $r['changes']);
         $this->assertSame('unreadable', G::parse(200, $ok(['changes' => []], 'SAFETY'))['error']);
         $this->assertSame('unreadable', G::parse(200, 'nope')['error']);
-        $this->assertSame('unreadable', G::parse(200, $ok(['changes' => array_fill(0, 201, ['person' => 'p1', 'date' => 'x', 'to' => 'home'])]))['error']);
+        $this->assertSame('unreadable', G::parse(200, $ok(['changes' => array_fill(0, 1001, ['person' => 'p1', 'date' => 'x', 'to' => 'home'])]))['error']);
         $this->assertSame(['ok' => false, 'error' => 'quota', 'retry' => 30], G::parse(429, '{}', '30'));
         $this->assertSame(12, G::parse(429, json_encode(['error' => ['status' => 'RESOURCE_EXHAUSTED', 'details' => [['retryDelay' => '12s']]]]))['retry']);
         $this->assertSame('key', G::parse(400, json_encode(['error' => ['status' => 'INVALID_ARGUMENT', 'details' => [['reason' => 'API_KEY_INVALID']]]]))['error']);

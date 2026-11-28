@@ -22,8 +22,8 @@ $msg = $sp['message'];
 <?php if ($msg): ?><div class="ews-notice wfo-sp-msg is-<?php echo esc_attr($msg['type']); ?>" role="<?php echo $msg['type'] === 'error' ? 'alert' : 'status'; ?>"><?php echo esc_html($msg['text']); ?></div><?php endif; ?>
 <?php if ($sp['mode'] === 'locked'): ?>
     <p class="wfo-sp-note wfo-sp-locked"><?php echo Icons::svg('lock', 14, 2.2); ?> <?php esc_html_e('This week is final: it cannot be planned.', 'workforce-one'); ?></p>
-<?php elseif ($sp['mode'] === 'bar' || $sp['mode'] === 'past'): ?>
-    <?php if ($sp['mode'] === 'bar' || !empty($sp['next'])): ?>
+<?php endif; ?>
+<?php if ($sp['mode'] === 'bar' || (in_array($sp['mode'], ['past', 'locked'], true) && !empty($sp['next']))): /* a final or past current week still offers next week (review 3) */ ?>
     <section class="wfo-sp-bar" aria-label="<?php esc_attr_e('Schedule planner', 'workforce-one'); ?>">
         <div class="wfo-sp-bar-text"><b><?php esc_html_e('Plan the week', 'workforce-one'); ?></b><span><?php esc_html_e('Fills the empty days only (Office or WFH) by the office minimum, each person\'s office days, a fair rotation and preferred days. You see a draft before anything is saved.', 'workforce-one'); ?></span>
             <?php if (!$sp['types_ok']): ?><span class="wfo-sp-err"><?php esc_html_e('The planner needs an active Office and WFH schedule type.', 'workforce-one'); ?></span><?php endif; ?></div>
@@ -38,7 +38,6 @@ $msg = $sp['message'];
             <?php endif; ?>
         </div>
     </section>
-    <?php endif; ?>
 <?php elseif ($sp['mode'] === 'draft'): $d = $sp['draft']; $st = $sp['check']['stats']; $warns = $sp['check']['warnings']; $wt = $sp['warn_text']; $dirty = $d['cells'] && array_filter(\WorkforceOne\Schedule\PlanDraft::sources($d), function ($n, $k) { return $k !== 'plan' && $n > 0; }, ARRAY_FILTER_USE_BOTH); ?>
     <section class="wfo-sp-draft" role="region" aria-label="<?php esc_attr_e('Draft schedule', 'workforce-one'); ?>" data-sp-draft data-url="<?php echo esc_url($sp['post_url']); ?>" data-week="<?php echo esc_attr($week); ?>" data-rev="<?php echo (int) $d['rev']; ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ews_sp')); ?>"
         data-unsaved="<?php esc_attr_e('You have changes on the grid that are not saved yet. Save or undo them first.', 'workforce-one'); ?>" data-saving="<?php esc_attr_e('Saving your change to the draft…', 'workforce-one'); ?>" data-failed="<?php esc_attr_e('The change was not kept in the draft. Reload the page.', 'workforce-one'); ?>">

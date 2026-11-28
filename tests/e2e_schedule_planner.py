@@ -26,6 +26,7 @@ KEY = 'AIzaTEST' + 'k' * 31
 setup = json.loads(php("""
     foreach(['ews_schedule','ews_leave_requests','ews_notifications','ews_audit_log','ews_company_calendar','ews_team_members','ews_teams'] as $t) $wpdb->query("DELETE FROM {$p}$t");
     $wpdb->query("DROP TABLE IF EXISTS {$p}ews_planner_people");
+    $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient%ews\\_sp\\_draft%'");
     foreach(['ews_feature_schedule_planner','ews_schedule_planner','ews_feature_planner_gemini','ews_planner_gemini_key','ews_planner_drafts','ews_office_minimum','ews_e2e_gemini','ews_e2e_gemini_sent','ews_week_lock'] as $o) delete_option($o);
     update_option('ews_feature_office_minimum',0,false); update_option('ews_feature_week_lock',0,false);
     update_option('ews_working_days',[0,1,2,3,4],false);
@@ -118,12 +119,25 @@ check('an employee sees no planner', 'data-sp-root' not in pg)
 en = php("wp_set_current_user(get_user_by('login','emp1')->ID); echo wp_create_nonce('ews_sp');").strip()
 st, _, _ = emp.post('ews_sp_plan', _wpnonce=en, week=SUN)
 check('...and Plan is refused for them (403)', st == 403 and draft() is None, st)
+php("$u=get_user_by('login','emp1'); $u->add_cap('ews_manage_attendance'); $u->add_cap('ews_manage_settings');")
+pg = emp.req(ATT)[1]
+check('a manager with "Manage attendance" and "Manage settings" (not an administrator) sees no planner', 'Draft schedule' not in pg and 'data-sp-root' not in pg and 'ews-grid-form' in pg)
+fp = emp.req(FEAT)[1]
+check('...Features gives them nothing of the planner they could post', 'name="schedule_planner_present"' not in fp)
+fn_mgr = form_nonce(fp, 'ews31_features_save')
+emp.post('ews31_features_save', _wpnonce=fn_mgr, schedule_planner_present=1, schedule_planner_enabled=0, sp_office_days='5', planner_gemini_enabled=1, sp_gemini_key=KEY)
+check('...and a crafted Features post changes nothing of the planner', php("echo (int)get_option('ews_feature_schedule_planner'),'|',wp_json_encode(get_option('ews_schedule_planner')),'|',(int)get_option('ews_feature_planner_gemini'),'|',get_option('ews_planner_gemini_key')?1:0;").strip() == '1|{"office_days":2}|0|0')
+php("$u=get_user_by('login','emp1'); $u->remove_cap('ews_manage_attendance'); $u->remove_cap('ews_manage_settings');")
+st, _, _ = adm.post('ews_sp_plan', _wpnonce='x' + off_nonce[1:], week=SUN)
+check('a forged or missing nonce is refused (403), even for an administrator', st == 403 and draft() is None, st)
+php("$wpdb->update($p.'ews_employees',['name'=>'Emp6<script>alert(1)</script>'],['id'=>%d]);" % IDS[5])
 
 # ------------------------------------------------------------------ plan
 pg = att()
 check('the bar: Plan the week', 'Plan the week' in pg and form_nonce(pg, 'ews_sp_plan'), '')
 st, qs, _ = sp('ews_sp_plan', pg)
 check('Plan: a draft of the empty days, nothing saved', qs.get('sp_msg') == 'planned' and int(qs.get('sp_n', 0)) == EMPTY and rows() == 2, (qs, rows()))
+check('...and back on the planned week (Plan next week from the current week shows next week)', 'week=' + SUN in adm.last_location and 'ews_view=attendance' in adm.last_location, adm.last_location)
 dr = draft()
 cells = {(int(e), dt): c['status'] for e, days in dr['cells'].items() for dt, c in days.items()}
 check('...only empty days: not the leave, the saved day or the pending request', (IDS[2], DATES[1]) not in cells and (IDS[3], DATES[0]) not in cells
@@ -140,6 +154,7 @@ check('...Emp5 (2 days of pending leave): 2 × 3/5 → 1, plus 1 at most', per.g
 pg = att()
 check('the page shows the draft: dashed days, its numbers', pg.count('wfo-sp-proposed') == EMPTY and 'Apply the draft' in pg and '<b>%d</b>' % EMPTY in pg, pg.count('wfo-sp-proposed'))
 check('...the minimum under each day counts the draft', all('data-om-day="%s" data-om-base="' % d in pg for d in DATES))
+check('...a name with HTML is shown as text, never run', '<script>alert(1)</script>' not in pg and 'Emp6&lt;script&gt;alert(1)&lt;/script&gt;' in pg, '')
 check('an Audit Log row for the plan', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='schedule_planner_planned'")[0]['n'] == '1')
 
 # ------------------------------------------------------------------ a day changed by hand
@@ -154,7 +169,13 @@ check('...marked as by hand', draft()['cells'][str(edit_cell[0])][edit_cell[1]] 
 st, body, _ = adm.req('/wp-admin/admin-post.php', {'action': 'ews_sp_edit', '_wpnonce': nonce, 'week': SUN, 'rev': rev, 'employee': edit_cell[0], 'date': edit_cell[1], 'status': 'WFH'})
 check('...an old revision is refused (409)', st == 409 and 'stale' in body and draft()['cells'][str(edit_cell[0])][edit_cell[1]]['status'] == 'Business Trip', (st, body[:200]))
 st, body, _ = adm.req('/wp-admin/admin-post.php', {'action': 'ews_sp_edit', '_wpnonce': nonce, 'week': SUN, 'rev': rev + 1, 'employee': IDS[2], 'date': DATES[1], 'status': 'WFH'})
-check('...a day that is not in the draft is refused', st == 409, (st, body[:100]))
+check('...a day that is not in the draft (a leave day) is refused', st == 409, (st, body[:100]))
+st, body, _ = adm.req('/wp-admin/admin-post.php', {'action': 'ews_sp_edit', '_wpnonce': nonce, 'week': SUN, 'rev': rev + 1, 'employee': edit_cell[0], 'date': edit_cell[1], 'status': 'Not a type'})
+check('...a status that is not a schedule type is refused', st == 400, (st, body[:100]))
+other = next((e, dt) for (e, dt) in sorted(cells) if e == IDS[1])
+st, body, _ = adm.req('/wp-admin/admin-post.php', {'action': 'ews_sp_edit', '_wpnonce': nonce, 'week': SUN, 'rev': rev + 1, 'employee': other[0], 'date': other[1], 'status': ''})
+st2, body2, _ = adm.req('/wp-admin/admin-post.php', {'action': 'ews_sp_edit', '_wpnonce': nonce, 'week': SUN, 'rev': rev + 2, 'employee': other[0], 'date': other[1], 'status': 'Office'})
+check('...a day taken out ("Not set") can come back while it is still free', st == 200 and st2 == 200 and draft()['cells'][str(other[0])][other[1]]['status'] == 'Office', (st, st2, body2[:120]))
 
 # ------------------------------------------------------------------ apply: all or nothing
 taken = next((e, dt) for (e, dt) in sorted(cells) if e == IDS[5])
@@ -176,7 +197,7 @@ check('...the day changed by hand is saved as such', q("SELECT status FROM {p}ew
 audit = q("SELECT details FROM {p}ews_audit_log WHERE action='attendance_grid'")
 check('...one Audit Log row per day in the grid\'s format', len(audit) == EMPTY - 1 and all(' | Old: Not Set | New: ' in a['details'] for a in audit), len(audit))
 summ = q("SELECT details FROM {p}ews_audit_log WHERE action='schedule_planner_applied'")
-check('...and one summary row', len(summ) == 1 and 'by hand 1' in summ[0]['details'], summ)
+check('...and one summary row', len(summ) == 1 and 'by hand 2' in summ[0]['details'], summ)
 notes = q("SELECT user_id,title,message FROM {p}ews_notifications WHERE entity='schedule_planner'")
 emp1_user = int(php("echo get_user_by('login','emp1')->ID;").strip())
 check('...one message per person with an account (Emp1, Emp2), each with their whole week, not one per day',
@@ -244,7 +265,7 @@ def gemini(status=200, body=None, retry=0, error=False):
 
 gemini()
 before = sum(1 for days in dr['cells'].values() for c in days.values() if c['status'] == 'Office')
-st, qs, _ = sp('ews_sp_ask', pg, rev=dr['rev'], text='Put %s in on that day' % ('Emp' + str(IDS.index(home[0]) + 1)))
+st, qs, _ = sp('ews_sp_ask', pg, rev=dr['rev'], text='Put %s in on that day <img src=x onerror=alert(1)>' % ('Emp' + str(IDS.index(home[0]) + 1)))
 check('ask: 2 changes in the draft, 2 left out (a leave day, a name)', qs.get('sp_msg') == 'ai_ok' and qs.get('sp_n') == '2' and qs.get('sp_d') == '2', qs)
 sent = json.loads(php("echo wp_json_encode(get_option('ews_e2e_gemini_sent'));").splitlines()[-1])
 data = json.loads(json.loads(sent['body'])['contents'][0]['parts'][0]['text'])
@@ -260,6 +281,7 @@ check('...the changes are in the draft, marked as Gemini\'s', dr2['cells'][str(h
 check('...the sentence is in the Audit Log', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='planner_gemini_ask' AND details LIKE '%%Put Emp%%'")[0]['n'] == '1')
 pg = att()
 check('...the panel lists them, with Undo', 'Gemini changed 2 days in the draft' in pg and 'Undo these changes' in pg)
+check('...the sentence is shown as text', 'Put Emp' in pg and '<img' not in pg.split('wfo-sp-me')[1][:400] if 'wfo-sp-me' in pg else False)
 st, qs, _ = sp('ews_sp_undo', pg, rev=dr2['rev'], batch=dr2['batches'][-1]['id'])
 dr3 = draft()
 check('Undo puts them back', qs.get('sp_msg') == 'undone' and dr3['cells'][str(home[0])][home[1]]['status'] == 'WFH' and dr3['cells'][str(office[0])][office[1]]['status'] == 'Office' and not dr3['batches'], qs)

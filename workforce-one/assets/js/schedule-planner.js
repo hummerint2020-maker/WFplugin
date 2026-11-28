@@ -79,7 +79,12 @@
                 apply.addEventListener('submit', function (e) {
                     var p = panel();
                     if (form && form.classList.contains('has-changes')) { e.preventDefault(); say(p.getAttribute('data-unsaved')); return; }
-                    if (pending > 0) { e.preventDefault(); say(p.getAttribute('data-saving')); queue.then(function () { apply.querySelector('[name=rev]').value = panel().getAttribute('data-rev'); apply.submit(); }); }
+                    if (pending > 0) {
+                        e.preventDefault();
+                        say(p.getAttribute('data-saving'));
+                        // The panel (and its Apply form) is replaced when the change comes back: submit the form that is on the page then (review 1).
+                        queue.then(function () { var now = document.querySelector('[data-sp-apply]'); if (now) { now.querySelector('[name=rev]').value = panel().getAttribute('data-rev'); now.submit(); } });
+                    }
                 });
             }
             document.querySelectorAll('[data-sp-confirm]').forEach(function (f) {

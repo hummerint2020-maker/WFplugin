@@ -18,7 +18,7 @@ final class GeminiContract
 {
     public const DEFAULT_MODEL = 'gemini-2.5-flash';
     public const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
-    public const MAX_CHANGES = 200;
+    public const MAX_CHANGES = 1000;
     public const MAX_SENTENCE = 500;
 
     private const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -166,7 +166,7 @@ final class GeminiContract
             $eid = $refs[$c['person']] ?? null;
             $d = $c['date'];
             $to = $c['to'] === 'office' ? $in['office'] : ($c['to'] === 'home' ? $in['home'] : null);
-            if ($eid === null || $to === null || !isset($open[$d]) || isset($in['holidays'][$d]) || !isset($cells[$eid][$d])) { $dropped++; continue; }
+            if ($eid === null || $to === null || !isset($open[$d]) || isset($in['holidays'][$d]) || !isset($cells[$eid][$d]) || isset($in['fixed'][$eid][$d]) || !empty($in['blocked'][$eid][$d])) { $dropped++; continue; }
             if (WeekPlanner::kind($in, $cells[$eid][$d]) === 'away') { $dropped++; continue; }
             if (isset($seen[$eid . '|' . $d])) continue;
             $seen[$eid . '|' . $d] = true;
@@ -181,13 +181,14 @@ final class GeminiContract
     private static function value(array $in, array $cells, int $eid, string $d): string
     {
         if (isset($in['holidays'][$d]) || !empty($in['blocked'][$eid][$d])) return 'fixed';
-        if (isset($cells[$eid][$d])) {
-            $k = WeekPlanner::kind($in, $cells[$eid][$d]);
-            return $k === 'away' ? 'fixed' : $k;
-        }
+        // A day saved since the draft is sent as saved (review 12), not as the draft's.
         if (isset($in['fixed'][$eid][$d])) {
             $k = WeekPlanner::kind($in, $in['fixed'][$eid][$d]);
             return $k === 'away' ? 'fixed' : $k . '_set';
+        }
+        if (isset($cells[$eid][$d])) {
+            $k = WeekPlanner::kind($in, $cells[$eid][$d]);
+            return $k === 'away' ? 'fixed' : $k;
         }
         return 'fixed';
     }

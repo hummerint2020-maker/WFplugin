@@ -14606,3 +14606,7 @@ msgstr ""
 #: includes/trait-schedule-planner.php
 msgid "Each use sends Google the employee names, departments, who is a manager, the planned week's days, office days, preferred days and the rules: never past weeks, attendance, contact details or pay. On the free tier Google may use this data to improve its products."
 msgstr ""
+
+#: templates/admin/features.php
+msgid "A key is saved, but this server can no longer read it (PHP sodium is missing)."
+msgstr ""

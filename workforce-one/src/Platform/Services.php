@@ -520,7 +520,7 @@ final class Services
     /** Applying the schedule planner's draft (3.31.168). */
     public function planApply(): PlanApplyService
     {
-        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new PlanApplyService($this->scheduleDayStore(), $this->people(), $this->scheduleNotifier, $this->audit, $this->clock, $this->tx);
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new PlanApplyService($this->scheduleDayStore(), $this->scheduleNotifier, $this->audit, $this->clock, $this->tx);
         return $this->made[__FUNCTION__];
     }
 

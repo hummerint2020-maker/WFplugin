@@ -10971,3 +10971,6 @@ msgstr "من Google AI Studio (Get API key). يُحفظ مشفّرًا ولا ي
 
 msgid "Each use sends Google the employee names, departments, who is a manager, the planned week's days, office days, preferred days and the rules: never past weeks, attendance, contact details or pay. On the free tier Google may use this data to improve its products."
 msgstr "كل استخدام يرسل إلى Google أسماء الموظفين، والأقسام، ومن هو المدير، وأيام الأسبوع المخطط، وأيام المكتب، والأيام المفضلة، والقواعد: لا أسابيع سابقة ولا حضور ولا بيانات تواصل ولا رواتب أبدًا. في الباقة المجانية قد تستخدم Google هذه البيانات لتحسين منتجاتها."
+
+msgid "A key is saved, but this server can no longer read it (PHP sodium is missing)."
+msgstr "يوجد مفتاح محفوظ، لكن هذا الخادم لم يعد يستطيع قراءته (إضافة PHP sodium غير موجودة)."

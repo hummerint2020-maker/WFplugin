@@ -348,6 +348,7 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 <table class="form-table" role="presentation"><tr><th scope="row"><label for="ews-sp-key"><?php esc_html_e('Gemini API key', 'workforce-one'); ?></label></th><td>
     <input id="ews-sp-key" type="password" class="regular-text" name="sp_gemini_key" value="" placeholder="AIza…" autocomplete="off">
     <?php if ($planner['key'] === 'set'): ?><p><?php esc_html_e('A key is saved. Leave the box empty to keep it.', 'workforce-one'); ?> <label><input type="checkbox" name="sp_gemini_remove" value="1"> <?php esc_html_e('Remove the saved key', 'workforce-one'); ?></label></p>
+    <?php elseif ($planner['key'] === 'nosodium'): ?><p style="color:#b32d2e"><?php esc_html_e('A key is saved, but this server can no longer read it (PHP sodium is missing).', 'workforce-one'); ?></p>
     <?php elseif ($planner['key'] === 'unreadable'): ?><p style="color:#b32d2e"><?php esc_html_e('The saved key can no longer be read (the site\'s security keys changed). Paste it again.', 'workforce-one'); ?></p><?php endif; ?>
     <?php if (!$planner['sodium']): ?><p style="color:#b32d2e"><?php esc_html_e('This server cannot store the key safely (PHP sodium is missing).', 'workforce-one'); ?></p><?php endif; ?>
     <p class="description"><?php esc_html_e('From Google AI Studio (Get API key). Stored encrypted and never shown again.', 'workforce-one'); ?></p></td></tr></table>

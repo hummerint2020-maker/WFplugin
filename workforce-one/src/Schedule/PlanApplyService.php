@@ -5,7 +5,6 @@ if (!defined('ABSPATH')) exit;
 
 use WorkforceOne\Platform\AuditLog;
 use WorkforceOne\Platform\Clock;
-use WorkforceOne\Platform\People;
 use WorkforceOne\Platform\Transaction;
 use WorkforceOne\Schedule\Data\ScheduleDayStore;
 
@@ -21,8 +20,6 @@ final class PlanApplyService
 {
     /** @var ScheduleDayStore */
     private $store;
-    /** @var People */
-    private $people;
     /** @var ScheduleNotifier */
     private $notifier;
     /** @var AuditLog */
@@ -32,10 +29,9 @@ final class PlanApplyService
     /** @var Transaction */
     private $tx;
 
-    public function __construct(ScheduleDayStore $store, People $people, ScheduleNotifier $notifier, AuditLog $audit, Clock $clock, Transaction $tx)
+    public function __construct(ScheduleDayStore $store, ScheduleNotifier $notifier, AuditLog $audit, Clock $clock, Transaction $tx)
     {
         $this->store = $store;
-        $this->people = $people;
         $this->notifier = $notifier;
         $this->audit = $audit;
         $this->clock = $clock;
@@ -45,9 +41,10 @@ final class PlanApplyService
     /**
      * @param array<int,array<string,string>> $cells employee => date => status
      * @param string $summary the summary row's text (week, sources, open warnings)
+     * @param array<int,int> $users employee => WordPress user, read once for everyone (review 5)
      * @return array{ok:bool,conflicts:list<array{eid:int,date:string,status:string}>,error:bool,inserted:int}
      */
-    public function apply(array $cells, int $actor, string $summary): array
+    public function apply(array $cells, int $actor, string $summary, array $users = []): array
     {
         $at = $this->clock->now();
         $inserted = [];
@@ -57,12 +54,12 @@ final class PlanApplyService
         foreach ($cells as $eid => $days) {
             foreach ($days as $date => $status) {
                 $eid = (int) $eid; $date = (string) $date; $status = (string) $status;
-                $row = $this->store->findStatusNote($eid, $date);
-                if ($row) { $conflicts[] = ['eid' => $eid, 'date' => $date, 'status' => (string) $row->status]; continue; }
+                // No read first (review 5): the caller checked every day is empty, and the UNIQUE employee_date key refuses one set since.
                 $id = $this->store->insert(['employee_id' => $eid, 'work_date' => $date, 'status' => $status, 'note' => '', 'updated_by' => $actor, 'updated_at' => $at]);
                 if ($id === 0) {
                     $winner = $this->store->findStatusNote($eid, $date);
-                    if ($winner) $conflicts[] = ['eid' => $eid, 'date' => $date, 'status' => (string) $winner->status];
+                    // Inside the transaction a row committed after it began may not be visible: a duplicate key is a conflict all the same.
+                    if ($winner || stripos($this->store->lastError(), 'Duplicate') !== false) $conflicts[] = ['eid' => $eid, 'date' => $date, 'status' => $winner ? (string) $winner->status : ''];
                     else { $error = true; $this->audit->record('schedule_insert_failed', 'schedule', 0, $this->store->lastError() ?: 'Database insert failed.'); }
                     continue;
                 }
@@ -90,8 +87,7 @@ final class PlanApplyService
             $byPerson[$r['eid']][$r['date']] = $r['status'];
         }
         foreach ($byPerson as $eid => $days) {
-            $emp = $this->people->activeBrief((int) $eid);
-            if ($emp && $emp->wp_user_id) { ksort($days); $this->notifier->weekPlanned((int) $emp->wp_user_id, $days); }
+            if (!empty($users[$eid])) { ksort($days); $this->notifier->weekPlanned((int) $users[$eid], $days); }
         }
         $this->audit->record('schedule_planner_applied', 'schedule', 0, $summary);
         return ['ok' => true, 'conflicts' => [], 'error' => false, 'inserted' => count($inserted)];

@@ -82,7 +82,7 @@ final class PlanDraft
             foreach (array_reverse($b['changes']) as $c) {
                 $eid = (int) $c['eid']; $d = (string) $c['date'];
                 if (isset($draft['cells'][$eid][$d]) && $draft['cells'][$eid][$d]['status'] === (string) $c['to']) {
-                    $draft['cells'][$eid][$d] = ['status' => (string) $c['from'], 'src' => 'plan'];
+                    $draft['cells'][$eid][$d] = ['status' => (string) $c['from'], 'src' => (string) ($c['from_src'] ?? 'plan')];
                     $undone++;
                 } else $skipped++;
             }

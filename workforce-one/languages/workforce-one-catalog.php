@@ -250,6 +250,7 @@ return [
 'A fixed number of people in the office every working day. Whoever sets the schedule sees a warning and the teams under their share; saving is never blocked.'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A foreman asks to change %1$s\'s day on %2$s.'=>['m'=>'daily_workers','r'=>['includes/trait-daily-workers.php'],'n'=>1,'c'=>'translators: 1: worker, 2: date','p'=>0,'j'=>0,'k'=>'notification'],
 'A group photo with the camera (not the gallery)'=>['m'=>'daily_workers','r'=>['templates/admin/daily-workers.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'A key is saved, but this server can no longer read it (PHP sodium is missing).'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A key is saved. Leave the box empty to keep it.'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A leave cancellation'=>['m'=>'approvals','r'=>['includes/trait-approval-deadlines.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A leave cannot span two calendar years. Please submit one request for each year.'=>['m'=>'shell','r'=>['includes/trait-frontend.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
