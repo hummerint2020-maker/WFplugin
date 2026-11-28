@@ -11,6 +11,8 @@
         var form = document.getElementById('ews-grid-form');
         var queue = Promise.resolve();
         var pending = 0;
+        // The grid script leaves a draft's days out of its own list: their value is set here, so a refused change can be put back.
+        document.querySelectorAll('td[data-sp]').forEach(function (td) { td.dataset.value = td.getAttribute('data-planned') || ''; });
 
         function panel() { return document.querySelector('[data-sp-draft]'); }
 
