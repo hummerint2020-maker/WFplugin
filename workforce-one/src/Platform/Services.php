@@ -515,7 +515,7 @@ final class Services
         return $this->made[__FUNCTION__];
     }
 
-    /** The schedule change request tables (3.31.168): an upgrade step. */
+    /** The schedule change request tables (3.31.169): an upgrade step. */
     public function scheduleChangeSchema(): void
     {
         ScheduleChangeSchema::create($this->db);
@@ -527,7 +527,7 @@ final class Services
         return $this->made[__FUNCTION__];
     }
 
-    /** Schedule change requests (3.31.168). */
+    /** Schedule change requests (3.31.169). */
     public function scheduleChanges(): ScheduleChangeService
     {
         if (!isset($this->made[__FUNCTION__])) {

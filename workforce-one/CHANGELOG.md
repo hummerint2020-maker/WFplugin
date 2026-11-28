@@ -1,8 +1,8 @@
 # Changelog
 
-## 3.31.168
+## 3.31.169
 ### Schedule change requests to HR (docs/tasks/schedule-change-request.md, mockups docs/mockups/schedule-change/)
-Owner's decisions (2026-10-22, confirmed 2026-11-25 "ابدا"): release 2 of the week lock (built as 3.31.165, released as 3.31.168 after System messages 3.31.166 and Performance 3.31.167). A new switch (wp-admin → Features →
+Owner's decisions (2026-10-22, confirmed 2026-11-25 "ابدا"): release 2 of the week lock (built as 3.31.165, released as 3.31.169 after System messages 3.31.166, Performance 3.31.167 and Skeleton loading 3.31.168). A new switch (wp-admin → Features →
 Week lock → **Change requests to HR**), **off by default**: off, the final week is read-only exactly as in 3.31.121. It works only
 while the week lock and My approvals are on.
 - **On the Attendance grid**, a manager without "Edit a locked week" can change days of a final week and send them to HR with a
@@ -24,7 +24,7 @@ while the week lock and My approvals are on.
   request-mode banner.
 - Not in this release (R2b): sending final-week CSV import rows to HR, the Requests Hub Reports tab, the draft conversion of the
   read-only grid and the office-minimum line on the send sheet. No change to the mobile app.
-- New tables `ews_schedule_change_requests` and `ews_schedule_change_days` (schema 3.31.168); layered slice `schedule.change`
+- New tables `ews_schedule_change_requests` and `ews_schedule_change_days` (schema 3.31.169); layered slice `schedule.change`
   (`ScheduleChangeService`, `ScheduleChangeRules`, `ScheduleChangeSettings`, `WordPressScheduleChangeStore`, `ScheduleChangePorts`).
 - Tests: `tests/unit/ScheduleChangeServiceTest.php`, `tests/e2e_schedule_change_store.php`, `tests/e2e_schedule_change.py`.
 

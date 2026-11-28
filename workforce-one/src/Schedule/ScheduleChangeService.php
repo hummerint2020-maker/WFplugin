@@ -9,7 +9,7 @@ use WorkforceOne\Schedule\Data\ScheduleChangeStore;
 if (!defined('ABSPATH')) exit;
 
 /**
- * Schedule change requests (3.31.168, week lock release 2; docs/tasks/schedule-change-request.md, owner answers 2026-10-22):
+ * Schedule change requests (3.31.169, week lock release 2; docs/tasks/schedule-change-request.md, owner answers 2026-10-22):
  * a manager asks HR to change days of a final week, with a reason; HR approves or rejects the whole request on the approvals
  * engine; on the last approval every day still as it was asked is applied (a day changed meanwhile is skipped, or the whole
  * request refused by the setting); a waiting request can be withdrawn and closes by itself after expire_days or when its

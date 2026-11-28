@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Workforce One
  * Description: Workforce management platform for schedules, attendance, reporting and employee operations.
- * Version: 3.31.168
+ * Version: 3.31.169
  * Author: Internal
  * Text Domain: workforce-one
  * Domain Path: /languages
@@ -11,7 +11,7 @@
  * License: Proprietary
  */
 if (!defined('ABSPATH')) exit;
-if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.168');
+if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.169');
 
 if (version_compare(PHP_VERSION, '7.4', '<')) {
     add_action('admin_notices', function () {
@@ -259,7 +259,7 @@ class EWS_Manager_V31_1 {
             add_action('admin_post_ews_advance_move',[$this,'advance_move']);
             // HR letters (HL3, includes/trait-hr-letters.php): the request, a level's decision, the file; HR's actions on wp-admin → HR letters.
             add_action('admin_post_ews_hr_letter_request',[$this,'hr_letter_request']);
-            add_action('admin_post_ews_schedule_change_request',[$this,'schedule_change_request']);   // 3.31.168
+            add_action('admin_post_ews_schedule_change_request',[$this,'schedule_change_request']);   // 3.31.169
             add_action('admin_post_ews_schedule_change_decide',[$this,'schedule_change_decide']);
             add_action('admin_post_ews_hr_letter_respond',[$this,'hr_letter_respond']);
             add_action('admin_post_ews_hr_letter_file',[$this,'hr_letter_file']);
