@@ -53,7 +53,8 @@ final class GeminiContract
 
     /**
      * The model to use, from Google's list: one that answers generateContent, a "flash" model first (fast, in the free tier),
-     * a stable one before a preview or an experiment, the newest version first, "lite" last. '' when none fits.
+     * "flash-lite" before it (the free tier gives it about 25 times as many requests a day: 500 against 20, seen 2026-12; small
+     * changes and short answers need no more), a stable one before a preview or an experiment, the newest version first. '' when none fits.
      */
     /** @param string[] $exclude models not to pick (one that is busy now) */
     public static function pickModel(int $status, string $body, array $exclude = []): string
@@ -70,8 +71,8 @@ final class GeminiContract
             preg_match('/gemini-(\d+(?:\.\d+)?)/', $name, $v);
             $key = [
                 strpos($name, 'flash') !== false ? 1 : 0,
+                strpos($name, 'lite') !== false ? 1 : 0,
                 preg_match('/(preview|exp)/', $name) ? 0 : 1,
-                strpos($name, 'lite') === false ? 1 : 0,
                 (float) ($v[1] ?? 0),
                 -strlen($name),
             ];

@@ -487,6 +487,11 @@ trait EWS_Schedule_Planner_Trait {
                 $other=$this->sp_gemini_discover();
                 if($other!==''&&$other!==$model){$model=$other;[$status,$body,$retry,$err,$parsed]=$ask($model);}
             }
+            // The free tier's limit is per model: another model the key may use, kept for next time (its own limit).
+            if(!$parsed['ok']&&$parsed['error']==='quota'){
+                $other=$this->sp_gemini_discover([$model]);
+                if($other!==''){$model=$other;[$status,$body,$retry,$err,$parsed]=$ask($model);}
+            }
             // Busy (503) or no answer in time: once more after a moment, then another model this key may use (not kept).
             if(!$parsed['ok']&&in_array($parsed['error'],['busy','reach'],true)){
                 sleep(2);

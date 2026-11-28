@@ -287,9 +287,9 @@ final class SchedulePlannerTest extends TestCase
         $list = json_encode(['models' => array_map(function ($n, $g) { return ['name' => 'models/' . $n, 'supportedGenerationMethods' => $g]; },
             ['gemini-2.0-flash', 'gemini-3.0-flash', 'gemini-3.0-flash-lite', 'gemini-3.5-flash-preview-09', 'gemini-3.0-pro', 'text-embedding-004', 'gemini-3.0-flash-image', 'gemini-4.0-flash'],
             [['generateContent'], ['generateContent', 'countTokens'], ['generateContent'], ['generateContent'], ['generateContent'], ['embedContent'], ['generateContent'], ['countTokens']])]);
-        $this->assertSame('gemini-3.0-flash', G::pickModel(200, $list));   // stable flash, newest that answers generateContent; not lite, preview, pro, image
+        $this->assertSame('gemini-3.0-flash-lite', G::pickModel(200, $list));   // flash-lite first (the free tier's bigger daily limit); not preview, pro, image
         $this->assertSame('', G::pickModel(403, $list));
-        $this->assertSame('gemini-2.0-flash', G::pickModel(200, $list, ['gemini-3.0-flash']));   // another one when that is busy
+        $this->assertSame('gemini-3.0-flash', G::pickModel(200, $list, ['gemini-3.0-flash-lite']));   // another one when that is busy or at its limit
         $this->assertSame(['thinkingBudget' => 0], G::thinking('gemini-2.5-flash'));
         $this->assertSame(['thinkingLevel' => 'low'], G::thinking('gemini-3.8-flash'));
         $this->assertSame([], G::thinking('gemini-2.0-flash'));

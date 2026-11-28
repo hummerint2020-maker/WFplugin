@@ -262,9 +262,9 @@ answer = {'changes': [{'person': refs[home[0]], 'date': home[1], 'to': 'office'}
                       {'person': refs[IDS[2]], 'date': DATES[1], 'to': 'office'}, {'person': 'Emp9', 'date': DATES[0], 'to': 'office'}]}
 
 
-def gemini(status=200, body=None, retry=0, error=False, missing='', models='', busy=''):
+def gemini(status=200, body=None, retry=0, error=False, missing='', models='', busy='', quota=''):
     s = {'status': status, 'body': body if body is not None else json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(answer)}]}}]}), 'retry': retry, 'error': error,
-         'missing': missing, 'models': models, 'busy': busy}
+         'missing': missing, 'models': models, 'busy': busy, 'quota': quota}
     php("update_option('ews_e2e_gemini',json_decode(base64_decode('%s'),true),false); delete_option('ews_e2e_gemini_sent');" % __import__('base64').b64encode(json.dumps(s).encode()).decode())
 
 
@@ -313,6 +313,14 @@ check('Google busy: asked again, then another model; the change is made', qs.get
       and php("echo get_option('ews_planner_gemini_model');").strip() == 'gemini-9.0-flash', (qs, sent['url']))
 check('...the tries are in the Audit Log', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='planner_gemini_ask' AND details LIKE '%%tried gemini-9.0-flash 503, gemini-9.0-flash 503, gemini-8.0-flash 200%%'")[0]['n'] == '1')
 check('...light thinking is asked of a newer model', json.loads(sent['body'])['generationConfig'].get('thinkingConfig') == {'thinkingLevel': 'low'}, json.loads(sent['body'])['generationConfig'])
+
+# The free tier's daily limit is per model: at the limit, another model the key may use, kept for next time.
+answer = {'changes': [{'person': refs[office[0]], 'date': office[1], 'to': 'home'}]}
+gemini(quota='gemini-9.0-flash', models=json.dumps({'models': [{'name': 'models/gemini-9.0-flash', 'supportedGenerationMethods': ['generateContent']},
+                                                               {'name': 'models/gemini-9.0-flash-lite', 'supportedGenerationMethods': ['generateContent']}]}))
+st, qs, _ = sp('ews_sp_ask', rev=draft()['rev'], text='Keep them home on Thursday')
+check('at the free limit of one model: another one, kept for next time', qs.get('sp_msg') == 'ai_ok' and php("echo get_option('ews_planner_gemini_model');").strip() == 'gemini-9.0-flash-lite', qs)
+php("update_option('ews_planner_gemini_model','gemini-9.0-flash',false);")
 
 # A question: a short written answer, shown as text, with names instead of references; nothing in the draft changes.
 answer = {'changes': [], 'answer': '%s is in the office on Monday. <img src=x onerror=alert(1)> https://evil.example/' % refs[IDS[1]]}
