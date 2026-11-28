@@ -49,7 +49,7 @@ def bar():
         icon('spark', 16, 2), esc(T('خطّط الأسبوع', 'Plan the week')))
 
 
-def draft_panel():
+def draft_panel(ai=None):
     warns = [
         (T('الخميس ١٥', 'Thu 15'), T('٩ في المكتب، والحد الأدنى ١٢: ٤ في إجازة و٣ وصلوا لأيام مكتبهم في الأسبوع.', '9 in the office, the minimum is 12: 4 on leave and 3 have reached their office days this week.')),
         (T('الأحد ١١', 'Sun 11'), T('مديرين في المكتب ١، والحد الأدنى ٢: المدير التاني في رحلة عمل.', '1 manager in the office, the minimum is 2: the other is on a business trip.')),
@@ -59,13 +59,39 @@ def draft_panel():
     return ('<section class="wfo-sp-draft" role="region" aria-label="%s"><div class="wfo-sp-draft-head">%s<div><b>%s</b><span>%s</span></div>'
             '<div class="wfo-sp-actions"><button type="button" class="ews-btn ews-btn-primary">%s</button><button type="button" class="ews-btn">%s</button><button type="button" class="ews-btn ews-btn-ghost">%s</button></div></div>'
             '<div class="wfo-sp-stats"><span><b>%s</b>%s</span><span><b>%s</b>%s</span><span><b>%s</b>%s</span><span><b>%s</b>%s</span></div>'
-            '<details class="wfo-sp-warn" open><summary>%s</summary><ul>%s</ul></details></section>') % (
+            '<details class="wfo-sp-warn" open><summary>%s</summary><ul>%s</ul></details>%s</section>') % (
         esc(T('مسودة الجدول', 'Draft schedule')), icon('spark', 20, 2), esc(T('مسودة: لسه متحفظتش', 'Draft: nothing saved yet')),
         esc(T('الأيام المقترحة عليها خط متقطع. غيّر أي يوم بإيدك قبل التطبيق.', 'Proposed days have a dashed outline. Change any day by hand before applying.')),
         esc(T('تطبيق المسودة', 'Apply the draft')), esc(T('خطّط تاني', 'Plan again')), esc(T('إلغاء', 'Discard')),
         T('٦٢', '62'), esc(T(' يوم مقترح', ' days proposed')), T('٣٨', '38'), esc(T(' مكتب', ' office')), T('٢٤', '24'), esc(T(' من البيت', ' WFH')),
         T('٨٧٪', '87%'), esc(T(' من الأيام المفضلة اتحققت', ' of preferred days met')),
-        esc(T('٣ حاجات مقدرش يحققها', '3 things it could not meet')), rows)
+        esc(T('٣ حاجات مقدرش يحققها', '3 things it could not meet')), rows, '' if ai is None else ask_ai(ai))
+
+
+def ask_ai(answered):
+    """Owner (2026-11-28, third round): the built-in planner makes the draft; an optional Gemini assistant changes it from plain words.
+    Real names are sent. A change that breaks a rule is still put in the draft, with a warning; the administrator decides before Apply."""
+    out = ''
+    if answered:
+        changes = [(T('Emp3', 'Emp3'), T('الاثنين ١٢', 'Mon 12'), T('من البيت ← مكتب', 'WFH → Office'), ''),
+                   (T('Emp5', 'Emp5'), T('الاثنين ١٢', 'Mon 12'), T('مكتب ← من البيت', 'Office → WFH'), ''),
+                   (T('Emp8', 'Emp8'), T('الأربعاء ١٤', 'Wed 14'), T('مكتب ← من البيت', 'Office → WFH'),
+                    T('الأربعاء بقى ١١ في المكتب والحد الأدنى ١٢.', 'Wednesday now has 11 in the office; the minimum is 12.'))]
+        li = ''.join('<li%s><b>%s</b> <span>%s</span> <span>%s</span>%s</li>' % (
+            ' class="is-warn"' if w else '', esc(a), esc(b), esc(c), ('<em>%s %s</em>' % (icon('alert', 14, 2), esc(w))) if w else '') for a, b, c, w in changes)
+        out = ('<div class="wfo-sp-chat"><p class="wfo-sp-me">%s</p><div class="wfo-sp-ai"><p>%s</p><ul>%s</ul>'
+               '<p class="wfo-sp-note">%s</p><div class="wfo-sp-actions"><button type="button" class="ews-btn">%s</button></div></div></div>') % (
+            esc(T('خلّي Emp3 مكتب يوم الاتنين بدل Emp5، وEmp8 من البيت الأربعاء', 'Put Emp3 in the office on Monday instead of Emp5, and Emp8 at home on Wednesday')),
+            esc(T('Gemini غيّر ٣ أيام في المسودة:', 'Gemini changed 3 days in the draft:')), li,
+            esc(T('التغييرات في المسودة بس. راجعها في الجدول قبل «تطبيق المسودة».', 'These are in the draft only. Check them on the grid before "Apply the draft".')),
+            esc(T('رجّع اللي غيّره', 'Undo these changes')))
+    return ('<div class="wfo-sp-ask">%s<form class="wfo-sp-ask-row" onsubmit="return false"><label for="wfo-sp-q">%s %s</label>'
+            '<input id="wfo-sp-q" type="text" placeholder="%s"><button type="button" class="ews-btn wfo-sp-go">%s</button></form>'
+            '<p class="wfo-sp-note">%s</p></div>') % (
+        out, icon('spark', 16, 2), esc(T('اطلب من Gemini تعديل', 'Ask Gemini for a change')),
+        esc(T('مثلًا: خلّي Emp3 مكتب يوم الاتنين', 'e.g. Put Emp3 in the office on Monday')), esc(T('ابعت', 'Send')),
+        esc(T('بيتبعت لـ Google: أسماء الموظفين وأقسامهم وأيام الأسبوع والقواعد. الباقة المجانية ليها حد في اليوم.',
+              'Sent to Google: employee names, departments, the week\'s days and the rules. The free tier has a daily limit.')))
 
 
 def mark_draft(h):
@@ -80,12 +106,12 @@ def mark_draft(h):
 
 
 def attendance(variant):
-    """variant: start (the Plan the week bar) | draft (the draft, its numbers and what it could not meet)"""
+    """variant: start (the Plan the week bar) | draft (the draft, its numbers and what it could not meet) | ai (the draft after a Gemini change)"""
     def make():
         h = snap()
-        add = bar() if variant == 'start' else draft_panel()
+        add = bar() if variant == 'start' else draft_panel(variant == 'ai')
         h = h.replace('<form method="post" action="#/wp-admin/admin-post.php" id="ews-grid-form">', add + '<form method="post" action="#/wp-admin/admin-post.php" id="ews-grid-form">', 1)
-        if variant == 'draft':
+        if variant != 'start':
             h = mark_draft(h)
             h = h.replace('<div class="ews-att-plan-legend">', '<div class="ews-att-plan-legend"><span><i class="wfo-sp-key"></i> %s</span>' % esc(T('مقترح (مسودة)', 'Proposed (draft)')), 1)
         return h
@@ -130,7 +156,10 @@ def features():
         body = ('<h1>%s</h1><div class="wfo-sp-admin"><h2>%s <span class="wfo-sp-off">%s</span></h2><p>%s</p><p><label><input type="checkbox"> %s</label></p>'
                 '<table class="form-table" role="presentation"><tr><th scope="row">%s</th><td><input type="number" class="small-text" value="3" min="0" max="7"> %s<p class="description">%s</p></td></tr>'
                 '<tr><th scope="row">%s</th><td><label><input type="checkbox" checked> %s</label><br><label><input type="checkbox" checked> %s</label></td></tr></table>'
-                '<p class="description">%s</p></div>') % (
+                '<p class="description">%s</p>'
+                '<h3>%s <span class="wfo-sp-off">%s</span></h3><p>%s</p><p><label><input type="checkbox"> %s</label></p>'
+                '<table class="form-table" role="presentation"><tr><th scope="row"><label for="wfo-sp-key">%s</label></th><td><input id="wfo-sp-key" type="password" class="regular-text" placeholder="AIza…" autocomplete="off">'
+                '<p class="description">%s</p></td></tr></table><p class="wfo-sp-privacy">%s</p></div>') % (
             esc(T('إعدادات الميزات', 'Feature Configuration')), esc(T('مخطط الجدول', 'Schedule planner')), esc(T('مقفول', 'Off')),
             esc(T('زرار «خطّط الأسبوع» في صفحة الحضور للمسؤولين: بيملى الأيام الفاضية بمكتب أو من البيت، ويعرض مسودة قبل الحفظ. بيشتغل على السيرفر بتاعك: ببلاش، ومفيش بيانات بتطلع برّه الموقع.',
                   'A "Plan the week" button on the Attendance page for administrators: fills the empty days with Office or WFH and shows a draft before saving. It runs on your own server: free, and no data leaves the site.')),
@@ -139,13 +168,19 @@ def features():
             esc(T('ممكن تغيّره لأي موظف من صفحته.', 'Can be changed for any employee on their profile.')),
             esc(T('يراعي', 'Takes into account')), esc(T('الأيام المفضلة (الموظف بيختارها من التطبيق)', 'Preferred days (employees choose them in the app)')),
             esc(T('التوزيع العادل: محدش ياخد نفس الأيام كل أسبوع', 'Fair rotation: nobody gets the same days every week')),
-            esc(T('الحد الأدنى في المكتب بيتاخد من إعداداته. الإجازات والعطلات والأسابيع المقفولة عمرها ما بتتغير.', 'The office minimum comes from its own settings. Leave, holidays and locked weeks are never changed.')))
+            esc(T('الحد الأدنى في المكتب بيتاخد من إعداداته. الإجازات والعطلات والأسابيع المقفولة عمرها ما بتتغير.', 'The office minimum comes from its own settings. Leave, holidays and locked weeks are never changed.')),
+            esc(T('مساعد Gemini (اختياري)', 'Gemini assistant (optional)')), esc(T('مقفول', 'Off')),
+            esc(T('خانة تحت المسودة تكتب فيها التعديل بالكلام، وGemini يعدّل المسودة. المخطط الداخلي شغال من غيره.', 'A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it.')),
+            esc(T('تشغيل مساعد Gemini', 'Turn the Gemini assistant on')), esc(T('مفتاح Gemini API', 'Gemini API key')),
+            esc(T('من Google AI Studio. بيتحفظ مشفّر وماحدش يقدر يشوفه تاني.', 'From Google AI Studio. Stored encrypted and never shown again.')),
+            esc(T('تنبيه: لما حد يستخدم المساعد بيتبعت لـ Google أسماء الموظفين وأقسامهم وأيام الأسبوع والقواعد. في الباقة المجانية Google ممكن تستخدم البيانات دي لتحسين خدماتها.',
+                  'Note: each use sends Google the employee names, departments, the week\'s days and the rules. On the free tier Google may use this data to improve its products.')))
         return admin_page(T('إعدادات الميزات', 'Feature Configuration'), body, SUB, 'features', feature_css=CSS)
     return make
 
 
 def build():
-    for slug, make in [('attendance', attendance('start')), ('draft', attendance('draft')), ('prefs', prefs()), ('employee', admin_employee()), ('features', features())]:
+    for slug, make in [('attendance', attendance('start')), ('draft', attendance('draft')), ('ai', attendance('ai')), ('prefs', prefs()), ('employee', admin_employee()), ('features', features())]:
         write(F, slug, make)
     D, P = 'desk', 'phone'
     gallery(F, 'Schedule planner — mockups', (
@@ -153,8 +188,9 @@ def build():
         '(free, nothing leaves the site) fills the <b>empty</b> days of a week following the office minimum, each person&#39;s office days, a '
         'fair rotation and preferred days; a <b>draft</b> the administrator reviews, then Apply; what it could not meet is listed; '
         'administrators only; off by default.</p>'), [
-        ('The Attendance page (administrator)', '', [('attendance', '"Plan the week" above the grid', D), ('draft', 'The draft: proposed days, the numbers, what it could not meet', D)]),
-        ('Settings', '', [('features', 'Features: the switch (off), the default office days, preferences and rotation', D),
+        ('The Attendance page (administrator)', '', [('attendance', '"Plan the week" above the grid', D), ('draft', 'The draft: proposed days, the numbers, what it could not meet, the Gemini box', D),
+                                                 ('ai', 'After asking Gemini: its changes, one breaking a rule with a warning', D)]),
+        ('Settings', '', [('features', 'Features: the switch (off), the default office days, preferences and rotation, the Gemini assistant (off)', D),
                           ('employee', 'An employee\'s profile: a different number of office days', D)]),
         ('The employee', '', [('prefs', 'My Profile: my preferred days', P)]),
     ])

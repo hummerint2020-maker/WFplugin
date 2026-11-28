@@ -2,7 +2,7 @@
 
 **Owner request (2026-11-28):** "I want to add AI that makes the schedule, but it must be free."
 
-**Status:** decisions taken (two rounds); the mockup is waiting for the owner's approval. No design or code yet.
+**Status:** decisions taken (three rounds); the mockup is waiting for the owner's approval. No design or code yet.
 
 ## Owner decisions (2026-11-28)
 
@@ -19,6 +19,15 @@
 5. **Who runs it:** administrators only, for everyone.
 6. **When the rules cannot all be met** (e.g. too many on leave to reach the minimum): the planner builds the closest week it can and lists each day and rule it could not meet in the draft, before Apply.
 
+**Third round (2026-11-28): where is the AI?** The owner was told plainly that the built-in planner is an algorithm, not an external AI, and chose **both**:
+
+7. **The built-in planner stays the engine** (decisions 1–6 above unchanged): it makes the draft, free, on the site's server.
+8. **An optional Gemini assistant** under the draft: the administrator writes a change in plain words (e.g. "Put Emp3 in the office on Monday") and Gemini changes the draft. Nothing is saved before Apply; its changes are listed with an "Undo these changes" button.
+   - **Provider:** Gemini only. The administrator pastes the company's own Gemini API key (from Google AI Studio) in Features. Free tier, with its daily limit.
+   - **What is sent:** the real employee names, their departments, the week's days and the rules. The settings and the box say so plainly, including that on the free tier Google may use the data to improve its products.
+   - **A change that breaks a rule** (e.g. the office minimum) is still put in the draft, with a yellow warning on that change; the administrator decides before Apply.
+   - **Its own switch, off by default,** under the planner's switch. With it off, or with no key, there is no box and nothing is sent anywhere.
+
 ## House rules that apply
 
 - **Off by default, behind its own switch.** With it off, nothing changes: no button, no profile fields, the same pages and queries.
@@ -30,4 +39,5 @@
 - **What the planner fills an empty day with:** Office or WFH only, or every working schedule type?
 - **Where the draft lives until Apply:** per administrator and week, and for how long.
 - **A week locked by the week lock:** it cannot be planned.
+- **Gemini:** the request and answer format (the answer must be a list of day changes the plugin checks, never free text applied as is), timeouts and errors, the daily limit message, and how the key is stored.
 - **Apply:** goes through the same save as the grid (audit, notifications as today). It is all-or-nothing, and refuses if someone changed a day since the draft.
