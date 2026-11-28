@@ -346,7 +346,7 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 <p><?php esc_html_e('A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it.', 'workforce-one'); ?></p>
 <p><label><input type="checkbox" name="planner_gemini_enabled" value="1" <?php checked($planner['gemini']); ?>> <?php esc_html_e('Turn the Gemini assistant on', 'workforce-one'); ?></label></p>
 <table class="form-table" role="presentation"><tr><th scope="row"><label for="ews-sp-key"><?php esc_html_e('Gemini API key', 'workforce-one'); ?></label></th><td>
-    <input id="ews-sp-key" type="password" class="regular-text" name="sp_gemini_key" value="" placeholder="AIza…" autocomplete="off">
+    <input id="ews-sp-key" type="password" class="regular-text" name="sp_gemini_key" value="" placeholder="AIza… / AQ.…" autocomplete="off">
     <?php if ($planner['key'] === 'set'): ?><p><?php esc_html_e('A key is saved. Leave the box empty to keep it.', 'workforce-one'); ?> <label><input type="checkbox" name="sp_gemini_remove" value="1"> <?php esc_html_e('Remove the saved key', 'workforce-one'); ?></label></p>
     <?php elseif ($planner['key'] === 'nosodium'): ?><p style="color:#b32d2e"><?php esc_html_e('A key is saved, but this server can no longer read it (PHP sodium is missing).', 'workforce-one'); ?></p>
     <?php elseif ($planner['key'] === 'unreadable'): ?><p style="color:#b32d2e"><?php esc_html_e('The saved key can no longer be read (the site\'s security keys changed). Paste it again.', 'workforce-one'); ?></p><?php endif; ?>

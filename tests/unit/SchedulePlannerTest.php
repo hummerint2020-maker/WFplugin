@@ -219,7 +219,9 @@ final class SchedulePlannerTest extends TestCase
         $this->assertSame(5, PlannerSettings::officeDaysFromPost('own', '5', 5));
         $this->assertFalse(PlannerSettings::officeDaysFromPost('own', '6', 5));
         $this->assertTrue(PlannerSettings::validKey('AIza' . str_repeat('x', 35)));
+        $this->assertTrue(PlannerSettings::validKey('AQ.' . str_repeat('Ab8_-x', 9)));   // the newer key format
         $this->assertFalse(PlannerSettings::validKey('AIza x'));
+        $this->assertFalse(PlannerSettings::validKey('AQ.' . str_repeat('x', 40) . "\r\nX-Evil: 1"));
     }
 
     public function testSecretBox(): void

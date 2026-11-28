@@ -45,9 +45,9 @@ final class PlannerSettings
         return (int) $days;
     }
 
-    /** A Gemini API key as pasted: letters, digits, - and _. */
+    /** A Gemini API key as pasted: letters, digits, - _ and . (the newer keys start "AQ."); nothing that could break a header. */
     public static function validKey(string $key): bool
     {
-        return (bool) preg_match('/^[A-Za-z0-9_\-]{30,100}$/', $key);
+        return (bool) preg_match('/^[A-Za-z0-9_.\-]{30,200}$/', $key);
     }
 }

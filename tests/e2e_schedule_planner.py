@@ -21,7 +21,7 @@ wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))
 
 SUN = php("echo date('Y-m-d',strtotime('next sunday',current_time('timestamp')));").strip()
 DATES = [(datetime.date.fromisoformat(SUN) + datetime.timedelta(days=i)).isoformat() for i in range(5)]
-KEY = 'AIzaTEST' + 'k' * 31
+KEY = 'AQ.TEST_' + 'k' * 40   # the newer key format (with a dot)
 
 setup = json.loads(php("""
     foreach(['ews_schedule','ews_leave_requests','ews_notifications','ews_audit_log','ews_company_calendar','ews_team_members','ews_teams'] as $t) $wpdb->query("DELETE FROM {$p}$t");
@@ -247,7 +247,7 @@ sealed = php("echo get_option('ews_planner_gemini_key');").strip()
 check('the key is sealed, never stored as pasted', sealed.startswith('v1:') and KEY not in sealed, sealed[:12])
 fp = adm.req(FEAT)[1]
 check('...and never shown again', KEY not in fp and 'A key is saved' in fp)
-check('...the Audit Log keeps no key', not q("SELECT id FROM {p}ews_audit_log WHERE details LIKE '%%AIzaTEST%%'"))
+check('...the Audit Log keeps no key', not q("SELECT id FROM {p}ews_audit_log WHERE details LIKE '%%TEST\_kkk%%'"))
 pg = att()
 check('Gemini on: the box and what is sent', 'Ask Gemini for a change' in pg and 'Sent to Google' in pg)
 dr = draft()
