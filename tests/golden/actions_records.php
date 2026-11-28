@@ -28,6 +28,7 @@ $fault = null;
 add_filter('query', function ($q) use (&$sql, $fix) {
     $n = preg_replace('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', 'T', $q);
     $n = preg_replace("/(_transient_timeout_\w+', ')\d+/", '$1TS', $n);
+    $n = preg_replace("/('ews_org_moves_next_check', ')\d+/", '$1TS', $n);   // the hourly gate's next time (3.31.167): seconds since 1970, like the timeouts
     $n = preg_replace('/\b\d{13}\b/', 'TS', $n);
     $n = preg_replace('/`actual_minutes` = \d+/', '`actual_minutes` = N', $n);   // minutes since a break started follow "now"
     $n = preg_replace('#/ \d+m /#', '/ Nm /', $n);   // ... and so does the audit text of a closed break
