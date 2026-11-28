@@ -470,17 +470,33 @@ trait EWS_Schedule_Planner_Trait {
             $in=$this->sp_input($wk,(int)$draft['attempt']);
             $cells=PlanDraft::statuses($draft);
             $sent=GeminiContract::week($in,$cells,$this->people_department_names(),$text);
-            if(function_exists('set_time_limit'))@set_time_limit(90);
+            if(function_exists('set_time_limit'))@set_time_limit(240);
             $model=$this->sp_gemini_model();
-            [$status,$body,$retry]=$this->sp_gemini_post($model,$sent['data']);
-            $parsed=GeminiContract::parse($status,$body,$retry);
+            $light=true;$tries=[];
+            $ask=function($m)use($sent,&$light,&$tries){
+                [$st,$b,$r,$err]=$this->sp_gemini_post($m,$sent['data'],$light);
+                // A model that refuses the thinking setting: asked again without it.
+                if($st===400&&$light&&stripos(GeminiContract::errorText($b),'think')!==false){$light=false;[$st,$b,$r,$err]=$this->sp_gemini_post($m,$sent['data'],false);}
+                $tries[]=$m.' '.($st?:'timeout');
+                return [$st,$b,$r,$err,GeminiContract::parse($st,$b,$r)];
+            };
+            [$status,$body,$retry,$err,$parsed]=$ask($model);
             // Google retires and renames models: when the one in use is not available to this key, ask which are, keep the best one, try once more.
             if(!$parsed['ok']&&$parsed['error']==='model'){
                 $other=$this->sp_gemini_discover();
-                if($other!==''&&$other!==$model){$model=$other;[$status,$body,$retry]=$this->sp_gemini_post($model,$sent['data']);$parsed=GeminiContract::parse($status,$body,$retry);}
+                if($other!==''&&$other!==$model){$model=$other;[$status,$body,$retry,$err,$parsed]=$ask($model);}
             }
-            $base=$week.' | '.$model.' | HTTP '.$status.' | ';
-            if(!$parsed['ok']){$why=GeminiContract::errorText($body);$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].($why!==''?' ('.$why.')':'').' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
+            // Busy (503) or no answer in time: once more after a moment, then another model this key may use (not kept).
+            if(!$parsed['ok']&&in_array($parsed['error'],['busy','reach'],true)){
+                sleep(2);
+                [$status,$body,$retry,$err,$parsed]=$ask($model);
+                if(!$parsed['ok']&&in_array($parsed['error'],['busy','reach'],true)){
+                    $other=$this->sp_gemini_discover([$model],false);
+                    if($other!==''){$model=$other;[$status,$body,$retry,$err,$parsed]=$ask($model);}
+                }
+            }
+            $base=$week.' | '.$model.' | HTTP '.$status.' | '.(count($tries)>1?'tried '.implode(', ',$tries).' | ':'');
+            if(!$parsed['ok']){$why=GeminiContract::errorText($body)?:$err;$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].($why!==''?' ('.$why.')':'').' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
             $v=GeminiContract::validate($parsed['changes'],$sent['refs'],$in,$cells);
             if(!$v['valid']){$this->audit('planner_gemini_ask','schedule',0,$base.'no change | dropped '.$v['dropped'].' | '.$text);return ['ai_unclear',0,0];}
             // Each change in order, with what it does to the rules (a change that breaks one still goes in, warned: owner, decision 8).
@@ -513,19 +529,22 @@ trait EWS_Schedule_Planner_Trait {
         return GeminiContract::validModel($model)?$model:GeminiContract::DEFAULT_MODEL;
     }
 
-    /** One request to Gemini. @return array{0:int,1:string,2:string} HTTP status (0: not reached), body, Retry-After */
-    private function sp_gemini_post($model,array $data){
-        $res=wp_remote_post(GeminiContract::url($model),['timeout'=>25,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
-            'headers'=>['Content-Type'=>'application/json','x-goog-api-key'=>$this->sp_key()],'body'=>wp_json_encode(GeminiContract::body($data))]);
-        if(is_wp_error($res))return [0,'',''];
-        return [(int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res),implode(',',(array)wp_remote_retrieve_header($res,'retry-after'))];
+    /**
+     * One request to Gemini (45 s: a model that thinks first can take a while).
+     * @return array{0:int,1:string,2:string,3:string} HTTP status (0: not reached), body, Retry-After, why it was not reached (never the key)
+     */
+    private function sp_gemini_post($model,array $data,$light=true){
+        $res=wp_remote_post(GeminiContract::url($model),['timeout'=>45,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
+            'headers'=>['Content-Type'=>'application/json','x-goog-api-key'=>$this->sp_key()],'body'=>wp_json_encode(GeminiContract::body($data,(string)$model,(bool)$light))]);
+        if(is_wp_error($res))return [0,'','',mb_substr(sanitize_text_field($res->get_error_message()),0,160)];
+        return [(int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res),implode(',',(array)wp_remote_retrieve_header($res,'retry-after')),''];
     }
 
-    /** Asks Google which models this key may use and keeps the best one ('' when none). */
-    private function sp_gemini_discover(){
+    /** Asks Google which models this key may use and the best one ('' when none); kept for next time unless $keep is false. @param string[] $exclude */
+    private function sp_gemini_discover(array $exclude=[],$keep=true){
         $res=wp_remote_get(GeminiContract::modelsUrl(),['timeout'=>15,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>1048576,'headers'=>['x-goog-api-key'=>$this->sp_key()]]);
-        $model=is_wp_error($res)?'':GeminiContract::pickModel((int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res));
-        if($model!==''&&$model!==get_option('ews_planner_gemini_model','')){
+        $model=is_wp_error($res)?'':GeminiContract::pickModel((int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res),$exclude);
+        if($keep&&$model!==''&&$model!==get_option('ews_planner_gemini_model','')){
             update_option('ews_planner_gemini_model',$model,false);
             $this->audit('planner_gemini_model','settings',0,$model);
         }

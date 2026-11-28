@@ -258,9 +258,9 @@ answer = {'changes': [{'person': refs[home[0]], 'date': home[1], 'to': 'office'}
                       {'person': refs[IDS[2]], 'date': DATES[1], 'to': 'office'}, {'person': 'Emp9', 'date': DATES[0], 'to': 'office'}]}
 
 
-def gemini(status=200, body=None, retry=0, error=False, missing='', models=''):
+def gemini(status=200, body=None, retry=0, error=False, missing='', models='', busy=''):
     s = {'status': status, 'body': body if body is not None else json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(answer)}]}}]}), 'retry': retry, 'error': error,
-         'missing': missing, 'models': models}
+         'missing': missing, 'models': models, 'busy': busy}
     php("update_option('ews_e2e_gemini',json_decode(base64_decode('%s'),true),false); delete_option('ews_e2e_gemini_sent');" % __import__('base64').b64encode(json.dumps(s).encode()).decode())
 
 
@@ -298,6 +298,17 @@ st, qs, _ = sp('ews_sp_ask', rev=dr3['rev'], text='Keep them home on Thursday')
 pg = att()
 check('a change that breaks the minimum: made, and warned', qs.get('sp_msg') == 'ai_ok' and draft()['cells'][str(office[0])][office[1]]['status'] == 'WFH' and 'class="is-warn"' in pg, qs)
 php("update_option('ews_office_minimum',['min'=>5,'statuses'=>['Office']],false);")
+
+# Google busy (503) for the model in use: once more, then another model the key may use; the one in use is kept for next time.
+answer = {'changes': [{'person': refs[office[0]], 'date': office[1], 'to': 'office'}]}
+gemini(busy='gemini-9.0-flash', models=json.dumps({'models': [{'name': 'models/gemini-9.0-flash', 'supportedGenerationMethods': ['generateContent']},
+                                                              {'name': 'models/gemini-8.0-flash', 'supportedGenerationMethods': ['generateContent']}]}))
+st, qs, _ = sp('ews_sp_ask', rev=draft()['rev'], text='Put them back in the office on Thursday')
+sent = json.loads(php("echo wp_json_encode(get_option('ews_e2e_gemini_sent'));").splitlines()[-1])
+check('Google busy: asked again, then another model; the change is made', qs.get('sp_msg') == 'ai_ok' and 'gemini-8.0-flash:generateContent' in sent['url']
+      and php("echo get_option('ews_planner_gemini_model');").strip() == 'gemini-9.0-flash', (qs, sent['url']))
+check('...the tries are in the Audit Log', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='planner_gemini_ask' AND details LIKE '%%tried gemini-9.0-flash 503, gemini-9.0-flash 503, gemini-8.0-flash 200%%'")[0]['n'] == '1')
+check('...light thinking is asked of a newer model', json.loads(sent['body'])['generationConfig'].get('thinkingConfig') == {'thinkingLevel': 'low'}, json.loads(sent['body'])['generationConfig'])
 
 php("delete_option('ews_e2e_gemini_listed');")
 for name, kw, want in [('the free tier\'s limit', {'status': 429, 'body': '{}', 'retry': 30}, ('ai_quota', '30')),

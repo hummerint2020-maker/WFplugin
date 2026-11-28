@@ -51,7 +51,8 @@ final class GeminiContract
      * The model to use, from Google's list: one that answers generateContent, a "flash" model first (fast, in the free tier),
      * a stable one before a preview or an experiment, the newest version first, "lite" last. '' when none fits.
      */
-    public static function pickModel(int $status, string $body): string
+    /** @param string[] $exclude models not to pick (one that is busy now) */
+    public static function pickModel(int $status, string $body, array $exclude = []): string
     {
         if ($status !== 200) return '';
         $json = json_decode($body, true);
@@ -60,7 +61,7 @@ final class GeminiContract
         foreach ($json['models'] as $m) {
             if (!is_array($m) || !in_array('generateContent', (array) ($m['supportedGenerationMethods'] ?? []), true)) continue;
             $name = preg_replace('#^models/#', '', (string) ($m['name'] ?? ''));
-            if (!self::validModel($name) || strpos($name, 'gemini') !== 0) continue;
+            if (!self::validModel($name) || strpos($name, 'gemini') !== 0 || in_array($name, $exclude, true)) continue;
             if (preg_match('/(embedding|image|tts|audio|live|vision|thinking|robotics|computer)/', $name)) continue;
             preg_match('/gemini-(\d+(?:\.\d+)?)/', $name, $v);
             $key = [
@@ -135,12 +136,12 @@ final class GeminiContract
     }
 
     /** The request body. @param array<string,mixed> $week the data from week() @return array<string,mixed> */
-    public static function body(array $week): array
+    public static function body(array $week, string $model = '', bool $light = true): array
     {
-        return [
+        $body = [
             'systemInstruction' => ['parts' => [['text' => self::INSTRUCTION]]],
             'contents' => [['role' => 'user', 'parts' => [['text' => (string) json_encode($week, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]]]],
-            'generationConfig' => ['temperature' => 0, 'responseMimeType' => 'application/json', 'maxOutputTokens' => 4096, 'responseSchema' => [
+            'generationConfig' => ['temperature' => 0, 'responseMimeType' => 'application/json', 'maxOutputTokens' => 8192, 'responseSchema' => [
                 'type' => 'OBJECT',
                 'properties' => [
                     'changes' => ['type' => 'ARRAY', 'items' => ['type' => 'OBJECT', 'properties' => [
@@ -151,6 +152,21 @@ final class GeminiContract
                 'required' => ['changes'],
             ]],
         ];
+        $thinking = self::thinking($model);
+        if ($light && $thinking) $body['generationConfig']['thinkingConfig'] = $thinking;
+        return $body;
+    }
+
+    /**
+     * Light thinking for the models that think before answering (they were slow enough to time out, 2026-12): Gemini 2.5 Flash
+     * without thinking, Gemini 3 and later at a low level. Others: nothing is asked.
+     * @return array<string,mixed>
+     */
+    public static function thinking(string $model): array
+    {
+        if (strpos($model, 'gemini-2.5-flash') === 0) return ['thinkingBudget' => 0];
+        if (preg_match('/^gemini-(\d+)/', $model, $m) && (int) $m[1] >= 3) return ['thinkingLevel' => 'low'];
+        return [];
     }
 
     /**

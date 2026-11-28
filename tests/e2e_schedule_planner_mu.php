@@ -10,6 +10,7 @@ add_filter('pre_http_request', function ($pre, $args, $url) {
     $reply = function ($code, $body) { return ['headers' => new WpOrg\Requests\Utility\CaseInsensitiveDictionary([]), 'body' => $body, 'response' => ['code' => $code, 'message' => ''], 'cookies' => [], 'filename' => null]; };
     // The list of models (asked when the model in use is not available) and a model that is not.
     if (strpos((string) $url, '/models?') !== false) { update_option('ews_e2e_gemini_listed', 1, false); return $reply(200, (string) ($s['models'] ?? '{"models":[]}')); }
+    if (!empty($s['busy']) && strpos((string) $url, '/models/' . $s['busy'] . ':') !== false) return $reply(503, '{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}');
     if (!empty($s['missing']) && strpos((string) $url, '/models/' . $s['missing'] . ':') !== false) return $reply(404, '{"error":{"code":404,"message":"models/' . $s['missing'] . ' is not found for API version v1beta","status":"NOT_FOUND"}}');
     update_option('ews_e2e_gemini_sent', ['url' => (string) $url, 'headers' => (array) ($args['headers'] ?? []), 'body' => (string) ($args['body'] ?? '')], false);
     if (!empty($s['error'])) return new WP_Error('http_request_failed', 'cURL error 28: timed out');
