@@ -1364,6 +1364,7 @@ return [
 'Mobile'=>['m'=>'daily_workers','r'=>['templates/admin/daily-workers.php','templates/app/dw-day.php','templates/app/dw-worker.php'],'n'=>5,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Mobile app API'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Mobile shortcut:'=>['m'=>'shell','r'=>['templates/app/layout.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'Model: %s. When Google no longer offers it to this key, the planner picks the best one it offers.'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'translators: %s: a Gemini model name','p'=>0,'j'=>0,'k'=>'ui'],
 'Moments'=>['m'=>'shell','r'=>['includes/trait-admin-nav.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Mon'=>['m'=>'tasks','r'=>['templates/app/tasks.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Money and documents'=>['m'=>'approvals','r'=>['templates/app/new-request.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

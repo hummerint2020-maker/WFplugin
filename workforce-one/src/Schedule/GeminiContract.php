@@ -41,6 +41,48 @@ final class GeminiContract
         return (bool) preg_match('/^[a-z0-9.\-]{3,60}$/', $model);
     }
 
+    /** The models this key may use (Google's list), asked when the model in use is not available to it. */
+    public static function modelsUrl(): string
+    {
+        return 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000';
+    }
+
+    /**
+     * The model to use, from Google's list: one that answers generateContent, a "flash" model first (fast, in the free tier),
+     * a stable one before a preview or an experiment, the newest version first, "lite" last. '' when none fits.
+     */
+    public static function pickModel(int $status, string $body): string
+    {
+        if ($status !== 200) return '';
+        $json = json_decode($body, true);
+        if (!is_array($json) || !is_array($json['models'] ?? null)) return '';
+        $best = ''; $bestKey = null;
+        foreach ($json['models'] as $m) {
+            if (!is_array($m) || !in_array('generateContent', (array) ($m['supportedGenerationMethods'] ?? []), true)) continue;
+            $name = preg_replace('#^models/#', '', (string) ($m['name'] ?? ''));
+            if (!self::validModel($name) || strpos($name, 'gemini') !== 0) continue;
+            if (preg_match('/(embedding|image|tts|audio|live|vision|thinking|robotics|computer)/', $name)) continue;
+            preg_match('/gemini-(\d+(?:\.\d+)?)/', $name, $v);
+            $key = [
+                strpos($name, 'flash') !== false ? 1 : 0,
+                preg_match('/(preview|exp)/', $name) ? 0 : 1,
+                strpos($name, 'lite') === false ? 1 : 0,
+                (float) ($v[1] ?? 0),
+                -strlen($name),
+            ];
+            if ($bestKey === null || $key > $bestKey) { $bestKey = $key; $best = $name; }
+        }
+        return $best;
+    }
+
+    /** Google's own reason for a refusal, for the Audit Log (never the key: Google does not echo it). */
+    public static function errorText(string $body): string
+    {
+        $json = json_decode($body, true);
+        $msg = is_array($json) ? (string) ($json['error']['message'] ?? '') : '';
+        return mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags($msg))), 0, 200);
+    }
+
     /**
      * The week as Gemini sees it.
      * @param array<string,mixed> $in WeekPlanner input

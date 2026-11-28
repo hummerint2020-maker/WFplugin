@@ -27,7 +27,7 @@ setup = json.loads(php("""
     foreach(['ews_schedule','ews_leave_requests','ews_notifications','ews_audit_log','ews_company_calendar','ews_team_members','ews_teams'] as $t) $wpdb->query("DELETE FROM {$p}$t");
     $wpdb->query("DROP TABLE IF EXISTS {$p}ews_planner_people");
     $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient%ews\\_sp\\_draft%'");
-    foreach(['ews_feature_schedule_planner','ews_schedule_planner','ews_feature_planner_gemini','ews_planner_gemini_key','ews_planner_drafts','ews_office_minimum','ews_e2e_gemini','ews_e2e_gemini_sent','ews_week_lock'] as $o) delete_option($o);
+    foreach(['ews_feature_schedule_planner','ews_schedule_planner','ews_feature_planner_gemini','ews_planner_gemini_key','ews_planner_drafts','ews_office_minimum','ews_e2e_gemini','ews_e2e_gemini_sent','ews_e2e_gemini_listed','ews_planner_gemini_model','ews_week_lock'] as $o) delete_option($o);
     update_option('ews_feature_office_minimum',0,false); update_option('ews_feature_week_lock',0,false);
     update_option('ews_working_days',[0,1,2,3,4],false);
     $eid=(int)json_decode(file_get_contents(getenv('S').'/ids.json'))->eid;
@@ -258,18 +258,22 @@ answer = {'changes': [{'person': refs[home[0]], 'date': home[1], 'to': 'office'}
                       {'person': refs[IDS[2]], 'date': DATES[1], 'to': 'office'}, {'person': 'Emp9', 'date': DATES[0], 'to': 'office'}]}
 
 
-def gemini(status=200, body=None, retry=0, error=False):
-    s = {'status': status, 'body': body if body is not None else json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(answer)}]}}]}), 'retry': retry, 'error': error}
+def gemini(status=200, body=None, retry=0, error=False, missing='', models=''):
+    s = {'status': status, 'body': body if body is not None else json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(answer)}]}}]}), 'retry': retry, 'error': error,
+         'missing': missing, 'models': models}
     php("update_option('ews_e2e_gemini',json_decode(base64_decode('%s'),true),false); delete_option('ews_e2e_gemini_sent');" % __import__('base64').b64encode(json.dumps(s).encode()).decode())
 
 
-gemini()
+gemini(missing='gemini-2.5-flash', models=json.dumps({'models': [{'name': 'models/gemini-9.0-flash', 'supportedGenerationMethods': ['generateContent']},
+                                                               {'name': 'models/gemini-9.0-pro', 'supportedGenerationMethods': ['generateContent']}]}))
 before = sum(1 for days in dr['cells'].values() for c in days.values() if c['status'] == 'Office')
 st, qs, _ = sp('ews_sp_ask', pg, rev=dr['rev'], text='Put %s in on that day <img src=x onerror=alert(1)>' % ('Emp' + str(IDS.index(home[0]) + 1)))
 check('ask: 2 changes in the draft, 2 left out (a leave day, a name)', qs.get('sp_msg') == 'ai_ok' and qs.get('sp_n') == '2' and qs.get('sp_d') == '2', qs)
 sent = json.loads(php("echo wp_json_encode(get_option('ews_e2e_gemini_sent'));").splitlines()[-1])
 data = json.loads(json.loads(sent['body'])['contents'][0]['parts'][0]['text'])
-check('...the key goes in a header, never in the URL', sent['headers'].get('x-goog-api-key') == KEY and KEY not in sent['url'] and 'gemini-2.5-flash:generateContent' in sent['url'], sent['url'])
+check('...the model was not available to the key: the planner asked which are, took the flash one and asked again',
+      'gemini-9.0-flash:generateContent' in sent['url'] and php("echo get_option('ews_planner_gemini_model'),'|',(int)get_option('ews_e2e_gemini_listed');").strip() == 'gemini-9.0-flash|1', sent['url'])
+check('...the key goes in a header, never in the URL', sent['headers'].get('x-goog-api-key') == KEY and KEY not in sent['url'], sent['url'])
 check('...only the planned week is sent', [w['date'] for w in data['week']] == DATES and not re.search(r'20\d\d-\d\d-\d\d', json.dumps(data).replace(DATES[0], '').replace(DATES[1], '').replace(DATES[2], '').replace(DATES[3], '').replace(DATES[4], '')), data['week'])
 blob = sent['body']
 check('...no emails, ids, logins or leave types', '@example.com' not in blob and 'Vacation' not in blob and '"id"' not in blob and 'sp2user' not in blob, '')
@@ -295,6 +299,7 @@ pg = att()
 check('a change that breaks the minimum: made, and warned', qs.get('sp_msg') == 'ai_ok' and draft()['cells'][str(office[0])][office[1]]['status'] == 'WFH' and 'class="is-warn"' in pg, qs)
 php("update_option('ews_office_minimum',['min'=>5,'statuses'=>['Office']],false);")
 
+php("delete_option('ews_e2e_gemini_listed');")
 for name, kw, want in [('the free tier\'s limit', {'status': 429, 'body': '{}', 'retry': 30}, ('ai_quota', '30')),
                        ('Google unreachable', {'error': True}, ('ai_reach', None)),
                        ('a refused key', {'status': 403, 'body': '{}'}, ('ai_key', None)),
@@ -302,7 +307,7 @@ for name, kw, want in [('the free tier\'s limit', {'status': 429, 'body': '{}', 
     gemini(**kw)
     dr = draft()
     st, qs, _ = sp('ews_sp_ask', rev=dr['rev'], text='anything')
-    check('ask, %s: a clear message, the draft as it was' % name, qs.get('sp_msg') == want[0] and (want[1] is None or qs.get('sp_n') == want[1]) and draft() == dr, qs)
+    check('ask, %s: a clear message, the draft as it was (and the model kept)' % name, php("echo get_option('ews_planner_gemini_model');").strip() == 'gemini-9.0-flash' and qs.get('sp_msg') == want[0] and (want[1] is None or qs.get('sp_n') == want[1]) and draft() == dr, qs)
 st, qs, _ = sp('ews_sp_ask', rev=draft()['rev'], text='')
 check('an empty sentence is refused before anything is sent', qs.get('sp_msg') == 'ai_text', qs)
 

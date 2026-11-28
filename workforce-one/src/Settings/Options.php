@@ -137,6 +137,7 @@ final class Options
         'ews_schedule_planner' => ['group' => 'features', 'label' => 'Schedule planner: office days a week, preferred days, fair rotation', 'kind' => 'grouped', 'default' => [], 'builtin' => '3 office days a week; preferred days and fair rotation on', 'page' => 'ews31-features'],
         'ews_feature_planner_gemini' => ['group' => 'features', 'label' => 'Schedule planner: Gemini assistant (sends the planned week to Google)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_planner_gemini_key' => ['group' => 'features', 'label' => 'Schedule planner: Gemini API key (sealed)', 'kind' => 'secret', 'default' => '', 'page' => 'ews31-features'],
+        'ews_planner_gemini_model' => ['group' => 'features', 'label' => 'Schedule planner: the Gemini model found for the key', 'kind' => 'text', 'default' => '', 'internal' => true],
         'ews_planner_drafts' => ['group' => 'features', 'label' => 'Schedule planner: who has a draft for which week', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],
         'ews_feature_office_minimum' => ['group' => 'features', 'label' => 'Office minimum', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_feature_week_lock' => ['group' => 'features', 'label' => 'Week lock', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],

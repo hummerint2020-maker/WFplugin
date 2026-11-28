@@ -6,8 +6,12 @@
  */
 add_filter('pre_http_request', function ($pre, $args, $url) {
     if (strpos((string) $url, 'generativelanguage.googleapis.com') === false) return $pre;
-    update_option('ews_e2e_gemini_sent', ['url' => (string) $url, 'headers' => (array) ($args['headers'] ?? []), 'body' => (string) ($args['body'] ?? '')], false);
     $s = (array) get_option('ews_e2e_gemini', []);
+    $reply = function ($code, $body) { return ['headers' => new WpOrg\Requests\Utility\CaseInsensitiveDictionary([]), 'body' => $body, 'response' => ['code' => $code, 'message' => ''], 'cookies' => [], 'filename' => null]; };
+    // The list of models (asked when the model in use is not available) and a model that is not.
+    if (strpos((string) $url, '/models?') !== false) { update_option('ews_e2e_gemini_listed', 1, false); return $reply(200, (string) ($s['models'] ?? '{"models":[]}')); }
+    if (!empty($s['missing']) && strpos((string) $url, '/models/' . $s['missing'] . ':') !== false) return $reply(404, '{"error":{"code":404,"message":"models/' . $s['missing'] . ' is not found for API version v1beta","status":"NOT_FOUND"}}');
+    update_option('ews_e2e_gemini_sent', ['url' => (string) $url, 'headers' => (array) ($args['headers'] ?? []), 'body' => (string) ($args['body'] ?? '')], false);
     if (!empty($s['error'])) return new WP_Error('http_request_failed', 'cURL error 28: timed out');
     return ['headers' => new WpOrg\Requests\Utility\CaseInsensitiveDictionary(!empty($s['retry']) ? ['retry-after' => (string) $s['retry']] : []),
         'body' => (string) ($s['body'] ?? ''), 'response' => ['code' => (int) ($s['status'] ?? 200), 'message' => 'OK'], 'cookies' => [], 'filename' => null];

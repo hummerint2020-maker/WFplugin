@@ -10974,3 +10974,7 @@ msgstr "كل استخدام يرسل إلى Google أسماء الموظفين،
 
 msgid "A key is saved, but this server can no longer read it (PHP sodium is missing)."
 msgstr "يوجد مفتاح محفوظ، لكن هذا الخادم لم يعد يستطيع قراءته (إضافة PHP sodium غير موجودة)."
+
+#, php-format
+msgid "Model: %s. When Google no longer offers it to this key, the planner picks the best one it offers."
+msgstr "النموذج: %s. إذا لم تعد Google توفّره لهذا المفتاح، يختار المخطط أفضل نموذج متاح."

@@ -18,7 +18,9 @@ Owner's request (2026-11-28): "an AI that makes the schedule, but free". A new s
 - **Gemini assistant (optional, its own switch, off):** with the company's own Gemini API key (Google AI Studio, stored
   encrypted, never shown again), a box under the draft takes a change in plain words ("Put Emp3 in the office on Monday"). Only the
   planned week is sent (names, departments, who is a manager, the draft's days with leave sent only as "fixed", the rules, the
-  sentence): never past weeks, attendance, contact details or pay. Only day changes that are allowed go in the draft; one that breaks
+  sentence): never past weeks, attendance, contact details or pay. When Google no longer offers the model in use to the key,
+  the planner asks Google which models the key may use, keeps the best "flash" one and asks again (Google's own reason is kept in
+  the Audit Log). Keys in Google's newer format ("AQ.…") are accepted. Only day changes that are allowed go in the draft; one that breaks
   a rule goes in with a warning; Undo. The free tier's daily limit, a refused key and an unreachable Google each have a clear message.
 - New: the table `ews_planner_people` (made when the planner is first turned on; dropped on uninstall), the options
   `ews_feature_schedule_planner`, `ews_schedule_planner`, `ews_feature_planner_gemini`, `ews_planner_gemini_key`, `ews_planner_drafts`.

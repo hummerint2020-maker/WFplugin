@@ -470,15 +470,17 @@ trait EWS_Schedule_Planner_Trait {
             $in=$this->sp_input($wk,(int)$draft['attempt']);
             $cells=PlanDraft::statuses($draft);
             $sent=GeminiContract::week($in,$cells,$this->people_department_names(),$text);
-            $model=(string)apply_filters('ews_planner_gemini_model',GeminiContract::DEFAULT_MODEL);
-            if(!GeminiContract::validModel($model))$model=GeminiContract::DEFAULT_MODEL;
-            if(function_exists('set_time_limit'))@set_time_limit(60);
-            $res=wp_remote_post(GeminiContract::url($model),['timeout'=>25,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
-                'headers'=>['Content-Type'=>'application/json','x-goog-api-key'=>$this->sp_key()],'body'=>wp_json_encode(GeminiContract::body($sent['data']))]);
-            $status=is_wp_error($res)?0:(int)wp_remote_retrieve_response_code($res);
-            $parsed=GeminiContract::parse($status,is_wp_error($res)?'':(string)wp_remote_retrieve_body($res),is_wp_error($res)?'':implode(',',(array)wp_remote_retrieve_header($res,'retry-after')));
-            $base=$week.' | HTTP '.$status.' | ';
-            if(!$parsed['ok']){$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
+            if(function_exists('set_time_limit'))@set_time_limit(90);
+            $model=$this->sp_gemini_model();
+            [$status,$body,$retry]=$this->sp_gemini_post($model,$sent['data']);
+            $parsed=GeminiContract::parse($status,$body,$retry);
+            // Google retires and renames models: when the one in use is not available to this key, ask which are, keep the best one, try once more.
+            if(!$parsed['ok']&&$parsed['error']==='model'){
+                $other=$this->sp_gemini_discover();
+                if($other!==''&&$other!==$model){$model=$other;[$status,$body,$retry]=$this->sp_gemini_post($model,$sent['data']);$parsed=GeminiContract::parse($status,$body,$retry);}
+            }
+            $base=$week.' | '.$model.' | HTTP '.$status.' | ';
+            if(!$parsed['ok']){$why=GeminiContract::errorText($body);$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].($why!==''?' ('.$why.')':'').' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
             $v=GeminiContract::validate($parsed['changes'],$sent['refs'],$in,$cells);
             if(!$v['valid']){$this->audit('planner_gemini_ask','schedule',0,$base.'no change | dropped '.$v['dropped'].' | '.$text);return ['ai_unclear',0,0];}
             // Each change in order, with what it does to the rules (a change that breaks one still goes in, warned: owner, decision 8).
@@ -501,6 +503,33 @@ trait EWS_Schedule_Planner_Trait {
             return ['ai_ok',count($changes),$v['dropped']];
         },['busy',0,0],0);
         $this->sp_done($out[0],$out[1],$out[2]);
+    }
+
+    /** The model in use: the one found for this key, else a filter's, else the default. */
+    private function sp_gemini_model(){
+        $found=(string)get_option('ews_planner_gemini_model','');
+        if($found!==''&&GeminiContract::validModel($found))return $found;
+        $model=(string)apply_filters('ews_planner_gemini_model',GeminiContract::DEFAULT_MODEL);
+        return GeminiContract::validModel($model)?$model:GeminiContract::DEFAULT_MODEL;
+    }
+
+    /** One request to Gemini. @return array{0:int,1:string,2:string} HTTP status (0: not reached), body, Retry-After */
+    private function sp_gemini_post($model,array $data){
+        $res=wp_remote_post(GeminiContract::url($model),['timeout'=>25,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
+            'headers'=>['Content-Type'=>'application/json','x-goog-api-key'=>$this->sp_key()],'body'=>wp_json_encode(GeminiContract::body($data))]);
+        if(is_wp_error($res))return [0,'',''];
+        return [(int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res),implode(',',(array)wp_remote_retrieve_header($res,'retry-after'))];
+    }
+
+    /** Asks Google which models this key may use and keeps the best one ('' when none). */
+    private function sp_gemini_discover(){
+        $res=wp_remote_get(GeminiContract::modelsUrl(),['timeout'=>15,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>1048576,'headers'=>['x-goog-api-key'=>$this->sp_key()]]);
+        $model=is_wp_error($res)?'':GeminiContract::pickModel((int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res));
+        if($model!==''&&$model!==get_option('ews_planner_gemini_model','')){
+            update_option('ews_planner_gemini_model',$model,false);
+            $this->audit('planner_gemini_model','settings',0,$model);
+        }
+        return $model;
     }
 
     public function sp_undo_handler(){
@@ -580,7 +609,7 @@ trait EWS_Schedule_Planner_Trait {
     /** @return array<string,mixed> */
     private function sp_features_view(){
         $t=$this->sp_types();
-        return ['on'=>$this->sp_enabled(),'gemini'=>$this->sp_gemini_switch(),'settings'=>$this->sp_settings(),'key'=>$this->sp_key_state(),
+        return ['on'=>$this->sp_enabled(),'gemini'=>$this->sp_gemini_switch(),'settings'=>$this->sp_settings(),'key'=>$this->sp_key_state(),'model'=>$this->sp_gemini_model(),
             'can'=>$this->sp_admin(),'sodium'=>SecretBox::available(),'types_ok'=>$t['office']!==''&&$t['home']!==''];
     }
 
@@ -617,6 +646,7 @@ trait EWS_Schedule_Planner_Trait {
         }
         if($v['key']!==''){
             update_option('ews_planner_gemini_key',SecretBox::seal($v['key'],$this->sp_key_secret()),false);
+            delete_option('ews_planner_gemini_model');   // the next question finds the model for this key
             $this->audit('planner_gemini_key_saved','settings',0,'');
         }elseif($v['remove']&&get_option('ews_planner_gemini_key','')!==''){
             delete_option('ews_planner_gemini_key');

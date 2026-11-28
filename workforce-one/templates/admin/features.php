@@ -351,7 +351,8 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
     <?php elseif ($planner['key'] === 'nosodium'): ?><p style="color:#b32d2e"><?php esc_html_e('A key is saved, but this server can no longer read it (PHP sodium is missing).', 'workforce-one'); ?></p>
     <?php elseif ($planner['key'] === 'unreadable'): ?><p style="color:#b32d2e"><?php esc_html_e('The saved key can no longer be read (the site\'s security keys changed). Paste it again.', 'workforce-one'); ?></p><?php endif; ?>
     <?php if (!$planner['sodium']): ?><p style="color:#b32d2e"><?php esc_html_e('This server cannot store the key safely (PHP sodium is missing).', 'workforce-one'); ?></p><?php endif; ?>
-    <p class="description"><?php esc_html_e('From Google AI Studio (Get API key). Stored encrypted and never shown again.', 'workforce-one'); ?></p></td></tr></table>
+    <p class="description"><?php esc_html_e('From Google AI Studio (Get API key). Stored encrypted and never shown again.', 'workforce-one'); ?></p>
+    <?php if ($planner['key'] === 'set'): ?><p class="description"><?php /* translators: %s: a Gemini model name */ echo esc_html(sprintf(__('Model: %s. When Google no longer offers it to this key, the planner picks the best one it offers.', 'workforce-one'), $planner['model'])); ?></p><?php endif; ?></td></tr></table>
 <div class="notice notice-warning inline"><p><?php esc_html_e('Each use sends Google the employee names, departments, who is a manager, the planned week\'s days, office days, preferred days and the rules: never past weeks, attendance, contact details or pay. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
 </fieldset></div>
 

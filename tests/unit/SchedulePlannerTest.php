@@ -279,6 +279,13 @@ final class SchedulePlannerTest extends TestCase
         $this->assertSame('reach', G::parse(0, '')['error']);
         $this->assertSame('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', G::url(G::DEFAULT_MODEL));
         $this->assertFalse(G::validModel('../x'));
+        $list = json_encode(['models' => array_map(function ($n, $g) { return ['name' => 'models/' . $n, 'supportedGenerationMethods' => $g]; },
+            ['gemini-2.0-flash', 'gemini-3.0-flash', 'gemini-3.0-flash-lite', 'gemini-3.5-flash-preview-09', 'gemini-3.0-pro', 'text-embedding-004', 'gemini-3.0-flash-image', 'gemini-4.0-flash'],
+            [['generateContent'], ['generateContent', 'countTokens'], ['generateContent'], ['generateContent'], ['generateContent'], ['embedContent'], ['generateContent'], ['countTokens']])]);
+        $this->assertSame('gemini-3.0-flash', G::pickModel(200, $list));   // stable flash, newest that answers generateContent; not lite, preview, pro, image
+        $this->assertSame('', G::pickModel(403, $list));
+        $this->assertSame('', G::pickModel(200, '{"models":[{"name":"models/../../x","supportedGenerationMethods":["generateContent"]}]}'));
+        $this->assertSame('models/gemini-x is not found for API version v1beta', G::errorText('{"error":{"code":404,"message":"models/gemini-x is not found for API version v1beta","status":"NOT_FOUND"}}'));
     }
 
     public function testOnlyAllowedChangesGoInTheDraft(): void

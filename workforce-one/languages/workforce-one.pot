@@ -14610,3 +14610,8 @@ msgstr ""
 #: templates/admin/features.php
 msgid "A key is saved, but this server can no longer read it (PHP sodium is missing)."
 msgstr ""
+
+#: templates/admin/features.php
+#, php-format
+msgid "Model: %s. When Google no longer offers it to this key, the planner picks the best one it offers."
+msgstr ""
