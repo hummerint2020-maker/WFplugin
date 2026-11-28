@@ -60,10 +60,10 @@ final class PlanDraft
      * Gemini's changes, applied in order (each {eid, date, from, to, warn}).
      * @param array<string,mixed> $draft @param list<array<string,mixed>> $changes @return array<string,mixed>
      */
-    public static function addBatch(array $draft, string $id, string $at, string $text, array $changes): array
+    public static function addBatch(array $draft, string $id, string $at, string $text, array $changes, string $answer = ''): array
     {
         foreach ($changes as $c) $draft['cells'][(int) $c['eid']][(string) $c['date']] = ['status' => (string) $c['to'], 'src' => 'ai'];
-        $draft['batches'][] = ['id' => $id, 'at' => $at, 'text' => $text, 'changes' => array_values($changes)];
+        $draft['batches'][] = ['id' => $id, 'at' => $at, 'text' => $text, 'changes' => array_values($changes), 'answer' => $answer];
         $draft['batches'] = array_slice($draft['batches'], -self::BATCHES);
         $draft['rev'] = (int) ($draft['rev'] ?? 0) + 1;
         return $draft;

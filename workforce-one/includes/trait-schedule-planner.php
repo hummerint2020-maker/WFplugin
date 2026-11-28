@@ -295,6 +295,7 @@ trait EWS_Schedule_Planner_Trait {
             case 'ai_ok': return ['type'=>'success','text'=>sprintf(_n('Gemini changed %d day in the draft.','Gemini changed %d days in the draft.',$n,'workforce-one'),$n)
                 /* translators: %d: changes Gemini asked for that cannot be made */
                 .($d?' '.sprintf(_n('It also asked for %d change that cannot be made (a saved day, leave or a day not planned): left out.','It also asked for %d changes that cannot be made (saved days, leave or days not planned): left out.',$d,'workforce-one'),$d):'')];
+            case 'ai_answer': return ['type'=>'info','text'=>__('Gemini answered below. Nothing in the draft was changed.','workforce-one')];
             case 'ai_unclear': return ['type'=>'info','text'=>__('Gemini did not find a change to make. Try naming the person and the day.','workforce-one')];
             case 'ai_reach': return ['type'=>'error','text'=>__('Could not reach Gemini. Try again in a minute.','workforce-one')];
             /* translators: %d: seconds */
@@ -498,7 +499,9 @@ trait EWS_Schedule_Planner_Trait {
             $base=$week.' | '.$model.' | HTTP '.$status.' | '.(count($tries)>1?'tried '.implode(', ',$tries).' | ':'');
             if(!$parsed['ok']){$why=GeminiContract::errorText($body)?:$err;$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].($why!==''?' ('.$why.')':'').' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
             $v=GeminiContract::validate($parsed['changes'],$sent['refs'],$in,$cells);
-            if(!$v['valid']){$this->audit('planner_gemini_ask','schedule',0,$base.'no change | dropped '.$v['dropped'].' | '.$text);return ['ai_unclear',0,0];}
+            // A short written answer (owner, 2026-12-06): plain text, people's names instead of the references sent.
+            $answer=GeminiContract::namesIn((string)($parsed['answer']??''),$sent['refs'],array_map(function($p){return $p['name'];},$in['people']));
+            if(!$v['valid']&&$answer===''){$this->audit('planner_gemini_ask','schedule',0,$base.'no change | dropped '.$v['dropped'].' | '.$text);return ['ai_unclear',0,0];}
             // Each change in order, with what it does to the rules (a change that breaks one still goes in, warned: owner, decision 8).
             $changes=[];$now=$cells;$warned=0;
             foreach($v['valid'] as $c){
@@ -508,15 +511,15 @@ trait EWS_Schedule_Planner_Trait {
                 if($c['warn'])$warned++;
                 $changes[]=$c;$now=$after;
             }
-            $saved=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$draft,$changes,$text){
+            $saved=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$draft,$changes,$text,$answer){
                 $cur=$this->sp_draft_get($uid,$week);
                 if(!$cur||(int)$cur['rev']!==(int)$draft['rev'])return false;
-                $this->sp_draft_put($uid,PlanDraft::addBatch($cur,strtolower(wp_generate_password(10,false,false)),current_time('mysql'),$text,$changes));
+                $this->sp_draft_put($uid,PlanDraft::addBatch($cur,strtolower(wp_generate_password(10,false,false)),current_time('mysql'),$text,$changes,$answer));
                 return true;
             },false,5);
             if(!$saved)return ['stale',0,0];
-            $this->audit('planner_gemini_ask','schedule',0,$base.count($changes).' changed, '.$warned.' warned, '.$v['dropped'].' dropped | '.$text);
-            return ['ai_ok',count($changes),$v['dropped']];
+            $this->audit('planner_gemini_ask','schedule',0,$base.count($changes).' changed, '.$warned.' warned, '.$v['dropped'].' dropped'.($answer!==''?', answered':'').' | '.$text);
+            return [$changes?'ai_ok':'ai_answer',count($changes),$v['dropped']];
         },['busy',0,0],0);
         $this->sp_done($out[0],$out[1],$out[2]);
     }

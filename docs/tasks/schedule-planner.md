@@ -41,6 +41,12 @@
 16. **The administrator's Gemini sentence is kept in the Audit Log.**
 17. Not asked, design defaults kept: a marked preference outranks rotation (rotation works on "Either" days); no team names are sent to Gemini (departments only, per the binding list); employees are not shown whether their preferences were met (not in this release).
 
+**Fifth round (2026-12-06, after trying it on the production site):** Gemini may also **answer questions** ("how many in the office on
+Monday?") with a short written answer: plain text only (tags and links removed), 600 characters at most, people's names instead of
+references, always shown escaped and marked "it can be wrong". Its changes stay checked as before; an answer never changes the draft.
+Reliability seen on the site: newer models think before answering and timed out at 25 s, and Google answered 503 when busy, so the
+planner now waits 45 s, asks newer models for light thinking, and tries once more, then another model the key may use.
+
 ## House rules that apply
 
 - **Off by default, behind its own switch.** With it off, nothing changes: no button, no profile fields, the same pages and queries.

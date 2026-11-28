@@ -268,6 +268,11 @@ final class SchedulePlannerTest extends TestCase
         $this->assertTrue($r['ok']);
         $this->assertSame([['person' => 'p1', 'date' => '2026-12-14', 'to' => 'home']], $r['changes']);
         $this->assertSame('unreadable', G::parse(200, $ok(['changes' => []], 'SAFETY'))['error']);
+        $a = G::parse(200, $ok(['changes' => [], 'answer' => "<b>p2</b> is in the office on Monday. See https://evil.example/x <script>x</script>"]))['answer'];
+        $this->assertSame('p2 is in the office on Monday. See x', $a);   // no tags, no links
+        $this->assertSame('Emp2 is in the office on Monday. See x', G::namesIn($a, ['p2' => 7], [7 => 'Emp2']));
+        $this->assertSame(600, mb_strlen(G::cleanAnswer(str_repeat('أ', 900))));
+        $this->assertSame('', G::parse(200, $ok(['changes' => [], 'answer' => ['x']]))['answer']);
         $this->assertSame('unreadable', G::parse(200, 'nope')['error']);
         $this->assertSame('unreadable', G::parse(200, $ok(['changes' => array_fill(0, 1001, ['person' => 'p1', 'date' => 'x', 'to' => 'home'])]))['error']);
         $this->assertSame(['ok' => false, 'error' => 'quota', 'retry' => 30], G::parse(429, '{}', '30'));

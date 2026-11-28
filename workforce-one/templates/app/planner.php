@@ -72,12 +72,16 @@ $msg = $sp['message'];
             <?php if ($b): ?>
             <div class="wfo-sp-chat">
                 <p class="wfo-sp-me"><?php echo esc_html($b['text']); ?></p>
-                <div class="wfo-sp-ai"><p><?php /* translators: %d: days changed */ echo esc_html(sprintf(_n('Gemini changed %d day in the draft:', 'Gemini changed %d days in the draft:', count($b['changes']), 'workforce-one'), count($b['changes']))); ?></p>
+                <div class="wfo-sp-ai">
+                    <?php if (!empty($b['answer'])): ?><p class="wfo-sp-answer"><?php echo nl2br(esc_html($b['answer'])); ?></p><p class="wfo-sp-note"><?php esc_html_e('Answer from Gemini: it can be wrong. Check it on the grid.', 'workforce-one'); ?></p><?php endif; ?>
+                    <?php if ($b['changes']): ?><p><?php /* translators: %d: days changed */ echo esc_html(sprintf(_n('Gemini changed %d day in the draft:', 'Gemini changed %d days in the draft:', count($b['changes']), 'workforce-one'), count($b['changes']))); ?></p>
                     <ul><?php foreach ($b['changes'] as $c): ?><li<?php echo $c['warn'] ? ' class="is-warn"' : ''; ?>><b><?php echo esc_html($sp['names'][(int) $c['eid']] ?? ''); ?></b> <span><?php echo esc_html(date_i18n('D j', strtotime($c['date']))); ?></span> <span><?php echo esc_html($c['from'] . ' → ' . $c['to']); ?></span>
                         <?php foreach ($c['warn'] as $w): $t = $wt($w); ?><em><?php echo Icons::svg('alert', 14, 2); ?> <?php echo esc_html(($t['label'] !== '' ? $t['label'] . ': ' : '') . $t['text']); ?></em><?php endforeach; ?></li><?php endforeach; ?></ul>
                     <p class="wfo-sp-note"><?php esc_html_e('These are in the draft only. Check them on the grid before "Apply the draft".', 'workforce-one'); ?></p>
                     <form method="post" action="<?php echo esc_url($sp['post_url']); ?>"><?php echo $hidden('ews_sp_undo', ['rev' => (int) $d['rev'], 'batch' => $b['id']]); /* phpcs:ignore WordPress.Security.EscapeOutput -- escaped above */ ?><button type="submit" class="ews-btn"><?php esc_html_e('Undo these changes', 'workforce-one'); ?></button></form>
-                </div>
+                
+                    <?php endif; ?>
+</div>
             </div>
             <?php endif; ?>
             <form method="post" action="<?php echo esc_url($sp['post_url']); ?>" class="wfo-sp-ask-row"><?php echo $hidden('ews_sp_ask', ['rev' => (int) $d['rev']]); /* phpcs:ignore WordPress.Security.EscapeOutput -- escaped above */ ?>

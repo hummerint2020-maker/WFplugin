@@ -14615,3 +14615,11 @@ msgstr ""
 #, php-format
 msgid "Model: %s. When Google no longer offers it to this key, the planner picks the best one it offers."
 msgstr ""
+
+#: templates/app/planner.php
+msgid "Gemini answered below. Nothing in the draft was changed."
+msgstr ""
+
+#: templates/app/planner.php
+msgid "Answer from Gemini: it can be wrong. Check it on the grid."
+msgstr ""

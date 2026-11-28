@@ -81,6 +81,10 @@ def draft():
     return json.loads(out.splitlines()[-1] if out else 'null')
 
 
+def PlanDraft_cells(d):
+    return {e: {dt: c['status'] for dt, c in days.items()} for e, days in (d or {}).get('cells', {}).items()}
+
+
 def sp(action, page=None, **data):
     page = page or att()
     n = form_nonce(page, action) or form_nonce(page, 'ews_sp_plan')
@@ -309,6 +313,15 @@ check('Google busy: asked again, then another model; the change is made', qs.get
       and php("echo get_option('ews_planner_gemini_model');").strip() == 'gemini-9.0-flash', (qs, sent['url']))
 check('...the tries are in the Audit Log', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='planner_gemini_ask' AND details LIKE '%%tried gemini-9.0-flash 503, gemini-9.0-flash 503, gemini-8.0-flash 200%%'")[0]['n'] == '1')
 check('...light thinking is asked of a newer model', json.loads(sent['body'])['generationConfig'].get('thinkingConfig') == {'thinkingLevel': 'low'}, json.loads(sent['body'])['generationConfig'])
+
+# A question: a short written answer, shown as text, with names instead of references; nothing in the draft changes.
+answer = {'changes': [], 'answer': '%s is in the office on Monday. <img src=x onerror=alert(1)> https://evil.example/' % refs[IDS[1]]}
+gemini()
+before_q = draft()
+st, qs, _ = sp('ews_sp_ask', rev=before_q['rev'], text='Who is in the office on Monday?')
+pg = att()
+check('a question: Gemini answers in writing, the draft days as they were', qs.get('sp_msg') == 'ai_answer' and PlanDraft_cells(draft()) == PlanDraft_cells(before_q), qs)
+check('...the answer is shown as plain text with the name, no tag or link', 'Emp2 is in the office on Monday.' in pg and 'onerror' not in pg and 'evil.example' not in pg and 'it can be wrong' in pg)
 
 php("delete_option('ews_e2e_gemini_listed');")
 for name, kw, want in [('the free tier\'s limit', {'status': 429, 'body': '{}', 'retry': 30}, ('ai_quota', '30')),
