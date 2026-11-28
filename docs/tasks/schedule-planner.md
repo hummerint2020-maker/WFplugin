@@ -25,6 +25,7 @@
 8. **An optional Gemini assistant** under the draft: the administrator writes a change in plain words (e.g. "Put Emp3 in the office on Monday") and Gemini changes the draft. Nothing is saved before Apply; its changes are listed with an "Undo these changes" button.
    - **Provider:** Gemini only. The administrator pastes the company's own Gemini API key (from Google AI Studio) in Features. Free tier, with its daily limit.
    - **What is sent:** the real employee names, their departments, the week's days and the rules. The settings and the box say so plainly, including that on the free tier Google may use the data to improve its products.
+   - **Only the week being planned is sent** (owner, 2026-11-28): names, departments, who is a manager, the draft's days (leave/trip/holiday days only as "fixed", with no leave type or reason), the rules and the administrator's sentence. **No past weeks**, no attendance records, emails, phones or pay data. Fair rotation stays with the built-in planner.
    - **A change that breaks a rule** (e.g. the office minimum) is still put in the draft, with a yellow warning on that change; the administrator decides before Apply.
    - **Its own switch, off by default,** under the planner's switch. With it off, or with no key, there is no box and nothing is sent anywhere.
 
