@@ -186,10 +186,22 @@ php("update_user_option(get_user_by('login','admin')->ID,'ews_ai_uses',['date'=>
 queue(reply(pick))
 st, j = ask(adm, 'one more')
 check('the person\'s limit: refused, nothing sent', j.get('code') == 'ai_limit_user' and sent() == [], j.get('code'))
+check('...and the box that comes back says why (no reload)', 'used today' in j.get('html', '') and 'wfo-ai-msg' in j.get('html', ''), '')
 php("delete_user_option(get_user_by('login','admin')->ID,'ews_ai_uses'); update_option('ews_ai_usage',['date'=>current_time('Y-m-d'),'n'=>200],false);")
 st, j = ask(adm, 'one more')
 check('the site\'s limit: refused, nothing sent', j.get('code') == 'ai_limit_site' and sent() == [], j.get('code'))
 php("delete_option('ews_ai_usage');")
+
+# "all" departments is no filter; a trend has no comparison and no rate on a day nobody was expected.
+queue(reply({'query': 'attendance_totals', 'period': 'custom', 'start': DAY, 'end': DAY, 'department': 'all'}), reply({'answer': 'All good.'}))
+st, j = ask(adm, 'Attendance in all departments')
+check('department "all": no filter, answered', j.get('code') == 'ai_ok', j.get('code'))
+TWO = (datetime.date.fromisoformat(DAY) - datetime.timedelta(days=1)).isoformat()
+queue(reply({'query': 'attendance_trend', 'period': 'custom', 'start': TWO, 'end': DAY, 'compare': 'previous_period'}), reply({'answer': 'Steady.'}))
+st, j = ask(adm, 'Trend please')
+d2 = data_of(sent()[1]) if len(sent()) == 2 else {}
+check('a trend: no comparison sent, a day nobody was expected has no rate (not 0)', d2.get('compare_period') is None and d2.get('rows', [{}])[0].get('rate') is None
+      and d2.get('rows', [{}, {}])[1].get('rate') == 80, d2.get('rows'))
 
 # Clear the conversation.
 n = form_nonce(adm.req(REP)[1], 'ews_ai_chat_reset')

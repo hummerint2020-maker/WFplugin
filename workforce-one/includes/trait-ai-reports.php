@@ -130,8 +130,9 @@ trait EWS_Ai_Reports_Trait {
         }
         $rows=$this->report_days($emps,$s,$e);
         if($plan['query']==='attendance_trend'){
+            $out['compare_period']=null;   // no comparison is computed for a trend (review 3.31.172, 7)
             $out['kind']='trend';$out['columns']=ReportQueries::TREND;
-            $list=[];foreach(Trend::daily($rows) as $date=>$t)$list[]=['date'=>(string)$date,'rate'=>(int)($t['rate']??0),'present'=>$t['present'],'late'=>$t['late'],'absent'=>$t['absent']];
+            $list=[];foreach(Trend::daily($rows) as $date=>$t)$list[]=['date'=>(string)$date,'rate'=>$t['rate']===null?null:(int)$t['rate'],'present'=>$t['present'],'late'=>$t['late'],'absent'=>$t['absent']];
             $out['rows']=array_slice($list,-31);$out['rows_total']=count($list);
             return $out;
         }
@@ -243,7 +244,7 @@ trait EWS_Ai_Reports_Trait {
     private function air_done($code,$json,$status=200){
         if($json){
             $ok=in_array($code,['ai_ok','ai_table','chat_cleared'],true);
-            wp_send_json(['ok'=>$ok,'code'=>$code,'message'=>$this->air_message($code),'html'=>$this->air_can()?$this->air_box():''],$ok?200:$status);
+            wp_send_json(['ok'=>$ok,'code'=>$code,'message'=>$this->air_message($code),'html'=>$this->air_can()?$this->air_box($code):''],$ok?200:$status);
         }
         $u=remove_query_arg(['ai_msg'],wp_get_referer()?:$this->app_view_url('reports'));
         wp_safe_redirect(add_query_arg('ai_msg',$code,$u));exit;
@@ -278,7 +279,8 @@ trait EWS_Ai_Reports_Trait {
     }
 
     /** The Report Center's box (only when the person may ask). */
-    private function air_box(){
+    /** @param string|null $code the result to show (a question just sent without reloading); null: the page's ?ai_msg (review 3.31.172, 1) */
+    private function air_box($code=null){
         $cfg=$this->ai_settings();$today=current_time('Y-m-d');
         $left=min(Usage::left(get_user_option('ews_ai_uses',get_current_user_id()),$today,$cfg['per_user_day']),Usage::left(get_option('ews_ai_usage',[]),$today,$cfg['site_day']));
         $chat=$this->air_chat();
@@ -287,7 +289,7 @@ trait EWS_Ai_Reports_Trait {
             $chat[$i]['link']=add_query_arg(array_filter(['ews_view'=>'reports','report_type'=>($r['report']??'')==='Leave & Balances'?'leave':'summary',
                 'start'=>$r['period']['start']??'','end'=>$r['period']['end']??'','team'=>$r['scope']['team']??''],function($v){return $v!=='';}),$this->app_view_url('reports'));
         }
-        $msg=isset($_GET['ai_msg'])?$this->air_message(sanitize_key(wp_unslash($_GET['ai_msg']))):null;
+        $msg=$code!==null?$this->air_message($code):(isset($_GET['ai_msg'])?$this->air_message(sanitize_key(wp_unslash($_GET['ai_msg']))):null);
         return $this->render_template('app/report-ask',['chat'=>$chat,'left'=>$left,'nonce'=>wp_create_nonce('ews_ai_ask'),'post_url'=>admin_url('admin-post.php'),'message'=>$msg]);
     }
 

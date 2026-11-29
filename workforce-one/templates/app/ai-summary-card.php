@@ -40,7 +40,9 @@ $period = date_i18n('d M', strtotime($start . ' 12:00')) . ' – ' . date_i18n('
         <?php $chip(__('Late', 'workforce-one'), $st['attendance']['cur']['late'] ?? 0, $st['attendance']['change']['late'] ?? [], false, true); ?>
         <?php $chip(__('On leave', 'workforce-one'), $st['leave']['cur']['on_leave'] ?? 0, $st['leave']['change']['on_leave'] ?? [], false, true); ?>
     </div><?php endif; ?>
-    <?php if (($entry['status'] ?? '') === 'ok'): ?>
+    <?php if (($entry['status'] ?? '') === 'pending'): ?>
+    <p class="wfo-ai-note"><?php esc_html_e('Being prepared. It will be here shortly.', 'workforce-one'); ?></p>
+    <?php elseif (($entry['status'] ?? '') === 'ok'): ?>
     <p class="wfo-ai-text"><?php echo esc_html((string) $entry['text']); ?></p>
     <p class="wfo-ai-label"><?php echo Icons::svg('sparkle', 14, 2); ?><?php esc_html_e('Written by Gemini from the plugin\'s numbers. It can be wrong.', 'workforce-one'); ?></p>
     <?php else: ?>

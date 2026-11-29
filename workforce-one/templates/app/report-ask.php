@@ -22,7 +22,7 @@ $labels = [
     'on_leave' => __('On leave', 'workforce-one'), 'rate' => __('Attendance rate', 'workforce-one'),
 ];
 $pct = ['attendance_rate', 'punctuality_rate', 'rate'];
-$fmt = function ($k, $v) use ($pct) { return is_numeric($v) ? number_format_i18n((float) $v, is_float($v) && floor((float) $v) !== (float) $v ? 1 : 0) . (in_array($k, $pct, true) ? '%' : '') : (string) $v; };
+$fmt = function ($k, $v) use ($pct) { if ($v === null) return '–'; return is_numeric($v) ? number_format_i18n((float) $v, is_float($v) && floor((float) $v) !== (float) $v ? 1 : 0) . (in_array($k, $pct, true) ? '%' : '') : (string) $v; };
 $label = function ($k) use ($labels) { return $labels[$k] ?? $k; };
 $table = function (array $r) use ($fmt, $label) {
     $kind = (string) ($r['kind'] ?? 'totals');
@@ -53,7 +53,7 @@ $table = function (array $r) use ($fmt, $label) {
         $first_v = $first === 'date' ? date_i18n('D d M', strtotime((string) $row['date'] . ' 12:00')) : (string) $row['name'];
         echo '<tr><td>' . esc_html($first_v) . '</td>';
         if ($kind === 'people') echo '<td>' . esc_html((string) ($row['department'] ?? '')) . '</td>';
-        foreach ($cols as $c) echo '<td class="num">' . esc_html($fmt($c, $row[$c] ?? 0)) . '</td>';
+        foreach ($cols as $c) echo '<td class="num">' . esc_html($fmt($c, array_key_exists($c, $row) ? $row[$c] : 0)) . '</td>';
         echo '</tr>';
     }
     if (!(array) ($r['rows'] ?? [])) echo '<tr><td colspan="' . (count($cols) + ($kind === 'people' ? 2 : 1)) . '">' . esc_html__('No one matches.', 'workforce-one') . '</td></tr>';

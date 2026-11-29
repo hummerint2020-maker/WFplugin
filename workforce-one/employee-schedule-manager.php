@@ -356,6 +356,8 @@ class EWS_Manager_V31_1 {
             add_option('ews_location_longitude','');
             add_option('ews_location_radius',200);
             add_option('ews_feature_tasks',false,false);
+            // AI on reports (3.31.172): deactivating cleared the summary's hourly tick; it comes back with the plugin while the summary is on.
+            if(get_option('ews_feature_ai_summary') && !wp_next_scheduled('ews_ai_summary_tick')) wp_schedule_event(time()+300,'hourly','ews_ai_summary_tick');
             ob_end_clean();
         }
 

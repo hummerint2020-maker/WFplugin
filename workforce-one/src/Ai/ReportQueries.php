@@ -104,9 +104,10 @@ final class ReportQueries
 
         // Department and team: only the references that were sent (a manager's is their own department only).
         $dept = 0; $team = '';
-        $dref = $str('department');
+        $any = function (string $v): bool { return in_array(strtolower($v), ['', 'all', 'none', 'any', 'null'], true); };   // review 3.31.172, 5
+        $dref = $any($str('department')) ? '' : $str('department');
         if ($dref !== '') { if (!isset($ctx['departments'][$dref])) return ['ok' => false, 'reason' => 'out_of_scope']; $dept = (int) $ctx['departments'][$dref]; }
-        $tref = $str('team');
+        $tref = $any($str('team')) ? '' : $str('team');
         if ($tref !== '') { if (!isset($ctx['teams'][$tref])) return ['ok' => false, 'reason' => 'out_of_scope']; $team = (string) $ctx['teams'][$tref]; }
 
         $metric = $str('metric');

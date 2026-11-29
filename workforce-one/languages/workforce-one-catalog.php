@@ -600,7 +600,7 @@ return [
 'Before or after work'=>['m'=>'approvals','r'=>['includes/trait-my-approvals.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Before you sign in'=>['m'=>'attendance','r'=>['templates/app/time.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Being paid back'=>['m'=>'payroll','r'=>['templates/admin/advances.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
-'Being prepared. It will be here shortly.'=>['m'=>'general','r'=>['templates/app/ai-summary-card.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'Being prepared. It will be here shortly.'=>['m'=>'general','r'=>['templates/app/ai-summary-card.php'],'n'=>2,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Birthdays only, if on'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Blink detected. Gently move your head left or right and try again.'=>['m'=>'app','r'=>['assets/js/workforce-one.js'],'n'=>1,'c'=>'','p'=>0,'j'=>1,'k'=>'ui'],
 'Blink once and gently move your head. Face processing stays on this device.'=>['m'=>'attendance','r'=>['templates/app/time.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

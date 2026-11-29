@@ -111,7 +111,9 @@ trait EWS_Ai_Summary_Trait {
         if($scope!=='company'&&!$entry&&count(array_filter($this->ais_employees(),function($x)use($scope){return 'd'.(int)($x->department_id??0)===$scope;}))<AiSettings::MIN_GROUP)return '';
         $due=WeeklySummary::due(current_time('Y-m-d H:i'),$ws,$this->ai_settings()['summary_hour']);
         // Late wp-cron: a summary that is due and missing is prepared in the background.
-        if(!$entry&&$due&&$this->ai_key()!==''&&wp_next_scheduled('ews_ai_summary_tick')!==false&&!wp_next_scheduled('ews_ai_summary_tick',['now']))wp_schedule_single_event(time(),'ews_ai_summary_tick',['now']);
+        // The hourly tick is put back if it was lost (the plugin deactivated and activated again, a moved site: review 3.31.172, 2).
+        if(wp_next_scheduled('ews_ai_summary_tick')===false)wp_schedule_event(time()+300,'hourly','ews_ai_summary_tick');
+        if(!$entry&&$due&&$this->ai_key()!==''&&!wp_next_scheduled('ews_ai_summary_tick',['now']))wp_schedule_single_event(time(),'ews_ai_summary_tick',['now']);
         if(!$entry&&!$due)return '';
         $names=$this->people_department_names();
         $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
@@ -131,15 +133,17 @@ trait EWS_Ai_Summary_Trait {
         $scope=sanitize_key(wp_unslash($_POST['scope']??''));
         if(!preg_match('/^(company|d\d+)$/',$scope))wp_die('',400);
         [[$s]]=$this->ais_weeks();
-        $all=WeeklySummary::keep(get_option('ews_ai_summaries',[]),$s);
-        $entry=(array)($all[$s][$scope]??[]);
         $today=current_time('Y-m-d');
-        if(($entry['regen']??'')!==$today){
-            $all[$s][$scope]=['tries'=>0,'regen'=>$today]+$entry;
+        // Marked under the summaries' lock, so a tick running now cannot write over it (review 3.31.172, 6).
+        $go=$this->ews_with_lock('ai_summary',function()use($s,$scope,$today){
+            $all=WeeklySummary::keep(get_option('ews_ai_summaries',[]),$s);
+            $entry=(array)($all[$s][$scope]??[]);
+            if(($entry['regen']??'')===$today)return false;
+            $all[$s][$scope]=['tries'=>0,'regen'=>$today,'status'=>'pending']+$entry;   // the hourly tick writes it if this request cannot
             update_option('ews_ai_summaries',$all,false);
-            $this->audit('ai_summary_rewritten','reports',0,$scope.' | '.$s);
-            $this->ais_tick($scope);
-        }
+            return true;
+        },null,5);
+        if($go){$this->audit('ai_summary_rewritten','reports',0,$scope.' | '.$s);$this->ais_tick($scope);}
         wp_safe_redirect(wp_get_referer()?:$this->app_view_url('dashboard'));exit;
     }
 }

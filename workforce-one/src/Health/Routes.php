@@ -13,7 +13,7 @@ final class Routes
     public const CRON_HOOKS = [
         'ews_auto_attendance_tick', 'ews_smart_nudges_tick', 'ews_tasks_tick', 'ews_corrections_tick', 'ews_approvals_tick',
         'ews_office_minimum_tick', 'ews_privacy_cleanup', 'ews_notifications_cleanup', 'ews_push_deliver',
-        'ews_break_duration_reminder', 'ews_break_manager_escalation', 'ews_health_rollup',
+        'ews_break_duration_reminder', 'ews_break_manager_escalation', 'ews_health_rollup', 'ews_ai_summary_tick',
     ];
 
     /** Heavy operations always sampled for query detail (they run rarely). */
