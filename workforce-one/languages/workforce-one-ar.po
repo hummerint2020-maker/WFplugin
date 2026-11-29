@@ -11491,3 +11491,6 @@ msgstr "مسح المحادثة؟ الأيام التي غيّرها Gemini تب
 
 msgid "Clear the conversation"
 msgstr "مسح المحادثة"
+
+msgid "This is the only arrangement that fits this week's rules (office minimums, office days, leave and preferred days): Plan again gave the same draft."
+msgstr "هذا هو الترتيب الوحيد الذي يناسب قواعد هذا الأسبوع (الحد الأدنى للمكتب، وأيام المكتب، والإجازات، والأيام المفضلة): أعطت «خطّط من جديد» المسودة نفسها."

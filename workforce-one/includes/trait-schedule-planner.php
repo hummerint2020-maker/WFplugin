@@ -282,6 +282,7 @@ trait EWS_Schedule_Planner_Trait {
             case '': return null;
             /* translators: %d: days in the draft */
             case 'planned': return ['type'=>'success','text'=>sprintf(_n('The draft is ready: %d day proposed. Nothing is saved until you apply it.','The draft is ready: %d days proposed. Nothing is saved until you apply it.',$n,'workforce-one'),$n)];
+            case 'planned_same': return ['type'=>'info','text'=>__('This is the only arrangement that fits this week\'s rules (office minimums, office days, leave and preferred days): Plan again gave the same draft.','workforce-one')];
             case 'nothing': return ['type'=>'info','text'=>__('Nothing to plan: every day of this week is already set.','workforce-one')];
             case 'discarded': return ['type'=>'info','text'=>__('The draft was discarded. Nothing was saved.','workforce-one')];
             /* translators: %d: days applied */
@@ -370,13 +371,17 @@ trait EWS_Schedule_Planner_Trait {
         $in=$this->sp_input($wk,$attempt,true);
         // "Plan again" gives a real alternative (owner, 2026-11-29): more weight to the seed, and another seed while the plan is
         // the one already shown (up to 5 tries; a tight week may have no other).
+        $same=false;
         if($old){
             $in['options']['variety']=WeekPlanner::VARIETY;
-            $shown=PlanDraft::statuses($old);
+            // The draft as it would still be: days saved or under a pending leave request since are no longer planned (review 3.31.171, 2).
+            $shown=[];
+            foreach(PlanDraft::statuses($old) as $eid=>$days)foreach($days as $d=>$st)if(!isset($in['fixed'][$eid][$d])&&empty($in['blocked'][$eid][$d]))$shown[$eid][$d]=$st;
+            $same=true;
             for($try=0;$try<5;$try++){
                 $in['seed']=$wk['dates'][0].'|'.($attempt+$try);
                 $plan=WeekPlanner::plan($in);
-                if($plan['cells']!=$shown)break;   // the same days, in any order
+                if($plan['cells']!=$shown){$same=false;break;}   // the same days, in any order
             }
             $attempt+=$try<5?$try:4;
         }else $plan=WeekPlanner::plan($in);
@@ -386,7 +391,7 @@ trait EWS_Schedule_Planner_Trait {
         if(!$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$draft){$this->sp_draft_put($uid,$draft,true);return true;},false,5))$this->sp_done('busy');
         $check=PlanCheck::run($in,$plan['cells'],$plan['overs']);
         $this->audit('schedule_planner_planned','schedule',0,$wk['dates'][0].' | '.$n.' days proposed | '.count($check['warnings']).' warnings | attempt '.$attempt);
-        $this->sp_done('planned',$n);
+        $this->sp_done($same?'planned_same':'planned',$n);
     }
 
     public function sp_discard_handler(){

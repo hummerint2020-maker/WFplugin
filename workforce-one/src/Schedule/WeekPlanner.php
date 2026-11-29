@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) exit;
  *  4. Every other empty day is WFH.
  * Only `open` days with no saved row and no pending leave are filled. Deterministic: the same input and seed give the same draft;
  * another seed changes the ties. "Plan again" also sets `variety` (owner, 2026-11-29): a seeded weight above fair rotation and the
- * spread over the week, below a preferred day, so it gives a real alternative; the minimums, each person's office days, leave and
+ * spread over the week, below a preferred day (±10), so it gives a real alternative; the minimums, each person's office days, leave and
  * preferred days stay as they are.
  *
  * Input (built by includes/trait-schedule-planner.php):
@@ -39,7 +39,7 @@ if (!defined('ABSPATH')) exit;
 final class WeekPlanner
 {
     public const MAX_EXTRA = 1;
-    /** "Plan again": up to this much is added to a day's score by the seed (a preferred day counts 4, so it still wins). */
+    /** "Plan again": up to this much is added to a day's score by the seed (a preferred day counts 10, so it still wins). */
     public const VARIETY = 1.5;
 
     /**
@@ -94,8 +94,9 @@ final class WeekPlanner
             $w = (int) date('w', strtotime($d . ' 12:00:00'));
             $s = 0.0;
             $pref = $in['options']['prefs'] ? ($in['prefs'][$eid][$w] ?? '') : '';
-            if ($pref === 'o') $s += 4;
-            elseif ($pref === 'h') $s -= 4;
+            // ±10: above everything else together, "Plan again" included, so a preferred day always wins (review 3.31.171).
+            if ($pref === 'o') $s += 10;
+            elseif ($pref === 'h') $s -= 10;
             elseif ($in['options']['rotation'] && $in['history_weeks'] > 0) {
                 $h = $in['history'][$eid] ?? [];
                 $sum = 0;

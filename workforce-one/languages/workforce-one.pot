@@ -15097,3 +15097,7 @@ msgstr ""
 #: includes/trait-schedule-planner.php
 msgid "Clear the conversation"
 msgstr ""
+
+#: workforce-one/includes/trait-schedule-planner.php
+msgid "This is the only arrangement that fits this week's rules (office minimums, office days, leave and preferred days): Plan again gave the same draft."
+msgstr ""

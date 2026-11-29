@@ -2605,6 +2605,7 @@ return [
 'This is only a warning: the schedule still saves.'=>['m'=>'schedule','r'=>['templates/app/office-minimum-managers.php','templates/app/office-minimum.php'],'n'=>2,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'This is only a warning; you can still approve.'=>['m'=>'schedule','r'=>['templates/app/om-leave-note.php'],'n'=>2,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'This is request %1$d of the %2$d allowed this month'=>['m'=>'attendance','r'=>['templates/app/correction-sheet.php'],'n'=>1,'c'=>'translators: 1: this request\'s number, 2: monthly limit','p'=>0,'j'=>0,'k'=>'ui'],
+'This is the only arrangement that fits this week\'s rules (office minimums, office days, leave and preferred days): Plan again gave the same draft.'=>['m'=>'schedule','r'=>['includes/trait-schedule-planner.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'This is what appears on your HR letters. Something wrong? Ask HR to correct it.'=>['m'=>'people','r'=>['templates/app/my-profile.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'This kind of correction is not available.'=>['m'=>'attendance','r'=>['includes/trait-corrections.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
 'This kiosk is inactive.'=>['m'=>'locations','r'=>['includes/trait-presence.php'],'n'=>3,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
