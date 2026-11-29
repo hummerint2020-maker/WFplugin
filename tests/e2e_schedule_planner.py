@@ -241,6 +241,11 @@ dr = draft()
 mine = {dt: c['status'] for dt, c in dr['cells'].get(str(IDS[0]), {}).items()}
 check('the next plan follows them: Emp1 in 3 or 4 days, Monday office, Tuesday home', 3 <= list(mine.values()).count('Office') <= 4
       and mine.get(DATES[1]) == 'Office' and mine.get(DATES[2]) == 'WFH', mine)
+st, qs, _ = sp('ews_sp_plan')
+dr_again = draft()
+mine2 = {dt: c['status'] for dt, c in dr_again['cells'].get(str(IDS[0]), {}).items()}
+check('Plan again: another arrangement, the preferred days kept', PlanDraft_cells(dr_again) != PlanDraft_cells(dr) and dr_again['attempt'] > dr['attempt']
+      and mine2.get(DATES[1]) == 'Office' and mine2.get(DATES[2]) == 'WFH', (dr['attempt'], dr_again['attempt']))
 
 # ------------------------------------------------------------------ Gemini
 pg = att()

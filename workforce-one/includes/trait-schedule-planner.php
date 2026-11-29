@@ -368,7 +368,18 @@ trait EWS_Schedule_Planner_Trait {
         $old=$this->sp_draft_get($uid,$wk['dates'][0]);
         $attempt=$old?(int)$old['attempt']+1:absint($_POST['attempt']??0);
         $in=$this->sp_input($wk,$attempt,true);
-        $plan=WeekPlanner::plan($in);
+        // "Plan again" gives a real alternative (owner, 2026-11-29): more weight to the seed, and another seed while the plan is
+        // the one already shown (up to 5 tries; a tight week may have no other).
+        if($old){
+            $in['options']['variety']=WeekPlanner::VARIETY;
+            $shown=PlanDraft::statuses($old);
+            for($try=0;$try<5;$try++){
+                $in['seed']=$wk['dates'][0].'|'.($attempt+$try);
+                $plan=WeekPlanner::plan($in);
+                if($plan['cells']!=$shown)break;   // the same days, in any order
+            }
+            $attempt+=$try<5?$try:4;
+        }else $plan=WeekPlanner::plan($in);
         $n=0;foreach($plan['cells'] as $days)$n+=count($days);
         if(!$n){if($old)$this->sp_draft_delete($uid,$wk['dates'][0]);$this->sp_done('nothing');}
         $draft=PlanDraft::fromPlan($wk['dates'][0],$wk['dates'],$attempt,$plan,$uid,current_time('mysql'));

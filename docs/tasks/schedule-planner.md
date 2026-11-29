@@ -55,6 +55,13 @@ a day changed by hand while Gemini thinks stays as set and the rest of the answe
 reloading (Apply, Plan again, Discard and Refresh still reload); a **Clear the conversation** button removes the messages and keeps
 the days Gemini changed.
 
+**Owner, 2026-11-29 (3.31.171), "Plan again":** the owner found that Plan again gave the same result. Measured: with rotation history
+and a minimum, 0–4 of 60 days changed (sometimes none), because the seed only broke ties (ε = 0.01). Decision: **a real
+alternative.** On Plan again `options.variety = WeekPlanner::VARIETY` (1.5) is added to the seeded weight: above rotation and the
+spread over the week, below a preferred day (4). Structural rules (minimums, each person's office days, +1 at most, leave, pending
+leave, preferred days) are unchanged. The handler tries the next seed (up to 5) while the result equals the draft shown. The first
+plan (no draft yet) is unchanged. Measured after: 12–22 of 60 days move; the minimum and office-day counts hold.
+
 ## House rules that apply
 
 - **Off by default, behind its own switch.** With it off, nothing changes: no button, no profile fields, the same pages and queries.

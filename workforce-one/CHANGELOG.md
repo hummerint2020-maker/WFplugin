@@ -12,6 +12,12 @@ Only with the Gemini assistant on (off by default); nothing else changes.
   (the days Gemini changed stay in the draft; the Audit Log records it).
 - Without JavaScript the forms work as before.
 
+### Schedule planner: "Plan again" gives a real alternative (owner, 2026-11-29)
+Only with the planner on (off by default). The first plan is the same as before.
+- "Plan again" used to change only ties, so with past weeks behind it the draft came back almost (or exactly) the same. It now
+  gives another arrangement: the office minimums, each person's office days, leave and the days a person prefers stay as they
+  are; fair rotation counts less on a re-plan. If the result is still the draft already shown, other tries are made (up to 5).
+
 ## 3.31.170
 ### Schedule planner (docs/tasks/schedule-planner.md, mockups docs/mockups/schedule-planner/)
 Owner's request (2026-11-28): "an AI that makes the schedule, but free". A new switch (wp-admin → Features → **Schedule planner**),
