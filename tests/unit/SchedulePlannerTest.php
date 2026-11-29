@@ -200,6 +200,16 @@ final class SchedulePlannerTest extends TestCase
         $this->assertSame([], $u['draft']['batches']);
         for ($i = 0; $i < 7; $i++) $d = PlanDraft::addBatch($d, 'x' . $i, 'now', 't', []);
         $this->assertCount(5, $d['batches']);
+        // Gemini's answer after a day was changed by hand meanwhile (3.31.171): that day stays as set; the rest go in.
+        $s = PlanDraft::stillAsShown(PlanDraft::setCell($d, 1, '2026-12-14', 'Business Trip'), [
+            ['eid' => 1, 'date' => '2026-12-14', 'from' => 'Office', 'to' => 'WFH', 'warn' => []],
+            ['eid' => 1, 'date' => '2026-12-15', 'from' => 'WFH', 'to' => 'Office', 'warn' => []]]);
+        $this->assertSame(1, $s['skipped']);
+        $this->assertSame(['2026-12-15'], array_column($s['changes'], 'date'));
+        $c = PlanDraft::clearBatches($d);
+        $this->assertSame([], $c['batches']);
+        $this->assertSame($d['cells'], $c['cells']);   // the days stay
+        $this->assertSame($d['rev'] + 1, $c['rev']);
         $r = PlanDraft::dropTaken($d, [1 => ['2026-12-14' => 'Office']], [], [], [1]);
         $this->assertSame(2, $r['dropped']);   // Emp1's Monday is saved now; Emp2 is no longer planned
         $this->assertSame(['2026-12-15'], array_keys($r['draft']['cells'][1]));

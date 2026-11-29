@@ -50,6 +50,11 @@ planner now waits 45 s, asks newer models for light thinking, and tries once mor
 **Owner, 2026-11-28 (review finding 11):** planning the rest of the current week keeps each person's number as it is (only leave,
 trips, holidays and pending leave reduce it); days already past do not. To think about later.
 
+**Owner, 2026-11-29 (3.31.171):** Gemini without reloading the page. The conversation shows the last 5 questions and answers;
+a day changed by hand while Gemini thinks stays as set and the rest of the answer goes in; only Gemini and Undo are sent without
+reloading (Apply, Plan again, Discard and Refresh still reload); a **Clear the conversation** button removes the messages and keeps
+the days Gemini changed.
+
 ## House rules that apply
 
 - **Off by default, behind its own switch.** With it off, nothing changes: no button, no profile fields, the same pages and queries.

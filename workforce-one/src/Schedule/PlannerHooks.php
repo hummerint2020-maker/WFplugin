@@ -16,6 +16,7 @@ final class PlannerHooks
         add_action('admin_post_ews_sp_apply', [$plugin, 'sp_apply_handler']);
         add_action('admin_post_ews_sp_ask', [$plugin, 'sp_ask_handler']);
         add_action('admin_post_ews_sp_undo', [$plugin, 'sp_undo_handler']);
+        add_action('admin_post_ews_sp_chat_reset', [$plugin, 'sp_chat_reset_handler']);   // 3.31.171
         add_action('admin_post_ews_sp_prefs_save', [$plugin, 'sp_prefs_save_handler']);
         add_action('admin_post_ews_sp_employee_save', [$plugin, 'sp_employee_save_handler']);
     }

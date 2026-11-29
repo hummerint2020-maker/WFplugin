@@ -15066,3 +15066,34 @@ msgstr ""
 #: templates/app/planner.php
 msgid "Answer from Gemini: it can be wrong. Check it on the grid."
 msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%d day you changed meanwhile was left as you set it."
+msgid_plural "%d days you changed meanwhile were left as you set them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+msgid "Nothing in the draft was changed."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The conversation was cleared. The days Gemini changed stay in the draft."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini is thinking… You can keep working on the grid."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini could not be asked. Try again."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Clear the conversation? The days Gemini changed stay in the draft; Undo will no longer be offered for them."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Clear the conversation"
+msgstr ""

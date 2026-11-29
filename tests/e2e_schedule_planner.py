@@ -262,9 +262,9 @@ answer = {'changes': [{'person': refs[home[0]], 'date': home[1], 'to': 'office'}
                       {'person': refs[IDS[2]], 'date': DATES[1], 'to': 'office'}, {'person': 'Emp9', 'date': DATES[0], 'to': 'office'}]}
 
 
-def gemini(status=200, body=None, retry=0, error=False, missing='', models='', busy='', quota=''):
+def gemini(status=200, body=None, retry=0, error=False, missing='', models='', busy='', quota='', edit_during=None):
     s = {'status': status, 'body': body if body is not None else json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(answer)}]}}]}), 'retry': retry, 'error': error,
-         'missing': missing, 'models': models, 'busy': busy, 'quota': quota}
+         'missing': missing, 'models': models, 'busy': busy, 'quota': quota, 'edit_during': edit_during}
     php("update_option('ews_e2e_gemini',json_decode(base64_decode('%s'),true),false); delete_option('ews_e2e_gemini_sent');" % __import__('base64').b64encode(json.dumps(s).encode()).decode())
 
 
@@ -348,6 +348,49 @@ st, qs, _ = sp('ews_sp_ask', rev=draft()['rev'], text='anything')
 check('Gemini off: nothing is sent', qs.get('sp_msg') == 'ai_key' and php("echo get_option('ews_e2e_gemini_sent')?1:0;").strip() == '0', qs)
 
 # ------------------------------------------------------------------ discard, then off again
+# ------------------------------------------------------------------ Gemini without reloading the page (3.31.171)
+def ajax(action, **data):
+    pg = att()
+    n = form_nonce(pg, 'ews_sp_plan')
+    st, body, _ = adm.req('/wp-admin/admin-post.php', dict({'action': action, '_wpnonce': n, 'week': SUN, 'ajax': '1'}, **data))
+    try:
+        return st, json.loads(body)
+    except ValueError:
+        return st, {'raw': body[:300]}
+
+
+php("update_option('ews_feature_planner_gemini',1,false);")
+ajax('ews_sp_chat_reset')   # start from an empty conversation
+dr = draft()
+wfh = [(int(e), dt) for e, days in sorted(dr['cells'].items(), key=lambda x: int(x[0])) for dt, c in sorted(days.items()) if c['status'] == 'WFH']
+a, b = wfh[0], wfh[-1]
+answer = {'changes': [{'person': refs[a[0]], 'date': a[1], 'to': 'office'}, {'person': refs[b[0]], 'date': b[1], 'to': 'office'}], 'answer': 'Done.'}
+key = 'ews_sp_draft_%s_%s' % (php("echo get_user_by('login','admin')->ID;").strip(), SUN.replace('-', ''))
+gemini(edit_during=[key, b[0], b[1], 'Business Trip'])
+st, j = ajax('ews_sp_ask', rev=dr['rev'], text='Both of them in the office')
+cells = {(c['employee'], c['date']): c for c in j.get('cells', [])}
+check('ask without reloading: JSON with the result, the panel and the draft days', st == 200 and j.get('ok') and j.get('code') == 'ai_ok' and 'data-sp-draft' in j.get('html', '')
+      and cells.get(a, {}).get('status') == 'Office' and cells.get(a, {}).get('src') == 'ai', (st, str(j)[:300]))
+check('...a day changed by hand while Gemini thought stays as set; the rest goes in', cells.get(b, {}).get('status') == 'Business Trip' and cells.get(b, {}).get('src') == 'manual'
+      and 'left as you set' in (j.get('message') or {}).get('text', ''), (cells.get(b), j.get('message')))
+gemini()
+st, j2 = ajax('ews_sp_ask', rev=draft()['rev'], text='Who is in the office?')
+check('...the conversation keeps the last questions, oldest first', j2.get('ok') and j2.get('html', '').count('wfo-sp-me') == 2 and j2['html'].index('Both of them') < j2['html'].index('Who is in the office'), str(j2)[:200])
+st, j3 = ajax('ews_sp_ask', rev=draft()['rev'] - 1, text='x')
+check('...an old revision is refused as JSON, nothing sent', st == 409 and j3.get('code') == 'stale', (st, j3))
+bid = next(b['id'] for b in draft()['batches'] if b['text'] == 'Both of them in the office')
+st, j4 = ajax('ews_sp_undo', rev=draft()['rev'], batch=bid)
+cells = {(c['employee'], c['date']): c for c in j4.get('cells', [])}
+check('Undo without reloading: the day is back, the hand-set day untouched', j4.get('ok') and cells.get(a, {}).get('status') == 'WFH' and cells.get(b, {}).get('status') == 'Business Trip', str(j4)[:300])
+before_reset = PlanDraft_cells(draft())
+st, j5 = ajax('ews_sp_chat_reset')
+check('Clear the conversation: the messages go, the days stay', j5.get('ok') and j5.get('code') == 'chat_cleared' and draft()['batches'] == [] and PlanDraft_cells(draft()) == before_reset
+      and 'wfo-sp-me' not in j5.get('html', ''), str(j5)[:300])
+check('...and it is in the Audit Log', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='planner_gemini_chat_cleared'")[0]['n'] == '2')   # the reset at the start of this section, and this one
+php("update_option('ews_feature_planner_gemini',0,false);")
+st, j6 = ajax('ews_sp_ask', rev=draft()['rev'], text='x')
+check('Gemini off: the JSON request is refused too', j6.get('code') == 'ai_key' and not j6.get('ok'), j6)
+
 kept = rows()
 st, qs, _ = sp('ews_sp_discard')
 check('Discard: the draft is gone, nothing saved', qs.get('sp_msg') == 'discarded' and draft() is None and rows() == kept, (qs, rows()))

@@ -198,7 +198,7 @@ trait EWS_Schedule_Planner_Trait {
         $uid=get_current_user_id();
         $t=$this->sp_types();
         $view=['mode'=>'bar','week'=>$dates[0],'wk'=>$wk,'types_ok'=>$t['office']!==''&&$t['home']!=='','post_url'=>admin_url('admin-post.php'),
-            'message'=>$this->sp_message(sanitize_key($_GET['sp_msg']??''),absint($_GET['sp_n']??0),absint($_GET['sp_d']??0)),'proposed'=>[],'om_override'=>[]];
+            'message'=>$this->sp_message(sanitize_key($_GET['sp_msg']??''),absint($_GET['sp_n']??0),absint($_GET['sp_d']??0),absint($_GET['sp_s']??0)),'proposed'=>[],'om_override'=>[]];
         if($wk['current']){
             [$next]=$this->week_dates_configured(date('Y-m-d',strtotime($dates[count($dates)-1].' +1 day')));
             $view['next']=$next&&$this->sp_week($next[0])['status']==='open'?['week'=>$next[0],'label'=>date_i18n('j M',strtotime($next[0])).' – '.date_i18n('j M',strtotime($next[count($next)-1]))]:null;
@@ -270,7 +270,14 @@ trait EWS_Schedule_Planner_Trait {
     }
 
     /** A result shown above the panel. @return array{type:string,text:string}|null */
-    private function sp_message($code,$n=0,$d=0){
+    private function sp_message($code,$n=0,$d=0,$s=0){
+        $m=$this->sp_message_text($code,$n,$d);
+        /* translators: %d: days changed by hand while Gemini was answering */
+        if($m&&$s)$m['text'].=' '.sprintf(_n('%d day you changed meanwhile was left as you set it.','%d days you changed meanwhile were left as you set them.',$s,'workforce-one'),$s);
+        return $m;
+    }
+
+    private function sp_message_text($code,$n=0,$d=0){
         switch($code){
             case '': return null;
             /* translators: %d: days in the draft */
@@ -295,6 +302,8 @@ trait EWS_Schedule_Planner_Trait {
             case 'ai_ok': return ['type'=>'success','text'=>sprintf(_n('Gemini changed %d day in the draft.','Gemini changed %d days in the draft.',$n,'workforce-one'),$n)
                 /* translators: %d: changes Gemini asked for that cannot be made */
                 .($d?' '.sprintf(_n('It also asked for %d change that cannot be made (a saved day, leave or a day not planned): left out.','It also asked for %d changes that cannot be made (saved days, leave or days not planned): left out.',$d,'workforce-one'),$d):'')];
+            case 'chat_cleared': return ['type'=>'info','text'=>__('The conversation was cleared. The days Gemini changed stay in the draft.','workforce-one')];
+            case 'ai_kept': return ['type'=>'info','text'=>__('Nothing in the draft was changed.','workforce-one')];
             case 'ai_answer': return ['type'=>'info','text'=>__('Gemini answered below. Nothing in the draft was changed.','workforce-one')];
             case 'ai_unclear': return ['type'=>'info','text'=>__('Gemini did not find a change to make. Try naming the person and the day.','workforce-one')];
             case 'ai_reach': return ['type'=>'error','text'=>__('Could not reach Gemini. Try again in a minute.','workforce-one')];
@@ -336,9 +345,9 @@ trait EWS_Schedule_Planner_Trait {
     }
 
     /** Back to the Attendance page with a result (or JSON). */
-    private function sp_done($code,$n=0,$d=0,$json=false,$status=200,array $extra=[]){
-        if($json)wp_send_json(['ok'=>$status<300,'code'=>$code,'message'=>$this->sp_message($code,$n,$d)]+$extra,$status);
-        $this->sp_redirect(['sp_msg'=>$code]+($n?['sp_n'=>$n]:[])+($d?['sp_d'=>$d]:[]));
+    private function sp_done($code,$n=0,$d=0,$json=false,$status=200,array $extra=[],$s=0){
+        if($json)wp_send_json(['ok'=>$status<300,'code'=>$code,'message'=>$this->sp_message($code,$n,$d,$s)]+$extra,$status);
+        $this->sp_redirect(['sp_msg'=>$code]+($n?['sp_n'=>$n]:[])+($d?['sp_d'=>$d]:[])+($s?['sp_s'=>$s]:[]));
     }
 
     /** Back where the form was, the previous result cleared. */
@@ -346,7 +355,7 @@ trait EWS_Schedule_Planner_Trait {
         // Back to the week that was posted (review 2: "Plan next week" from the current week shows next week's draft).
         $week=sanitize_text_field(wp_unslash($_POST['week']??''));
         if($this->valid_date($week)&&!isset($args['week']))$args=['ews_view'=>'attendance','week'=>$week]+$args;
-        $u=remove_query_arg(['sp_msg','sp_n','sp_d','grid_saved','grid_skipped','grid_invalid','grid_conflict','grid_locked','grid_leave','saved'],wp_get_referer()?:$this->app_home_url());
+        $u=remove_query_arg(['sp_msg','sp_n','sp_d','sp_s','grid_saved','grid_skipped','grid_invalid','grid_conflict','grid_locked','grid_leave','saved'],wp_get_referer()?:$this->app_home_url());
         wp_safe_redirect(add_query_arg($args,$u));exit;
     }
 
@@ -458,15 +467,16 @@ trait EWS_Schedule_Planner_Trait {
 
     /** Ask Gemini to change the draft (docs/tasks/schedule-planner.md §5). */
     public function sp_ask_handler(){
-        $this->sp_guard();
-        if(!$this->sp_gemini_on())$this->sp_done('ai_key');
-        $wk=$this->sp_posted_week();
+        $json=!empty($_POST['ajax']);   // from the page's script: the answer comes back without reloading the page (3.31.171)
+        $this->sp_guard('ews_sp',$json);
+        if(!$this->sp_gemini_on())$this->sp_done('ai_key',0,0,$json,409);
+        $wk=$this->sp_posted_week($json);
         $uid=get_current_user_id();$week=$wk['dates'][0];
         $text=trim(sanitize_textarea_field(wp_unslash($_POST['text']??'')));
-        if($text===''||mb_strlen($text)>GeminiContract::MAX_SENTENCE)$this->sp_done('ai_text');
+        if($text===''||mb_strlen($text)>GeminiContract::MAX_SENTENCE)$this->sp_done('ai_text',0,0,$json,400);
         $draft=$this->sp_draft_get($uid,$week);
-        if(!$draft)$this->sp_done('expired');
-        if((int)($_POST['rev']??0)!==(int)$draft['rev'])$this->sp_done('stale');
+        if(!$draft)$this->sp_done('expired',0,0,$json,409);
+        if((int)($_POST['rev']??0)!==(int)$draft['rev'])$this->sp_done('stale',0,0,$json,409);
         $out=$this->ews_with_lock('sp_ask_'.$uid,function()use($uid,$wk,$week,$draft,$text){
             $in=$this->sp_input($wk,(int)$draft['attempt']);
             $cells=PlanDraft::statuses($draft);
@@ -502,11 +512,11 @@ trait EWS_Schedule_Planner_Trait {
                 }
             }
             $base=$week.' | '.$model.' | HTTP '.$status.' | '.(count($tries)>1?'tried '.implode(', ',$tries).' | ':'');
-            if(!$parsed['ok']){$why=GeminiContract::errorText($body)?:$err;$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].($why!==''?' ('.$why.')':'').' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0];}
+            if(!$parsed['ok']){$why=GeminiContract::errorText($body)?:$err;$this->audit('planner_gemini_ask','schedule',0,$base.$parsed['error'].($why!==''?' ('.$why.')':'').' | '.$text);return ['ai_'.$parsed['error'],(int)($parsed['retry']??0),0,0];}
             $v=GeminiContract::validate($parsed['changes'],$sent['refs'],$in,$cells);
             // A short written answer (owner, 2026-12-06): plain text, people's names instead of the references sent.
             $answer=GeminiContract::namesIn((string)($parsed['answer']??''),$sent['refs'],array_map(function($p){return $p['name'];},$in['people']));
-            if(!$v['valid']&&$answer===''){$this->audit('planner_gemini_ask','schedule',0,$base.'no change | dropped '.$v['dropped'].' | '.$text);return ['ai_unclear',0,0];}
+            if(!$v['valid']&&$answer===''){$this->audit('planner_gemini_ask','schedule',0,$base.'no change | dropped '.$v['dropped'].' | '.$text);return ['ai_unclear',0,0,0];}
             // Each change in order, with what it does to the rules (a change that breaks one still goes in, warned: owner, decision 8).
             $changes=[];$now=$cells;$warned=0;
             foreach($v['valid'] as $c){
@@ -516,17 +526,38 @@ trait EWS_Schedule_Planner_Trait {
                 if($c['warn'])$warned++;
                 $changes[]=$c;$now=$after;
             }
-            $saved=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$draft,$changes,$text,$answer){
+            // The draft may have changed while Gemini thought (a day changed by hand on the page, owner 2026-11-29): Gemini's changes go in
+            // except on the days that are no longer what Gemini was shown; those stay as the administrator set them.
+            $saved=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$changes,$text,$answer){
                 $cur=$this->sp_draft_get($uid,$week);
-                if(!$cur||(int)$cur['rev']!==(int)$draft['rev'])return false;
-                $this->sp_draft_put($uid,PlanDraft::addBatch($cur,strtolower(wp_generate_password(10,false,false)),current_time('mysql'),$text,$changes,$answer));
-                return true;
+                if(!$cur)return null;
+                $keep=PlanDraft::stillAsShown($cur,$changes);
+                if(!$keep['changes']&&$answer==='')return ['skipped'=>count($changes)-count($keep['changes']),'changes'=>[]];
+                $this->sp_draft_put($uid,PlanDraft::addBatch($cur,strtolower(wp_generate_password(10,false,false)),current_time('mysql'),$text,$keep['changes'],$answer));
+                return ['skipped'=>$keep['skipped'],'changes'=>$keep['changes']];
             },false,5);
-            if(!$saved)return ['stale',0,0];
-            $this->audit('planner_gemini_ask','schedule',0,$base.count($changes).' changed, '.$warned.' warned, '.$v['dropped'].' dropped'.($answer!==''?', answered':'').' | '.$text);
-            return [$changes?'ai_ok':'ai_answer',count($changes),$v['dropped']];
-        },['busy',0,0],0);
-        $this->sp_done($out[0],$out[1],$out[2]);
+            if($saved===null)return ['expired',0,0,0];
+            if($saved===false)return ['busy',0,0,0];
+            $done=count($saved['changes']);
+            $this->audit('planner_gemini_ask','schedule',0,$base.$done.' changed, '.$warned.' warned, '.$v['dropped'].' dropped'.($saved['skipped']?', '.$saved['skipped'].' kept as changed by hand':'').($answer!==''?', answered':'').' | '.$text);
+            if(!$done&&$answer==='')return ['ai_kept',0,0,$saved['skipped']];
+            return [$done?'ai_ok':'ai_answer',$done,$v['dropped'],$saved['skipped']];
+        },['busy',0,0,0],0);
+        if($json)$this->sp_json_result($wk,$out[0],$out[1],$out[2],$out[3]);
+        $this->sp_done($out[0],$out[1],$out[2],false,200,[],$out[3]);
+    }
+
+    /**
+     * The answer to the page's script (3.31.171): the result, the panel's new HTML and every day of the draft, so the grid
+     * shows Gemini's changes and the minimum's numbers move without reloading the page.
+     */
+    private function sp_json_result(array $wk,$code,$n=0,$d=0,$s=0){
+        $ok=in_array($code,['ai_ok','ai_answer','ai_kept','undone','chat_cleared'],true);
+        $view=$this->sp_attendance_view($wk['dates'],[]);
+        $cells=[];
+        if($view&&!empty($view['draft']))foreach($view['draft']['cells'] as $eid=>$days)foreach($days as $date=>$c)$cells[]=['employee'=>(int)$eid,'date'=>(string)$date,'status'=>(string)$c['status'],'src'=>(string)$c['src']];
+        wp_send_json(['ok'=>$ok,'code'=>$code,'message'=>$this->sp_message($code,$n,$d,$s),'html'=>$view?$this->sp_panel_html($view):'','cells'=>$cells,
+            'rev'=>$view&&!empty($view['draft'])?(int)$view['draft']['rev']:0],$ok?200:409);
     }
 
     /** The model in use: the one found for this key, else a filter's, else the default. */
@@ -559,9 +590,28 @@ trait EWS_Schedule_Planner_Trait {
         return $model;
     }
 
+    /** Clear the conversation with Gemini (owner, 2026-11-29): its questions and answers go, the days it changed stay in the draft. */
+    public function sp_chat_reset_handler(){
+        $json=!empty($_POST['ajax']);
+        $this->sp_guard('ews_sp',$json);
+        $wk=$this->sp_posted_week($json);
+        $uid=get_current_user_id();$week=$wk['dates'][0];
+        $out=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week){
+            $draft=$this->sp_draft_get($uid,$week);
+            if(!$draft)return 'expired';
+            if(!$draft['batches'])return 'chat_cleared';
+            $this->sp_draft_put($uid,PlanDraft::clearBatches($draft));
+            $this->audit('planner_gemini_chat_cleared','schedule',0,$week.' | '.count($draft['batches']).' messages');
+            return 'chat_cleared';
+        },'busy',5);
+        if($json)$this->sp_json_result($wk,$out);
+        $this->sp_done($out);
+    }
+
     public function sp_undo_handler(){
-        $this->sp_guard();
-        $wk=$this->sp_posted_week();
+        $json=!empty($_POST['ajax']);
+        $this->sp_guard('ews_sp',$json);
+        $wk=$this->sp_posted_week($json);
         $uid=get_current_user_id();$week=$wk['dates'][0];
         $batch=sanitize_key(wp_unslash($_POST['batch']??''));
         $out=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$batch){
@@ -574,6 +624,7 @@ trait EWS_Schedule_Planner_Trait {
             $this->audit('planner_gemini_undo','schedule',0,$week.' | '.$r['undone'].' undone, '.$r['skipped'].' kept');
             return ['undone',$r['skipped']];
         },['busy',0],5);
+        if($json)$this->sp_json_result($wk,$out[0],$out[1]);
         $this->sp_done($out[0],$out[1]);
     }
 
