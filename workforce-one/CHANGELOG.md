@@ -1,5 +1,33 @@
 # Changelog
 
+## 3.31.169
+### Schedule change requests to HR (docs/tasks/schedule-change-request.md, mockups docs/mockups/schedule-change/)
+Owner's decisions (2026-10-22, confirmed 2026-11-25 "ابدا"): release 2 of the week lock (built as 3.31.165, released as 3.31.169 after System messages 3.31.166, Performance 3.31.167 and Skeleton loading 3.31.168). A new switch (wp-admin → Features →
+Week lock → **Change requests to HR**), **off by default**: off, the final week is read-only exactly as in 3.31.121. It works only
+while the week lock and My approvals are on.
+- **On the Attendance grid**, a manager without "Edit a locked week" can change days of a final week and send them to HR with a
+  reason (at least 10 characters by default), at most 25 days per request, past days up to 14 days back. Days that cannot be asked
+  (a leave type unless "Allow leave types" is on, a company holiday, a leave day, an unchanged day, a closed payroll month, a day
+  already waiting, someone the manager does not manage) are listed in the pop-up with the reason; the others are sent.
+- The days waiting for HR show "Requested" on the grid. HR (Approval Workflows → Schedule Change, one level, HR, set on the first
+  request) approves or rejects the whole request on **My approvals** or the **Requests** page; rejecting needs a reason.
+- **Approved:** the days still as they were when asked are applied, audited as a change of a final week, and each employee is told
+  once. A day changed since is skipped (the request is "partly applied", My requests says which and why), or, with the setting
+  "refuse", approving changes nothing until it is back.
+- The "days back" limit (14) is checked again when HR decides (owner, 2026-11-26): a day that is further back by then is not
+  applied, the card warns HR before, and My requests says why.
+- The manager sees each request in **My requests** and can withdraw it while it waits. A waiting request closes by itself after 14
+  days (setting) or when its payroll month is closed; switching the feature, the week lock or My approvals off closes the waiting
+  requests. The manager is told each time.
+- **The final-week banner** ("This week is final…") has a configurable title and text in Arabic and English on the Week lock
+  card; `{since}` is the lock time; an empty field keeps the default text. One text covers both the locked banner and the
+  request-mode banner.
+- Not in this release (R2b): sending final-week CSV import rows to HR, the Requests Hub Reports tab, the draft conversion of the
+  read-only grid and the office-minimum line on the send sheet. No change to the mobile app.
+- New tables `ews_schedule_change_requests` and `ews_schedule_change_days` (schema 3.31.169); layered slice `schedule.change`
+  (`ScheduleChangeService`, `ScheduleChangeRules`, `ScheduleChangeSettings`, `WordPressScheduleChangeStore`, `ScheduleChangePorts`).
+- Tests: `tests/unit/ScheduleChangeServiceTest.php`, `tests/e2e_schedule_change_store.php`, `tests/e2e_schedule_change.py`.
+
 ## 3.31.168
 ### Skeleton loading (docs/tasks/skeleton-loading.md, mockup /mnt/project-files/skeleton-loading/), off by default
 - **A grey outline of the next screen while it loads.** A new switch (wp-admin → Features → **Skeleton loading**). On: after a tap on the app's menu (side menu, bottom bar, More), the tapped item is active at once and, if the next screen takes longer than 150 ms, its outline shows in place of the old screen: request cards for My requests and the other request lists, the counters and cards for My approvals, a table for Schedule and Attendance, a general outline for the rest. Back returns the page as it was. The Attendance cards show grey rows while their list loads instead of "Loading…". The shimmer stops for people who ask for reduced motion; a screen reader hears "Loading…".
