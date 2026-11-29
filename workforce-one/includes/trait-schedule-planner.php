@@ -528,15 +528,18 @@ trait EWS_Schedule_Planner_Trait {
             }
             // The draft may have changed while Gemini thought (a day changed by hand on the page, owner 2026-11-29): Gemini's changes go in
             // except on the days that are no longer what Gemini was shown; those stay as the administrator set them.
-            $saved=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$changes,$text,$answer){
+            $saved=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$draft,$changes,$text,$answer){
                 $cur=$this->sp_draft_get($uid,$week);
                 if(!$cur)return null;
+                // "Plan again" (or Discard and a new plan) while Gemini thought: this answer was about another draft (review 3.31.171, 1).
+                if((string)($cur['created_at']??'')!==(string)($draft['created_at']??'')||(int)($cur['attempt']??0)!==(int)($draft['attempt']??0))return 'replaced';
                 $keep=PlanDraft::stillAsShown($cur,$changes);
                 if(!$keep['changes']&&$answer==='')return ['skipped'=>count($changes)-count($keep['changes']),'changes'=>[]];
                 $this->sp_draft_put($uid,PlanDraft::addBatch($cur,strtolower(wp_generate_password(10,false,false)),current_time('mysql'),$text,$keep['changes'],$answer));
                 return ['skipped'=>$keep['skipped'],'changes'=>$keep['changes']];
             },false,5);
             if($saved===null)return ['expired',0,0,0];
+            if($saved==='replaced'){$this->audit('planner_gemini_ask','schedule',0,$base.'not used: the draft was planned again meanwhile | '.$text);return ['stale',0,0,0];}
             if($saved===false)return ['busy',0,0,0];
             $done=count($saved['changes']);
             $this->audit('planner_gemini_ask','schedule',0,$base.$done.' changed, '.$warned.' warned, '.$v['dropped'].' dropped'.($saved['skipped']?', '.$saved['skipped'].' kept as changed by hand':'').($answer!==''?', answered':'').' | '.$text);
@@ -594,11 +597,13 @@ trait EWS_Schedule_Planner_Trait {
     public function sp_chat_reset_handler(){
         $json=!empty($_POST['ajax']);
         $this->sp_guard('ews_sp',$json);
+        if(!$this->sp_gemini_on())$this->sp_done('ai_key',0,0,$json,409);
         $wk=$this->sp_posted_week($json);
         $uid=get_current_user_id();$week=$wk['dates'][0];
         $out=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week){
             $draft=$this->sp_draft_get($uid,$week);
             if(!$draft)return 'expired';
+            if((int)($_POST['rev']??0)!==(int)$draft['rev'])return 'stale';
             if(!$draft['batches'])return 'chat_cleared';
             $this->sp_draft_put($uid,PlanDraft::clearBatches($draft));
             $this->audit('planner_gemini_chat_cleared','schedule',0,$week.' | '.count($draft['batches']).' messages');
@@ -611,6 +616,7 @@ trait EWS_Schedule_Planner_Trait {
     public function sp_undo_handler(){
         $json=!empty($_POST['ajax']);
         $this->sp_guard('ews_sp',$json);
+        if(!$this->sp_gemini_on())$this->sp_done('ai_key',0,0,$json,409);
         $wk=$this->sp_posted_week($json);
         $uid=get_current_user_id();$week=$wk['dates'][0];
         $batch=sanitize_key(wp_unslash($_POST['batch']??''));

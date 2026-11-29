@@ -79,7 +79,7 @@ final class PlanDraft
 
     /**
      * Gemini's changes that still apply: a day is changed only while it is what Gemini was shown (its "from"); a day changed by hand
-     * meanwhile stays as the administrator set it (3.31.171).
+     * meanwhile stays as the administrator set it (3.31.171), also when it was set back to the same value (its source changed).
      * @param array<string,mixed> $draft @param list<array<string,mixed>> $changes
      * @return array{changes:list<array<string,mixed>>,skipped:int}
      */
@@ -88,7 +88,7 @@ final class PlanDraft
         $keep = [];
         foreach ($changes as $c) {
             $cell = $draft['cells'][(int) $c['eid']][(string) $c['date']] ?? null;
-            if ($cell !== null && (string) $cell['status'] === (string) $c['from']) {
+            if ($cell !== null && (string) $cell['status'] === (string) $c['from'] && (!isset($c['from_src']) || (string) $cell['src'] === (string) $c['from_src'])) {
                 $c['from_src'] = (string) $cell['src'];
                 $keep[] = $c;
             }

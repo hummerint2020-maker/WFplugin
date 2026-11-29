@@ -3,8 +3,8 @@
    is kept in the draft on the server, one at a time, and the panel's numbers and warnings come back. Apply waits for them and
    refuses while the grid has changes of its own that are not saved.
    Gemini (3.31.171): a question and Undo are sent without reloading the page; the panel comes back with the answer, and the
-   grid's draft days are set to what the draft now holds. The grid can be changed meanwhile: Gemini's answer leaves those days
-   as they were set by hand (the server keeps them). */
+   grid's draft days are set to what the draft now holds. Every change goes through one queue, one at a time: a day changed on the
+   grid while Gemini thinks is saved after its answer, so the hand value wins (owner, 2026-11-29), and the revision never races. */
 (function () {
     'use strict';
 
@@ -14,8 +14,11 @@
         var form = document.getElementById('ews-grid-form');
         var queue = Promise.resolve();
         var pending = 0;
-        // The grid script leaves a draft's days out of its own list: their value is set here, so a refused change can be put back.
-        document.querySelectorAll('td[data-sp]').forEach(function (td) { td.dataset.value = td.getAttribute('data-planned') || ''; });
+        var waiting = {};   // employee|date => hand changes queued, not yet saved: an answer from the server leaves those days as shown
+        // The grid script leaves a draft's days out of its own list: their value is set here, so a refused change can be put back
+        // (data-saved: what the server holds).
+        document.querySelectorAll('td[data-sp]').forEach(function (td) { td.dataset.value = td.dataset.saved = td.getAttribute('data-planned') || ''; });
+        function keyOf(td) { return td.getAttribute('data-employee') + '|' + td.getAttribute('data-sp-date'); }
 
         function panel() { return document.querySelector('[data-sp-draft]'); }
 
@@ -47,6 +50,8 @@
             cells.forEach(function (c) {
                 var td = form.querySelector('td[data-sp][data-employee="' + c.employee + '"][data-sp-date="' + c.date + '"]');
                 if (!td) return;
+                td.dataset.saved = c.status;
+                if (waiting[keyOf(td)]) return;   // changed by hand meanwhile: saved next, the hand value stays
                 if ((td.getAttribute('data-planned') || '') !== c.status) put(td, c.status);
                 td.setAttribute('data-sp', c.src);
             });
@@ -86,14 +91,16 @@
 
         if (form) form.addEventListener('ews:cellset', function (e) {
             var td = e.target.closest('td[data-sp]');
-            var p = panel();
-            if (!td || !p) return;
+            if (!td || !panel()) return;
             td.classList.remove('is-changed');
-            var before = e.detail.before;
             var value = e.detail.value;
+            var key = keyOf(td);
             td.setAttribute('data-sp', 'manual');
             pending++;
+            waiting[key] = (waiting[key] || 0) + 1;
             queue = queue.then(function () {
+                var p = panel();   // the panel on the page now: an answer or an Undo may have replaced it (review 3.31.171, 5)
+                if (!p) throw new Error('');
                 var body = new FormData();
                 body.append('action', 'ews_sp_edit');
                 body.append('_wpnonce', p.getAttribute('data-nonce'));
@@ -106,16 +113,25 @@
                     .then(function (r) { return r.json(); })
                     .then(function (j) {
                         if (!j || !j.ok) throw new Error((j && j.message && j.message.text) || p.getAttribute('data-failed'));
-                        // While Gemini is thinking the panel stays (its question and its waiting line); only the revision moves.
-                        if (asking || !replacePanel(j.html)) setRev(j.rev);
-                    })
-                    .catch(function (err) {
-                        put(td, before || '');
-                        say(err && err.message ? err.message : p.getAttribute('data-failed'));
-                    })
-                    .then(function () { pending--; });
-            });
+                        td.dataset.saved = value;
+                        if (!replacePanel(j.html)) setRev(j.rev);
+                    });
+            }).catch(function (err) {
+                put(td, td.dataset.saved || '');
+                var p = panel();
+                say(err && err.message ? err.message : (p ? p.getAttribute('data-failed') : ''));
+            }).then(function () { pending--; waiting[key]--; });
         });
+
+        // While Gemini thinks the draft stays: Plan again, Discard, Refresh and Apply wait for its answer (review 3.31.171, 1).
+        document.addEventListener('submit', function (e) {
+            var f = e.target;
+            if (!asking || !f.closest || !f.closest('[data-sp-root]') || f.hasAttribute('data-sp-ask')) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            var ask = document.querySelector('[data-sp-ask]');
+            say(ask ? ask.getAttribute('data-thinking') : '');
+        }, true);
 
         function bind() {
             var apply = document.querySelector('[data-sp-apply]');
@@ -157,8 +173,9 @@
                         if (input) input.readOnly = false;
                         ask.removeAttribute('aria-busy');
                     }
-                    // A change made on the grid just before is saved first, so the question carries the draft's latest revision.
-                    queue.then(function () {
+                    // In the queue: a change made on the grid just before is saved first, so the question carries the draft's latest
+                    // revision; one made while Gemini thinks is saved after its answer.
+                    queue = queue.then(function () {
                         var rev = ask.querySelector('input[name=rev]');
                         if (rev && panel()) rev.value = panel().getAttribute('data-rev');
                         return send(ask, function (ok) {
@@ -181,11 +198,11 @@
                     if (f.hasAttribute('data-sp-confirm') && !window.confirm(f.getAttribute('data-sp-confirm'))) return;
                     var button = f.querySelector('button');
                     if (button) button.disabled = true;
-                    queue.then(function () {
+                    queue = queue.then(function () {
                         var rev = f.querySelector('input[name=rev]');
                         if (rev && panel()) rev.value = panel().getAttribute('data-rev');
                         return send(f, function () { if (button && document.contains(button)) button.disabled = false; });
-                    }).catch(function () { if (button) button.disabled = false; say(panel().getAttribute('data-failed')); });
+                    }).catch(function () { if (button) button.disabled = false; var p = panel(); say(p ? p.getAttribute('data-failed') : ''); });
                 });
             });
             document.querySelectorAll('[data-sp-confirm]').forEach(function (f) {

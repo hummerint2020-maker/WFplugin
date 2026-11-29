@@ -360,7 +360,7 @@ def ajax(action, **data):
 
 
 php("update_option('ews_feature_planner_gemini',1,false);")
-ajax('ews_sp_chat_reset')   # start from an empty conversation
+ajax('ews_sp_chat_reset', rev=draft()['rev'])   # start from an empty conversation
 dr = draft()
 wfh = [(int(e), dt) for e, days in sorted(dr['cells'].items(), key=lambda x: int(x[0])) for dt, c in sorted(days.items()) if c['status'] == 'WFH']
 a, b = wfh[0], wfh[-1]
@@ -383,13 +383,30 @@ st, j4 = ajax('ews_sp_undo', rev=draft()['rev'], batch=bid)
 cells = {(c['employee'], c['date']): c for c in j4.get('cells', [])}
 check('Undo without reloading: the day is back, the hand-set day untouched', j4.get('ok') and cells.get(a, {}).get('status') == 'WFH' and cells.get(b, {}).get('status') == 'Business Trip', str(j4)[:300])
 before_reset = PlanDraft_cells(draft())
-st, j5 = ajax('ews_sp_chat_reset')
+st, j5 = ajax('ews_sp_chat_reset', rev=draft()['rev'] - 1)
+check('Clear the conversation from an old page is refused, nothing cleared', st == 409 and j5.get('code') == 'stale' and len(draft()['batches']) == 1, (st, str(j5)[:200]))
+st, j5 = ajax('ews_sp_chat_reset', rev=draft()['rev'])
 check('Clear the conversation: the messages go, the days stay', j5.get('ok') and j5.get('code') == 'chat_cleared' and draft()['batches'] == [] and PlanDraft_cells(draft()) == before_reset
       and 'wfo-sp-me' not in j5.get('html', ''), str(j5)[:300])
 check('...and it is in the Audit Log', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='planner_gemini_chat_cleared'")[0]['n'] == '2')   # the reset at the start of this section, and this one
+# "Plan again" while Gemini thinks: its answer was about the old draft and is not used.
+gemini(edit_during=[key, a[0], a[1], '__replan__'])
+before_replan = PlanDraft_cells(draft())
+st, j7 = ajax('ews_sp_ask', rev=draft()['rev'], text='Both of them in the office')
+dr7 = draft()
+check('Plan again while Gemini thinks: the answer is not used on the new draft', st == 409 and j7.get('code') == 'stale' and dr7['rev'] == 1 and dr7['batches'] == []
+      and PlanDraft_cells(dr7) == before_replan, (st, str(j7)[:200], dr7['rev']))
+check('...and the Audit Log says so', q("SELECT COUNT(*) AS n FROM {p}ews_audit_log WHERE action='planner_gemini_ask' AND details LIKE '%%planned again meanwhile%%'")[0]['n'] == '1')
+gemini()
+st, j8 = ajax('ews_sp_ask', rev=draft()['rev'], text='Both of them in the office')
 php("update_option('ews_feature_planner_gemini',0,false);")
 st, j6 = ajax('ews_sp_ask', rev=draft()['rev'], text='x')
 check('Gemini off: the JSON request is refused too', j6.get('code') == 'ai_key' and not j6.get('ok'), j6)
+nb = len(draft()['batches'])
+st, j9 = ajax('ews_sp_chat_reset', rev=draft()['rev'])
+st2, j10 = ajax('ews_sp_undo', rev=draft()['rev'], batch=draft()['batches'][-1]['id'] if nb else 'x')
+check('Gemini off: Clear the conversation and Undo are refused, nothing changed', j8.get('ok') and nb == 1 and j9.get('code') == 'ai_key' and j10.get('code') == 'ai_key'
+      and len(draft()['batches']) == 1, (j8.get('code'), nb, j9.get('code'), j10.get('code')))
 
 kept = rows()
 st, qs, _ = sp('ews_sp_discard')

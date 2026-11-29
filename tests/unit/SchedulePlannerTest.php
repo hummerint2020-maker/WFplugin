@@ -206,6 +206,11 @@ final class SchedulePlannerTest extends TestCase
             ['eid' => 1, 'date' => '2026-12-15', 'from' => 'WFH', 'to' => 'Office', 'warn' => []]]);
         $this->assertSame(1, $s['skipped']);
         $this->assertSame(['2026-12-15'], array_column($s['changes'], 'date'));
+        // Set by hand back to the value Gemini was shown: still a hand edit (its source changed), so it stays (review 3.31.171, 3).
+        $this->assertSame(['status' => 'WFH', 'src' => 'ai'], $d['cells'][1]['2026-12-14']);
+        $s = PlanDraft::stillAsShown(PlanDraft::setCell($d, 1, '2026-12-14', 'WFH'), [
+            ['eid' => 1, 'date' => '2026-12-14', 'from' => 'WFH', 'from_src' => 'ai', 'to' => 'Office', 'warn' => []]]);
+        $this->assertSame(['changes' => [], 'skipped' => 1], $s);
         $c = PlanDraft::clearBatches($d);
         $this->assertSame([], $c['batches']);
         $this->assertSame($d['cells'], $c['cells']);   // the days stay

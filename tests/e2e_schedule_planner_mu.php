@@ -17,7 +17,9 @@ add_filter('pre_http_request', function ($pre, $args, $url) {
     if (!empty($s['edit_during'])) {
         [$key, $eid, $date, $status] = $s['edit_during'];
         $d = get_transient($key);
-        if (is_array($d)) { $d['cells'][(int) $eid][$date] = ['status' => $status, 'src' => 'manual']; $d['rev']++; set_transient($key, $d, HOUR_IN_SECONDS); }
+        // '__replan__': "Plan again" while Gemini thinks (a new draft: another attempt, revision 1).
+        if (is_array($d) && $status === '__replan__') { $d['attempt']++; $d['rev'] = 1; $d['batches'] = []; set_transient($key, $d, HOUR_IN_SECONDS); }
+        elseif (is_array($d)) { $d['cells'][(int) $eid][$date] = ['status' => $status, 'src' => 'manual']; $d['rev']++; set_transient($key, $d, HOUR_IN_SECONDS); }
     }
     update_option('ews_e2e_gemini_sent', ['url' => (string) $url, 'headers' => (array) ($args['headers'] ?? []), 'body' => (string) ($args['body'] ?? '')], false);
     if (!empty($s['error'])) return new WP_Error('http_request_failed', 'cURL error 28: timed out');
