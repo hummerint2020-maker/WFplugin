@@ -11463,3 +11463,34 @@ msgstr "أجاب Gemini بالأسفل. لم يتغير شيء في المسود
 
 msgid "Answer from Gemini: it can be wrong. Check it on the grid."
 msgstr "إجابة من Gemini: قد تكون خاطئة. راجعها في الجدول."
+
+#, php-format
+msgid "%d day you changed meanwhile was left as you set it."
+msgid_plural "%d days you changed meanwhile were left as you set them."
+msgstr[0] "%d يوم غيّرته في الأثناء تُرك كما ضبطته."
+msgstr[1] "%d يوم غيّرته في الأثناء تُرك كما ضبطته."
+msgstr[2] "%d يومان غيّرتهما في الأثناء تُركا كما ضبطتهما."
+msgstr[3] "%d أيام غيّرتها في الأثناء تُركت كما ضبطتها."
+msgstr[4] "%d يومًا غيّرتها في الأثناء تُركت كما ضبطتها."
+msgstr[5] "%d يوم غيّرتها في الأثناء تُركت كما ضبطتها."
+
+msgid "Nothing in the draft was changed."
+msgstr "لم يتغير شيء في المسودة."
+
+msgid "The conversation was cleared. The days Gemini changed stay in the draft."
+msgstr "تم مسح المحادثة. الأيام التي غيّرها Gemini باقية في المسودة."
+
+msgid "Gemini is thinking… You can keep working on the grid."
+msgstr "Gemini يفكّر… يمكنك متابعة العمل في الجدول."
+
+msgid "Gemini could not be asked. Try again."
+msgstr "تعذّر سؤال Gemini. حاول مرة أخرى."
+
+msgid "Clear the conversation? The days Gemini changed stay in the draft; Undo will no longer be offered for them."
+msgstr "مسح المحادثة؟ الأيام التي غيّرها Gemini تبقى في المسودة، ولن يظهر زر التراجع عنها بعد ذلك."
+
+msgid "Clear the conversation"
+msgstr "مسح المحادثة"
+
+msgid "This is the only arrangement that fits this week's rules (office minimums, office days, leave and preferred days): Plan again gave the same draft."
+msgstr "هذا هو الترتيب الوحيد الذي يناسب قواعد هذا الأسبوع (الحد الأدنى للمكتب، وأيام المكتب، والإجازات، والأيام المفضلة): أعطت «خطّط من جديد» المسودة نفسها."

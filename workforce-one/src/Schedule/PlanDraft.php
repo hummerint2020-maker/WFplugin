@@ -69,6 +69,33 @@ final class PlanDraft
         return $draft;
     }
 
+    /** "Clear the conversation" (owner, 2026-11-29): the questions and answers go; the days Gemini changed stay in the draft. @param array<string,mixed> $draft @return array<string,mixed> */
+    public static function clearBatches(array $draft): array
+    {
+        $draft['batches'] = [];
+        $draft['rev'] = (int) ($draft['rev'] ?? 0) + 1;
+        return $draft;
+    }
+
+    /**
+     * Gemini's changes that still apply: a day is changed only while it is what Gemini was shown (its "from"); a day changed by hand
+     * meanwhile stays as the administrator set it (3.31.171), also when it was set back to the same value (its source changed).
+     * @param array<string,mixed> $draft @param list<array<string,mixed>> $changes
+     * @return array{changes:list<array<string,mixed>>,skipped:int}
+     */
+    public static function stillAsShown(array $draft, array $changes): array
+    {
+        $keep = [];
+        foreach ($changes as $c) {
+            $cell = $draft['cells'][(int) $c['eid']][(string) $c['date']] ?? null;
+            if ($cell !== null && (string) $cell['status'] === (string) $c['from'] && (!isset($c['from_src']) || (string) $cell['src'] === (string) $c['from_src'])) {
+                $c['from_src'] = (string) $cell['src'];
+                $keep[] = $c;
+            }
+        }
+        return ['changes' => $keep, 'skipped' => count($changes) - count($keep)];
+    }
+
     /**
      * Undo one Gemini answer: each day still at what Gemini set goes back; a day changed by hand since stays.
      * @param array<string,mixed> $draft @return array{draft:array<string,mixed>,undone:int,skipped:int,found:bool}

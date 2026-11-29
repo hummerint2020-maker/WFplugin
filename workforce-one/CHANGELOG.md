@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.31.171
+### Schedule planner: Gemini without reloading the page (owner, 2026-11-29)
+Only with the Gemini assistant on (off by default); nothing else changes.
+- A question to Gemini and "Undo these changes" no longer reload the Attendance page: a waiting line shows while Gemini thinks,
+  then its answer appears under the draft, the days it changed are updated on the grid (and in the office minimum's numbers), and
+  a refusal leaves the question in the box. Apply, Plan again, Discard and Refresh still reload the page (owner's choice).
+- The grid can be changed while Gemini thinks: its answer goes in except on the days changed meanwhile, which stay as set (the
+  message says how many).
+- The conversation shows the last 5 questions and answers, each with its own Undo, and **Clear the conversation** removes them
+  (the days Gemini changed stay in the draft; the Audit Log records it).
+- Without JavaScript the forms work as before.
+
+### Schedule planner: "Plan again" gives a real alternative (owner, 2026-11-29)
+Only with the planner on (off by default). The first plan is the same as before.
+- "Plan again" used to change only ties, so with past weeks behind it the draft came back almost (or exactly) the same. It now
+  gives another arrangement: the office minimums, each person's office days, leave and the days a person prefers stay as they
+  are; fair rotation counts less on a re-plan. If the result is still the draft already shown, other tries are made (up to 5).
+
 ## 3.31.170
 ### Schedule planner (docs/tasks/schedule-planner.md, mockups docs/mockups/schedule-planner/)
 Owner's request (2026-11-28): "an AI that makes the schedule, but free". A new switch (wp-admin → Features → **Schedule planner**),
