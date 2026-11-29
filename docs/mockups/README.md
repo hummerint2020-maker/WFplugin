@@ -14,6 +14,7 @@ stylesheets, fonts and icons from `workforce-one/assets/`.
 - `leave-type/`: `docs/tasks/leave-type-attendance.md` (`leave-type.css` uses logical properties, so its `-rtl` copy is identical)
 - `hub-reports/`: `docs/tasks/hub-reports.md` (`hub-reports.css` uses logical properties, so its `-rtl` copy is identical)
 - `schedule-planner/`: `docs/tasks/schedule-planner.md` (its Attendance screens start from the real page's snapshots in `_kit/snap/`; `schedule-planner.css` uses logical properties, so its `-rtl` copy is identical)
+- `ai-reports/`: `docs/tasks/ai-reports.md` (`ai-reports.css` uses logical properties, so its `-rtl` copy is identical)
 - `week-lock/`: `docs/tasks/week-lock.md` (same Attendance snapshots; `week-lock.css` uses logical properties, so its `-rtl` copy is identical)
 
 Every screen is written twice, `<screen>.ar.html` (RTL) and `<screen>.en.html`, by
