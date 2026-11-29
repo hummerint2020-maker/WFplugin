@@ -258,7 +258,8 @@
         "office-minimum",
         "shift-history",
         "week-lock",
-        "schedule-change"
+        "schedule-change",
+        "schedule-planner"
       ],
       "tables": [
         "schedule",
@@ -267,7 +268,8 @@
         "employee_shift_periods",
         "shift_versions",
         "schedule_change_requests",
-        "schedule_change_days"
+        "schedule_change_days",
+        "planner_people"
       ],
       "api": [
         "working_days",
@@ -334,7 +336,12 @@
         "sc_expire_tick",
         "sc_admin_view",
         "sc_settings_from_post",
-        "prime_shift_cache"
+        "prime_shift_cache",
+        "sp_my_prefs_view",
+        "sp_profile_view",
+        "sp_features_view",
+        "sp_features_validate",
+        "sp_features_save"
       ],
       "layered": [
         {
@@ -363,6 +370,15 @@
           ]
         },
         {
+          "slice": "planner",
+          "tables": ["planner_people"],
+          "store": "workforce-one/src/Schedule/Data/WordPressPlannerPeopleStore.php",
+          "services": ["workforce-one/src/Schedule/PlanApplyService.php"],
+          "reads": [],
+          "moved": [],
+          "traits_clean": ["schedule-planner"]
+          },
+          {
           "slice": "change",
           "tables": [
             "schedule_change_requests",

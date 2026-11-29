@@ -55,7 +55,7 @@ final class ScheduleChangeServiceTest extends TestCase
         $t = $this;
         $days = new ScheduleDayService($this->dayStore,
             new class implements People { public function activeBrief(int $id): ?object { return null; } public function activeEmployee(int $id): ?object { return null; } },
-            new class implements ScheduleNotifier { public function dayChanged(int $u, string $d, string $s, int $id): void {} public function weekFinal(int $u, array $days, string $l): void {} },
+            new class implements ScheduleNotifier { public function dayChanged(int $u, string $d, string $s, int $id): void {} public function weekFinal(int $u, array $days, string $l): void {} public function weekPlanned(int $u, array $days): void {} },
             $this->audit(), new class($t) implements Clock { private $t; public function __construct($t) { $this->t = $t; } public function now(): string { return $this->t->now; } });
         $this->dayStore->calendar = &$this->holidays;
         return new ScheduleChangeService($this->store, $this->ports(), $days, $this->tx(), $this->audit(),

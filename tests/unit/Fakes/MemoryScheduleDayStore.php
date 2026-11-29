@@ -103,6 +103,11 @@ final class MemoryScheduleDayStore implements ScheduleDayStore
 
     public function lastError(): string { return $this->error; }
 
+    public function rowsBetween(string $from, string $to): array
+    {
+        return array_values(array_filter($this->rows, function ($r) use ($from, $to) { return $r->work_date >= $from && $r->work_date <= $to; }));
+    }
+
     public function rowsOnDates(array $dates): array
     {
         $out = array_values(array_filter($this->rows, function ($r) use ($dates) { return in_array($r->work_date, $dates, true); }));

@@ -142,7 +142,10 @@ trait EWS_Attendance_Grid_Trait {
             $branch=['names'=>array_map(function($l){return (string)$l->name;},$choices),'planned'=>$this->branch_planned_bulk($page_ids,$dates),'mine'=>$mine,'main'=>$main,
                 'statuses'=>array_values(array_filter($this->schedule_type_names(true),function($st){return $this->schedule_type_requires_location($st);}))];
         }
-        $office_min=$this->om_attendance($dates);
+        // Schedule planner (3.31.170): null when off or not an administrator (nothing is read); a draft shows on the grid and in the minimum's numbers.
+        $planner=$this->sp_attendance_view($dates,array_map(function($e){return (int)$e->id;},$emps));
+        if($planner)foreach($planner['proposed'] as $eid=>$pdays)foreach($pdays as $d=>$pc)if(isset($days[$eid][$d])){$days[$eid][$d]['planned']=$pc['status'];$days[$eid][$d]['proposed']=$pc['src'];}
+        $office_min=$planner&&$planner['om_override']?$this->om_attendance($dates,$planner['om_override']):$this->om_attendance($dates);
         // Change requests to HR (3.31.169): a final week's changes are sent to HR. Off, or a week this person may not ask for: null, nothing printed.
         $sc_view=$this->sc_grid_view($dates,array_map(function($e){return (int)$e->id;},$emps));
         if($sc_view){wp_enqueue_style('workforce-one-requests');wp_enqueue_script('workforce-one-sheet');}
@@ -159,6 +162,7 @@ trait EWS_Attendance_Grid_Trait {
             'leave_card'=>$lt_on?$this->attendance_leave_card($leave_by,$leave_other):null,
             'sc'=>$sc_view,
             'week_lock'=>$this->week_lock_view($dates[0]),'week_lock_when'=>function($at){return $this->week_lock_when($at);},
+            'planner_html'=>$planner?$this->sp_panel_html($planner):'',
             'office_min'=>$office_min,'office_min_html'=>$office_min?$this->render_template('app/office-minimum',['om'=>$office_min]):'',
             'people'=>$people,
             'held'=>$emps?$this->leave_held_days(array_map(function($e){return (int)$e->id;},$emps),$dates[0],$dates[count($dates)-1]):[],   // Leave return (3.31.161)

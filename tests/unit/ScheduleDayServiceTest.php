@@ -51,6 +51,7 @@ final class ScheduleDayServiceTest extends TestCase
             public function __construct($t) { $this->t = $t; }
             public function dayChanged(int $u, string $d, string $s, int $id): void { $this->t->told[] = ['day', $u, $d, $s, $id]; }
             public function weekFinal(int $u, array $days, string $link): void { $this->t->told[] = ['week', $u, $days, $link]; }
+            public function weekPlanned(int $u, array $days): void {}
         };
     }
 

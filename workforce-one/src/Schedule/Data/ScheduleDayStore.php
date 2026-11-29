@@ -46,6 +46,9 @@ interface ScheduleDayStore
     /** @param string[] $dates @return object[] employee_id, work_date, status of every row on those days, by day */
     public function rowsOnDates(array $dates): array;
 
+    /** Every row from $from to $to (the schedule planner's fair rotation, 3.31.170): employee_id, work_date, status. @return object[] */
+    public function rowsBetween(string $from, string $to): array;
+
     /** @return object[] the active company holidays (general_leave) between the two days, by day */
     public function calendarEvents(string $start, string $end): array;
 }

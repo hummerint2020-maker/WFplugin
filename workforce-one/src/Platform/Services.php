@@ -62,8 +62,11 @@ use WorkforceOne\People\PeoplePorts;
 use WorkforceOne\People\ProfileService;
 use WorkforceOne\People\ReportingService;
 use WorkforceOne\People\TeamService;
+use WorkforceOne\Schedule\Data\PlannerPeopleStore;
 use WorkforceOne\Schedule\Data\ScheduleDayStore;
+use WorkforceOne\Schedule\Data\WordPressPlannerPeopleStore;
 use WorkforceOne\Schedule\Data\WordPressScheduleDayStore;
+use WorkforceOne\Schedule\PlanApplyService;
 use WorkforceOne\Schedule\ScheduleDayService;
 use WorkforceOne\Schedule\ScheduleNotifier;
 use WorkforceOne\Schedule\WeekLockService;
@@ -512,6 +515,20 @@ final class Services
     public function scheduleDays(): ScheduleDayService
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new ScheduleDayService($this->scheduleDayStore(), $this->people(), $this->scheduleNotifier, $this->audit, $this->clock);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** The schedule planner's people (3.31.170). */
+    public function plannerPeople(): PlannerPeopleStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressPlannerPeopleStore($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** Applying the schedule planner's draft (3.31.170). */
+    public function planApply(): PlanApplyService
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new PlanApplyService($this->scheduleDayStore(), $this->scheduleNotifier, $this->audit, $this->clock, $this->tx);
         return $this->made[__FUNCTION__];
     }
 

@@ -161,6 +161,9 @@ final class FeatureSettings
             'occ_until_past' => 'Occasions: the last day must be today or later. Nothing was saved.',
             'occ_founded_future' => 'Occasions: the founding date cannot be in the future. Nothing was saved.',
             'occ_text_long' => 'Occasions: one of the words is longer than its box allows. Nothing was saved.',
+            'sp_days' => 'Schedule planner: office days a week must be a number from 0 to 7. Nothing was saved.',
+            'sp_key' => 'Schedule planner: that is not a Gemini API key (letters, digits, - _ and . only). Nothing was saved.',
+            'sp_sodium' => 'Schedule planner: this server cannot store the key safely (PHP sodium is missing). Nothing was saved.',
         ];
         if (isset($om[$code])) return $om[$code];
         return $code === 'early_leave_monthly'

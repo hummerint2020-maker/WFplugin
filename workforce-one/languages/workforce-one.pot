@@ -14581,3 +14581,488 @@ msgid "%d day too far back"
 msgid_plural "%d days too far back"
 msgstr[0] ""
 msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%1$d in the office, the minimum is %2$d"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "to reach %s's minimum"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Nothing to plan: every day of this week is already set."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The draft was discarded. Nothing was saved."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "This week is final: it cannot be planned or applied."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "This week has no day left to plan."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The draft is no longer available. Plan the week again."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The draft changed in another window. Reload the page."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Another request on this draft is still running. Try again in a moment."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The planner needs an active Office and WFH schedule type."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The working days changed since the draft was made. Plan the week again."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Nothing was applied: the database refused a day. See the Audit Log."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini did not find a change to make. Try naming the person and the day."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Could not reach Gemini. Try again in a minute."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The Gemini free tier's limit is used up for now (it resets daily). Try again later, or change the draft by hand."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Try again in %d seconds."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Google refused the API key. An administrator can paste a new key in Feature Configuration."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The Gemini model is not available to this key."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini is busy. Try again in a minute."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini's answer could not be read. Nothing was changed."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Write what to change, in 500 characters or fewer."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini's changes were undone."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "This action is not available."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "office"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "home"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%1$d manager in the office, the minimum is %2$d"
+msgid_plural "%1$d managers in the office, the minimum is %2$d"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%d on leave or away"
+msgid_plural "%d on leave or away"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%d has reached their office days this week"
+msgid_plural "%d have reached their office days this week"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%d is set to work from home"
+msgid_plural "%d are set to work from home"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Office %1$d day instead of %2$d"
+msgid_plural "Office %1$d days instead of %2$d"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "only %d free day this week"
+msgid_plural "only %d free days this week"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "The draft is ready: %d day proposed. Nothing is saved until you apply it."
+msgid_plural "The draft is ready: %d days proposed. Nothing is saved until you apply it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "The draft was applied: %d day saved. Each employee got one message with their week."
+msgid_plural "The draft was applied: %d days saved. Each employee got one message with their week."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Nothing was applied: %d day was set by someone else since your draft, or is now leave or a holiday. Refresh the draft, check it, then apply."
+msgid_plural "Nothing was applied: %d days were set by someone else since your draft, or are now leave or a holiday. Refresh the draft, check it, then apply."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "The draft was refreshed: %d day that is no longer free left it."
+msgid_plural "The draft was refreshed: %d days that are no longer free left it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Gemini changed %d day in the draft."
+msgid_plural "Gemini changed %d days in the draft."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "It also asked for %d change that cannot be made (a saved day, leave or a day not planned): left out."
+msgid_plural "It also asked for %d changes that cannot be made (saved days, leave or days not planned): left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%d day was changed by hand since and was left as it is."
+msgid_plural "%d days were changed by hand since and were left as they are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+msgid "Your schedule is ready"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "This week is final: it cannot be planned."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Schedule planner"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Plan the week"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Fills the empty days only (Office or WFH) by the office minimum, each person's office days, a fair rotation and preferred days. You see a draft before anything is saved."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Plan next week (%s)"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Plan the rest of this week"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Draft schedule"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "You have changes on the grid that are not saved yet. Save or undo them first."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Saving your change to the draft…"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The change was not kept in the draft. Reload the page."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Draft: nothing saved yet"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Proposed days have a dashed outline. Change any of them on the grid before applying; the results and the cards still show the saved schedule."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Apply the draft"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Plan again? Your own changes and Gemini's changes to this draft will be lost."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Plan again"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Discard"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "other"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "of preferred days met"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Refresh the draft"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%1$s also has a draft for this week (since %2$s). The first one applied wins."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "These are in the draft only. Check them on the grid before \"Apply the draft\"."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Undo these changes"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Ask Gemini for a change"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "e.g. Put Emp3 in the office on Monday"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Sent to Google: employee names, departments, who is a manager, this week's days, office days, preferred days and the rules. No past weeks, attendance, contact details or pay. The free tier has a daily limit."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "day proposed"
+msgid_plural "days proposed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%d day of the draft was set by someone else since. Refresh the draft before applying."
+msgid_plural "%d days of the draft were set by someone else since. Refresh the draft before applying."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "%d thing it could not meet"
+msgid_plural "%d things it could not meet"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Gemini changed %d day in the draft:"
+msgid_plural "Gemini changed %d days in the draft:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+msgid "Either"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "My preferred days"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Preferred days saved."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Choose the days you prefer to be in the office or at home. The planner tries to follow them when it makes the schedule."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Your office days a week: %d. The office minimum and any leave come first."
+msgid_plural "Your office days a week: %d. The office minimum and any leave come first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/trait-schedule-planner.php
+msgid "Office days saved."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Enter a number from 0 to %d. Nothing was saved."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Office days a week"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+#, php-format
+msgid "Company default (%d)"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "A different number:"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "days"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "For example managers 5 days. Leave and holidays reduce the number in their week."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Preferred days"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "None chosen"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The employee sets these in the app."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Only administrators can change this."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "A \"Plan the week\" button on the Attendance page for administrators: fills the empty days with Office or WFH and shows a draft before saving. It runs on your own server: free, and no data leaves the site."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Only site administrators can change the schedule planner."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Office days a week (default)"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Can be changed for any employee on their profile. Leave and holidays reduce it in their week."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Takes into account"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Preferred days (employees choose them in the app)"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Fair rotation: nobody gets the same days every week"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The office minimum comes from its own settings. Leave, holidays, pending leave requests and final weeks are never changed."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini assistant (optional)"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Turn the Gemini assistant on"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Gemini API key"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "A key is saved. Leave the box empty to keep it."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Remove the saved key"
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "The saved key can no longer be read (the site's security keys changed). Paste it again."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "This server cannot store the key safely (PHP sodium is missing)."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "From Google AI Studio (Get API key). Stored encrypted and never shown again."
+msgstr ""
+
+#: includes/trait-schedule-planner.php
+msgid "Each use sends Google the employee names, departments, who is a manager, the planned week's days, office days, preferred days and the rules: never past weeks, attendance, contact details or pay. On the free tier Google may use this data to improve its products."
+msgstr ""
+
+#: templates/admin/features.php
+msgid "A key is saved, but this server can no longer read it (PHP sodium is missing)."
+msgstr ""
+
+#: templates/admin/features.php
+#, php-format
+msgid "Model: %s. When Google no longer offers it to this key, the planner picks the best one it offers."
+msgstr ""
+
+#: templates/app/planner.php
+msgid "Gemini answered below. Nothing in the draft was changed."
+msgstr ""
+
+#: templates/app/planner.php
+msgid "Answer from Gemini: it can be wrong. Check it on the grid."
+msgstr ""
