@@ -1,0 +1,304 @@
+<?php
+if (!defined('ABSPATH')) exit;
+
+use WorkforceOne\Ai\Gemini;
+use WorkforceOne\Ai\ReportAnswer;
+use WorkforceOne\Ai\ReportQueries;
+use WorkforceOne\Ai\Usage;
+use WorkforceOne\Reports\Definitions;
+use WorkforceOne\Reports\EmployeeSummary;
+use WorkforceOne\Reports\LeaveReport;
+use WorkforceOne\Reports\Trend;
+use WorkforceOne\Settings\AiSettings;
+
+/**
+ * AI on reports: questions in the Report Center (3.31.172, docs/tasks/ai-reports.md §4–§8). A person with "Ask AI about reports"
+ * asks in their own words; Gemini picks one of the plugin's queries (call 1), the plugin computes it from its own reports over the
+ * person's Reports scope (a manager: their own department), Gemini explains the numbers (call 2), and the plugin's own table is
+ * always shown with the words. The last 5 questions are kept per person (a transient), with "Clear the conversation".
+ * Off by default: with it off nothing shows, nothing is sent, and the actions refuse.
+ * Behaviour: tests/e2e_ai_reports.py.
+ */
+trait EWS_Ai_Reports_Trait {
+
+    /** The box shows (and a question may be sent) only with the switch on, a key that opens and both permissions. */
+    private function air_can(){
+        return $this->ai_reports_on() && $this->can('ews_view_reports') && $this->can('ews_ai_reports_ask') && $this->ai_key()!=='';
+    }
+
+    private function air_chat_key(){ return 'ews_ai_chat_'.get_current_user_id(); }
+
+    /** @return list<array<string,mixed>> */
+    private function air_chat(){
+        $c=get_transient($this->air_chat_key());
+        return is_array($c)?array_values($c):[];
+    }
+
+    /**
+     * The person's Reports scope, as the Reports page shows it to them: active employees with attendance tracking, a manager's own
+     * department only; the departments and teams in it, with the references Gemini is sent.
+     * @return array{emps:array<int,object>,departments:array<int,string>,teams:list<string>,dref:array<string,int>,tref:array<string,string>,admin:bool}
+     */
+    private function air_scope(){
+        [$emps,$team_options]=$this->report_employee_scope('all',0,'active');
+        $admin=current_user_can('manage_options');
+        $names=$this->people_department_names();
+        $departments=[];
+        foreach($emps as $e){$d=(int)($e->department_id??0);if($d&&isset($names[$d]))$departments[$d]=$names[$d];}
+        if(!$admin){$own=(int)$this->current_department_id();$departments=$own&&isset($departments[$own])?[$own=>$departments[$own]]:[];}
+        asort($departments);
+        $dref=[];$n=0;foreach($departments as $id=>$name)$dref['d'.(++$n)]=(int)$id;
+        $teams=array_values(array_map('strval',(array)$team_options));
+        $tref=[];$n=0;foreach($teams as $t)$tref['t'.(++$n)]=$t;
+        return ['emps'=>$emps,'departments'=>$departments,'teams'=>$teams,'dref'=>$dref,'tref'=>$tref,'admin'=>$admin];
+    }
+
+    /** What ReportQueries::validate() needs. @param array<string,mixed> $scope @return array<string,mixed> */
+    private function air_ctx(array $scope){
+        $ranges=[];
+        foreach($this->report_quick_ranges() as $k=>$r){if($k!=='next_two_weeks')$ranges[$k]=[$r[1],$r[2]];}
+        return ['today'=>current_time('Y-m-d'),'ranges'=>$ranges,'departments'=>$scope['dref'],'teams'=>$scope['tref'],'admin'=>$scope['admin']];
+    }
+
+    /** Call 1's data (field by field: docs/tasks/ai-reports.md §5). @param array<string,mixed> $scope @param array<string,mixed> $ctx @return array<string,mixed> */
+    private function air_pick_data(array $scope,array $ctx,$text){
+        $days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        $periods=[];foreach($ctx['ranges'] as $k=>$r)$periods[$k]=['start'=>$r[0],'end'=>$r[1]];
+        $earlier=[];
+        foreach($this->air_chat() as $c){
+            $p=(array)($c['plan']??[]);
+            $earlier[]=['question'=>(string)$c['q'],'answer'=>(string)($c['text']??''),'query'=>(string)($p['query']??''),'metric'=>(string)($p['metric']??''),
+                'period'=>['start'=>(string)($p['start']??''),'end'=>(string)($p['end']??'')],'department'=>(string)($c['result']['scope']['department']??''),'team'=>(string)($c['result']['scope']['team']??'')];
+        }
+        $depts=[];foreach($scope['dref'] as $ref=>$id)$depts[]=['ref'=>$ref,'name'=>$scope['departments'][$id]];
+        $teams=[];foreach($scope['tref'] as $ref=>$name)$teams[]=['ref'=>$ref,'name'=>$name];
+        return ['today'=>$ctx['today'],'weekday'=>$days[(int)date('w',strtotime($ctx['today'].' 12:00'))],
+            'working_days'=>array_values(array_map(function($w)use($days){return $days[(int)$w]??'';},(array)$this->working_days())),
+            'periods'=>$periods,'departments'=>$depts,'teams'=>$teams,'queries'=>ReportQueries::catalogue(),'earlier'=>$earlier,'question'=>(string)$text];
+    }
+
+    /**
+     * Runs a checked plan over the scope: the plugin's own numbers (attendance: report_days(); leave: report_leave_data()).
+     * @param array<string,mixed> $plan @param array<string,mixed> $scope
+     * @return array<string,mixed>|string the result, or an error code (ai_person: no or several people with that name; ai_empty)
+     */
+    private function air_run(array $plan,array $scope){
+        $emps=$scope['emps'];
+        if($plan['department'])$emps=array_values(array_filter($emps,function($e)use($plan){return (int)($e->department_id??0)===(int)$plan['department'];}));
+        if($plan['team']!=='')$emps=array_values(array_filter($emps,function($e)use($plan){return in_array($plan['team'],(array)($e->_report_teams??[]),true);}));
+        $person=null;
+        if($plan['employee_name']!==''){
+            $want=ReportQueries::normaliseName($plan['employee_name']);
+            $hits=array_values(array_filter($emps,function($e)use($want){return ReportQueries::normaliseName((string)$e->name)===$want;}));
+            if(!$hits)$hits=array_values(array_filter($emps,function($e)use($want){return $want!==''&&mb_strpos(ReportQueries::normaliseName((string)$e->name),$want)!==false;}));
+            if(count($hits)!==1)return 'ai_person';
+            $emps=$hits;$person=$hits[0];
+        }
+        if(!$emps)return 'ai_empty';
+        $names=$scope['departments']+$this->people_department_names();
+        $dname=function($e)use($names){return (string)($names[(int)($e->department_id??0)]??'');};
+        $byId=[];foreach($emps as $e)$byId[(int)$e->id]=$e;
+        [$s,$e]=[$plan['start'],$plan['end']];
+        $cmp=$plan['compare'];
+        $out=['report'=>$plan['family']==='leave'?'Leave & Balances':'Attendance Summary','kind'=>'totals','period'=>['start'=>$s,'end'=>$e],
+            'compare_period'=>$cmp?['start'=>$cmp[0],'end'=>$cmp[1]]:null,
+            'scope'=>['department'=>$plan['department']?(string)($names[$plan['department']]??''):($scope['admin']?'all':(string)reset($scope['departments'])),'team'=>$plan['team'],'employee'=>$person?(string)$person->name:''],
+            'filter'=>$plan['op']!==''?['metric'=>$plan['metric'],'op'=>$plan['op'],'value'=>$plan['value']]:null,
+            'metric'=>$plan['metric'],'columns'=>[],'rows'=>[],'rows_total'=>0,'totals'=>null,'previous'=>null,'change'=>null];
+        $pick=function(array $t,array $keys){$o=[];foreach($keys as $k)$o[$k]=$t[$k]??0;return $o;};
+        $change=function($now,$before){
+            if(!$before)return null;
+            $o=[];foreach($now as $k=>$v){$b=$before[$k]??0;$d=$v-$b;$o[$k]=['from'=>$b,'to'=>$v,'diff'=>abs($d),'direction'=>$d>0?'up':($d<0?'down':'same')];}
+            return $o;
+        };
+        if($plan['family']==='leave'){
+            $keys=ReportQueries::LEAVE;
+            [$people]=$this->report_leave_data($s,$e,$emps);
+            $out['totals']=$pick(LeaveReport::totals($people),array_merge($keys,['on_leave']));
+            if($cmp){[$pp]=$this->report_leave_data($cmp[0],$cmp[1],$emps);$out['previous']=$pick(LeaveReport::totals($pp),array_merge($keys,['on_leave']));$out['change']=$change($out['totals'],$out['previous']);}
+            if($plan['query']==='leave_people'){
+                $rows=[];
+                foreach($people as $id=>$p){
+                    if(!ReportQueries::passes($p[$plan['metric']]??0,$plan['op'],$plan['value']))continue;
+                    $x=$byId[(int)$id]??null;
+                    $rows[]=['name'=>(string)$p['employee'],'department'=>$x?$dname($x):'']+$pick($p,$keys);
+                }
+                $out['kind']='people';$out['columns']=$keys;
+                $out=$this->air_rows($out,$rows,$plan);
+            }
+            return $out;
+        }
+        $rows=$this->report_days($emps,$s,$e);
+        if($plan['query']==='attendance_trend'){
+            $out['kind']='trend';$out['columns']=ReportQueries::TREND;
+            $list=[];foreach(Trend::daily($rows) as $date=>$t)$list[]=['date'=>(string)$date,'rate'=>(int)($t['rate']??0),'present'=>$t['present'],'late'=>$t['late'],'absent'=>$t['absent']];
+            $out['rows']=array_slice($list,-31);$out['rows_total']=count($list);
+            return $out;
+        }
+        $keys=ReportQueries::ATTENDANCE;
+        $out['totals']=$pick(EmployeeSummary::totals($rows),$keys);
+        if($cmp){$out['previous']=$pick(EmployeeSummary::totals($this->report_days($emps,$cmp[0],$cmp[1])),$keys);$out['change']=$change($out['totals'],$out['previous']);}
+        if($plan['query']==='attendance_people'){
+            $list=[];
+            foreach(EmployeeSummary::byEmployee($rows) as $id=>$p){
+                if(!ReportQueries::passes($p[$plan['metric']]??0,$plan['op'],$plan['value']))continue;
+                $x=$byId[(int)$id]??null;
+                $list[]=['name'=>(string)$p['employee'],'department'=>$x?$dname($x):'']+$pick($p,$keys);
+            }
+            $out['kind']='people';$out['columns']=$keys;
+            return $this->air_rows($out,$list,$plan);
+        }
+        if($plan['group_by']!=='none'){
+            $groups=[];
+            foreach($rows as $r){
+                $x=$byId[(int)$r['employee_id']]??null;
+                $gs=$plan['group_by']==='department'?[$x?$dname($x):'']:(array)($x->_report_teams??[]);
+                foreach($gs as $g){if($g==='')continue;$groups[$g][]=$r;}
+            }
+            $list=[];foreach($groups as $g=>$rs)$list[]=['name'=>(string)$g]+$pick(EmployeeSummary::totals($rs),$keys);
+            $out['kind']='groups';$out['columns']=$keys;
+            return $this->air_rows($out,$list,$plan);
+        }
+        return $out;
+    }
+
+    /** Sorted by the metric, at most the plan's limit (and MAX_ROWS); rows_total keeps the full count. @param array<string,mixed> $out @param list<array<string,mixed>> $rows @param array<string,mixed> $plan @return array<string,mixed> */
+    private function air_rows(array $out,array $rows,array $plan){
+        $m=$plan['metric'];
+        usort($rows,function($a,$b)use($m,$plan){$c=($a[$m]??0)<=>($b[$m]??0);if(!$c)$c=strcasecmp((string)$a['name'],(string)$b['name']);return $plan['sort']==='asc'?$c:-$c;});
+        $out['rows_total']=count($rows);
+        $out['rows']=array_slice($rows,0,min((int)$plan['limit'],ReportQueries::MAX_ROWS));
+        return $out;
+    }
+
+    /** Call 2's data: the result as it is shown, the question, its language and what the metrics mean. @param array<string,mixed> $res @return array<string,mixed> */
+    private function air_explain_data(array $res,$text){
+        $def=Definitions::all();
+        $map=['attendance_rate'=>'Attendance rate','punctuality_rate'=>'Punctuality','present'=>'Present','late'=>'Late','absent'=>'Absent','late_minutes'=>'Late (min)',
+            'early_minutes'=>'Early Leave (min)','missing_sign_out'=>'Missing Sign-out','leave_days'=>'Leave','approved_requests'=>'Leave requests','pending_requests'=>'Leave requests','rate'=>'Attendance rate'];
+        $defs=[];foreach(array_unique(array_merge([$res['metric']],(array)$res['columns'])) as $k){$label=$map[$k]??'';if($label!==''&&isset($def[$label]))$defs[$k]=$def[$label];}
+        $data=$res;unset($data['kind']);
+        return ['question'=>(string)$text,'language'=>ReportQueries::language((string)$text),'definitions'=>$defs]+$data;
+    }
+
+    /** One question from the Report Center (always the person's own scope). */
+    public function air_ask_handler(){
+        $json=!empty($_POST['ajax']);
+        $back=function($code,$status=200)use($json){$this->air_done($code,$json,$status);};
+        if(!is_user_logged_in()||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce']??'')),'ews_ai_ask'))$back('ai_nonce',403);
+        if(!$this->air_can())$back('ai_off',404);
+        $text=trim(sanitize_textarea_field(wp_unslash($_POST['text']??'')));
+        if($text===''||mb_strlen($text)>300)$back('ai_text',400);
+        $uid=get_current_user_id();
+        $code=$this->ews_with_lock('ai_ask_'.$uid,function()use($uid,$text){
+            $cfg=$this->ai_settings();$today=current_time('Y-m-d');
+            // Counted before Google is asked: the person's and the site's limit for today.
+            $limit=$this->ews_with_lock('ai_usage',function()use($uid,$cfg,$today){
+                [$ok,$mine]=Usage::take(get_user_option('ews_ai_uses',$uid),$today,$cfg['per_user_day']);
+                if(!$ok)return 'ai_limit_user';
+                [$ok,$site]=Usage::take(get_option('ews_ai_usage',[]),$today,$cfg['site_day']);
+                if(!$ok)return 'ai_limit_site';
+                update_user_option($uid,'ews_ai_uses',$mine);update_option('ews_ai_usage',$site,false);
+                return '';
+            },'ai_busy',5);
+            if($limit!==''){$this->audit('ai_report_ask','reports',0,$limit.' | '.$text);return $limit;}
+            $scope=$this->air_scope();
+            if(!$scope['emps']){$this->audit('ai_report_ask','reports',0,'ai_empty | '.$text);return 'ai_empty';}
+            $ctx=$this->air_ctx($scope);
+            if(function_exists('set_time_limit'))@set_time_limit(240);
+            $deadline=time()+100;
+            $data=$this->air_pick_data($scope,$ctx,$text);
+            $r1=$this->ai_gemini_ask(function($m)use($data){return Gemini::body(ReportQueries::INSTRUCTION,$data,ReportQueries::schema(),(string)$m,1024);},45,$deadline);
+            $base=$r1['model'].' | HTTP '.$r1['status'].(count($r1['tries'])>1?' | tried '.implode(', ',$r1['tries']):'');
+            if($r1['fail']){$why=Gemini::errorText($r1['body'])?:$r1['err'];$this->audit('ai_report_ask','reports',0,$base.' | '.$r1['fail']['error'].($why!==''?' ('.$why.')':'').' | '.$text);return $r1['fail']['error']==='busy'?'ai_busy503':'ai_'.$r1['fail']['error'];}
+            $pick=Gemini::json($r1['body']);
+            $plan=$pick===null?['ok'=>false,'reason'=>'unclear']:ReportQueries::validate($pick,$ctx);
+            if(!$plan['ok']){$this->audit('ai_report_ask','reports',0,$base.' | '.$plan['reason'].' | '.$text);return $plan['reason']==='unclear'?'ai_unclear':($plan['reason']==='out_of_scope'?'ai_scope':'ai_not_report');}
+            $res=$this->air_run($plan,$scope);
+            $params=wp_json_encode(array_intersect_key($plan,array_flip(['query','start','end','compare','department','team','metric','op','value','group_by','sort','limit'])));
+            if(is_string($res)){$this->audit('ai_report_ask','reports',0,$base.' | '.$res.' | '.$params.' | '.$text);return $res;}
+            // Call 2: the words. If Google cannot answer now, the plugin's table is still shown.
+            $sent=$this->air_explain_data($res,$text);
+            $r2=time()<$deadline-10?$this->ai_gemini_ask(function($m)use($sent){return Gemini::body(ReportAnswer::INSTRUCTION,$sent,ReportAnswer::schema(),(string)$m,1024);},45,$deadline):null;
+            $read=$r2&&!$r2['fail']?ReportAnswer::read(Gemini::json($r2['body']),$sent):['text'=>'','status'=>$r2&&$r2['fail']?'failed':'late'];
+            $chat=$this->air_chat();
+            $chat[]=['q'=>$text,'text'=>$read['text'],'status'=>$read['status'],'plan'=>array_intersect_key($plan,array_flip(['query','start','end','metric','op','value','department','team','employee_name'])),'result'=>$res,'at'=>current_time('mysql')];
+            set_transient($this->air_chat_key(),array_slice($chat,-AiSettings::MEMORY),2*HOUR_IN_SECONDS);
+            $this->audit('ai_report_ask','reports',0,$base.' | '.($read['status']==='ok'?'answered':'table only: '.$read['status']).' | '.$params.' | '.$text);
+            return $read['status']==='ok'?'ai_ok':'ai_table';
+        },'ai_busy',0);
+        $this->air_done($code,$json,in_array($code,['ai_ok','ai_table'],true)?200:409);
+    }
+
+    /** Clear the conversation (owner, like the planner): the questions and answers go; nothing else changes. */
+    public function air_chat_reset_handler(){
+        $json=!empty($_POST['ajax']);
+        if(!is_user_logged_in()||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce']??'')),'ews_ai_ask'))$this->air_done('ai_nonce',$json,403);
+        if(!$this->air_can())$this->air_done('ai_off',$json,404);
+        if($this->air_chat()){delete_transient($this->air_chat_key());$this->audit('ai_report_chat_cleared','reports',0,'');}
+        $this->air_done('chat_cleared',$json);
+    }
+
+    /** The answer: JSON with the box's new HTML for the page's script, else back to the Report Center with the result. */
+    private function air_done($code,$json,$status=200){
+        if($json){
+            $ok=in_array($code,['ai_ok','ai_table','chat_cleared'],true);
+            wp_send_json(['ok'=>$ok,'code'=>$code,'message'=>$this->air_message($code),'html'=>$this->air_can()?$this->air_box():''],$ok?200:$status);
+        }
+        $u=remove_query_arg(['ai_msg'],wp_get_referer()?:$this->app_view_url('reports'));
+        wp_safe_redirect(add_query_arg('ai_msg',$code,$u));exit;
+    }
+
+    /** The message for a result code. @return array{type:string,text:string}|null */
+    private function air_message($code){
+        $m=[
+            'ai_ok'=>['success',''],
+            'ai_table'=>['info',__('Gemini\'s explanation could not be checked against the numbers (or Google did not answer in time), so only the plugin\'s own table is shown.','workforce-one')],
+            'chat_cleared'=>['info',__('The conversation was cleared.','workforce-one')],
+            'ai_text'=>['error',__('Write a question of up to 300 characters.','workforce-one')],
+            'ai_limit_user'=>['error',__('You have used today\'s questions. You can ask again tomorrow.','workforce-one')],
+            'ai_limit_site'=>['error',__('The site has used today\'s questions. You can ask again tomorrow.','workforce-one')],
+            'ai_busy'=>['error',__('Your previous question is still being answered. Try again in a moment.','workforce-one')],
+            'ai_empty'=>['info',__('There is nothing in your reports for this: no employees in your scope.','workforce-one')],
+            'ai_person'=>['info',__('No single employee in your reports matches that name. Choose the employee in the Reports filter.','workforce-one')],
+            'ai_unclear'=>['info',__('Gemini could not tell what to look up. Try asking about attendance or leave, with a period, for example "Who was late more than 3 times this month?".','workforce-one')],
+            'ai_scope'=>['info',__('That is outside the reports you can see.','workforce-one')],
+            'ai_not_report'=>['info',__('This box answers questions about attendance and leave numbers only.','workforce-one')],
+            'ai_quota'=>['error',__('The Gemini key has reached Google\'s limit for now. Try again later.','workforce-one')],
+            'ai_key'=>['error',__('Google refused the API key. An administrator can paste a new key in Feature Configuration.','workforce-one')],
+            'ai_model'=>['error',__('The Gemini model is not available to this key.','workforce-one')],
+            'ai_busy503'=>['error',__('Google is busy right now. Try again in a moment.','workforce-one')],
+            'ai_reach'=>['error',__('Google could not be reached in time. Try again.','workforce-one')],
+            'ai_unreadable'=>['error',__('Gemini\'s answer could not be read. Try asking again.','workforce-one')],
+            'ai_off'=>['error',__('Questions about the reports are not available.','workforce-one')],
+            'ai_nonce'=>['error',__('The page has expired. Reload it and ask again.','workforce-one')],
+        ];
+        if(!isset($m[$code]))return null;
+        return ['type'=>$m[$code][0],'text'=>$m[$code][1]];
+    }
+
+    /** The Report Center's box (only when the person may ask). */
+    private function air_box(){
+        $cfg=$this->ai_settings();$today=current_time('Y-m-d');
+        $left=min(Usage::left(get_user_option('ews_ai_uses',get_current_user_id()),$today,$cfg['per_user_day']),Usage::left(get_option('ews_ai_usage',[]),$today,$cfg['site_day']));
+        $chat=$this->air_chat();
+        foreach($chat as $i=>$c){
+            $r=(array)$c['result'];
+            $chat[$i]['link']=add_query_arg(array_filter(['ews_view'=>'reports','report_type'=>($r['report']??'')==='Leave & Balances'?'leave':'summary',
+                'start'=>$r['period']['start']??'','end'=>$r['period']['end']??'','team'=>$r['scope']['team']??''],function($v){return $v!=='';}),$this->app_view_url('reports'));
+        }
+        $msg=isset($_GET['ai_msg'])?$this->air_message(sanitize_key(wp_unslash($_GET['ai_msg']))):null;
+        return $this->render_template('app/report-ask',['chat'=>$chat,'left'=>$left,'nonce'=>wp_create_nonce('ews_ai_ask'),'post_url'=>admin_url('admin-post.php'),'message'=>$msg]);
+    }
+
+    /** For reports_content(): the box and its assets, or '' (the feature off: nothing read but the switch). */
+    private function air_section(){
+        if(!$this->air_can())return '';
+        $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
+        $ver=defined('EWS_VERSION')?EWS_VERSION:'1';
+        wp_enqueue_style('workforce-one-ai',$root.'assets/css/app-ai.css',['workforce-one'],$ver);
+        wp_style_add_data('workforce-one-ai','rtl','replace');
+        wp_enqueue_script('workforce-one-report-ask',$root.'assets/js/report-ask.js',[],$ver,true);
+        return $this->air_box();
+    }
+}

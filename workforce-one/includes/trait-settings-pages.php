@@ -56,8 +56,9 @@ trait EWS_Settings_Pages_Trait {
 
     public function admin_roles(){
         if(!$this->can('ews_manage_roles'))wp_die('Access denied');
+        // The AI permissions show only while an AI feature is on (3.31.172): with both off the page is as before.
         echo $this->render_template('admin/roles',[
-            'roles'=>$this->role_defs(),'permissions'=>$this->permission_defs(),'matrix'=>$this->roles_matrix(),
+            'roles'=>$this->role_defs(),'permissions'=>array_diff_key($this->permission_defs(),array_flip($this->ai_hidden_caps())),'matrix'=>$this->roles_matrix(),
             'saved'=>($_GET['roles_notice']??'')==='saved',
             'error'=>($_GET['roles_error']??'')==='lockout'?'You cannot remove "Manage Roles & Permissions" from every role you hold: you would lose access to this page. Ask a WordPress administrator to make that change.':null,
             'post_url'=>admin_url('admin-post.php'),
@@ -68,6 +69,9 @@ trait EWS_Settings_Pages_Trait {
         if(!$this->can('ews_manage_roles'))wp_die('Access denied');
         check_admin_referer('ews31_roles_save');
         $matrix=RolePermissions::fromPost($_POST['roles']??[],array_keys($this->role_defs()),array_keys($this->permission_defs()));
+        // Permissions not on the page (the AI ones while both AI features are off) keep what they are.
+        $hidden=$this->ai_hidden_caps();
+        if($hidden){$now=$this->roles_matrix();foreach($matrix as $slug=>$caps)foreach($hidden as $cap)$matrix[$slug][$cap]=!empty($now[$slug][$cap]);}
         $page=admin_url('admin.php?page=ews31-roles');
         if(RolePermissions::locksOut($matrix,(array)wp_get_current_user()->roles,current_user_can('manage_options'))){
             wp_safe_redirect(add_query_arg('roles_error','lockout',$page));exit;

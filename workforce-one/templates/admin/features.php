@@ -13,6 +13,7 @@
  * @var int[] $detector_sizes
  * @var array{attempts:int,attempt_days:int,alert:int,photo:int,photo_days:int,photo_viewers:string} $evidence  Settings\SignInEvidence (3.31.92)
  * @var array<string,mixed> $planner      schedule planner (3.31.170): on, gemini, settings, key (none|set|unreadable), can, sodium, types_ok
+ * @var array<string,mixed> $ai           AI on reports (3.31.172): reports, summary, settings, key, can, roles_url
  * @var array<string,mixed> $splash
  * @var array<string,mixed> $offline        Settings\OfflineScreen::config() (3.31.93)
  * @var array<string,array> $offline_texts   OfflineScreen::TEXTS
@@ -335,6 +336,47 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
         <p class="description"><?php esc_html_e('From the Teams page; a manager of two teams counts once, and people without attendance tracking are not counted. Uses the same "in the office" statuses and reminder as the minimum above.', 'workforce-one'); ?></p></td></tr>
 </table></div></div></div>
 
+<div class="wfo-feature-section" id="ews-gemini"><div class="wfo-feature-head">
+    <div><div class="wfo-feature-title"><?php esc_html_e('Google Gemini', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('One key for every AI feature: the schedule planner\'s assistant and AI on reports. Each feature has its own switch and is off until you turn it on.', 'workforce-one'); ?></div></div>
+</div>
+<?php if (!$planner['can']): ?><p class="description"><?php esc_html_e('Only site administrators can change the Gemini key.', 'workforce-one'); ?></p><?php endif; ?>
+<fieldset<?php echo $planner['can'] ? '' : ' disabled'; ?>><table class="form-table" role="presentation"><tr><th scope="row"><label for="ews-sp-key"><?php esc_html_e('Gemini API key', 'workforce-one'); ?></label></th><td>
+    <input id="ews-sp-key" type="password" class="regular-text" name="sp_gemini_key" value="" placeholder="AIza… / AQ.…" autocomplete="off">
+    <?php if ($planner['key'] === 'set'): ?><p><?php esc_html_e('A key is saved. Leave the box empty to keep it.', 'workforce-one'); ?> <label><input type="checkbox" name="sp_gemini_remove" value="1"> <?php esc_html_e('Remove the saved key', 'workforce-one'); ?></label></p>
+    <?php elseif ($planner['key'] === 'nosodium'): ?><p style="color:#b32d2e"><?php esc_html_e('A key is saved, but this server can no longer read it (PHP sodium is missing).', 'workforce-one'); ?></p>
+    <?php elseif ($planner['key'] === 'unreadable'): ?><p style="color:#b32d2e"><?php esc_html_e('The saved key can no longer be read (the site\'s security keys changed). Paste it again.', 'workforce-one'); ?></p><?php endif; ?>
+    <?php if (!$planner['sodium']): ?><p style="color:#b32d2e"><?php esc_html_e('This server cannot store the key safely (PHP sodium is missing).', 'workforce-one'); ?></p><?php endif; ?>
+    <p class="description"><?php esc_html_e('From Google AI Studio (Get API key). Stored encrypted and never shown again. The free tier has a daily limit for each model, shared by the features below.', 'workforce-one'); ?></p>
+    <?php if ($planner['key'] === 'set'): ?><p class="description"><?php /* translators: %s: a Gemini model name */ echo esc_html(sprintf(__('Model: %s. When Google no longer offers it to this key, the best one it offers is picked.', 'workforce-one'), $planner['model'])); ?></p><?php endif; ?></td></tr></table>
+</fieldset></div>
+
+<div class="wfo-feature-section" id="ews-ai-reports"><div class="wfo-feature-head">
+    <div><div class="wfo-feature-title"><?php esc_html_e('AI on reports', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('The plugin computes the numbers from its own reports (attendance and leave); Gemini only explains them, and the plugin\'s own table is always shown next to its words. Who may use them is set on Roles & Permissions.', 'workforce-one'); ?></div></div>
+    <?php if (!$ai['can']): ?><span class="wfo-feature-status"><?php echo ($ai['reports'] || $ai['summary']) ? esc_html__('Enabled', 'workforce-one') : esc_html__('Disabled', 'workforce-one'); ?></span><?php endif; ?>
+</div>
+<?php if (!$ai['can']): ?><p class="description"><?php esc_html_e('Only site administrators can change AI on reports.', 'workforce-one'); ?></p><?php endif; ?>
+<?php if ($ai['key'] !== 'set' && ($ai['reports'] || $ai['summary'])): ?><p class="description" style="color:#b32d2e"><?php esc_html_e('It needs a Gemini key that can be read: see the "Google Gemini" card.', 'workforce-one'); ?></p><?php endif; ?>
+<fieldset<?php echo $ai['can'] ? '' : ' disabled'; ?>><?php if ($ai['can']): ?><input type="hidden" name="ai_reports_present" value="1"><?php endif; ?>
+<p><label><input type="checkbox" name="ai_reports_enabled" value="1" <?php checked($ai['reports']); ?>> <?php esc_html_e('Turn on questions about the reports (Report Center)', 'workforce-one'); ?></label></p>
+<p><label><input type="checkbox" name="ai_summary_enabled" value="1" <?php checked($ai['summary']); ?>> <?php esc_html_e('Turn on last week in brief (Dashboard)', 'workforce-one'); ?></label></p>
+<table class="form-table" role="presentation">
+    <tr><th scope="row"><?php esc_html_e('Questions a day', 'workforce-one'); ?></th><td>
+        <label><input type="number" class="small-text" name="ai_per_user_day" min="1" max="1000" value="<?php echo (int) $ai['settings']['per_user_day']; ?>"> <?php esc_html_e('a person', 'workforce-one'); ?></label>
+        &nbsp; <label><input type="number" class="small-text" name="ai_site_day" min="1" max="100000" value="<?php echo (int) $ai['settings']['site_day']; ?>"> <?php esc_html_e('for the whole site', 'workforce-one'); ?></label>
+        <p class="description"><?php esc_html_e('Each question uses two or three requests of the Gemini key; the free tier\'s daily limit is shared with the schedule planner.', 'workforce-one'); ?></p></td></tr>
+    <tr><th scope="row"><label for="ews-ai-hour"><?php esc_html_e('Summary time', 'workforce-one'); ?></label></th><td>
+        <select id="ews-ai-hour" name="ai_summary_hour"><?php for ($h = 0; $h < 24; $h++): ?><option value="<?php echo (int) $h; ?>" <?php selected((int) $ai['settings']['summary_hour'], $h); ?>><?php echo esc_html(sprintf('%02d:00', $h)); ?></option><?php endfor; ?></select>
+        <p class="description"><?php esc_html_e('On the first working day of the week, about the week before (site time). Departments of fewer than 3 people get no summary of their own; they count in the company\'s.', 'workforce-one'); ?></p></td></tr>
+    <tr><th scope="row"><?php esc_html_e('Permissions', 'workforce-one'); ?></th><td><p><?php esc_html_e('"Ask AI about reports": administrators and managers. "See the AI weekly summary": administrators. A manager asks about, and sees, their own department only, as in the Reports.', 'workforce-one'); ?> <a href="<?php echo esc_url($ai['roles_url']); ?>"><?php esc_html_e('Roles & Permissions', 'workforce-one'); ?></a></p></td></tr>
+</table>
+<div class="notice notice-warning inline"><p><strong><?php esc_html_e('What is sent to Google', 'workforce-one'); ?></strong></p><ul style="list-style:disc;padding-inline-start:20px">
+    <li><?php esc_html_e('The question, and the last 5 questions and answers of the conversation.', 'workforce-one'); ?></li>
+    <li><?php esc_html_e('The names of the departments and teams the person can see.', 'workforce-one'); ?></li>
+    <li><?php esc_html_e('The names of the employees in the answer, with their numbers (attendance, late, absent, leave).', 'workforce-one'); ?></li>
+    <li><?php esc_html_e('The weekly summary: totals only, no names.', 'workforce-one'); ?></li>
+</ul><p><?php esc_html_e('Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
+</fieldset></div>
+
 <div class="wfo-feature-section" id="ews-schedule-planner"><div class="wfo-feature-head">
     <div><div class="wfo-feature-title"><?php esc_html_e('Schedule planner', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('A "Plan the week" button on the Attendance page for administrators: fills the empty days with Office or WFH and shows a draft before saving. It runs on your own server: free, and no data leaves the site.', 'workforce-one'); ?></div></div>
     <?php if ($planner['can']) { ?><input type="hidden" name="schedule_planner_present" value="1"><?php $switch('schedule_planner_enabled', $planner['on']); } else { ?><span class="wfo-feature-status"><?php echo $planner['on'] ? esc_html__('Enabled', 'workforce-one') : esc_html__('Disabled', 'workforce-one'); ?></span><?php } ?>
@@ -350,16 +392,8 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
         <p class="description"><?php esc_html_e('The office minimum comes from its own settings. Leave, holidays, pending leave requests and final weeks are never changed.', 'workforce-one'); ?></p></td></tr>
 </table>
 <h3><?php esc_html_e('Gemini assistant (optional)', 'workforce-one'); ?></h3>
-<p><?php esc_html_e('A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it.', 'workforce-one'); ?></p>
+<p><?php esc_html_e('A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it. It uses the key in the "Google Gemini" card.', 'workforce-one'); ?></p>
 <p><label><input type="checkbox" name="planner_gemini_enabled" value="1" <?php checked($planner['gemini']); ?>> <?php esc_html_e('Turn the Gemini assistant on', 'workforce-one'); ?></label></p>
-<table class="form-table" role="presentation"><tr><th scope="row"><label for="ews-sp-key"><?php esc_html_e('Gemini API key', 'workforce-one'); ?></label></th><td>
-    <input id="ews-sp-key" type="password" class="regular-text" name="sp_gemini_key" value="" placeholder="AIza… / AQ.…" autocomplete="off">
-    <?php if ($planner['key'] === 'set'): ?><p><?php esc_html_e('A key is saved. Leave the box empty to keep it.', 'workforce-one'); ?> <label><input type="checkbox" name="sp_gemini_remove" value="1"> <?php esc_html_e('Remove the saved key', 'workforce-one'); ?></label></p>
-    <?php elseif ($planner['key'] === 'nosodium'): ?><p style="color:#b32d2e"><?php esc_html_e('A key is saved, but this server can no longer read it (PHP sodium is missing).', 'workforce-one'); ?></p>
-    <?php elseif ($planner['key'] === 'unreadable'): ?><p style="color:#b32d2e"><?php esc_html_e('The saved key can no longer be read (the site\'s security keys changed). Paste it again.', 'workforce-one'); ?></p><?php endif; ?>
-    <?php if (!$planner['sodium']): ?><p style="color:#b32d2e"><?php esc_html_e('This server cannot store the key safely (PHP sodium is missing).', 'workforce-one'); ?></p><?php endif; ?>
-    <p class="description"><?php esc_html_e('From Google AI Studio (Get API key). Stored encrypted and never shown again.', 'workforce-one'); ?></p>
-    <?php if ($planner['key'] === 'set'): ?><p class="description"><?php /* translators: %s: a Gemini model name */ echo esc_html(sprintf(__('Model: %s. When Google no longer offers it to this key, the planner picks the best one it offers.', 'workforce-one'), $planner['model'])); ?></p><?php endif; ?></td></tr></table>
 <div class="notice notice-warning inline"><p><?php esc_html_e('Each use sends Google the employee names, departments, who is a manager, the planned week\'s days, office days, preferred days and the rules: never past weeks, attendance, contact details or pay. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
 </fieldset></div>
 

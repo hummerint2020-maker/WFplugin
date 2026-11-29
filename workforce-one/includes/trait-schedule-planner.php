@@ -38,24 +38,13 @@ trait EWS_Schedule_Planner_Trait {
     /** The Gemini box shows only with both switches on and a key that opens. */
     private function sp_gemini_on(){ return $this->sp_enabled() && $this->sp_gemini_switch() && $this->sp_key()!==''; }
 
-    /** A 32-byte key from the wp-config salts (never stored), as the daily workers' national ids. */
-    private function sp_key_secret(){
-        $salt=defined('AUTH_SALT') && AUTH_SALT ? AUTH_SALT : wp_salt('auth');
-        return hash('sha256',$salt.'|workforce-one|planner-gemini-v1',true);
-    }
+    /** The key, its state and the model are shared by every AI feature (includes/trait-ai.php, 3.31.172). */
+    private function sp_key_secret(){ return $this->ai_key_secret(); }
 
-    private function sp_key(){
-        $sealed=(string)get_option('ews_planner_gemini_key','');
-        return $sealed===''?'':(string)(SecretBox::open($sealed,$this->sp_key_secret())??'');
-    }
+    private function sp_key(){ return $this->ai_key(); }
 
-    /** 'none' | 'set' | 'unreadable' (the salts changed). */
-    private function sp_key_state(){
-        $sealed=(string)get_option('ews_planner_gemini_key','');
-        if($sealed==='')return 'none';
-        if(!SecretBox::available())return 'nosodium';
-        return SecretBox::open($sealed,$this->sp_key_secret())===null?'unreadable':'set';
-    }
+    /** 'none' | 'set' | 'nosodium' | 'unreadable' (the salts changed). */
+    private function sp_key_state(){ return $this->ai_key_state(); }
 
     private function sp_people_store(){ return $this->services()->plannerPeople(); }
 
@@ -579,35 +568,19 @@ trait EWS_Schedule_Planner_Trait {
             'rev'=>$view&&!empty($view['draft'])?(int)$view['draft']['rev']:0],$ok?200:409);
     }
 
-    /** The model in use: the one found for this key, else a filter's, else the default. */
-    private function sp_gemini_model(){
-        $found=(string)get_option('ews_planner_gemini_model','');
-        if($found!==''&&GeminiContract::validModel($found))return $found;
-        $model=(string)apply_filters('ews_planner_gemini_model',GeminiContract::DEFAULT_MODEL);
-        return GeminiContract::validModel($model)?$model:GeminiContract::DEFAULT_MODEL;
-    }
+    /** The model in use (shared, includes/trait-ai.php). */
+    private function sp_gemini_model(){ return $this->ai_gemini_model(); }
 
     /**
      * One request to Gemini (45 s: a model that thinks first can take a while).
      * @return array{0:int,1:string,2:string,3:string} HTTP status (0: not reached), body, Retry-After, why it was not reached (never the key)
      */
     private function sp_gemini_post($model,array $data,$light=true){
-        $res=wp_remote_post(GeminiContract::url($model),['timeout'=>45,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
-            'headers'=>['Content-Type'=>'application/json','x-goog-api-key'=>$this->sp_key()],'body'=>wp_json_encode(GeminiContract::body($data,(string)$model,(bool)$light))]);
-        if(is_wp_error($res))return [0,'','',mb_substr(sanitize_text_field($res->get_error_message()),0,160)];
-        return [(int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res),implode(',',(array)wp_remote_retrieve_header($res,'retry-after')),''];
+        return $this->ai_gemini_post($model,GeminiContract::body($data,(string)$model,(bool)$light),45);
     }
 
     /** Asks Google which models this key may use and the best one ('' when none); kept for next time unless $keep is false. @param string[] $exclude */
-    private function sp_gemini_discover(array $exclude=[],$keep=true){
-        $res=wp_remote_get(GeminiContract::modelsUrl(),['timeout'=>15,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>1048576,'headers'=>['x-goog-api-key'=>$this->sp_key()]]);
-        $model=is_wp_error($res)?'':GeminiContract::pickModel((int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res),$exclude);
-        if($keep&&$model!==''&&$model!==get_option('ews_planner_gemini_model','')){
-            update_option('ews_planner_gemini_model',$model,false);
-            $this->audit('planner_gemini_model','settings',0,$model);
-        }
-        return $model;
-    }
+    private function sp_gemini_discover(array $exclude=[],$keep=true){ return $this->ai_gemini_discover($exclude,$keep); }
 
     /** Clear the conversation with Gemini (owner, 2026-11-29): its questions and answers go, the days it changed stay in the draft. */
     public function sp_chat_reset_handler(){

@@ -3,6 +3,8 @@ namespace WorkforceOne\Schedule;
 
 if (!defined('ABSPATH')) exit;
 
+use WorkforceOne\Ai\Gemini;
+
 /**
  * The schedule planner's Gemini assistant (3.31.170, docs/tasks/schedule-planner.md §5): what is sent, how the answer is read and
  * which of its changes are allowed.
@@ -16,8 +18,8 @@ if (!defined('ABSPATH')) exit;
  */
 final class GeminiContract
 {
-    public const DEFAULT_MODEL = 'gemini-2.5-flash';
-    public const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
+    public const DEFAULT_MODEL = Gemini::DEFAULT_MODEL;
+    public const ENDPOINT = Gemini::ENDPOINT;
     public const MAX_CHANGES = 1000;
     public const MAX_SENTENCE = 500;
 
@@ -37,58 +39,30 @@ final class GeminiContract
 
     public static function url(string $model): string
     {
-        return sprintf(self::ENDPOINT, rawurlencode($model));
+        return Gemini::url($model);
     }
 
     public static function validModel(string $model): bool
     {
-        return (bool) preg_match('/^[a-z0-9.\-]{3,60}$/', $model);
+        return Gemini::validModel($model);
     }
 
-    /** The models this key may use (Google's list), asked when the model in use is not available to it. */
+    /** The models this key may use (Google's list): shared with every AI feature (src/Ai/Gemini.php, 3.31.172). */
     public static function modelsUrl(): string
     {
-        return 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000';
+        return Gemini::modelsUrl();
     }
 
-    /**
-     * The model to use, from Google's list: one that answers generateContent, a "flash" model first (fast, in the free tier),
-     * "flash-lite" before it (the free tier gives it about 25 times as many requests a day: 500 against 20, seen 2026-12; small
-     * changes and short answers need no more), a stable one before a preview or an experiment, the newest version first. '' when none fits.
-     */
     /** @param string[] $exclude models not to pick (one that is busy now) */
     public static function pickModel(int $status, string $body, array $exclude = []): string
     {
-        if ($status !== 200) return '';
-        $json = json_decode($body, true);
-        if (!is_array($json) || !is_array($json['models'] ?? null)) return '';
-        $best = ''; $bestKey = null;
-        foreach ($json['models'] as $m) {
-            if (!is_array($m) || !in_array('generateContent', (array) ($m['supportedGenerationMethods'] ?? []), true)) continue;
-            $name = preg_replace('#^models/#', '', (string) ($m['name'] ?? ''));
-            if (!self::validModel($name) || strpos($name, 'gemini') !== 0 || in_array($name, $exclude, true)) continue;
-            if (preg_match('/(embedding|image|tts|audio|live|vision|thinking|robotics|computer)/', $name)) continue;
-            preg_match('/gemini-(\d+(?:\.\d+)?)/', $name, $v);
-            $key = [
-                strpos($name, 'flash') !== false ? 1 : 0,
-                strpos($name, 'lite') !== false ? 1 : 0,
-                preg_match('/(preview|exp)/', $name) ? 0 : 1,
-                (float) ($v[1] ?? 0),
-                -strlen($name),
-            ];
-            if ($bestKey === null || $key > $bestKey) { $bestKey = $key; $best = $name; }
-        }
-        return $best;
+        return Gemini::pickModel($status, $body, $exclude);
     }
 
     /** Gemini's written answer (owner, 2026-12-06): plain text only, no tags or links, 600 characters at most; always shown escaped. */
     public static function cleanAnswer(string $text): string
     {
-        $text = strip_tags($text);
-        $text = preg_replace('#\b(?:https?|ftp|javascript|data):\S*#i', '', $text);
-        $text = preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/u', '', (string) $text);
-        $text = trim(preg_replace('/[ \t]+/u', ' ', (string) $text));
-        return mb_strlen($text) > self::MAX_ANSWER ? mb_substr($text, 0, self::MAX_ANSWER - 1) . '…' : $text;
+        return Gemini::cleanText($text, self::MAX_ANSWER);
     }
 
     /** The answer with any person reference (p3) read as the person's name. @param array<string,int> $refs @param array<int,string> $names */
@@ -103,9 +77,7 @@ final class GeminiContract
     /** Google's own reason for a refusal, for the Audit Log (never the key: Google does not echo it). */
     public static function errorText(string $body): string
     {
-        $json = json_decode($body, true);
-        $msg = is_array($json) ? (string) ($json['error']['message'] ?? '') : '';
-        return mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags($msg))), 0, 200);
+        return Gemini::errorText($body);
     }
 
     /**
@@ -189,9 +161,7 @@ final class GeminiContract
      */
     public static function thinking(string $model): array
     {
-        if (strpos($model, 'gemini-2.5-flash') === 0) return ['thinkingBudget' => 0];
-        if (preg_match('/^gemini-(\d+)/', $model, $m) && (int) $m[1] >= 3) return ['thinkingLevel' => 'low'];
-        return [];
+        return Gemini::thinking($model);
     }
 
     /**
@@ -200,20 +170,9 @@ final class GeminiContract
      */
     public static function parse(int $status, string $body, string $retryAfter = ''): array
     {
-        if ($status === 0) return ['ok' => false, 'error' => 'reach'];
+        $fail = Gemini::failure($status, $body, $retryAfter);
+        if ($fail !== null) return $fail;
         $json = json_decode($body, true);
-        if ($status !== 200) {
-            $reason = is_array($json) ? (string) ($json['error']['status'] ?? '') . ' ' . json_encode($json['error']['details'] ?? []) : '';
-            if ($status === 429 || strpos($reason, 'RESOURCE_EXHAUSTED') !== false) {
-                $retry = ctype_digit(trim($retryAfter)) ? (int) trim($retryAfter) : 0;
-                if (!$retry && preg_match('/"retryDelay":"(\d+)(?:\.\d+)?s"/', $reason, $m)) $retry = (int) $m[1];
-                return ['ok' => false, 'error' => 'quota', 'retry' => $retry];
-            }
-            if ($status === 401 || $status === 403 || ($status === 400 && strpos($reason, 'API_KEY_INVALID') !== false)) return ['ok' => false, 'error' => 'key'];
-            if ($status === 404) return ['ok' => false, 'error' => 'model'];
-            if ($status >= 500) return ['ok' => false, 'error' => 'busy'];
-            return ['ok' => false, 'error' => 'unreadable'];
-        }
         if (!is_array($json)) return ['ok' => false, 'error' => 'unreadable'];
         $cand = $json['candidates'][0] ?? null;
         if (!is_array($cand) || ($cand['finishReason'] ?? '') !== 'STOP') return ['ok' => false, 'error' => 'unreadable'];

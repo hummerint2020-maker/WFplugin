@@ -1,5 +1,37 @@
 # Changelog
 
+## 3.31.172
+### AI on reports (owner, 2026-11-29; docs/tasks/ai-reports.md)
+Two features, each off by default and behind its own permission. With both off nothing changes, apart from the new "Google Gemini"
+card and "AI on reports" section on Feature Configuration.
+- **Ask about the reports** (Report Center). A person with "Ask AI about reports" (administrators and managers by default) asks
+  in their own words about attendance and leave. The flow:
+  - Gemini picks one of the plugin's queries;
+  - the plugin computes the numbers from its own reports over the person's Reports scope (a manager: their own department);
+  - Gemini explains them in a short paragraph.
+
+  Details:
+  - The plugin's own table is always shown under the words, with "Open in Reports".
+  - If the paragraph has a number that was not sent, it is withheld and only the table is shown.
+  - The last 5 questions are kept, with "Clear the conversation", and a question goes without reloading the page.
+  - Limits: 20 questions a person a day and 200 for the site, both changeable.
+- **Last week in brief** (Dashboard). An hourly tick, scheduled only while it is on, writes the summaries on the first working day
+  at the chosen hour (07:00 by default), about the week before:
+  - the company's;
+  - one for each department of 3 people or more.
+
+  Totals only are sent: no names. With "See the AI weekly summary" (administrators by default), an administrator sees the company's
+  and a manager their own department's. Administrators can "Write again" once a day.
+- **What is sent to Google** is listed on Feature Configuration:
+  - the question and the last 5 of the conversation;
+  - department and team names;
+  - the names and numbers of the employees in an answer.
+
+  Never sent: emails, phones, national IDs, logins, pay, leave reasons, or Sign In times and places.
+- **One "Google Gemini" card** holds the key for the schedule planner and the reports. The saved key keeps working. The planner's
+  Gemini code now goes through a shared client (src/Ai/Gemini.php, includes/trait-ai.php), with the same behaviour.
+- **Roles & Permissions** shows the two new permissions while either feature is on.
+
 ## 3.31.171
 ### Schedule planner: Gemini without reloading the page (owner, 2026-11-29)
 Only with the Gemini assistant on (off by default); nothing else changes.
