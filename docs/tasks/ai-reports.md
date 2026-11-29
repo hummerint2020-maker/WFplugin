@@ -1,6 +1,6 @@
 # AI on reports: questions and a weekly summary
 
-Status: design done (read-only architect, 2026-11-29); owner's answers recorded; mockup next.
+Status: built in 3.31.172 (PR #71); design by the read-only architect, owner's answers and mockups approved 2026-11-29.
 
 ## Owner's request and decisions
 
@@ -255,3 +255,11 @@ The key and the answers are never logged.
 - A 93-day period can be slow.
 - The number check can refuse wording like "the second week".
 - The planner refactor is kept to delegation only.
+
+## Open notes (owner, 2026-11-29)
+
+- **The number check stays as it is for now** (owner: "سيبها حاليا ونكمل بس خليها في الملاحظات").
+  - The problem: `ReportAnswer::SMALL` always allows 0–10, and any number found anywhere in the data sent passes. A wrong small count can therefore pass, for example "Ali was late 4 times" when the table says 6.
+  - Why it is acceptable for now: the plugin's table under the words is always right.
+  - The option not taken: allow 0–3 only, and require a number next to a person's name to be in that person's row. Wrong numbers would be caught more often, at the cost of sometimes withholding correct words.
+  - Review 3.31.172, finding 4.
