@@ -67,10 +67,10 @@ $msg = $sp['message'];
             <ul><?php foreach ($warns as $w): $t = $wt($w); ?><li><b><?php echo esc_html($t['label']); ?>:</b> <span><?php echo esc_html($t['text']); ?></span></li><?php endforeach; ?></ul>
         </details>
         <?php endif; ?>
-        <?php if ($sp['gemini']): $b = $sp['last_batch']; ?>
+        <?php if ($sp['gemini']): ?>
         <div class="wfo-sp-ask">
-            <?php if ($b): ?>
-            <div class="wfo-sp-chat">
+            <div class="wfo-sp-chat" aria-live="polite" data-sp-chat>
+            <?php foreach ((array) $d['batches'] as $b): /* the last 5 questions and answers, oldest first (3.31.171) */ ?>
                 <p class="wfo-sp-me"><?php echo esc_html($b['text']); ?></p>
                 <div class="wfo-sp-ai">
                     <?php if (!empty($b['answer'])): ?><p class="wfo-sp-answer"><?php echo nl2br(esc_html($b['answer'])); ?></p><p class="wfo-sp-note"><?php esc_html_e('Answer from Gemini: it can be wrong. Check it on the grid.', 'workforce-one'); ?></p><?php endif; ?>
@@ -78,16 +78,17 @@ $msg = $sp['message'];
                     <ul><?php foreach ($b['changes'] as $c): ?><li<?php echo $c['warn'] ? ' class="is-warn"' : ''; ?>><b><?php echo esc_html($sp['names'][(int) $c['eid']] ?? ''); ?></b> <span><?php echo esc_html(date_i18n('D j', strtotime($c['date']))); ?></span> <span><?php echo esc_html($c['from'] . ' → ' . $c['to']); ?></span>
                         <?php foreach ($c['warn'] as $w): $t = $wt($w); ?><em><?php echo Icons::svg('alert', 14, 2); ?> <?php echo esc_html(($t['label'] !== '' ? $t['label'] . ': ' : '') . $t['text']); ?></em><?php endforeach; ?></li><?php endforeach; ?></ul>
                     <p class="wfo-sp-note"><?php esc_html_e('These are in the draft only. Check them on the grid before "Apply the draft".', 'workforce-one'); ?></p>
-                    <form method="post" action="<?php echo esc_url($sp['post_url']); ?>"><?php echo $hidden('ews_sp_undo', ['rev' => (int) $d['rev'], 'batch' => $b['id']]); /* phpcs:ignore WordPress.Security.EscapeOutput -- escaped above */ ?><button type="submit" class="ews-btn"><?php esc_html_e('Undo these changes', 'workforce-one'); ?></button></form>
-                
-                    <?php endif; ?>
-</div>
+                    <form method="post" action="<?php echo esc_url($sp['post_url']); ?>" data-sp-undo><?php echo $hidden('ews_sp_undo', ['rev' => (int) $d['rev'], 'batch' => $b['id']]); /* phpcs:ignore WordPress.Security.EscapeOutput -- escaped above */ ?><button type="submit" class="ews-btn"><?php esc_html_e('Undo these changes', 'workforce-one'); ?></button></form>
+                    <?php elseif (empty($b['answer'])): ?><p class="wfo-sp-note"><?php esc_html_e('Nothing in the draft was changed.', 'workforce-one'); ?></p><?php endif; ?>
+                </div>
+            <?php endforeach; ?>
             </div>
-            <?php endif; ?>
-            <form method="post" action="<?php echo esc_url($sp['post_url']); ?>" class="wfo-sp-ask-row"><?php echo $hidden('ews_sp_ask', ['rev' => (int) $d['rev']]); /* phpcs:ignore WordPress.Security.EscapeOutput -- escaped above */ ?>
+            <?php if ($d['batches']): ?><form method="post" action="<?php echo esc_url($sp['post_url']); ?>" class="wfo-sp-chat-reset" data-sp-reset data-sp-confirm="<?php esc_attr_e('Clear the conversation? The days Gemini changed stay in the draft; Undo will no longer be offered for them.', 'workforce-one'); ?>"><?php echo $hidden('ews_sp_chat_reset', ['rev' => (int) $d['rev']]); /* phpcs:ignore WordPress.Security.EscapeOutput -- escaped above */ ?><button type="submit" class="ews-btn ews-btn-ghost"><?php esc_html_e('Clear the conversation', 'workforce-one'); ?></button></form><?php endif; ?>
+            <form method="post" action="<?php echo esc_url($sp['post_url']); ?>" class="wfo-sp-ask-row" data-sp-ask data-thinking="<?php esc_attr_e('Gemini is thinking… You can keep working on the grid.', 'workforce-one'); ?>" data-failed="<?php esc_attr_e('Gemini could not be asked. Try again.', 'workforce-one'); ?>"><?php echo $hidden('ews_sp_ask', ['rev' => (int) $d['rev']]); /* phpcs:ignore WordPress.Security.EscapeOutput -- escaped above */ ?>
                 <label for="wfo-sp-q"><?php echo Icons::svg('sparkle', 16, 2); ?> <?php esc_html_e('Ask Gemini for a change', 'workforce-one'); ?></label>
                 <input id="wfo-sp-q" type="text" name="text" maxlength="500" required placeholder="<?php esc_attr_e('e.g. Put Emp3 in the office on Monday', 'workforce-one'); ?>">
                 <button type="submit" class="ews-btn wfo-sp-go"><?php esc_html_e('Send', 'workforce-one'); ?></button>
+                <p class="wfo-sp-thinking" data-sp-status role="status" hidden></p>
             </form>
             <p class="wfo-sp-note"><?php esc_html_e('Sent to Google: employee names, departments, who is a manager, this week\'s days, office days, preferred days and the rules. No past weeks, attendance, contact details or pay. The free tier has a daily limit.', 'workforce-one'); ?></p>
         </div>

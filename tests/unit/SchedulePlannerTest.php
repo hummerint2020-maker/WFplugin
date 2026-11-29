@@ -148,6 +148,25 @@ final class SchedulePlannerTest extends TestCase
         $this->assertSame($this->officeDays(P::plan($in)['cells']), $this->officeDays($other['cells']));
     }
 
+    public function testPlanAgainGivesARealAlternativeWithinTheRules(): void
+    {
+        // Rotation decides most days once there is history; "Plan again" (variety) still moves days (owner, 2026-11-29).
+        $hist = [];
+        for ($i = 1; $i <= 12; $i++) foreach ([0, 1, 2, 3, 4] as $w) $hist[$i][$w] = ($i * 7 + $w * 3) % 5;
+        $min = array_fill_keys(self::WEEK, 4);
+        $in = $this->input(12, 2, ['history' => $hist, 'history_weeks' => 4, 'prefs' => [3 => [1 => 'o', 2 => 'h']],
+            'constraints' => [['id' => 'company', 'kind' => 'company', 'members' => range(1, 12), 'min' => $min]]]);
+        $first = P::plan($in)['cells'];
+        $again = P::plan(['seed' => 's|1', 'options' => ['prefs' => true, 'rotation' => true, 'variety' => P::VARIETY]] + $in)['cells'];
+        $moved = 0;
+        foreach ($first as $eid => $days) foreach ($days as $d => $s) if ($again[$eid][$d] !== $s) $moved++;
+        $this->assertGreaterThanOrEqual(4, $moved);   // at least two people on other days
+        $this->assertSame($this->officeDays($first), $this->officeDays($again));   // each person's office days
+        foreach (self::WEEK as $d) $this->assertGreaterThanOrEqual(4, $this->onDay($again, $d));   // the minimum
+        $this->assertSame(['Office', 'WFH'], [$again[3][self::WEEK[1]], $again[3][self::WEEK[2]]]);   // a preferred day still wins
+        $this->assertSame($first, P::plan($in)['cells']);   // the first plan is as before
+    }
+
     public function testFastEnoughForAThousandDays(): void
     {
         $min = array_fill_keys(self::WEEK, 120);
@@ -200,6 +219,21 @@ final class SchedulePlannerTest extends TestCase
         $this->assertSame([], $u['draft']['batches']);
         for ($i = 0; $i < 7; $i++) $d = PlanDraft::addBatch($d, 'x' . $i, 'now', 't', []);
         $this->assertCount(5, $d['batches']);
+        // Gemini's answer after a day was changed by hand meanwhile (3.31.171): that day stays as set; the rest go in.
+        $s = PlanDraft::stillAsShown(PlanDraft::setCell($d, 1, '2026-12-14', 'Business Trip'), [
+            ['eid' => 1, 'date' => '2026-12-14', 'from' => 'Office', 'to' => 'WFH', 'warn' => []],
+            ['eid' => 1, 'date' => '2026-12-15', 'from' => 'WFH', 'to' => 'Office', 'warn' => []]]);
+        $this->assertSame(1, $s['skipped']);
+        $this->assertSame(['2026-12-15'], array_column($s['changes'], 'date'));
+        // Set by hand back to the value Gemini was shown: still a hand edit (its source changed), so it stays (review 3.31.171, 3).
+        $this->assertSame(['status' => 'WFH', 'src' => 'ai'], $d['cells'][1]['2026-12-14']);
+        $s = PlanDraft::stillAsShown(PlanDraft::setCell($d, 1, '2026-12-14', 'WFH'), [
+            ['eid' => 1, 'date' => '2026-12-14', 'from' => 'WFH', 'from_src' => 'ai', 'to' => 'Office', 'warn' => []]]);
+        $this->assertSame(['changes' => [], 'skipped' => 1], $s);
+        $c = PlanDraft::clearBatches($d);
+        $this->assertSame([], $c['batches']);
+        $this->assertSame($d['cells'], $c['cells']);   // the days stay
+        $this->assertSame($d['rev'] + 1, $c['rev']);
         $r = PlanDraft::dropTaken($d, [1 => ['2026-12-14' => 'Office']], [], [], [1]);
         $this->assertSame(2, $r['dropped']);   // Emp1's Monday is saved now; Emp2 is no longer planned
         $this->assertSame(['2026-12-15'], array_keys($r['draft']['cells'][1]));

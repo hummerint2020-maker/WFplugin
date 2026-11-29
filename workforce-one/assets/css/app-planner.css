@@ -41,3 +41,9 @@ td.wfo-sp-proposed .wfo-attg-chip{outline:2px dashed #5b3fd9;outline-offset:-3px
 .wfo-sp-seg label:has(input:checked){background:#5b3fd9;color:#fff}
 .wfo-sp-seg label:has(input:focus-visible){outline:2px solid #5b3fd9;outline-offset:2px}
 .wfo-sp-answer{white-space:normal;line-height:1.6;margin:0 0 6px;color:#1d2140}
+.wfo-sp-thinking{flex-basis:100%;margin:0;font-size:12px;color:#3c2a9e}
+.wfo-sp-thinking::before{content:"";display:inline-block;width:10px;height:10px;margin-inline-end:6px;border:2px solid #cfc6f5;border-top-color:#5b3fd9;border-radius:50%;vertical-align:-1px;animation:wfo-sp-spin .8s linear infinite}
+@keyframes wfo-sp-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wfo-sp-thinking::before{animation:none}}
+.wfo-sp-chat{max-height:420px;overflow:auto}
+.wfo-sp-chat-reset{margin:0;align-self:flex-end}

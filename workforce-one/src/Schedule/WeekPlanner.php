@@ -15,7 +15,9 @@ if (!defined('ABSPATH')) exit;
  *     office over the last weeks come first. Then the office days are spread over the week.
  *  4. Every other empty day is WFH.
  * Only `open` days with no saved row and no pending leave are filled. Deterministic: the same input and seed give the same draft;
- * another seed ("Plan again") changes only the ties.
+ * another seed changes the ties. "Plan again" also sets `variety` (owner, 2026-11-29): a seeded weight above fair rotation and the
+ * spread over the week, below a preferred day (±10), so it gives a real alternative; the minimums, each person's office days, leave and
+ * preferred days stay as they are.
  *
  * Input (built by includes/trait-schedule-planner.php):
  *  week     every working date of the week (Y-m-d), holidays and past days included
@@ -29,7 +31,7 @@ if (!defined('ABSPATH')) exit;
  *  prefs    eid => weekday (0 = Sunday) => 'o'|'h'
  *  history  eid => weekday => office days in the last weeks; history_weeks
  *  constraints  list of {id, kind:'company'|'dept'|'mgr'|'dept_mgr', dept:int, members:int[], min: date => int}
- *  options  {prefs:bool, rotation:bool, max_extra:int}
+ *  options  {prefs:bool, rotation:bool, max_extra:int, variety:float (0 on the first plan, VARIETY on "Plan again")}
  *  seed     string
  *
  * Pure: no WordPress calls.
@@ -37,6 +39,8 @@ if (!defined('ABSPATH')) exit;
 final class WeekPlanner
 {
     public const MAX_EXTRA = 1;
+    /** "Plan again": up to this much is added to a day's score by the seed (a preferred day counts 10, so it still wins). */
+    public const VARIETY = 1.5;
 
     /**
      * @param array<string,mixed> $in
@@ -90,8 +94,9 @@ final class WeekPlanner
             $w = (int) date('w', strtotime($d . ' 12:00:00'));
             $s = 0.0;
             $pref = $in['options']['prefs'] ? ($in['prefs'][$eid][$w] ?? '') : '';
-            if ($pref === 'o') $s += 4;
-            elseif ($pref === 'h') $s -= 4;
+            // ±10: above everything else together, "Plan again" included, so a preferred day always wins (review 3.31.171).
+            if ($pref === 'o') $s += 10;
+            elseif ($pref === 'h') $s -= 10;
             elseif ($in['options']['rotation'] && $in['history_weeks'] > 0) {
                 $h = $in['history'][$eid] ?? [];
                 $sum = 0;
@@ -101,7 +106,7 @@ final class WeekPlanner
             }
             $avg = $open ? array_sum($dayCount) / count($open) : 0;
             $s += ($avg - $dayCount[$d]) / max(1, count($people));
-            return $s + (crc32($in['seed'] . '|' . $eid . '|' . $d) / 4294967296) * 0.01;
+            return $s + (crc32($in['seed'] . '|' . $eid . '|' . $d) / 4294967296) * (0.01 + $in['options']['variety']);
         };
 
         // 1. The minimums, the tightest (date, rule) first; a rule with fewer people before a bigger one.
@@ -209,7 +214,8 @@ final class WeekPlanner
         if (!empty($in['_n'])) return $in;
         $in += ['week' => [], 'open' => [], 'holidays' => [], 'office' => 'Office', 'home' => 'WFH', 'office_statuses' => [], 'home_statuses' => [],
             'people' => [], 'fixed' => [], 'blocked' => [], 'prefs' => [], 'history' => [], 'history_weeks' => 0, 'constraints' => [], 'options' => [], 'seed' => ''];
-        $in['options'] += ['prefs' => true, 'rotation' => true, 'max_extra' => self::MAX_EXTRA];
+        $in['options'] += ['prefs' => true, 'rotation' => true, 'max_extra' => self::MAX_EXTRA, 'variety' => 0.0];
+        $in['options']['variety'] = min(3.5, max(0.0, (float) $in['options']['variety']));
         $in['options']['max_extra'] = max(0, (int) $in['options']['max_extra']);
         $in['week'] = array_values(array_map('strval', $in['week']));
         $in['open'] = array_values(array_filter(array_map('strval', $in['open']), function ($d) use ($in) { return !isset($in['holidays'][$d]); }));
