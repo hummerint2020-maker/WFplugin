@@ -35,16 +35,20 @@
         var base = content.getBoundingClientRect(), limit = window.innerHeight * 1.5, out = [];
         function add(k, r, radius) {
             if (out.length >= MAX_BLOCKS || r.width < 4 || r.height < 4) return;
-            var y = r.top - base.top;
+            var y = r.top - base.top, x = r.left - base.left, w = r.width;
             if (y > limit) return;
-            out.push([k, Math.round(r.left - base.left), Math.round(y), Math.round(r.width), Math.round(r.height), radius]);
+            // Inside the content's width only (a wide table scrolls inside its own box): never wider than the screen.
+            if (x < 0) { w += x; x = 0; }
+            if (x + w > base.width) w = base.width - x;
+            if (w < 4) return;
+            out.push([k, Math.round(x), Math.round(y), Math.round(w), Math.round(r.height), radius]);
         }
         function walk(el, depth) {
             for (var i = 0; i < el.children.length && out.length < MAX_BLOCKS; i++) {
                 var c = el.children[i];
                 if (c.classList.contains('wfo-skel-root') || c.classList.contains('wfo-skel-sr') || c.classList.contains('screen-reader-text')) continue;
                 var cs = window.getComputedStyle(c);
-                if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') continue;
+                if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed' || cs.opacity === '0') continue;
                 var r = c.getBoundingClientRect();
                 if (r.width < 4 || r.height < 4 || r.top - base.top > limit) continue;
                 var radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.height / 2) | 0;
@@ -55,8 +59,9 @@
                 if (painted(cs) && depth < 5) { add('c', r, Math.max(radius, 8)); walk(c, depth + 1); continue; }
                 if (c.children.length && depth < 7) { walk(c, depth + 1); continue; }
                 // A line of text: as wide as its words, not its box.
-                var t = r;
-                try { var rg = document.createRange(); rg.selectNodeContents(c); var rr = rg.getBoundingClientRect(); if (rr.width > 0 && rr.height > 0) t = rr; } catch (e) { /* the box then */ }
+                var t = null;
+                try { var rg = document.createRange(); rg.selectNodeContents(c); var rr = rg.getBoundingClientRect(); if (rr.width > 0 && rr.height > 0) t = rr; } catch (e) { t = r; }
+                if (!t) continue;   // an empty box (a spacer, a chart not drawn yet): nothing to draw
                 add('b', t, Math.max(radius, 6));
             }
         }
@@ -66,7 +71,15 @@
     function remember() {
         var content = document.querySelector('.wfo-content[data-wfo-skel-label]');
         if (!content || content.classList.contains('is-skel')) return;
-        try { window.localStorage.setItem(storeKey(window.location.href), JSON.stringify(capture(content))); } catch (e) { /* no storage: the fixed outline */ }
+        try {
+            var key = storeKey(window.location.href), view = ':' + viewKey(window.location.href);
+            // One note per view: the note of another width (a resized window) is dropped.
+            for (var i = window.localStorage.length - 1; i >= 0; i--) {
+                var k = window.localStorage.key(i);
+                if (k && k !== key && k.indexOf(STORE) === 0 && k.slice(-view.length) === view) window.localStorage.removeItem(k);
+            }
+            window.localStorage.setItem(key, JSON.stringify(capture(content)));
+        } catch (e) { /* no storage: the fixed outline */ }
     }
     function recalled(href) {
         try {

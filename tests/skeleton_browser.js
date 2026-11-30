@@ -83,6 +83,8 @@ const SHOTS = process.env.SKEL_SHOTS || '';
   check('the next page arrives without the outline', await page.locator('.wfo-skel-root').count() === 0 && await page.locator('.wfo-content.is-skel').count() === 0);
 
   // 3.31.173: Schedule was opened, so its shape is known: the next slow tap draws that shape, not the fixed table.
+  // The page notes its shape 400 ms after it has loaded.
+  await page.waitForFunction(() => Object.keys(localStorage).some(k => k.indexOf('|schedule|') > 0), null, { timeout: 5000 }).catch(() => {});
   const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => k.indexOf('wfo_skel_v1:') === 0).map(k => [k, localStorage.getItem(k)]));
   check('real shape: the views opened are kept, one note each', kept.some(k => k[0].indexOf('|schedule|') > 0), kept.map(k => k[0]));
   check('...only sizes and places: no words of the page', kept.length > 0 && kept.every(k => { const v = JSON.parse(k[1]); return Array.isArray(v.b) && v.b.every(b => (b[0] === 'c' || b[0] === 'b') && b.slice(1).every(n => typeof n === 'number')); }), kept.map(k => k[1].slice(0, 80)));
@@ -131,6 +133,7 @@ const SHOTS = process.env.SKEL_SHOTS || '';
   await page.goto(B + '/app/?ews_view=dashboard');
   const itab = page.locator('.wfo-tabbar a[data-wfo-skel]').last();
   const itabHref = await itab.getAttribute('href');
+  check('iPhone: the tab tapped is another view', !!itabHref && !/ews_view=dashboard|\/app\/$/.test(itabHref), itabHref);
   await page.route(u => u.href === new URL(itabHref, B).href, async r => { await new Promise(res => setTimeout(res, 1500)); r.continue(); });
   await itab.click({ noWaitAfter: true });
   await page.waitForTimeout(700);
