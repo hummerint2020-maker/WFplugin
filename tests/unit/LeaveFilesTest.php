@@ -43,6 +43,7 @@ final class LeaveFilesTest extends TestCase
         $this->assertSame('report.jpg', R::cleanName('C:\\Users\\mona\\report.jpg'));
         $this->assertSame('evil.pdf', R::cleanName("../../\u{202E}evil.pdf"));
         $this->assertSame('file', R::cleanName("\x00\x01"));
+        $this->assertSame('report.jpg', R::cleanName("report\u{1F637}.jpg"), 'an emoji is left out (an older table cannot hold it)');
         $this->assertSame(120, mb_strlen(R::cleanName(str_repeat('ب', 300) . '.pdf')));
     }
 

@@ -15,7 +15,7 @@ use WorkforceOne\Support\Download;
  * on its approval path, administrators and "See leave attachments" (HR); a leave decided without approval levels: administrators
  * and HR only (owner, Q6). Deleted N months after the leave's last day by the daily privacy cleanup, also while switched off.
  * The files are private (trait-private-files.php): random names, served only through ews_leave_file after the check.
- * Behaviour: tests/e2e_leave_files.py, tests/leave_files_browser.js; rules: tests/unit/LeaveFilesTest.php.
+ * Behaviour: tests/e2e_leave_files.py; rules: tests/unit/LeaveFilesTest.php.
  */
 trait EWS_Leave_Files_Trait {
 
@@ -111,6 +111,10 @@ trait EWS_Leave_Files_Trait {
                 $dim=@getimagesize((string)$f['tmp_name']); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
                 if(!$dim || (int)$dim[0]<1 || (int)$dim[1]<1)return ['rows'=>[],'error'=>'files_kind'];
                 if((int)$dim[0]*(int)$dim[1]>LeaveFileRules::MAX_PIXELS)return ['rows'=>[],'error'=>'files_pixels'];
+            }elseif($kind==='heic' && class_exists('Imagick')){
+                // Its size read without decoding it, before Imagick is asked to (review 3.31.174, 6).
+                try{$im=new \Imagick();$im->pingImage((string)$f['tmp_name']);$px=(int)$im->getImageWidth()*(int)$im->getImageHeight();$im->clear();}catch(\Throwable $e){$px=0;}
+                if($px>LeaveFileRules::MAX_PIXELS)return ['rows'=>[],'error'=>'files_pixels'];
             }
             $checked[]=['f'=>$f,'kind'=>$kind];
         }
@@ -134,6 +138,7 @@ trait EWS_Leave_Files_Trait {
     private function leave_files_harden($dir,$key,$kind){
         if($kind==='pdf')return [$key,$kind];
         if(!function_exists('wp_get_image_editor'))require_once ABSPATH.'wp-admin/includes/image.php';
+        wp_raise_memory_limit('image');
         $path=$dir.'/'.$key;
         if($kind==='heic'){
             // Kept as it is unless the server can read it (Imagick with HEIF); then it becomes a JPEG every browser shows.
@@ -264,7 +269,8 @@ trait EWS_Leave_Files_Trait {
         $tiles=[];
         foreach($live as $i=>$x){
             $img=in_array((string)$x->kind,['jpeg','png'],true);
-            $tiles[]=['id'=>(int)$x->id,'kind'=>(string)$x->kind,'name'=>(string)$x->orig_name,'size'=>size_format((int)$x->size,(int)$x->size>=1048576?1:0),
+            // The name it was uploaded with only for whoever may open it (a name can say what the illness is): others see "File 1".
+            $tiles[]=['id'=>(int)$x->id,'kind'=>(string)$x->kind,'name'=>$can_view?(string)$x->orig_name:sprintf(/* translators: %d: the file's number */__('File %d','workforce-one'),$i+1),'size'=>size_format((int)$x->size,(int)$x->size>=1048576?1:0),
                 'url'=>$can_view?$this->leave_files_url((int)$x->id):'','thumb'=>$can_view&&$img?$this->leave_files_url((int)$x->id,true):'',
                 'remove'=>'','n'=>$i+1];
         }
@@ -429,7 +435,7 @@ trait EWS_Leave_Files_Trait {
             if(!get_transient($t)){set_transient($t,1,DAY_IN_SECONDS);$this->audit('leave_file_viewed','leave_request',(int)$r->id,'file #'.$id);}
         }
         $n=0;foreach($this->leave_files_store()->forLeaves([(int)$r->id])[(int)$r->id]??[] as $x){if($x->deleted_at===null)$n++;if((int)$x->id===$id)break;}
-        Download::privateFile((string)file_get_contents($path),LeaveFileRules::contentType($kind),LeaveFileRules::displayName((int)$r->id,$n,$kind),$kind!=='heic'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+        Download::privateFile((string)file_get_contents($path),LeaveFileRules::contentType($kind),LeaveFileRules::displayName((int)$r->id,$n,$kind),$kind!=='heic',(string)$f->orig_name); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
         exit;
     }
 

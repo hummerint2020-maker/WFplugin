@@ -16,6 +16,7 @@
  "hooks_added": [
   "admin_post_ews_leave_file",
   "admin_post_ews_leave_file_add",
-  "admin_post_ews_leave_file_remove"
+  "admin_post_ews_leave_file_remove",
+  "admin_post_nopriv_ews_leave_file"
  ]
 }

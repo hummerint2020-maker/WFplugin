@@ -142,6 +142,8 @@ final class LeaveFileRules
         $name = str_replace('\\', '/', $name);
         $p = strrpos($name, '/');
         if ($p !== false) $name = substr($name, $p + 1);
+        // Characters of 4 bytes (emoji) are left out: an older site's table cannot hold them.
+        $name = (string) preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $name);
         $name = (string) preg_replace('/[\x00-\x1F\x7F]|\x{202A}|\x{202B}|\x{202C}|\x{202D}|\x{202E}|\x{2066}|\x{2067}|\x{2068}|\x{2069}/u', '', $name);
         $name = trim($name);
         if ($name === '' || !mb_check_encoding($name, 'UTF-8')) return 'file';

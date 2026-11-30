@@ -1082,7 +1082,7 @@ return [
 'Female'=>['m'=>'people','r'=>['includes/trait-employee-details.php','templates/admin/employee-profile.php','templates/admin/employees.php'],'n'=>3,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Field'=>['m'=>'people','r'=>['templates/admin/employee-details-import.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'File'=>['m'=>'health','r'=>['templates/admin/system-health.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
-'File %d'=>['m'=>'approvals','r'=>['templates/admin/requests.php'],'n'=>1,'c'=>'translators: %d: the file\'s number','p'=>0,'j'=>0,'k'=>'ui'],
+'File %d'=>['m'=>'leave','r'=>['includes/trait-leave-files.php','templates/admin/requests.php'],'n'=>2,'c'=>'translators: %d: the file\'s number','p'=>0,'j'=>0,'k'=>'ui'],
 'File (.xlsx or .csv)'=>['m'=>'people','r'=>['templates/admin/org-chart.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'File not found.'=>['m'=>'attendance','r'=>['includes/trait-corrections.php','includes/trait-daily-workers.php','includes/trait-hr-letters.php'],'n'=>11,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
 'Files'=>['m'=>'leave','r'=>['templates/admin/leaves.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

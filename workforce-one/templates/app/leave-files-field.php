@@ -8,6 +8,7 @@
  * @var string $lf_id    the field's id prefix
  * @var string $lf_class the form's field class (wfo-rq-field | ews-vac-field)
  * @var int    $lf_max   the largest file, in bytes (10 MB or less when the server takes less)
+ * @var bool   $lf_show  shown from the start (the first type takes files), so it works without JavaScript too
  */
 if (!defined('ABSPATH')) exit;
 use WorkforceOne\Ui\Icons;
@@ -20,7 +21,7 @@ $max_label = size_format($lf_max);
     data-msg-count="<?php /* translators: %d: the most files */ echo esc_attr(sprintf(__('Up to %d files.', 'workforce-one'), 3)); ?>"
     data-msg-size="<?php /* translators: %s: the largest file size */ echo esc_attr(sprintf(__('This file is larger than %s. Take a photo of it instead, or send a smaller copy.', 'workforce-one'), $max_label)); ?>"
     data-msg-kind="<?php esc_attr_e('Only a photo or a PDF can be attached.', 'workforce-one'); ?>"
-    data-photo="<?php esc_attr_e('Photo', 'workforce-one'); ?>" data-resized="<?php esc_attr_e('after resizing', 'workforce-one'); ?>" data-remove="<?php esc_attr_e('Remove', 'workforce-one'); ?>" hidden>
+    data-photo="<?php esc_attr_e('Photo', 'workforce-one'); ?>" data-resized="<?php esc_attr_e('after resizing', 'workforce-one'); ?>" data-remove="<?php esc_attr_e('Remove', 'workforce-one'); ?>"<?php echo empty($lf_show) ? ' hidden' : ''; ?>>
     <label><?php esc_html_e('Medical report or other file', 'workforce-one'); ?> <span class="wfo-optional" data-lf-need><?php esc_html_e('(optional)', 'workforce-one'); ?></span></label>
     <div class="wfo-lf-pick">
         <label class="wfo-lf-btn"><?php echo Icons::svg('camera', 18, 2); ?><span><?php esc_html_e('Take a photo', 'workforce-one'); ?></span><input type="file" name="leave_files[]" accept="image/*" capture="environment" data-lf-input hidden></label>

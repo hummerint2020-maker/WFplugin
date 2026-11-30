@@ -274,3 +274,20 @@ Status: owner's decisions recorded; design next (read-only architect).
 - **The cleanup runs inside `privacy_cleanup_cron()`**: no new cron hook.
 - **Files sent with a type that takes none are ignored**, not refused: the field was hidden.
 - **Mobile API**: not in this release (owner Q12).
+
+## Review (read-only, 3.31.174)
+Fixed:
+1. **CONFIRMED.** The table's key was named `purge`, a reserved word in MySQL 8, so the table could not be made. It is now `purge_due`.
+2. **CONFIRMED.** A logged-out person opening a file link got a bare 400. `admin_post_nopriv_ews_leave_file` now sends them to the login page.
+3. **CONFIRMED (privacy).** The uploaded file name was shown to people who may not open the file, such as an EWS Manager on a leave without levels. They now see "File 1".
+4. **PLAUSIBLE.** A HEIC was decoded with no size check. Its size is now read without decoding it (Imagick `pingImage`) and refused above 40 megapixels, and `wp_raise_memory_limit('image')` was added.
+5. **PLAUSIBLE.** An emoji in a file name could fail the save on an older utf8mb3 table. 4-byte characters are now dropped from the name.
+6. **CONFIRMED.** A Features save refused by another field could still make the table. The leave attachments check now runs last.
+7. **PLAUSIBLE.** Pressing Send while a photo was still being made smaller now waits for it. Without JavaScript the field is shown when the first type takes files.
+8. The uploaded name is now sent in `filename*` (§6). The e2e also covers WebP and the headers.
+
+Not fixed, with the reason:
+- **Removing a file at the very moment level 1 approves** (PLAUSIBLE, low). Fixing it means locking the leave row in the decision handler, which every leave decision uses with the feature off too. It is left for the owner.
+- **Escalated twice, the first person loses access** (`escalated_from` keeps the last one). Accepted: they still see it if they decided a level.
+- **The API's account lists the new permission while off** (as the AI permissions did). Harmless: every handler checks the switch.
+- **HR has a link only while a leave waits** (the Requests Hub). This is a question for the owner.

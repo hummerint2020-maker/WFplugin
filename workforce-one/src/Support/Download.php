@@ -60,7 +60,7 @@ final class Download
      * not guess another (nosniff). A photo opens in a sandbox (it can run nothing on the site); a PDF is left to the browser's own
      * viewer as HR letters are (a sandbox stops that viewer in Chrome).
      */
-    public static function privateFile(string $body, string $type, string $filename, bool $inline): void
+    public static function privateFile(string $body, string $type, string $filename, bool $inline, string $original = ''): void
     {
         while (ob_get_level() > 0 && @ob_end_clean()) {
         }
@@ -70,7 +70,9 @@ final class Download
             header_remove('Expires');
             header('Cache-Control: private, no-store, max-age=0');
             header('Content-Type: ' . $type);
-            header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . str_replace(['"', "\r", "\n", '\\'], '', $filename) . '"');
+            // filename: a plain name every browser reads; filename*: the name it was uploaded with, for saving (RFC 6266).
+            header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . str_replace(['"', "\r", "\n", '\\'], '', $filename) . '"'
+                . ($original !== '' ? "; filename*=UTF-8''" . rawurlencode($original) : ''));
             header('X-Content-Type-Options: nosniff');
             if (strpos($type, 'image/') === 0) header("Content-Security-Policy: sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
             header('Cross-Origin-Resource-Policy: same-origin');

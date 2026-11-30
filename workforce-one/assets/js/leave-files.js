@@ -60,6 +60,7 @@
         var max = parseInt(box.getAttribute('data-max'), 10) || 10485760;
         var most = parseInt(box.getAttribute('data-count'), 10) || 3;
         var list = [];   // {file, resized}
+        var busy = 0, waiting = false;   // photos still being made smaller; a send asked meanwhile goes once they are ready
         var carrier = null;
         if (canCarry) {
             // One hidden input carries the files picked with either button, so a chip can be removed.
@@ -104,6 +105,7 @@
                 if (!carrier) { list = []; pickers.forEach(function (q) { Array.prototype.forEach.call(q.files || [], function (f) { list.push({ file: f, resized: false }); }); }); sync(); return; }
                 p.value = '';
                 say('');
+                busy++;
                 var jobs = picked.map(function (f) {
                     if (!isImage(f) && !isPdf(f)) { say(box.getAttribute('data-msg-kind')); return Promise.resolve(null); }
                     return isHeic(f) ? Promise.resolve({ file: f, resized: false }) : shrink(f);
@@ -116,11 +118,14 @@
                         list.push(x);
                     });
                     sync();
+                    busy--;
+                    if (!busy && waiting) { waiting = false; if (form.requestSubmit) form.requestSubmit(); else form.submit(); }
                 });
             });
         });
         if (type) type.addEventListener('change', show);
         form.addEventListener('submit', function (e) {
+            if (busy) { e.preventDefault(); e.stopImmediatePropagation(); waiting = true; return; }
             var r = rule();
             var n = carrier ? list.length : Array.prototype.reduce.call(pickers, function (s, p) { return s + ((p.files && p.files.length) || 0); }, 0);
             if (r === 'required' && n === 0) { e.preventDefault(); e.stopImmediatePropagation(); say(box.getAttribute('data-msg-required')); box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }

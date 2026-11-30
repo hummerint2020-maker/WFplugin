@@ -78,7 +78,7 @@ $early_messages = [
             <?php /* translators: %d: number of working days */ ?>
             <div id="ews-vac-days" class="ews-vac-count" role="status" data-working-days="<?php echo esc_attr(wp_json_encode($working_days)); ?>" data-invalid="<?php esc_attr_e('Select a valid date range.', 'workforce-one'); ?>" data-count="<?php esc_attr_e('%d working day(s) requested.', 'workforce-one'); ?>"><?php esc_html_e('Select dates to calculate working days.', 'workforce-one'); ?></div>
             <?php $sub_id = 'ews-vac-substitute'; $sub_class = 'ews-vac-field'; include __DIR__ . '/substitute-field.php'; ?>
-<?php if ($lf_on): $lf_id = 'ews-vac-files'; $lf_class = 'ews-vac-field'; $lf_max = (int) min(10485760, wp_max_upload_size()); include __DIR__ . '/leave-files-field.php'; endif; ?>
+<?php if ($lf_on): $lf_id = 'ews-vac-files'; $lf_show = ($types[0]['files'] ?? 'none') !== 'none'; $lf_class = 'ews-vac-field'; $lf_max = (int) min(10485760, wp_max_upload_size()); include __DIR__ . '/leave-files-field.php'; endif; ?>
             <div class="ews-vac-field"><label for="ews-vac-reason"><?php esc_html_e('Reason', 'workforce-one'); ?> <span class="wfo-optional"><?php esc_html_e('(optional)', 'workforce-one'); ?></span></label><textarea id="ews-vac-reason" name="reason" rows="3"></textarea></div>
             <button class="ews-btn ews-vac-submit" type="submit"><?php echo Icons::svg('arrow', 18, 2); ?><span><?php esc_html_e('Submit Leave Request', 'workforce-one'); ?></span></button>
         </form>

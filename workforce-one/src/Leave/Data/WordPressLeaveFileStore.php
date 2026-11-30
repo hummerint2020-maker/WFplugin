@@ -48,7 +48,7 @@ deleted_by BIGINT UNSIGNED NULL,
 deleted_why VARCHAR(12) NULL,
 PRIMARY KEY  (id),
 KEY leave_live (leave_request_id,deleted_at),
-KEY purge (deleted_at,leave_request_id)
+KEY purge_due (deleted_at,leave_request_id)
 ) {$charset};");
         $this->exists = null;
         return $this->exists();

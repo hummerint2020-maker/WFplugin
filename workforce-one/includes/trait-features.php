@@ -143,9 +143,10 @@ trait EWS_Features_Trait {
         $occ=$this->occasions_validate($post);   // Occasions (3.31.145)
         $sp=$this->sp_features_validate($post);   // Schedule planner (3.31.170)
         $ai=$this->ai_features_validate($post);   // AI on reports (3.31.172)
-        $lf=$this->leave_files_features_validate($post);   // Leave attachments (3.31.174)
         [$early,$error]=FeatureSettings::earlyLeave($post['early_leave_max']??120,$post['early_leave_monthly']??240);
         if($error)$this->features_redirect(['features_error'=>$error]);
+        // Leave attachments (3.31.174), checked last: turning it on asks the site about private files and makes its table.
+        $lf=$this->leave_files_features_validate($post);
 
         $splash_post=is_array($post['pwa_splash']??null)?$post['pwa_splash']:[];
         foreach(['title','subtitle'] as $k)$splash_post[$k]=sanitize_text_field($splash_post[$k]??'');
