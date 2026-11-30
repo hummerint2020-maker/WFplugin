@@ -40,6 +40,8 @@ with it off nothing changes, apart from the new "Leave attachments" card on Feat
   phones drew no arrow on them, so they looked like text boxes.
 - **The page behind stays still** (owner, testing): while a sheet (New request, a form) or the More menu is open, the page behind it no
   longer scrolls, and a scroll that reaches the end of the sheet stops there.
+- **Swipe down to close** (owner, testing): on a phone, the More menu and the form sheets close when pulled down from their top
+  edge (the handle); a scroll anywhere else in the sheet still scrolls it. A short pull goes back.
 - Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
 
 ## 3.31.173
