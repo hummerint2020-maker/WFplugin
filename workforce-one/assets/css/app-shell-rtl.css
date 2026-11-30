@@ -190,3 +190,7 @@ body.wfo-fullscreen .ews-app.wfo-app{max-width:none;margin:0;border-radius:0;min
 .wfo-photo-wait{position:absolute;width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:wfo-photo-spin .8s linear infinite}
 @keyframes wfo-photo-spin{to{transform:rotate(360deg)}}
 .wfo-photo-x{position:absolute;top:12px;inset-inline-end:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+/* While a sheet, a list or the More menu is open, the page behind it does not move (owner, 2026-11-30): it cannot scroll, and a
+   scroll that reaches the end of the sheet stops there instead of carrying on to the page. */
+html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
+dialog,.wfo-more-sheet,.wfo-sheet-body{overscroll-behavior:contain}

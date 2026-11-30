@@ -38,6 +38,8 @@ with it off nothing changes, apart from the new "Leave attachments" card on Feat
 - The Nginx rule in the private files warning now also covers HR letters and leave attachments.
 - **Lists look like lists** (owner, testing): the lists of the New request sheets (Leave Type, the substitute, …) show a chevron;
   phones drew no arrow on them, so they looked like text boxes.
+- **The page behind stays still** (owner, testing): while a sheet (New request, a form) or the More menu is open, the page behind it no
+  longer scrolls, and a scroll that reaches the end of the sheet stops there.
 - Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
 
 ## 3.31.173
