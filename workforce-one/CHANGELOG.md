@@ -36,6 +36,8 @@ with it off nothing changes, apart from the new "Leave attachments" card on Feat
   to them; files deleted by the cleanup show as deleted. Filters: employee and month. Only "See leave attachments" and site
   administrators see it, and only while the feature is on; HR who may not open the Leaves page has it as a menu tab of its own.
 - The Nginx rule in the private files warning now also covers HR letters and leave attachments.
+- **Lists look like lists** (owner, testing): the lists of the New request sheets (Leave Type, the substitute, …) show a chevron;
+  phones drew no arrow on them, so they looked like text boxes.
 - Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
 
 ## 3.31.173
