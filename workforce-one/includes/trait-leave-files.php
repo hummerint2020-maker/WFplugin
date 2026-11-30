@@ -331,6 +331,11 @@ trait EWS_Leave_Files_Trait {
         return $this->leave_files_on()?$this->leave_files_store()->countsLive($leave_ids):[];
     }
 
+    /** The "Leave attachments" tab of the Leaves page (owner, 2026-11-30), or '' while off or not allowed. */
+    public function leave_files_tab_url(){
+        return $this->leave_files_on() && $this->can('ews_view_leave_files')?admin_url('admin.php?page=ews31-leave-files'):'';
+    }
+
     /**
      * wp-admin → Leave attachments (owner, 2026-11-30): every leave that has files, waiting and decided, for "See leave attachments"
      * (HR) and site administrators; registered only while the feature is on. Filters: employee, month; 50 a page.
@@ -364,7 +369,9 @@ trait EWS_Leave_Files_Trait {
                 'files'=>$live,'gone'=>$gone];
         }
         echo $this->render_template('admin/leave-files',['rows'=>$rows,'total'=>$found['total'],'page'=>$page,'pages'=>max(1,(int)ceil($found['total']/$per)),
-            'emp'=>$emp,'month'=>$month,'months'=>$months,'employees'=>$this->people_active_list(),'page_url'=>admin_url('admin.php?page=ews31-leave-files')]); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+            'emp'=>$emp,'month'=>$month,'months'=>$months,'employees'=>$this->people_active_list(),'page_url'=>admin_url('admin.php?page=ews31-leave-files'),
+            // A tab of the Leaves page (owner, 2026-11-30): its tab bar, for whoever may open the Leaves page.
+            'leaves_url'=>$this->can('ews_manage_settings')?admin_url('admin.php?page=ews31-leaves'):'','return_tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on()]); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
     }
 
     /* ------------------------------------------------------------------ handlers */

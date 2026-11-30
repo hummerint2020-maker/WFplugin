@@ -48,7 +48,7 @@ trait EWS_Leave_Admin_Trait {
             'saved'=>isset($_GET['leave_admin_saved']),'recorded'=>isset($_GET['leave_recorded']),
             'record_error'=>isset($_GET['leave_record_error'])?sanitize_text_field(wp_unslash($_GET['leave_record_error'])):'',
             'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),
-            'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),
+            'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url(),
         ]);
     }
 
@@ -164,7 +164,7 @@ trait EWS_Leave_Admin_Trait {
     private function leave_admin_return_view($tab){
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters and a preview
         $base=['tab'=>$tab,'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),'employees'=>$this->people_active_list(),
-            'error'=>isset($_GET['lr_error'])?$this->leave_admin_return_error(sanitize_key($_GET['lr_error'])):'','done'=>isset($_GET['lr_done'])?sanitize_key($_GET['lr_done']):'','holiday_tab'=>$this->leave_holidays_on()];
+            'error'=>isset($_GET['lr_error'])?$this->leave_admin_return_error(sanitize_key($_GET['lr_error'])):'','done'=>isset($_GET['lr_done'])?sanitize_key($_GET['lr_done']):'','holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url()];
         $today=current_time('Y-m-d');
         if($tab==='changed'){
             $from=sanitize_text_field(wp_unslash($_GET['from']??''));$to=sanitize_text_field(wp_unslash($_GET['to']??''));

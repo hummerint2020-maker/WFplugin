@@ -272,15 +272,17 @@ def files_page():
                 f = '<span class="wfo-lf-gone">%s</span>' % esc(T('%d ملف اتمسحوا بعد 12 شهر' % gone, '%d files deleted after 12 months' % gone))
             trs += '<tr><td><b>%s</b></td><td>%s</td><td>%s</td><td><span class="wfo-lf-st is-%s">%s</span></td><td>%s</td></tr>' % (esc(T(*who)), esc(T(*typ)), esc(T(*when)), cls, esc(T(*st)), f)
         emps = ''.join('<option>%s</option>' % esc(T(*w)) for w in [('كل الموظفين', 'All employees'), ('منى عادل', 'Mona Adel'), ('كريم ناجي', 'Karim Nagi')])
-        body = ('<h1>%s</h1><p>%s</p><form class="wfo-lf-filter"><select>%s</select> <input type="month" value="2026-11"> <button class="button">%s</button></form>'
+        tabs = '<nav class="nav-tab-wrapper" style="margin-bottom:12px">%s</nav>' % ''.join('<a class="nav-tab%s" href="#">%s</a>' % (' nav-tab-active' if a else '', esc(T(*l))) for l, a in [
+            (('الأنواع والأرصدة', 'Types and balances'), False), (('الرجوع للشغل', 'Back at work'), False), (('مرفقات الإجازات', 'Leave attachments'), True)])
+        body = ('<h1>%s</h1>' + tabs + '<p>%s</p><form class="wfo-lf-filter"><select>%s</select> <input type="month" value="2026-11"> <button class="button">%s</button></form>'
                 '<table class="widefat striped wfo-lf-hub"><thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>'
                 '<p class="description">%s</p>') % (
-            esc(T('مرفقات الإجازات', 'Leave attachments')),
+            esc(T('إدارة الإجازات', 'Leave Management')),
             esc(T('كل الإجازات اللي ليها ملفات، المستنية واللي اتقرر فيها. فتح أي ملف بيتسجل في سجل التدقيق.', 'Every leave that has files, waiting or decided. Opening a file is recorded in the Audit Log.')),
             emps, esc(T('عرض', 'Show')),
             esc(T('الموظف', 'Employee')), esc(T('النوع', 'Type')), esc(T('الأيام', 'Days')), esc(T('الحالة', 'Status')), esc(T('الملفات', 'Files')), trs,
             esc(T('بتظهر بس للي معاه صلاحية «شوف مرفقات الإجازات» ولمسؤولي الموقع، وبس والمرفقات شغالة.', 'Shown only to "See leave attachments" and site administrators, and only while leave attachments are on.')))
-        return admin_page(T('مرفقات الإجازات', 'Leave attachments'), body, SUB + [('files', ('مرفقات الإجازات', 'Leave attachments'))], 'files', feature_css='leave-files.css')
+        return admin_page(T('الإجازات', 'Leaves'), body, SUB, 'leaves', feature_css='leave-files.css')
     return make
 
 
@@ -303,7 +305,7 @@ def build():
          [('approvals', 'A request with a photo and a PDF; one made required later, without a file', P), ('viewer', 'Tapping the photo opens it over the page', P)]),
         ('wp-admin', '', [('features', 'Features: the switch and how long files are kept', D), ('features-blocked', 'Refused while private files are reachable by link', D),
                           ('types', 'Leaves: the Files column per type', D), ('roles', 'Roles: the new permission', D), ('hub', 'Requests Hub: file links and a count', D),
-                          ('files-page', 'Owner, after the review: HR sees every leave with files, decided ones too', D)]),
+                          ('files-page', 'Owner: HR sees every leave with files, decided ones too, in a tab of the Leaves page', D)]),
     ])
 
 

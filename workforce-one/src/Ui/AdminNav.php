@@ -25,7 +25,7 @@ final class AdminNav
             'home'       => [['ews31', '']],
             'people'     => [['ews31-employees', ''], ['ews31-departments', ''], ['ews31-teams', ''], ['ews31-org-chart', 'org'], ['ews31-employee-branches', '']],
             'attendance' => [['ews31-time-report', ''], ['ews31-attendance-insights', ''], ['ews31-corrections', ''], ['ews31-auto-attendance', ''], ['ews31-face-reset-requests', 'face']],
-            'requests'   => [['ews31-requests', ''], ['ews31-leaves', ''], ['ews31-approvals', ''], ['ews31-substitutes', 'substitutes'], ['ews31-hr-letters', 'hr_letters'], ['ews31-leave-files', 'leave_files']],
+            'requests'   => [['ews31-requests', ''], ['ews31-leaves', ''], ['ews31-approvals', ''], ['ews31-substitutes', 'substitutes'], ['ews31-hr-letters', 'hr_letters'], ['ews31-leave-files', 'leave_files_alone']],
             'schedule'   => [['ews31-schedule-config', ''], ['ews31-multi-locations', ''], ['ews31-presence-kiosks', '']],
             'pay'        => [['ews31-payroll', ''], ['ews31-advances', 'advances'], ['ews31-daily-workers', '']],
             'engage'     => [['ews31-moments', ''], ['ews31-smart-nudges', ''], ['ews31-achievements', ''], ['ews31-polls', ''], ['ews31-recognition', 'recognition'], ['ews31-tasks', 'tasks']],
@@ -41,7 +41,9 @@ final class AdminNav
      */
     public static function belongsTo(): array
     {
-        return ['ews31-employee-profile' => 'ews31-employees'];
+        // Leave attachments (owner, 2026-11-30) is a tab of the Leaves page; it has a tab of its own only for HR who may not open
+        // the Leaves page (the feature leave_files_alone).
+        return ['ews31-employee-profile' => 'ews31-employees', 'ews31-leave-files' => 'ews31-leaves'];
     }
 
     /**

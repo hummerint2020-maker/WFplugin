@@ -13,11 +13,19 @@
  * @var int $months     how long files are kept
  * @var object[] $employees
  * @var string $page_url
+ * @var string $leaves_url  the Leaves page ('' for someone who may not open it: then no tab bar)
+ * @var bool   $return_tabs Leave return is on (its two tabs)
+ * @var bool   $holiday_tab Company holidays is on (its tab)
  */
 if (!defined('ABSPATH')) exit;
 $colors = ['pending' => '#fff2de;color:#8a4f00', 'approved' => '#d1fadf;color:#05603a', 'rejected' => '#ffe8ec;color:#a51d3e'];
 ?>
+<?php if ($leaves_url !== ''): /* a tab of the Leaves page (owner, 2026-11-30) */ ?>
+<div class="wrap"><h1><?php esc_html_e('Leave Management', 'workforce-one'); ?></h1>
+<nav class="nav-tab-wrapper" style="margin-bottom:12px"><a class="nav-tab" href="<?php echo esc_url($leaves_url); ?>"><?php esc_html_e('Types and balances', 'workforce-one'); ?></a><?php if ($return_tabs): ?><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'return', $leaves_url)); ?>"><?php esc_html_e('Back at work', 'workforce-one'); ?></a><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'changed', $leaves_url)); ?>"><?php esc_html_e('Changed leave days', 'workforce-one'); ?></a><?php endif; ?><?php if ($holiday_tab): ?><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'holidays', $leaves_url)); ?>"><?php esc_html_e('Company holidays', 'workforce-one'); ?></a><?php endif; ?><a class="nav-tab nav-tab-active" href="<?php echo esc_url($page_url); ?>"><?php esc_html_e('Leave attachments', 'workforce-one'); ?></a></nav>
+<?php else: ?>
 <div class="wrap"><h1><?php esc_html_e('Leave attachments', 'workforce-one'); ?></h1>
+<?php endif; ?>
 <p><?php esc_html_e('Every leave that has files, waiting or decided. Opening a file is recorded in the Audit Log.', 'workforce-one'); ?></p>
 <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><input type="hidden" name="page" value="ews31-leave-files">
     <select name="emp" aria-label="<?php esc_attr_e('Employee', 'workforce-one'); ?>"><option value="0"><?php esc_html_e('All employees', 'workforce-one'); ?></option><?php foreach ($employees as $e): ?><option value="<?php echo (int) $e->id; ?>" <?php selected($emp, (int) $e->id); ?>><?php echo esc_html($e->name); ?></option><?php endforeach; ?></select>

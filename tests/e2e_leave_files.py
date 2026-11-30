@@ -298,6 +298,11 @@ m = re.search(r'href="([^"]*action=ews_leave_file&amp;id=%d[^"]*)"' % int(files_
 check('...a file of a waiting one opens for HR from there', m is not None and fetch(hr, m.group(1))[0] == 200)
 check('...the filters: by employee, and a month with none', hr.req('/wp-admin/admin.php?page=ews31-leave-files&emp=%d' % E)[1].count('data-lf-row') == 2
       and hr.req('/wp-admin/admin.php?page=ews31-leave-files&month=2019-01')[1].count('data-lf-row') == 0)
+lp = adm.req('/wp-admin/admin.php?page=ews31-leaves')[1]
+check('it is a tab of the Leaves page (owner): "Leave attachments" next to "Types and balances"', 'page=ews31-leave-files' in lp and 'Leave attachments</a>' in lp)
+ap = adm.req('/wp-admin/admin.php?page=ews31-leave-files')[1]
+check('...and opened, the Leaves tab bar with it active', 'Leave Management' in ap and re.search(r'nav-tab nav-tab-active"[^>]*>Leave attachments<', ap) is not None)
+check('...HR, who may not open the Leaves page, has it on its own', 'Leave Management' not in hp and 'page=ews31-leaves"' not in hp)
 st, op, _ = other.req('/wp-admin/admin.php?page=ews31-leave-files')
 check('...another employee cannot open it', 'data-lf-row' not in op, st)
 

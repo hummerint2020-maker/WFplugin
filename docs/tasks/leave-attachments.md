@@ -299,3 +299,6 @@ Not fixed, with the reason:
 
 ## Owner, 2026-11-30: photos load only when tapped
 No thumbnail is loaded with the page: a photo tile is a "Show" button that opens the photo over the page (the existing viewer), so a list of requests loads no medical images. The thumbnail code (`size=thumb`) was removed.
+
+## Owner, 2026-11-30: the HR page is a tab of the Leaves page
+Leaves → "Leave attachments", next to Types and balances (and Back at work, Changed leave days, Company holidays when on). Its page (`ews31-leave-files`) shows the Leaves tab bar. HR with "See leave attachments" but not Manage Settings cannot open the Leaves page, so for them alone it stays a tab of its own in the Requests section of the menu (`leave_files_alone`).
