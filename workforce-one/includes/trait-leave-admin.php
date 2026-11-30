@@ -42,6 +42,7 @@ trait EWS_Leave_Admin_Trait {
         }
         echo $this->render_template('admin/leaves',[
             'types'=>(array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types ORDER BY id ASC"),
+            'file_rules'=>$this->leave_files_type_rules(),   // leave attachments (3.31.174): null while off
             'employees'=>$this->people_active_list(),
             'year'=>$year,'years'=>$years,'shown_year'=>$shown_year,'balances'=>$balance_rows,
             'saved'=>isset($_GET['leave_admin_saved']),'recorded'=>isset($_GET['leave_recorded']),
@@ -126,7 +127,8 @@ trait EWS_Leave_Admin_Trait {
             $wpdb->insert($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>1,'paid_percent'=>$paid??100]+($rules??[]));
             $id=(int)$wpdb->insert_id;
         }
-        $this->audit('leave_type_update','leave_type',$id,$name.($rules?' · '.$rules['kind'].($rules['kind']==='unplanned'?' up to '.$rules['after_days'].' day(s) after':'').' · carry '.$rules['carry_mode'].($rules['carry_mode']==='max'?' '.$rules['carry_max']:''):''));
+        $files=$this->leave_files_type_save($id,wp_unslash($_POST));   // leave attachments (3.31.174): only while on
+        $this->audit('leave_type_update','leave_type',$id,$name.$files.($rules?' · '.$rules['kind'].($rules['kind']==='unplanned'?' up to '.$rules['after_days'].' day(s) after':'').' · carry '.$rules['carry_mode'].($rules['carry_mode']==='max'?' '.$rules['carry_max']:''):''));
         $this->leave_admin_redirect(['leave_admin_saved'=>1]);
     }
 

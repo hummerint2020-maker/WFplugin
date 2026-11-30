@@ -402,6 +402,8 @@ trait EWS_Leave_Trait {
 
     public function leave_request_create(){
             if(!is_user_logged_in())wp_die('You must be logged in.');
+            // Leave attachments (3.31.174): files larger than the server takes arrive with no fields at all, the nonce included.
+            if($this->leave_files_too_big())$this->leave_redirect(['leave_error'=>'files_too_big']);
             check_admin_referer('ews_vacation_request_create');
             $emp=$this->current_employee();
             if(!$emp)$this->leave_redirect(['leave_error'=>'employee']);
@@ -434,22 +436,30 @@ trait EWS_Leave_Trait {
             // A manager's substitute while away (3.31.107), picked in the same form.
             if(!$error)$error=$this->substitute_leave_check($emp,$start,$end);
             if($error)$this->leave_redirect(['leave_error'=>$error]);
+            // Leave attachments (3.31.174): the type's rule, then each file checked and put in the private folder. Nothing while off.
+            $files=$this->leave_files_for_new($type_id);
+            if($files['error']!=='')$this->leave_redirect(['leave_error'=>$files['error']]);
+            $staged=$files['rows'];
             // One request at a time per employee (3.31.91): two requests sent together could both pass the
             // overlap and balance checks. leave_insert_request() checks both again inside the transaction.
             // The rest always ends in a redirect; the lock goes with the database connection.
-            $this->ews_with_lock('leave_emp_'.(int)$emp->id,function()use($emp,$type,$start,$end,$days,$reason,$bal){$this->leave_request_create_locked($emp,$type,$start,$end,$days,$reason,$bal);});
+            $this->ews_with_lock('leave_emp_'.(int)$emp->id,function()use($emp,$type,$start,$end,$days,$reason,$bal,$staged){$this->leave_request_create_locked($emp,$type,$start,$end,$days,$reason,$bal,$staged);});
             $this->leave_redirect(['leave_error'=>'busy']);
         }
 
     /** The second half of leave_request_create(), under the employee's leave lock. Always redirects. */
-    private function leave_request_create_locked($emp,$type,$start,$end,$days,$reason,$bal){
+    /** @param list<array<string,mixed>> $staged leave attachments (3.31.174), saved with the request in its transaction */
+    private function leave_request_create_locked($emp,$type,$start,$end,$days,$reason,$bal,$staged=[]){
             /* translators: 1: employee name, 2: number of days, 3: leave type, 4: first day, 5: last day */
             $request_msg=sprintf(__('%1$s requested %2$s day(s) of %3$s from %4$s to %5$s. Approval is required.','workforce-one'),$emp->name,$days,$type->name,$start,$end);
+            /* translators: %d: number of files */
+            if($staged)$request_msg.=' '.sprintf(_n('%d file attached.','%d files attached.',count($staged),'workforce-one'),count($staged));
             if($this->leave_approval_active()){
                 $id=0; $approval=0; $ar=null;
-                $this->leave_transaction(function()use(&$id,&$approval,&$ar,$emp,$type,$start,$end,$days,$reason,$bal){
+                $this->leave_transaction(function()use(&$id,&$approval,&$ar,$emp,$type,$start,$end,$days,$reason,$bal,$staged){
                     $id=$this->leave_insert_request($emp,$type,$start,$end,$days,$reason,$bal);
                     if(!is_int($id))return $id;
+                    if($staged && !$this->leave_files_insert($id,(int)$emp->id,$staged))return 'save';
                     $approval=$this->approval_start('vacation','leave',$id,(int)$emp->id,['amount'=>(float)$days],false);
                     if(is_wp_error($approval))return 'approval';
                     $ar=$this->approval_find_request('vacation','leave',$id);
@@ -460,7 +470,8 @@ trait EWS_Leave_Trait {
                     }
                     return true;
                 });
-                $this->audit('leave_request','leave_request',$id,$emp->name.' requested '.$days.' day(s) of '.$type->name);
+                $this->leave_files_keep($staged);
+                $this->audit('leave_request','leave_request',$id,$emp->name.' requested '.$days.' day(s) of '.$type->name.($staged?' · '.count($staged).' file(s)':''));
                 $this->substitute_leave_saved($emp,$id,$start,$end);
                 if($ar&&$ar->status==='APPROVED'){
                     if($emp->wp_user_id)$this->leave_notify($emp->wp_user_id,__('Vacation Approved','workforce-one'),
@@ -473,11 +484,13 @@ trait EWS_Leave_Trait {
             }
 
             $id=0;
-            $this->leave_transaction(function()use(&$id,$emp,$type,$start,$end,$days,$reason,$bal){
+            $this->leave_transaction(function()use(&$id,$emp,$type,$start,$end,$days,$reason,$bal,$staged){
                 $id=$this->leave_insert_request($emp,$type,$start,$end,$days,$reason,$bal);
+                if(is_int($id) && $staged && !$this->leave_files_insert($id,(int)$emp->id,$staged))return 'save';
                 return is_int($id)?true:$id;
             });
-            $this->audit('leave_request','leave_request',$id,$emp->name.' requested '.$days.' day(s) of '.$type->name);
+            $this->leave_files_keep($staged);
+            $this->audit('leave_request','leave_request',$id,$emp->name.' requested '.$days.' day(s) of '.$type->name.($staged?' · '.count($staged).' file(s)':''));
             $this->substitute_leave_saved($emp,$id,$start,$end);
             foreach(get_users(['capability'=>'ews_manage_settings','fields'=>['ID']]) as $m){
                 if((int)$m->ID===(int)get_current_user_id())continue;
@@ -853,7 +866,9 @@ trait EWS_Leave_Trait {
                 'what'=>$r->type_name.' · '.$days_txt.' · '.$this->leave_day_range($r->start_date,$r->end_date),'facts'=>$facts,'since'=>(string)$r->requested_at,
                 'action'=>$cancel?'ews_leave_cancel_respond':'ews_vacation_request_respond','nonce'=>$cancel?'ews_leave_cancel_respond':'ews_vacation_respond','fields'=>['request_id'=>(int)$id]+($round?['round'=>$round['id']]:[]),
                 // The office minimum warning, as on the Leave page (3.31.158, with Leave in My requests on).
-                'om'=>!$cancel && $this->my_requests_leave_on()?$this->om_leave_impact((int)$r->employee_id,(string)$r->start_date,(string)$r->end_date):null];
+                'om'=>!$cancel && $this->my_requests_leave_on()?$this->om_leave_impact((int)$r->employee_id,(string)$r->start_date,(string)$r->end_date):null]
+                // Leave attachments (3.31.174): the files, before Approve and Reject; nothing while off.
+                +(!$cancel && $this->leave_files_on()?['files'=>$this->leave_files_for_card($r)]:[]);
         }
 
     /**
@@ -894,14 +909,15 @@ trait EWS_Leave_Trait {
             $out=[];
             // Leave in My requests (3.31.158): asking to cancel an approved leave, and what became of it.
             $more=$this->my_requests_leave_on();$today=current_time('Y-m-d');
+            $files=$this->leave_files_for_mine($rows);   // leave attachments (3.31.174): [] while off
             foreach($rows as $r){
-                if($more){$out[]=$this->leave_my_request_item($r,$today);continue;}
+                if($more){$out[]=$this->leave_my_request_item($r,$today)+(isset($files[(int)$r->id])?['files'=>$files[(int)$r->id]]:[]);continue;}
                 $cancel=$r->status==='Approved' && $r->cancellation_status==='Pending';
                 // Cancelled before it was decided = withdrawn by the employee (3.31.103); after approval = cancelled.
                 $state=$cancel?'waiting':(['Pending'=>'waiting','Approved'=>'approved','Rejected'=>'rejected'][$r->status]??($r->status==='Cancelled' && $r->cancellation_status!=='Approved'?'withdrawn':'cancelled'));
                 $out[]=['key'=>'leave-'.(int)$r->id,'tone'=>'leave','title'=>$r->type_name.' · '.$this->leave_day_range($r->start_date,$r->end_date),
                     'sub'=>$cancel?__('Cancellation asked','workforce-one'):'','state'=>$state,'when'=>(string)$r->requested_at,
-                    'approval'=>['vacation',$cancel?'leave_cancellation':'leave',(int)$r->id],'withdraw'=>$r->status==='Pending'?'leave':'','id'=>(int)$r->id];
+                    'approval'=>['vacation',$cancel?'leave_cancellation':'leave',(int)$r->id],'withdraw'=>$r->status==='Pending'?'leave':'','id'=>(int)$r->id]+(isset($files[(int)$r->id])?['files'=>$files[(int)$r->id]]:[]);
             }
             return $out;
         }

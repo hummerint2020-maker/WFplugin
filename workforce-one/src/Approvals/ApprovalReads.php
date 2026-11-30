@@ -72,6 +72,25 @@ final class ApprovalReads
     }
 
     /**
+     * Whether a person is on a request's path (3.31.174, leave attachments): the approver of any level that was not skipped (the
+     * open one, the ones before and the ones still to come), whoever decided one, the person it was moved up from, or the manager
+     * a substitute decides for. Pure. @param list<object> $steps @param array<int,int> $forUserIds employee id => their user id
+     */
+    public static function userOnPath(array $steps, int $userId, array $forUserIds): bool
+    {
+        if ($userId <= 0) return false;
+        foreach ($steps as $st) {
+            if (strtoupper((string) ($st->status ?? '')) === 'SKIPPED') continue;
+            foreach (['approver_wp_user_id', 'acted_by_wp_user_id', 'escalated_from_wp_user_id'] as $f) {
+                if ((int) ($st->$f ?? 0) === $userId) return true;
+            }
+            $for = (int) ($st->for_employee_id ?? 0);
+            if ($for && (int) ($forUserIds[$for] ?? 0) === $userId) return true;
+        }
+        return false;
+    }
+
+    /**
      * Every level of each request. @param array<int,int> $requestIds @return array<int,list<object>> by request id
      */
     public function stepsOf(array $requestIds): array

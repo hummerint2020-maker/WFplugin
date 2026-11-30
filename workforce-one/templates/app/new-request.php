@@ -43,12 +43,12 @@ $head = static function (string $id, string $title) use ($x): string {
     </div>
 </dialog>
 
-<?php if (isset($kinds['leave'])): $types = $new['types']; ?>
+<?php if (isset($kinds['leave'])): $types = $new['types']; $lf_on = (bool) array_filter($types, static function ($t) { return ($t['files'] ?? 'none') !== 'none'; }); /* leave attachments (3.31.174): only while on */ ?>
 <dialog class="wfo-sheet" id="wfo-new-leave" aria-labelledby="wfo-new-leave-title">
-    <form method="post" action="<?php echo esc_url($post_url); ?>" class="wfo-sheet-body"><?php wp_nonce_field('ews_vacation_request_create'); ?><input type="hidden" name="action" value="ews_vacation_request_create"><?php echo $back; ?>
+    <form method="post" action="<?php echo esc_url($post_url); ?>" class="wfo-sheet-body"<?php echo $lf_on ? ' enctype="multipart/form-data"' : ''; ?>><?php wp_nonce_field('ews_vacation_request_create'); ?><input type="hidden" name="action" value="ews_vacation_request_create"><?php echo $back; ?>
         <?php echo $head('wfo-new-leave-title', __('Leave', 'workforce-one')); ?>
         <div class="wfo-rq-field"><label for="ews-vac-type"><?php esc_html_e('Leave Type', 'workforce-one'); ?></label><select id="ews-vac-type" name="leave_type_id" required>
-            <?php foreach ($types as $t): ?><option value="<?php echo (int) $t['id']; ?>" data-earliest="<?php echo esc_attr($t['earliest']); ?>" data-hint="<?php echo esc_attr($t['unplanned'] ? ($t['after'] ? sprintf(/* translators: %d: number of days */ _n('Unplanned leave: you can ask for it on the day or up to %d day after it.', 'Unplanned leave: you can ask for it on the day or up to %d days after it.', $t['after'], 'workforce-one'), $t['after']) : __('Unplanned leave: you can ask for it on the day.', 'workforce-one')) : __('Planned leave: ask for it before the day starts.', 'workforce-one')); ?>"><?php echo esc_html($t['name'] . ($t['deducts'] && $t['available'] !== '' ? ' · ' . sprintf(/* translators: %s: days left */ __('%s left', 'workforce-one'), $t['available']) : '')); ?></option><?php endforeach; ?>
+            <?php foreach ($types as $t): ?><option value="<?php echo (int) $t['id']; ?>"<?php echo $lf_on ? ' data-files="' . esc_attr($t['files'] ?? 'none') . '"' : ''; ?> data-earliest="<?php echo esc_attr($t['earliest']); ?>" data-hint="<?php echo esc_attr($t['unplanned'] ? ($t['after'] ? sprintf(/* translators: %d: number of days */ _n('Unplanned leave: you can ask for it on the day or up to %d day after it.', 'Unplanned leave: you can ask for it on the day or up to %d days after it.', $t['after'], 'workforce-one'), $t['after']) : __('Unplanned leave: you can ask for it on the day.', 'workforce-one')) : __('Planned leave: ask for it before the day starts.', 'workforce-one')); ?>"><?php echo esc_html($t['name'] . ($t['deducts'] && $t['available'] !== '' ? ' · ' . sprintf(/* translators: %s: days left */ __('%s left', 'workforce-one'), $t['available']) : '')); ?></option><?php endforeach; ?>
         </select></div>
         <p class="wfo-sheet-note" id="ews-vac-kind" aria-live="polite"></p>
         <div class="wfo-rq-two">
@@ -57,6 +57,7 @@ $head = static function (string $id, string $title) use ($x): string {
         </div>
         <p id="ews-vac-days" class="wfo-rq-total" role="status" data-working-days="<?php echo esc_attr(wp_json_encode($new['working_days'])); ?>" data-invalid="<?php esc_attr_e('Select a valid date range.', 'workforce-one'); ?>" data-count="<?php /* translators: %d: number of working days */ esc_attr_e('%d working day(s) requested.', 'workforce-one'); ?>"><?php esc_html_e('Select a valid date range.', 'workforce-one'); ?></p>
         <?php $sub_q = $new['substitute'] ?? null; $sub_id = 'wfo-new-leave-substitute'; $sub_class = 'wfo-rq-field'; include __DIR__ . '/substitute-field.php'; ?>
+<?php if ($lf_on): $lf_id = 'wfo-new-leave-files'; $lf_class = 'wfo-rq-field'; $lf_max = (int) min(10485760, wp_max_upload_size()); include __DIR__ . '/leave-files-field.php'; endif; ?>
         <div class="wfo-rq-field"><label for="wfo-new-leave-reason"><?php esc_html_e('Reason', 'workforce-one'); ?> <span class="wfo-optional"><?php esc_html_e('(optional)', 'workforce-one'); ?></span></label><textarea id="wfo-new-leave-reason" name="reason" rows="2"></textarea></div>
         <button class="wfo-sheet-submit" type="submit"><?php echo Icons::svg('arrow', 18, 2.2); ?><?php esc_html_e('Send request', 'workforce-one'); ?></button>
     </form>

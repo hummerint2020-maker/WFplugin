@@ -12,6 +12,7 @@
  * @var array<string,array> $face_fields        key => [label, min, max, step]
  * @var int[] $detector_sizes
  * @var array{attempts:int,attempt_days:int,alert:int,photo:int,photo_days:int,photo_viewers:string} $evidence  Settings\SignInEvidence (3.31.92)
+ * @var array<string,mixed> $leave_files  leave attachments (3.31.174): on, months, choices, can, exposed, leaves_url, roles_url
  * @var array<string,mixed> $planner      schedule planner (3.31.170): on, gemini, settings, key (none|set|unreadable), can, sodium, types_ok
  * @var array<string,mixed> $ai           AI on reports (3.31.172): reports, summary, settings, key, can, roles_url
  * @var array<string,mixed> $splash
@@ -376,6 +377,21 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
     <li><?php esc_html_e('The weekly summary: totals only, no names.', 'workforce-one'); ?></li>
 </ul><p><?php esc_html_e('Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
 </fieldset></div>
+
+<?php $lfv = $leave_files; /* leave attachments (3.31.174, docs/tasks/leave-attachments.md) */ ?>
+<div class="wfo-feature-section" id="ews-leave-files"><div class="wfo-feature-head">
+    <div><div class="wfo-feature-title"><?php esc_html_e('Leave attachments', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('The employee uploads a photo or PDF (a medical report, say) with a leave request, and the approvers see it before they decide. Photo or PDF, up to 3 files, 10 MB each. Off by default.', 'workforce-one'); ?></div></div>
+    <?php if ($lfv['can']) { ?><input type="hidden" name="leave_files_present" value="1"><?php $switch('leave_files_enabled', $lfv['on']); } else { ?><span class="wfo-feature-status"><?php echo $lfv['on'] ? esc_html__('Enabled', 'workforce-one') : esc_html__('Disabled', 'workforce-one'); ?></span><?php } ?>
+</div>
+<?php if (!$lfv['can']): ?><p class="description"><?php esc_html_e('Only site administrators can change leave attachments.', 'workforce-one'); ?></p><?php endif; ?>
+<?php if ($lfv['exposed'] && !$lfv['on']): ?><div class="notice notice-error inline"><p><strong><?php esc_html_e('It cannot be turned on yet.', 'workforce-one'); ?></strong> <?php esc_html_e('Private files can be opened by a direct link on this server, and these are medical files. Fix it as the warning at the top of the page says (or set WFO_PRIVATE_DIR outside the website folder), then turn it on.', 'workforce-one'); ?></p></div><?php endif; ?>
+<fieldset<?php echo $lfv['can'] ? '' : ' disabled'; ?>><table class="form-table" role="presentation">
+    <tr><th scope="row"><label for="ews-lf-months"><?php esc_html_e('Delete files after', 'workforce-one'); ?></label></th><td>
+        <select id="ews-lf-months" name="lf_months"><?php foreach ($lfv['choices'] as $m): ?><option value="<?php echo (int) $m; ?>" <?php selected((int) $lfv['months'], (int) $m); ?>><?php echo esc_html(sprintf(/* translators: %d: months */ _n('%d month', '%d months', (int) $m, 'workforce-one'), (int) $m)); ?></option><?php endforeach; ?></select>
+        <p class="description"><?php esc_html_e('Counted from the leave\'s last day. The request itself stays, with a note that its file was deleted. Files of requests still waiting are never deleted. They are deleted on time even if you turn this off later.', 'workforce-one'); ?></p></td></tr>
+    <tr><th scope="row"><?php esc_html_e('Leave types', 'workforce-one'); ?></th><td><p><?php esc_html_e('No type takes files until you choose one on the Leaves page: no files, optional, or required.', 'workforce-one'); ?> <a href="<?php echo esc_url($lfv['leaves_url']); ?>"><?php esc_html_e('Leaves', 'workforce-one'); ?></a></p></td></tr>
+    <tr><th scope="row"><?php esc_html_e('Who sees the files', 'workforce-one'); ?></th><td><p><?php esc_html_e('The employee who sent it, the approvers on its path (and their substitutes), site administrators, and whoever has "See leave attachments" (the EWS Administrator role by default). A leave decided without approval levels: administrators and "See leave attachments" only.', 'workforce-one'); ?> <a href="<?php echo esc_url($lfv['roles_url']); ?>"><?php esc_html_e('Roles & Permissions', 'workforce-one'); ?></a></p></td></tr>
+</table></fieldset></div>
 
 <div class="wfo-feature-section" id="ews-schedule-planner"><div class="wfo-feature-head">
     <div><div class="wfo-feature-title"><?php esc_html_e('Schedule planner', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('A "Plan the week" button on the Attendance page for administrators: fills the empty days with Office or WFH and shows a draft before saving. It runs on your own server: free, and no data leaves the site.', 'workforce-one'); ?></div></div>

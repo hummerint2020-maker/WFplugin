@@ -251,3 +251,26 @@ Status: owner's decisions recorded; design next (read-only architect).
 | Q10 | Hub report/CSV: **a count only**. |
 | Q11 | No automatic preset; the admin chooses per type (the Features card says so). |
 | Q12 | Mobile API: in a **later API phase**. |
+
+## Implementation (3.31.174) — where the code differs from the design
+- **PDFs are served without the CSP sandbox** (T3, decided in code): a `sandbox` header stops Chrome's own PDF viewer. A PDF is sent
+  as HR letters send theirs:
+  - inline, with `nosniff`;
+  - its type read from its bytes;
+  - `no-store`.
+
+  Photos get the sandbox. `Download::privateFile()`.
+- **A PDF must start with `%PDF-`** (as `LetterRules::isPdf`), not merely contain it within the first KB: text with `%PDF-` inside
+  is not taken for one.
+- **HEIC from Android**: the main brand may be the generic `mif1` with `heic` among the other brands. That is accepted. AVIF says
+  `mif1` too but never a HEIC brand, so it is refused (unit-tested).
+- **Rule 6 of §6 dropped** (owner Q6): a leave without approval levels is opened by administrators and "See leave attachments"
+  only.
+- **Adding or removing files is on My requests only**. The old Leave page shows the files on the manager's rows and takes files
+  with a new request, but has no add or remove.
+- **Leave cancellations' cards show no files.** Neither do leaves HR records on the Leaves page (owner Q7).
+- **The table is made while the Features form is checked**, so a failure saves nothing; `ews_leave_files_table` tells the daily
+  cleanup a table exists.
+- **The cleanup runs inside `privacy_cleanup_cron()`**: no new cron hook.
+- **Files sent with a type that takes none are ignored**, not refused: the field was hidden.
+- **Mobile API**: not in this release (owner Q12).

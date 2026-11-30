@@ -37,6 +37,7 @@ trait EWS_Permissions_Trait {
                 'ews_ai_reports_ask'=>'Ask AI about reports',
                 'ews_ai_summary_view'=>'See the AI weekly summary',
                 'ews_manage_messages'=>'Manage system messages',   // 3.31.166: edit the texts the plugin shows (System messages page)
+                'ews_view_leave_files'=>'See leave attachments',   // 3.31.174: every leave's files (HR); shown on the Roles page while leave attachments are on
             ];
         }
 

@@ -15,6 +15,7 @@
  * @var string $page_url
  * @var bool $holiday_tab            Company holidays are not leave days (3.31.162) is on: the tab "Company holidays"
  * @var bool $tabs                   Leave return (3.31.161) is on: the tabs "Back at work" and "Changed leave days"
+ * @var array<int,string>|null $file_rules leave attachments (3.31.174): type id => optional | required; null while off (no Files field)
  */
 if (!defined('ABSPATH')) exit;
 $num = static function ($n) { return rtrim(rtrim(number_format((float) $n, 1, '.', ''), '0'), '.'); };
@@ -43,6 +44,9 @@ $rules_fields = static function ($t) use ($num): string {
             <label><input type="checkbox" name="deduct_balance" value="1" <?php checked((int) $t->deduct_balance, 1); ?>> Deduct balance</label>
             <label title="Share of a day's pay kept on this leave (Payroll). 100 = fully paid, 0 = unpaid.">Paid %<br><input type="number" min="0" max="100" step="1" name="paid_percent" value="<?php echo (int) ($t->paid_percent ?? 100); ?>" style="width:80px"></label>
             <?php echo $rules_fields($t); // phpcs:ignore WordPress.Security.EscapeOutput -- built escaped above ?>
+<?php if (isset($file_rules)): $fr = $file_rules[(int) $t->id] ?? 'none'; /* leave attachments (3.31.174): only while on */ ?>
+            <label title="<?php esc_attr_e('A photo or PDF (a medical report, say) with the request, seen by the approvers. Required: the request cannot be sent without one.', 'workforce-one'); ?>"><?php esc_html_e('Files', 'workforce-one'); ?><br><select name="files_rule" data-leave-files><option value="none" <?php selected($fr, 'none'); ?>><?php esc_html_e('No files', 'workforce-one'); ?></option><option value="optional" <?php selected($fr, 'optional'); ?>><?php esc_html_e('Optional', 'workforce-one'); ?></option><option value="required" <?php selected($fr, 'required'); ?>><?php esc_html_e('Required', 'workforce-one'); ?></option></select></label>
+<?php endif; ?>
             <label><input type="checkbox" name="active" value="1" <?php checked((int) $t->active, 1); ?>> Active</label>
             <button class="button button-primary">Save</button>
         </div>

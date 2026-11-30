@@ -71,6 +71,8 @@ trait EWS_Admin_Requests_Trait {
         $found=$this->approval_find_requests(array_values(array_filter(array_column($deferred,6))));
         $current=$this->approval_current_steps(array_map(function($ar){return (int)$ar->id;},array_values($found)));
         $briefs=$this->people_brief_by_ids(array_column($deferred,2));
+        // Leave attachments (3.31.174): the waiting leaves' files, links for administrators and HR; nothing read while off.
+        $files=$this->leave_files_for_hub(array_map(function($d){return (int)$d[1];},array_filter($deferred,function($d){return $d[0]==='leave';})));
         $rows=[];
         foreach($deferred as $key=>[$type,$id,$employee_id,$title,$requested_at,$detail,$ref,$stage]){
             $employee_id=(int)$employee_id;
@@ -88,7 +90,7 @@ trait EWS_Admin_Requests_Trait {
                 'step'=>$step?(int)$step->id:0,'stage'=>(string)$stage,
                 'round'=>$type==='leave_cancellation'?$this->leave_round_token((int)$id):0,   // Leave return (3.31.161): the change this row shows
                 'nonce'=>wp_create_nonce('ews_admin_request_decision_'.$type.'_'.(int)$id),
-            ];
+            ]+($type==='leave' && isset($files[(int)$id])?['files'=>$files[(int)$id]]:[]);
         }
         return Hub::sortOldestFirst(array_values($rows));
     }
@@ -245,6 +247,8 @@ trait EWS_Admin_Requests_Trait {
         };
         $user_name=function($u)use($by_user){$u=(int)$u;return $u&&($by_user[$u]??'')!==''?$by_user[$u]:'';};
         $time=function($at){$at=(string)$at;return $at===''||strpos($at,'0000')===0?'':substr($at,0,16);};
+        // Leave attachments (3.31.174): how many files each leave has, a count only (owner Q10); nothing read while off.
+        $file_counts=isset($rows['leave'])?$this->leave_files_counts(array_keys($rows['leave'])):[];
         $out=[];
         foreach($keys as $k){
             $type=$R::typeName($k['t']);$r=$rows[$type][(int)$k['id']]??null;
@@ -253,6 +257,8 @@ trait EWS_Admin_Requests_Trait {
             $o=$R::outcome($ar?($steps[(int)$ar->id]??[]):[]);
             $row=$this->admin_requests_report_row($type,$r,$ar,$o,$R::status($type,(array)$r,$today),$emp_name,$user_name,$time);
             $row['requested']=$time($k['at']);
+            /* translators: %d: number of files */
+            if($type==='leave' && !empty($file_counts[(int)$k['id']]))$row['detail'].=' · '.sprintf(_n('%d file','%d files',$file_counts[(int)$k['id']],'workforce-one'),$file_counts[(int)$k['id']]);
             $eid=(int)($r->employee_id??$r->requester_employee_id??0);
             $row['dept']=$export&&isset($people[$eid])?(string)($depts[(int)$people[$eid]->department_id]??''):'';
             $out[]=$row;

@@ -166,6 +166,9 @@ final class FeatureSettings
             'sp_sodium' => 'Schedule planner: this server cannot store the key safely (PHP sodium is missing). Nothing was saved.',
             'ai_limits' => 'AI on reports: questions a day must be a number from 1 to 1000 a person and from 1 to 100000 for the site. Nothing was saved.',
             'ai_hour' => 'AI on reports: the summary hour must be from 0 to 23. Nothing was saved.',
+            'lf_months' => 'Leave attachments: choose how many months the files are kept. Nothing was saved.',
+            'lf_exposed' => 'Leave attachments were not turned on: private files can be opened by a direct link on this server, and these are medical files. Fix it as the warning above says, then turn it on. Nothing was saved.',
+            'lf_table' => 'Leave attachments could not be turned on: its table could not be made. Nothing was saved.',
         ];
         if (isset($om[$code])) return $om[$code];
         return $code === 'early_leave_monthly'

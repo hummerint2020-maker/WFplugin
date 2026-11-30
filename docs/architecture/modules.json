@@ -589,7 +589,8 @@
         "leave",
         "leave-admin",
         "leave-view",
-        "leave-holidays"
+        "leave-holidays",
+        "leave-files"
       ],
       "tables": [
         "leave_requests",
@@ -598,7 +599,8 @@
         "leave_schedule_snapshots",
         "vacation_requests",
         "leave_changes",
-        "leave_holiday_refunds"
+        "leave_holiday_refunds",
+        "leave_files"
       ],
       "api": [
         "leave_approval_card",
@@ -619,7 +621,21 @@
         "leave_held_days",
         "leave_return_on",
         "leave_held_audit",
-        "leave_round_token"
+        "leave_round_token",
+        "leave_files_on",
+        "leave_files_assets",
+        "leave_files_notice",
+        "leave_files_for_card",
+        "leave_files_for_mine",
+        "leave_files_for_hub",
+        "leave_files_counts",
+        "leave_files_hidden_caps",
+        "leave_files_features_view",
+        "leave_files_features_validate",
+        "leave_files_features_save",
+        "leave_files_purge",
+        "leave_files_message",
+        "leave_file_rule"
       ],
       "layered": [
         {
@@ -695,6 +711,18 @@
             "admin_leave_return_record",
             "admin_leave_day_restore"
           ],
+          "traits_clean": []
+        },
+        {
+          "slice": "files",
+          "tables": [
+            "leave_files",
+            "leave_requests"
+          ],
+          "store": "workforce-one/src/Leave/Data/WordPressLeaveFileStore.php",
+          "services": [],
+          "reads": [],
+          "moved": [],
           "traits_clean": []
         }
       ]
@@ -781,7 +809,8 @@
         "approval_self_rule",
         "approval_inbox_away",
         "hub_reports_enabled",
-        "approval_close_open"
+        "approval_close_open",
+        "approval_on_path"
       ],
       "layered": [
         {

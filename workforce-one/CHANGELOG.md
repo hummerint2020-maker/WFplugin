@@ -1,5 +1,40 @@
 # Changelog
 
+## 3.31.174
+### Leave attachments (owner, 2026-11-30; docs/tasks/leave-attachments.md, mockups docs/mockups/leave-attachments/)
+A photo or PDF with a leave request (a medical report for sick leave), seen by the approvers before they decide. Off by default:
+with it off nothing changes, apart from the new "Leave attachments" card on Feature Configuration.
+- **Per leave type** (the Leaves page, while on): no files, optional, or required. No type takes files until the administrator
+  chooses.
+- **Asking for leave** (New request and the Leave page). Two buttons: "Take a photo" opens the camera; "Choose a file" opens the
+  gallery, Files or Drive.
+  - A photo or a PDF, up to 3 files, 10 MB each.
+  - A photo is made smaller on the phone before sending.
+  - A required type cannot be sent without a file.
+- **My requests**. While the request waits, the employee adds or removes files. After a level has approved, they can add but not
+  remove. Once it is decided the files are locked. The last file of a required type cannot be removed.
+- **The approver** sees the files on My approvals (and the Leave page) above Approve and Reject: a photo opens over the page, a PDF
+  in the browser. If a type was made required after the request was sent, the card says "No file attached" and it can still be
+  decided. The Requests Hub has links to the files; its report and export show a count only.
+- **Who may open a file**:
+  - the employee;
+  - everyone on the request's approval path (any level, whoever decided, the substitutes);
+  - site administrators;
+  - the new permission "See leave attachments" (HR; given to EWS Administrator).
+
+  A leave decided without approval levels: administrators and that permission only. Opening a file is in the Audit Log, once a day
+  per person and file.
+- **Kept safe**:
+  - Private files with random names, served only after the check, never cached.
+  - The kind is read from the file's own bytes; SVG, WebP and anything else is refused.
+  - A photo is saved again without its EXIF (the place it was taken) and opens in a sandbox.
+  - It cannot be turned on while the server lets private files be opened by a direct link (the existing warning).
+- **Deleted after 12 months** (3, 6, 12, 24 or 36) from the leave's last day, by the daily privacy cleanup, also when the feature
+  is later switched off. Files of requests still waiting are never deleted. The request stays, with a note that its files were
+  deleted.
+- The Nginx rule in the private files warning now also covers HR letters and leave attachments.
+- Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
+
 ## 3.31.172
 ### AI on reports (owner, 2026-11-29; docs/tasks/ai-reports.md)
 Two features, each off by default and behind its own permission. With both off nothing changes, apart from the new "Google Gemini"

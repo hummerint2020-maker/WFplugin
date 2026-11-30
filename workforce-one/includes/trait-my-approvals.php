@@ -223,6 +223,7 @@ trait EWS_My_Approvals_Trait {
         $shown=array_values(array_filter($items,function($it)use($kind){return $kind===''||($kind==='late'?$it['path']['overdue']:$it['tone']===$kind);}));
         $week=$this->services()->approvalReads()->decidedSince((int)get_current_user_id(),gmdate('Y-m-d H:i:s',current_time('timestamp')-7*DAY_IN_SECONDS));
         wp_enqueue_script('workforce-one-approvals');
+        $this->leave_files_assets();   // leave attachments (3.31.174): the files on leave cards, only while on
         $subs=$this->substitute_app_data($this->current_employee());
         if(!empty($subs['can_set'])){wp_enqueue_style('workforce-one-requests');wp_enqueue_script('workforce-one-sheet');}
         return $this->render_template('app/approvals',['subs'=>$subs,
@@ -284,7 +285,7 @@ trait EWS_My_Approvals_Trait {
 
     /** A view's address without this page's own filters and results, for "All" and the filter chips. */
     private function my_approvals_clean_url($view){
-        return remove_query_arg(['apv_kind','apv_swap','apv_bulk','apv_asked','req_state','req_done','req_error','req_kind','req_page','leave_rejected','swap_done','swap_error','hl_sent','hl_error','hl_done','scd_done','scd_error'],$this->app_view_url($view));
+        return remove_query_arg(['apv_kind','apv_swap','apv_bulk','apv_asked','req_state','req_done','req_error','lf_done','lf_error','req_kind','req_page','leave_rejected','swap_done','swap_error','hl_sent','hl_error','hl_done','scd_done','scd_error'],$this->app_view_url($view));
     }
 
     /** App → My requests. */
@@ -327,8 +328,10 @@ trait EWS_My_Approvals_Trait {
         elseif(isset($_GET['swap_error']))$notice=['type'=>'error','text'=>$this->swap_notice_text('error',sanitize_key($_GET['swap_error']))];
         elseif(isset($_GET['req_done']))$notice=['type'=>'success','text'=>sanitize_key($_GET['req_done'])==='face'?__('Face reset asked. Your current face is used until it is approved.','workforce-one'):__('Withdrawn. Nobody needs to decide it any more.','workforce-one')];
         elseif(isset($_GET['req_error']))$notice=['type'=>'error','text'=>sanitize_key($_GET['req_error'])==='face'?__('The face reset could not be asked. Register your face first on the Sign In page.','workforce-one'):(sanitize_key($_GET['req_error'])==='done'?__('It was already decided, so it can no longer be withdrawn.','workforce-one'):__('It could not be withdrawn. Try again.','workforce-one'))];
+        elseif($this->leave_files_on() && ($lfn=$this->leave_files_notice()))$notice=$lfn;   // leave attachments (3.31.174): a file added or removed
         // phpcs:enable
         $new=$this->my_requests_new($emp);
+        $this->leave_files_assets();   // leave attachments (3.31.174): the files field and tiles, only while on
         $base=$this->my_approvals_clean_url('requests');
         $leave=$lr && $emp?['balances'=>array_values((array)($new['types']??[])),'kind'=>$kind,'page'=>$page,'more'=>$more_pages,
             'all_url'=>$base,'leave_url'=>add_query_arg('req_kind','leave',$base),'shown'=>$this->leave_page_shown()]:null;
