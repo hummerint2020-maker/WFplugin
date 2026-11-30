@@ -2,7 +2,8 @@
 /**
  * Leave attachments (3.31.174, docs/tasks/leave-attachments.md; mockups docs/mockups/leave-attachments/): a leave's files on its
  * approval card (My approvals, the Leave page), before Approve and Reject, and on the employee's own request (My requests) with
- * remove and "Add a file" while it waits. A photo opens over the page (data-wfo-photo); a PDF opens in a new tab.
+ * remove and "Add a file" while it waits. Nothing is loaded with the page (owner, 2026-11-30): a photo is a "Show" button that
+ * opens it over the page (data-wfo-photo); a PDF opens in a new tab.
  *
  * @var array<string,mixed> $lf       TraitLeaveFiles::leave_files_view(): tiles, gone, months, can_view, missing, add, note, locked, leave_id
  * @var string              $post_url admin-post.php
@@ -16,10 +17,10 @@ $tiles = (array) $lf['tiles'];
     <?php if ($lf['missing']): ?><p class="wfo-lf-note is-warn"><?php echo Icons::svg('alert', 14, 2); ?><span><?php esc_html_e('No file attached. This type needs one; it started needing it after the request was sent, so it can still be decided.', 'workforce-one'); ?></span></p><?php endif; ?>
     <?php if ($tiles || $lf['gone'] || $lf['add'] !== ''): ?>
     <ul class="wfo-lf-tiles">
-        <?php foreach ($tiles as $t): $img = $t['thumb'] !== ''; ?>
+        <?php foreach ($tiles as $t): $img = !empty($t['photo']); ?>
         <li class="wfo-lf-tile<?php echo $img ? ' is-photo' : ' is-doc'; ?>">
             <?php if ($t['url'] === ''): ?><span class="wfo-lf-doc" aria-hidden="true"><?php echo Icons::svg('lock', 18, 2); ?></span>
-            <?php elseif ($img): ?><a href="<?php echo esc_url($t['url']); ?>" data-wfo-photo aria-label="<?php echo esc_attr($t['name']); ?>"><img src="<?php echo esc_url($t['thumb']); ?>" alt="" loading="lazy"></a>
+            <?php elseif ($img): ?><a href="<?php echo esc_url($t['url']); ?>" class="wfo-lf-doc wfo-lf-show" data-wfo-photo aria-label="<?php echo esc_attr(sprintf(/* translators: %s: file name */ __('Show %s', 'workforce-one'), $t['name'])); ?>"><?php echo Icons::svg('camera', 18, 2); ?><span><?php esc_html_e('Show', 'workforce-one'); ?></span></a>
             <?php else: ?><a href="<?php echo esc_url($t['url']); ?>" class="wfo-lf-doc" target="_blank" rel="noopener" aria-label="<?php echo esc_attr($t['name']); ?>"><span class="wfo-lf-pdf"><?php echo $t['kind'] === 'pdf' ? 'PDF' : 'HEIC'; ?></span></a><?php endif; ?>
             <span><b dir="auto"><?php echo esc_html($t['name']); ?></b><small><?php echo esc_html(($t['kind'] === 'pdf' ? 'PDF' : ($t['kind'] === 'heic' ? __('HEIC photo', 'workforce-one') : __('Photo', 'workforce-one'))) . ' · ' . $t['size']); ?></small></span>
             <?php if ($t['remove'] !== ''): ?><form method="post" action="<?php echo esc_url($post_url); ?>" class="wfo-lf-rm" data-lf-confirm="<?php esc_attr_e('Remove this file?', 'workforce-one'); ?>"><input type="hidden" name="action" value="ews_leave_file_remove"><input type="hidden" name="file_id" value="<?php echo (int) $t['id']; ?>"><input type="hidden" name="_wpnonce" value="<?php echo esc_attr($t['remove']); ?>"><button type="submit" class="wfo-lf-x" aria-label="<?php echo esc_attr(sprintf(/* translators: %s: file name */ __('Remove %s', 'workforce-one'), $t['name'])); ?>"><?php echo Icons::svg('close', 14, 2.4); ?></button></form><?php endif; ?>

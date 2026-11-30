@@ -296,3 +296,6 @@ Not fixed, with the reason:
 - **Where**: a new wp-admin page, Workforce One → "Leave attachments", shown only to "See leave attachments" (and site administrators),
   only while the feature is on. The Requests Hub is for site administrators only, so HR could not reach the links there.
 - **What**: every leave that has files, waiting and decided; files deleted by retention show "Deleted". Filters: employee and month.
+
+## Owner, 2026-11-30: photos load only when tapped
+No thumbnail is loaded with the page: a photo tile is a "Show" button that opens the photo over the page (the existing viewer), so a list of requests loads no medical images. The thumbnail code (`size=thumb`) was removed.

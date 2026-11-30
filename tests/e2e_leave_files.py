@@ -206,7 +206,7 @@ check('the request is audited with its files', len(q("SELECT id FROM {p}ews_audi
 c = card(m1, L1)
 links = [html.unescape(u) for u in re.findall(r'href="([^"]*action=ews_leave_file&amp;id=\d+[^"]*)"', c)]
 check('level 1 sees them on My approvals, before Approve and Reject', len(links) == 2 and c.find('wfo-lf') < c.find('wfo-apv-acts') and 'data-wfo-photo' in c, (len(links), c[:300]))
-check('...a thumbnail of the photo', 'size=thumb' in c)
+check('...nothing is loaded with the page: the photo is a "Show" button that opens it (owner)', '<img' not in c and 'wfo-lf-show' in c)
 st, h = fetch(m1, links[0]) if links else (0, {})
 check('level 1 opens the photo: its sniffed type, nosniff, never cached, in a sandbox', st == 200 and h.get('Content-Type') == 'image/jpeg' and h.get('X-Content-Type-Options') == 'nosniff'
       and 'no-store' in h.get('Cache-Control', '') and 'sandbox' in h.get('Content-Security-Policy', ''), (st, h))

@@ -13,8 +13,8 @@ with it off nothing changes, apart from the new "Leave attachments" card on Feat
   - A required type cannot be sent without a file.
 - **My requests**. While the request waits, the employee adds or removes files. After a level has approved, they can add but not
   remove. Once it is decided the files are locked. The last file of a required type cannot be removed.
-- **The approver** sees the files on My approvals (and the Leave page) above Approve and Reject: a photo opens over the page, a PDF
-  in the browser. If a type was made required after the request was sent, the card says "No file attached" and it can still be
+- **The approver** sees the files on My approvals (and the Leave page) above Approve and Reject. Nothing is loaded with the page
+  (owner): a photo is a "Show" button that opens it over the page; a PDF opens in the browser. If a type was made required after the request was sent, the card says "No file attached" and it can still be
   decided. The Requests Hub has links to the files; its report and export show a count only.
 - **Who may open a file**:
   - the employee;

@@ -249,9 +249,8 @@ trait EWS_Leave_Files_Trait {
 
     /* ------------------------------------------------------------------ the pages: what a request's files look like */
 
-    private function leave_files_url($id,$thumb=false){
+    private function leave_files_url($id){
         $args=['action'=>'ews_leave_file','id'=>(int)$id];
-        if($thumb)$args['size']='thumb';
         return wp_nonce_url(add_query_arg($args,admin_url('admin-post.php')),'ews_leave_file_'.(int)$id);
     }
 
@@ -271,7 +270,7 @@ trait EWS_Leave_Files_Trait {
             $img=in_array((string)$x->kind,['jpeg','png'],true);
             // The name it was uploaded with only for whoever may open it (a name can say what the illness is): others see "File 1".
             $tiles[]=['id'=>(int)$x->id,'kind'=>(string)$x->kind,'name'=>$can_view?(string)$x->orig_name:sprintf(/* translators: %d: the file's number */__('File %d','workforce-one'),$i+1),'size'=>size_format((int)$x->size,(int)$x->size>=1048576?1:0),
-                'url'=>$can_view?$this->leave_files_url((int)$x->id):'','thumb'=>$can_view&&$img?$this->leave_files_url((int)$x->id,true):'',
+                'url'=>$can_view?$this->leave_files_url((int)$x->id):'','photo'=>$can_view&&$img,   // owner 2026-11-30: nothing loads with the page; "Show" opens it
                 'remove'=>'','n'=>$i+1];
         }
         $pending=(string)$r->status==='Pending';
@@ -463,31 +462,12 @@ trait EWS_Leave_Files_Trait {
         if(!LeaveFileRules::validKey($key) || !isset(LeaveFileRules::KINDS[$kind]))$nf();
         $path=$this->private_files_path($this->leave_files_folder(),$key);
         if(!is_readable($path))$nf();
-        $thumb=($_GET['size']??'')==='thumb' && ($kind==='jpeg'||$kind==='png');
-        if($thumb)$path=$this->leave_files_thumb($path,$key);
-        else{
-            // Who opened it, once a day for each person and file (the thumbnails on the cards are not counted).
-            $t='ews_lfv_'.get_current_user_id().'_'.$id;
-            if(!get_transient($t)){set_transient($t,1,DAY_IN_SECONDS);$this->audit('leave_file_viewed','leave_request',(int)$r->id,'file #'.$id);}
-        }
+        // Who opened it, once a day for each person and file.
+        $t='ews_lfv_'.get_current_user_id().'_'.$id;
+        if(!get_transient($t)){set_transient($t,1,DAY_IN_SECONDS);$this->audit('leave_file_viewed','leave_request',(int)$r->id,'file #'.$id);}
         $n=0;foreach($this->leave_files_store()->forLeaves([(int)$r->id])[(int)$r->id]??[] as $x){if($x->deleted_at===null)$n++;if((int)$x->id===$id)break;}
         Download::privateFile((string)file_get_contents($path),LeaveFileRules::contentType($kind),LeaveFileRules::displayName((int)$r->id,$n,$kind),$kind!=='heic',(string)$f->orig_name); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
         exit;
-    }
-
-    /** The small copy shown on the cards (made the first time it is asked for); the file itself when it cannot be made. */
-    private function leave_files_thumb($full,$key){
-        $thumb=dirname($full).'/'.LeaveFileRules::thumbKey($key);
-        if(is_file($thumb))return $thumb;
-        if(!function_exists('wp_get_image_editor'))require_once ABSPATH.'wp-admin/includes/image.php';
-        $ed=wp_get_image_editor($full);
-        if(is_wp_error($ed))return $full;
-        $ed->resize(LeaveFileRules::THUMB,LeaveFileRules::THUMB,false);
-        $ed->set_quality(80);
-        $r=$ed->save($thumb);
-        if(is_wp_error($r))return $full;
-        if(!empty($r['path']) && $r['path']!==$thumb && is_file($r['path'])){@rename($r['path'],$thumb);} // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename
-        return is_file($thumb)?$thumb:$full;
     }
 
     /* ------------------------------------------------------------------ retention */
