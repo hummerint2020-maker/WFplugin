@@ -235,3 +235,19 @@ Status: owner's decisions recorded; design next (read-only architect).
 - **T3:** PDFs inline under the sandbox CSP, falling back to attachment if a device test fails.
 - **T4:** retention keeps running while the switch is off.
 - **T5:** the actions are always registered, and the handlers check the switch.
+
+## Owner's answers to the open questions (cards, 2026-11-30) — binding
+| # | Answer |
+|---|---|
+| Q1 | Default retention **12 months** (choices 3/6/12/24/36). |
+| Q2 | Counted from the **leave's last day**. |
+| Q3 | A **new permission** "See leave attachments" (`ews_view_leave_files`), given to EWS Administrator by default. |
+| Q4 | After level 1 acts: the employee may **add, not remove** (until the final decision). |
+| Q5 | A type made required later: pending requests are **only marked** "No file attached"; approval is not blocked. |
+| Q6 | Leaves without levels: **only administrators and the HR permission** see the files (rule 6 of §6 is dropped; EWS Managers still decide but do not see files unless they have the permission). |
+| Q7 | No files on leaves HR records on the Leaves page in this release. |
+| Q8 | The switch **refuses to turn on** while private files can be opened by direct link. |
+| Q9 | No notification on deletion; the request shows a note. |
+| Q10 | Hub report/CSV: **a count only**. |
+| Q11 | No automatic preset; the admin chooses per type (the Features card says so). |
+| Q12 | Mobile API: in a **later API phase**. |
