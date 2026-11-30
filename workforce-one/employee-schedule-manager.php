@@ -12,6 +12,10 @@
  */
 if (!defined('ABSPATH')) exit;
 if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.174');
+// The version of the plugin's files in their addresses (?ver=) and in the app's offline cache (owner's test, 2026-11-30): the version
+// and the date of this file, so a build that keeps the version number (a test zip, a hotfix) still reaches every browser and the
+// installed app, instead of their copies of the old scripts. The version itself (the API, System Health) stays EWS_VERSION.
+if (!defined('EWS_ASSET_VERSION')) define('EWS_ASSET_VERSION', EWS_VERSION . '.' . (int) @filemtime(__FILE__));
 
 if (version_compare(PHP_VERSION, '7.4', '<')) {
     add_action('admin_notices', function () {

@@ -48,7 +48,7 @@ trait EWS_Leave_Files_Trait {
     public function leave_files_assets(){
         if(!$this->leave_files_on())return;
         $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
-        $ver=defined('EWS_VERSION')?EWS_VERSION:'1';
+        $ver=defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'1';
         wp_enqueue_style('workforce-one-leave-files',$root.'assets/css/app-leave-files.css',['workforce-one'],$ver);
         wp_style_add_data('workforce-one-leave-files','rtl','replace');
         wp_enqueue_script('workforce-one-leave-files',$root.'assets/js/leave-files.js',[],$ver,true);

@@ -102,7 +102,7 @@ trait EWS_System_Messages_Trait {
         elseif($done==='reset')$notice=__('Back to the default text.','workforce-one');
         elseif($done==='reset_many')/* translators: %d: number of texts */$notice=sprintf(__('%d text(s) went back to the default.','workforce-one'),$count);
         elseif($done==='none')$notice=__('Nothing was edited there, so nothing changed.','workforce-one');
-        wp_enqueue_script('ews-system-messages',plugins_url('assets/js/admin-system-messages.js',dirname(__DIR__).'/employee-schedule-manager.php'),[],EWS_VERSION,true);
+        wp_enqueue_script('ews-system-messages',plugins_url('assets/js/admin-system-messages.js',dirname(__DIR__).'/employee-schedule-manager.php'),[],EWS_ASSET_VERSION,true);
         echo $this->render_template('admin/system-messages',[
             'lang'=>$lang,'filters'=>$filters,'list'=>$list,'editing'=>$editing,'draft'=>$draft,'modules'=>$modules,
             'review'=>$catalog->needsReview($all),'total'=>$catalog->count(),'edited_count'=>$edited_count,

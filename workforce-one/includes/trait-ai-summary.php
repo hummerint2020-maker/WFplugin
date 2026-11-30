@@ -117,7 +117,7 @@ trait EWS_Ai_Summary_Trait {
         if(!$entry&&!$due)return '';
         $names=$this->people_department_names();
         $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
-        wp_enqueue_style('workforce-one-ai',$root.'assets/css/app-ai.css',['workforce-one'],defined('EWS_VERSION')?EWS_VERSION:'1');
+        wp_enqueue_style('workforce-one-ai',$root.'assets/css/app-ai.css',['workforce-one'],defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'1');
         wp_style_add_data('workforce-one-ai','rtl','replace');
         return $this->render_template('app/ai-summary-card',[
             'entry'=>$entry,'start'=>$s,'end'=>$e,'company'=>$scope==='company','department'=>$scope==='company'?'':(string)($names[(int)substr($scope,1)]??''),

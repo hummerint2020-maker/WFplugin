@@ -296,7 +296,7 @@ trait EWS_Frontend_Trait {
 
     public function enqueue_frontend_assets(){
             $root=plugin_dir_url(dirname(__DIR__) . '/employee-schedule-manager.php');
-            $ver=defined('EWS_VERSION') ? EWS_VERSION : '3.22.81';
+            $ver=defined('EWS_ASSET_VERSION') ? EWS_ASSET_VERSION : '3.22.81';
             // Page-specific scripts: registered on every front-end request (a view can also be
             // rendered by its own shortcode) and enqueued by the view that needs them.
             wp_register_script('workforce-one-jsqr', $root.'assets/vendor/jsQR-1.4.0.js', [], '1.4.0', true);

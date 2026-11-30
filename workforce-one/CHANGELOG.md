@@ -42,6 +42,9 @@ with it off nothing changes, apart from the new "Leave attachments" card on Feat
   longer scrolls, and a scroll that reaches the end of the sheet stops there.
 - **Swipe down to close** (owner, testing): on a phone, the More menu and the form sheets close when pulled down from their top
   edge (the handle); a scroll anywhere else in the sheet still scrolls it. A short pull goes back.
+- **A new build always reaches the phone** (owner, testing): the plugin's files are addressed (and the installed app's offline cache
+  named) with the version and the build's date, so a build that keeps the version number (a test zip, a hotfix) replaces the old
+  scripts in browsers and in the installed app. Swipe-down did not work on the phone because the app still used the old script.
 - Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
 
 ## 3.31.173
