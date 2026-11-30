@@ -1,7 +1,9 @@
 <?php
 /**
  * The app page's head tags for the installable app (PWA): manifest, theme colour, home-screen tags,
- * and the splash screen (inline so it paints before anything else).
+ * and the splash screen (inline so it paints before anything else). The splash shows once each time the app is opened, not on
+ * every page (3.31.173): the first page notes it in sessionStorage (one tab or one app window, cleared when it is closed) and
+ * the next pages hide it before it paints.
  *
  * @var string $manifest     manifest URL
  * @var string $icon         iPhone home-screen icon
@@ -9,7 +11,8 @@
  */
 if (!defined('ABSPATH')) exit;
 ?>
-<link rel="manifest" href="<?php echo esc_url($manifest); ?>"><meta name="theme-color" content="#101828"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="<?php echo esc_attr(\WorkforceOne\Pwa\Manifest::NAME); ?>"><style id="ews-pwa-mobile-shell">#wpadminbar{display:none!important}html{margin-top:0!important}body{margin-top:0!important}</style><?php if ($splash): ?><style id="ews-pwa-splash-style">
+<link rel="manifest" href="<?php echo esc_url($manifest); ?>"><meta name="theme-color" content="#101828"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="<?php echo esc_attr(\WorkforceOne\Pwa\Manifest::NAME); ?>"><style id="ews-pwa-mobile-shell">#wpadminbar{display:none!important}html{margin-top:0!important}body{margin-top:0!important}</style><?php if ($splash): ?><script id="ews-pwa-splash-seen">try{if(sessionStorage.getItem("ews_splash_seen"))document.documentElement.classList.add("ews-splash-seen");}catch(e){}</script><style id="ews-pwa-splash-style">
+            html.ews-splash-seen #ews-pwa-splash{display:none!important}
             #ews-pwa-splash{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:<?php echo esc_attr($splash['background']); ?>;opacity:1;visibility:visible;transition:opacity .22s ease,visibility .22s ease}
             #ews-pwa-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
             #ews-pwa-splash .ews-splash-inner{text-align:center;transform:translateY(-2vh)}
@@ -25,6 +28,8 @@ if (!defined('ABSPATH')) exit;
             (function(){
               var splash=document.getElementById("ews-pwa-splash"),start=Date.now(),minDuration=<?php echo (int) $splash['duration_ms']; ?>;
               if(!splash)return;
+              if(document.documentElement.classList.contains("ews-splash-seen")){if(splash.parentNode)splash.parentNode.removeChild(splash);return;}
+              try{sessionStorage.setItem("ews_splash_seen","1");}catch(e){}
               function hide(){
                 var wait=Math.max(0,minDuration-(Date.now()-start));
                 setTimeout(function(){splash.classList.add("is-hidden");splash.setAttribute("aria-hidden","true");setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},260);},wait);

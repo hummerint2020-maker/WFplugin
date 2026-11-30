@@ -1,5 +1,6 @@
 /* The installable app in a real browser (Chromium): the service worker installs and controls the
-   app page, the offline cache is filled, the manifest is valid and the splash screen goes away.
+   app page, the offline cache is filled, the manifest is valid and the splash screen goes away; it shows once each time
+   the app is opened, not on every page (3.31.173).
    Usage: node tests/pwa_browser.js   (needs tests/e2e_setup.php users at http://127.0.0.1:8080) */
 const { chromium } = require('playwright');
 const B = 'http://127.0.0.1:8080';
@@ -38,6 +39,16 @@ const B = 'http://127.0.0.1:8080';
     && pm.startUrl === B + '/app/?ews_view=time', { errors: parsed.errors, id: pm.id, start: pm.startUrl });
   await page.waitForTimeout(1500);
   check('the splash screen is gone once the page has loaded', await page.locator('#ews-pwa-splash').count() === 0);
+  // 3.31.173: the splash shows once each time the app is opened, not on every page.
+  const seen = async (p) => p.evaluate(() => ({ cls: document.documentElement.classList.contains('ews-splash-seen'), left: !!document.getElementById('ews-pwa-splash') }));
+  await page.goto(B + '/app/?ews_view=schedule'); await page.waitForTimeout(100);
+  const again = await seen(page);
+  check('the next page of the same app window: no splash (hidden before it paints, then removed)', again.cls === true && again.left === false, again);
+  const fresh = await ctx.newPage();
+  await fresh.goto(B + '/app/');
+  const first = await fresh.evaluate(() => ({ cls: document.documentElement.classList.contains('ews-splash-seen'), was: sessionStorage.getItem('ews_splash_seen') }));
+  check('a new app window shows it again (once)', first.cls === false && first.was === '1', first);
+  await fresh.close();
   check('the push helpers are ready', await page.evaluate(() => typeof window.ewsEnablePush === 'function' && typeof window.ewsDisablePush === 'function'));
   check('no JavaScript errors', errors.length === 0, errors);
   console.log(ok + ' / ' + (ok + fail));

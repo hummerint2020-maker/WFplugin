@@ -4,7 +4,9 @@
      outline (the page underneath only hidden), the tapped item is active at once, a screen reader hears "Loading…";
    - a fast page shows nothing; the next page arrives without the outline;
    - a phone in Arabic: the bottom bar, right to left, no sideways scroll;
-   - prefers-reduced-motion: no shimmer.
+   - prefers-reduced-motion: no shimmer;
+   - 3.31.173: a view opened before is drawn in its real shape (sizes and places kept in localStorage, never text);
+     on an iPhone the outline is drawn at once, before the next page is asked for, and the page still opens.
    No JavaScript errors. Usage: WP_CLI="wp --path=..." node tests/skeleton_browser.js   (tests/e2e_setup.php users at
    http://127.0.0.1:8080). SKEL_SHOTS=<dir> also saves screenshots. */
 const path = require('path');
@@ -25,7 +27,8 @@ const SHOTS = process.env.SKEL_SHOTS || '';
       var c=document.querySelector('.wfo-content'),s=document.querySelector('.wfo-skel');
       console.log('SKEL'+t+' '+JSON.stringify({skel:!!document.querySelector('.wfo-content.is-skel > .wfo-skel-root'),busy:c&&c.getAttribute('aria-busy'),
         sr:(document.querySelector('.wfo-skel-sr')||{}).textContent||'',shown:[].filter.call(c?c.children:[],function(n){return !n.classList.contains('wfo-skel-root')&&!n.classList.contains('wfo-skel-sr')&&n.offsetParent!==null}).length,
-        active:[].map.call(document.querySelectorAll('a[data-wfo-skel].active'),function(a){return a.getAttribute('href')}),anim:s?getComputedStyle(s).animationName:''}));},t);});},true);`;
+        active:[].map.call(document.querySelectorAll('a[data-wfo-skel].active'),function(a){return a.getAttribute('href')}),anim:s?getComputedStyle(s).animationName:'',
+        real:!!document.querySelector('.wfo-skel-root.wfo-skel-real'),blocks:document.querySelectorAll('.wfo-skel-real .wfo-skel-block').length}));},t);});},true);`;
   const state = (log, t) => { const l = log.filter(x => x.startsWith('SKEL' + t + ' ')).pop(); return l ? JSON.parse(l.slice(5 + String(t).length)) : {}; };
 
   const was = php("echo (int)get_option('ews_feature_skeleton');");
@@ -79,6 +82,19 @@ const SHOTS = process.env.SKEL_SHOTS || '';
   await page.waitForURL(/ews_view=schedule/); await page.waitForLoadState();
   check('the next page arrives without the outline', await page.locator('.wfo-skel-root').count() === 0 && await page.locator('.wfo-content.is-skel').count() === 0);
 
+  // 3.31.173: Schedule was opened, so its shape is known: the next slow tap draws that shape, not the fixed table.
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => k.indexOf('wfo_skel_v1:') === 0).map(k => [k, localStorage.getItem(k)]));
+  check('real shape: the views opened are kept, one note each', kept.some(k => k[0].indexOf('|schedule|') > 0), kept.map(k => k[0]));
+  check('...only sizes and places: no words of the page', kept.length > 0 && kept.every(k => { const v = JSON.parse(k[1]); return Array.isArray(v.b) && v.b.every(b => (b[0] === 'c' || b[0] === 'b') && b.slice(1).every(n => typeof n === 'number')); }), kept.map(k => k[1].slice(0, 80)));
+  slow = true; log.length = 0;
+  await page.locator('.ews-nav a[href*="ews_view=dashboard"], .ews-nav a[href$="/app/"]').first().click();
+  await page.waitForLoadState(); await page.waitForTimeout(600);
+  await page.locator('.ews-nav a[href*="ews_view=schedule"]').first().click({ noWaitAfter: true });
+  await page.waitForTimeout(700);
+  const r400 = state(log, 400);
+  check('real shape: Schedule is drawn as it was, not as the fixed table', r400.skel === true && r400.real === true && r400.blocks > 3, r400);
+  await page.waitForURL(/ews_view=schedule/); await page.waitForLoadState();
+
   // A fast page: nothing at all.
   slow = false; log.length = 0;
   await page.locator('.ews-nav a[href*="ews_view=dashboard"], .ews-nav a[href$="/app/"]').first().click();
@@ -106,6 +122,22 @@ const SHOTS = process.env.SKEL_SHOTS || '';
   check('phone: no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1).catch(() => true));
   await shot(page, 'skeleton-phone').catch(() => {});
   await page.waitForLoadState();
+  await ctx.close();
+
+  // 3.31.173: an iPhone (Safari stops drawing once the next page is asked for): the outline is drawn at once, then the page opens.
+  ({ ctx, page } = await login(Object.assign({}, require('playwright').devices['iPhone 13'], { serviceWorkers: 'block' })));
+  await ctx.addInitScript(PROBE);
+  const log3 = []; page.on('console', m => log3.push(m.text()));
+  await page.goto(B + '/app/?ews_view=dashboard');
+  const itab = page.locator('.wfo-tabbar a[data-wfo-skel]').last();
+  const itabHref = await itab.getAttribute('href');
+  await page.route(u => u.href === new URL(itabHref, B).href, async r => { await new Promise(res => setTimeout(res, 1500)); r.continue(); });
+  await itab.click({ noWaitAfter: true });
+  await page.waitForTimeout(700);
+  const i60 = state(log3, 60);
+  check('iPhone: the outline is there at once (before 150 ms)', i60.skel === true, i60);
+  await page.waitForURL(u => u.href === new URL(itabHref, B).href, { timeout: 10000 }).catch(() => {});
+  check('iPhone: the next page still opens', page.url() === new URL(itabHref, B).href, page.url());
   await ctx.close();
 
   php("@unlink(WPMU_PLUGIN_DIR.'/ews-e2e-rtl.php');");
