@@ -25,3 +25,7 @@
 /* A list loaded in place (the Attendance cards sheet) */
 .wfo-skel-rows{display:flex;flex-direction:column}
 .wfo-skel-rows .wfo-skel-row{padding:10px 12px;border-bottom:1px solid var(--wfo-line,#E8E9F2)}
+/* 3.31.173: the real shape of a view (assets/js/skeleton.js drawShape): its cards and lines where the page had them */
+.wfo-skel-root.wfo-skel-real{position:relative;display:block;overflow:hidden;max-width:100%}
+.wfo-skel-real .wfo-skel-block{position:absolute;margin:0}
+.wfo-skel-real .wfo-skel-box{background:var(--wfo-surface,#fff);box-shadow:var(--wfo-shadow,0 8px 24px rgba(19,35,91,.08))}

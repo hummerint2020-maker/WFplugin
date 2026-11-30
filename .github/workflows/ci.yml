@@ -351,7 +351,7 @@ jobs:
       - name: Browser smoke test (JavaScript errors on every view)
         run: node tests/browser_smoke.js
       - name: Installable app in Chromium (service worker, cache, manifest, splash)
-        run: node tests/pwa_browser.js
+        run: WP_CLI="wp --path=$WP" node tests/pwa_browser.js
       - name: Push subscription kept current in Chromium (saved at once / every 3 days after a random wait / off kept / other key replaced)
         run: WP_CLI="wp --path=$WP" node tests/push_sync_browser.js
       - name: Offline screen in Chromium (no internet, Sign In pressed, server down, back online)
