@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.31.173
+### The splash screen and skeleton loading on phones (owner, 2026-11-30)
+- **The splash screen shows once each time the app is opened**, not on every page. The owner had turned it off because it
+  loaded with each page. The first page notes it in sessionStorage, and the next pages of the same app window hide it before
+  it paints. Nothing changes while the splash is off.
+- **Skeleton loading** (only with its switch on):
+  - **The real shape of the page.** Each view keeps the sizes and places of its cards and lines (never text) in the
+    device's localStorage, one note per view and screen width. The next tap on that view draws that shape instead of the
+    fixed outline. A view never opened on this device gets the fixed outline as before.
+  - **iPhone and iPad.** Safari stops drawing once the next page is asked for, so the outline never showed there. It is
+    now drawn first, and the next page opens once the screen has shown it. Other devices keep the 150 ms wait (no flash on
+    a fast page).
+
 ## 3.31.172
 ### AI on reports (owner, 2026-11-29; docs/tasks/ai-reports.md)
 Two features, each off by default and behind its own permission. With both off nothing changes, apart from the new "Google Gemini"

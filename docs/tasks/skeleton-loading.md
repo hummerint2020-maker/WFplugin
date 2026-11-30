@@ -49,3 +49,30 @@ part is `skeleton_enabled()` in the shell module (`trait-app-layout.php`) and th
 
 `tests/unit/SkeletonTest.php` (the rule; every outline exists in the script), `tests/skeleton_browser.js` (off: nothing
 printed; on: outline on a slow page only, active item, aria, fast page, phone in Arabic, reduced motion; no JS errors).
+
+## 3.31.173: the real shape, iPhone, and the splash once (owner, 2026-11-30)
+
+What the owner saw:
+- "it does not show on the iPhone" (it worked on Android and the laptop PWA);
+- "the skeleton is not the shape of the page";
+- the splash screen loaded with every page, so it had been turned off.
+
+The changes (small fixes, no design step; reviewed read-only before release):
+- **The real shape.** After a page has settled, `skeleton.js` notes where `.wfo-content`'s cards and lines are and keeps the
+  note in the device's localStorage.
+  - It walks the page down to 1.5 screens. A painted box (background, shadow or border) is a card; an image or control is
+    a block; the last element with text is a line as wide as its words. There are at most 90 blocks.
+  - Only kinds, sizes and places are kept, never text.
+  - The key is `wfo_skel_v1:<width / 50>:<path>|<ews_view>|<report_type>`.
+  - The next tap on that view draws those blocks (absolutely placed, scaled to the width). A view never opened on this
+    device uses the fixed outlines (`SHAPES`).
+- **iPhone and iPad.** WebKit stops painting once a navigation starts, so the 150 ms timer never drew there. On iOS the
+  tap is held, the outline is drawn at once, and the page is opened with `location.assign` after two animation frames.
+  Back (bfcache), "leave this page?" and the 15 s give-up work as before.
+- **The splash screen** (`templates/pwa/head.php`): the first page of an app window sets `sessionStorage.ews_splash_seen`.
+  The next pages add `html.ews-splash-seen` before the splash paints (CSS hides it, the script removes it). A new app
+  window or tab shows it once again.
+- **Tests:**
+  - `tests/skeleton_browser.js`: the real shape after a view was opened; only numbers kept; on the iPhone, the outline is
+    there before 150 ms and the page still opens.
+  - `tests/pwa_browser.js`: the splash once per window.
