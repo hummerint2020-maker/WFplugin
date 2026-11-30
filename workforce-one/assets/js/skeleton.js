@@ -14,7 +14,8 @@
     'use strict';
     var DELAY = 150, GIVE_UP = 15000;
     var timer = 0, giveUp = 0, saved = null;
-    var STORE = 'wfo_skel_v1:', MAX_BLOCKS = 90;
+    // v2 (owner, 2026-11-30): measured inside the content's padding; the v1 notes (measured outside it) are dropped.
+    var STORE = 'wfo_skel_v2:', OLD = 'wfo_skel_v1:', MAX_BLOCKS = 90;
     var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     /* ---------- the real shape of a view ---------- */
@@ -30,9 +31,16 @@
         var hasBg = bg && bg !== 'transparent' && !/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0\s*\)/.test(bg);
         return hasBg || (cs.boxShadow && cs.boxShadow !== 'none') || parseFloat(cs.borderTopWidth) > 0;
     }
-    /* Where the page's cards and lines are, relative to .wfo-content, down to a screen and a half. */
+    /* The content's inner box (inside its padding: 14px on a phone), where the outline is drawn: measured from there too
+       (owner, 2026-11-30: measured from its outer edge, the outline sat 14px to the side). */
+    function inner(content) {
+        var r = content.getBoundingClientRect(), cs = window.getComputedStyle(content);
+        var pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0;
+        return { left: r.left + pl, top: r.top + pt, width: Math.max(0, r.width - pl - pr) };
+    }
+    /* Where the page's cards and lines are, relative to .wfo-content's inner box, down to a screen and a half. */
     function capture(content) {
-        var base = content.getBoundingClientRect(), limit = window.innerHeight * 1.5, out = [];
+        var base = inner(content), limit = window.innerHeight * 1.5, out = [];
         function add(k, r, radius) {
             if (out.length >= MAX_BLOCKS || r.width < 4 || r.height < 4) return;
             var y = r.top - base.top, x = r.left - base.left, w = r.width;
@@ -77,6 +85,7 @@
             for (var i = window.localStorage.length - 1; i >= 0; i--) {
                 var k = window.localStorage.key(i);
                 if (k && k !== key && k.indexOf(STORE) === 0 && k.slice(-view.length) === view) window.localStorage.removeItem(k);
+                else if (k && k.indexOf(OLD) === 0) window.localStorage.removeItem(k);
             }
             window.localStorage.setItem(key, JSON.stringify(capture(content)));
         } catch (e) { /* no storage: the fixed outline */ }
@@ -160,7 +169,7 @@
         var root = box('wfo-skel-root');
         root.setAttribute('aria-hidden', 'true');
         var real = href ? recalled(href) : null;
-        if (real) drawShape(root, real, content.getBoundingClientRect().width); else (SHAPES[shape] || SHAPES.generic)(root);
+        if (real) drawShape(root, real, inner(content).width); else (SHAPES[shape] || SHAPES.generic)(root);
         content.appendChild(root);
         srText(content, true);
         content.classList.add('is-skel');

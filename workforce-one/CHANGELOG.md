@@ -45,6 +45,9 @@ with it off nothing changes, apart from the new "Leave attachments" card on Feat
 - **A new build always reaches the phone** (owner, testing): the plugin's files are addressed (and the installed app's offline cache
   named) with the version and the build's date, so a build that keeps the version number (a test zip, a hotfix) replaces the old
   scripts in browsers and in the installed app. Swipe-down did not work on the phone because the app still used the old script.
+- **Skeleton loading in its place** (owner, testing): on a phone the page's real shape was drawn 14px to the side (it was measured
+  from the content's outer edge and drawn inside its padding). Both now use the inner box; the shapes noted before are dropped and
+  noted again (`wfo_skel_v2:`).
 - Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
 
 ## 3.31.173
