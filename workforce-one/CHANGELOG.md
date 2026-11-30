@@ -32,6 +32,9 @@ with it off nothing changes, apart from the new "Leave attachments" card on Feat
 - **Deleted after 12 months** (3, 6, 12, 24 or 36) from the leave's last day, by the daily privacy cleanup, also when the feature
   is later switched off. Files of requests still waiting are never deleted. The request stays, with a note that its files were
   deleted.
+- **HR's page** (owner, after testing): wp-admin → Leave attachments lists every leave that has files, waiting and decided, with
+  links to them; files deleted by the cleanup show as deleted. Filters: employee and month. Only "See leave attachments" and site
+  administrators see it, and only while the feature is on.
 - The Nginx rule in the private files warning now also covers HR letters and leave attachments.
 - Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
 

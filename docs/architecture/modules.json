@@ -717,7 +717,8 @@
           "slice": "files",
           "tables": [
             "leave_files",
-            "leave_requests"
+            "leave_requests",
+            "leave_types"
           ],
           "store": "workforce-one/src/Leave/Data/WordPressLeaveFileStore.php",
           "services": [],

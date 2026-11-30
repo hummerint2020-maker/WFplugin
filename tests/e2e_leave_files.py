@@ -289,10 +289,23 @@ check('...a waiting request\'s files are never deleted', len(files_of(L2)) == 1)
 php("update_option('ews_feature_leave_files',1,false);")
 check('the employee\'s request says its files were deleted after 12 months', '3 files deleted' in mine(L1) and '12 months' in mine(L1))
 
+# ---------------------------------------------------------------- the HR page (owner, 2026-11-30): decided leaves too
+st, hp, _ = hr.req('/wp-admin/admin.php?page=ews31-leave-files')
+hp = hp.replace('&#038;', '&amp;')
+check('HR ("See leave attachments") opens wp-admin → Leave attachments', st == 200 and hp.count('data-lf-row') == 2, (st, hp.count('data-lf-row')))
+check('...a decided leave whose files were deleted says so', '3 files deleted after 12 months' in hp)
+m = re.search(r'href="([^"]*action=ews_leave_file&amp;id=%d[^"]*)"' % int(files_of(L2)[0]['id']), hp)
+check('...a file of a waiting one opens for HR from there', m is not None and fetch(hr, m.group(1))[0] == 200)
+check('...the filters: by employee, and a month with none', hr.req('/wp-admin/admin.php?page=ews31-leave-files&emp=%d' % E)[1].count('data-lf-row') == 2
+      and hr.req('/wp-admin/admin.php?page=ews31-leave-files&month=2019-01')[1].count('data-lf-row') == 0)
+st, op, _ = other.req('/wp-admin/admin.php?page=ews31-leave-files')
+check('...another employee cannot open it', 'data-lf-row' not in op, st)
+
 # ---------------------------------------------------------------- switched off again
 turn(False)
 check('switched off: no field, no tiles, the address answers 404', 'data-lf-field' not in emp.req('/app/?ews_view=requests')[1] and 'wfo-lf' not in card(m1, L2)
       and fetch(m1, '/wp-admin/admin-post.php?action=ews_leave_file&id=%d&_wpnonce=%s' % (fid, nonce_as(m1, 'lfmgr1', 'ews_leave_file_%d' % fid)))[0] == 404)
+check('...and the HR page is gone from the menu', 'data-lf-row' not in hr.req('/wp-admin/admin.php?page=ews31-leave-files')[1] and 'ews31-leave-files' not in adm.req('/wp-admin/admin.php?page=ews31-leaves')[1])
 check('...the files are kept (only the cleanup deletes them)', len(files_of(L2)) == 1 and os.path.isfile(os.path.join(DIR, files_of(L2)[0]['file_key'])))
 
 # ---------------------------------------------------------------- put everything back

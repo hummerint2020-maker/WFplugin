@@ -291,3 +291,8 @@ Not fixed, with the reason:
 - **Escalated twice, the first person loses access** (`escalated_from` keeps the last one). Accepted: they still see it if they decided a level.
 - **The API's account lists the new permission while off** (as the AI permissions did). Harmless: every handler checks the switch.
 - **HR has a link only while a leave waits** (the Requests Hub). This is a question for the owner.
+
+## Owner, 2026-11-30 (after testing the review): HR sees the files of decided leaves too
+- **Where**: a new wp-admin page, Workforce One → "Leave attachments", shown only to "See leave attachments" (and site administrators),
+  only while the feature is on. The Requests Hub is for site administrators only, so HR could not reach the links there.
+- **What**: every leave that has files, waiting and decided; files deleted by retention show "Deleted". Filters: employee and month.

@@ -332,6 +332,42 @@ trait EWS_Leave_Files_Trait {
         return $this->leave_files_on()?$this->leave_files_store()->countsLive($leave_ids):[];
     }
 
+    /**
+     * wp-admin → Leave attachments (owner, 2026-11-30): every leave that has files, waiting and decided, for "See leave attachments"
+     * (HR) and site administrators; registered only while the feature is on. Filters: employee, month; 50 a page.
+     */
+    public function admin_leave_files(){
+        if(!$this->leave_files_on() || !$this->can('ews_view_leave_files'))wp_die(esc_html__('Access denied','workforce-one'),'',['response'=>403]);
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- filters of a list
+        $emp=absint($_GET['emp']??0);
+        $month=preg_match('/^\d{4}-\d{2}$/',(string)($_GET['month']??''))?(string)$_GET['month']:'';
+        $page=max(1,absint($_GET['paged']??1));
+        // phpcs:enable
+        $per=50;
+        $found=$this->leave_files_store()->leavesWithFiles($emp,$month,$per,($page-1)*$per);
+        $ids=array_map(function($r){return (int)$r->id;},$found['rows']);
+        $files=$this->leave_files_store()->forLeaves($ids);
+        $names=$this->people_names_by_ids(array_map(function($r){return (int)$r->employee_id;},$found['rows']));
+        $months=$this->leave_files_settings()['months'];
+        $rows=[];
+        foreach($found['rows'] as $r){
+            $live=[];$gone=0;$n=0;
+            foreach($files[(int)$r->id]??[] as $f){
+                if($f->deleted_at!==null){if((string)$f->deleted_why==='retention')$gone++;continue;}
+                $n++;
+                $live[]=['url'=>$this->leave_files_url((int)$f->id),'label'=>sprintf(/* translators: %d: the file's number */__('File %d','workforce-one'),$n),
+                    'kind'=>(string)$f->kind==='pdf'?'PDF':__('Photo','workforce-one'),'name'=>(string)$f->orig_name];
+            }
+            $st=(string)$r->status;
+            $state=$st==='Cancelled' && (string)$r->cancellation_status!=='Approved'?'withdrawn':strtolower($st);
+            $rows[]=['employee'=>$names[(int)$r->employee_id]??sprintf(__('Employee #%d','workforce-one'),(int)$r->employee_id),'type'=>(string)$r->type_name,
+                'days'=>$this->leave_day_range($r->start_date,$r->end_date),'state'=>$state,'state_label'=>['withdrawn'=>__('Withdrawn','workforce-one'),'pending'=>__('Waiting','workforce-one'),'approved'=>__('Approved','workforce-one'),'rejected'=>__('Rejected','workforce-one'),'cancelled'=>__('Cancelled','workforce-one')][$state]??$st,
+                'files'=>$live,'gone'=>$gone];
+        }
+        echo $this->render_template('admin/leave-files',['rows'=>$rows,'total'=>$found['total'],'page'=>$page,'pages'=>max(1,(int)ceil($found['total']/$per)),
+            'emp'=>$emp,'month'=>$month,'months'=>$months,'employees'=>$this->people_active_list(),'page_url'=>admin_url('admin.php?page=ews31-leave-files')]); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+    }
+
     /* ------------------------------------------------------------------ handlers */
 
     /** Back to My requests (or the page the person came from) with a message. */

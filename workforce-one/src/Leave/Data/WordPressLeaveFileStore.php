@@ -12,6 +12,8 @@ final class WordPressLeaveFileStore implements LeaveFileStore
     private $table;
     /** @var string */
     private $requests;
+    /** @var string */
+    private $types;
     /** @var bool|null */
     private $exists = null;
 
@@ -20,6 +22,7 @@ final class WordPressLeaveFileStore implements LeaveFileStore
         $this->db = $db;
         $this->table = $db->prefix . 'ews_leave_files';
         $this->requests = $db->prefix . 'ews_leave_requests';
+        $this->types = $db->prefix . 'ews_leave_types';
     }
 
     public function exists(): bool
@@ -106,6 +109,24 @@ KEY purge_due (deleted_at,leave_request_id)
     {
         if (!$this->exists()) return false;
         return $this->db->query($this->db->prepare("UPDATE {$this->table} SET deleted_at=%s,deleted_by=%d,deleted_why=%s WHERE id=%d AND deleted_at IS NULL", $at, $by, $why, $id)) === 1;
+    }
+
+    public function leavesWithFiles(int $employeeId, string $month, int $limit, int $offset): array
+    {
+        if (!$this->exists()) return ['rows' => [], 'total' => 0];
+        $where = 'r.id IN (SELECT DISTINCT leave_request_id FROM ' . $this->table . ')';
+        $args = [];
+        if ($employeeId > 0) { $where .= ' AND r.employee_id=%d'; $args[] = $employeeId; }
+        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $first = $month . '-01';
+            $last = date('Y-m-t', (int) strtotime($first . ' 12:00'));
+            $where .= ' AND r.start_date<=%s AND r.end_date>=%s';
+            $args[] = $last; $args[] = $first;
+        }
+        $sql = "FROM {$this->requests} r LEFT JOIN {$this->types} lt ON lt.id=r.leave_type_id WHERE {$where}";
+        $total = (int) $this->db->get_var($args ? $this->db->prepare("SELECT COUNT(*) {$sql}", $args) : "SELECT COUNT(*) {$sql}");
+        $rows = (array) $this->db->get_results($this->db->prepare("SELECT r.id,r.employee_id,r.leave_type_id,r.start_date,r.end_date,r.requested_days,r.status,r.cancellation_status,r.requested_at,lt.name type_name {$sql} ORDER BY r.requested_at DESC,r.id DESC LIMIT %d OFFSET %d", array_merge($args, [$limit, $offset])));
+        return ['rows' => $rows, 'total' => $total];
     }
 
     public function due(string $cutoff, int $limit): array

@@ -33,6 +33,13 @@ interface LeaveFileStore
     public function markDeleted(int $id, string $why, int $by, string $at): bool;
 
     /**
+     * The leave requests that have (or had) files, newest first, for the HR page (owner 2026-11-30): $employeeId 0 = everyone,
+     * $month 'Y-m' or '' (leaves touching that month). Each row: the request with its type's name.
+     * @return array{rows:list<object>,total:int}
+     */
+    public function leavesWithFiles(int $employeeId, string $month, int $limit, int $offset): array;
+
+    /**
      * Files whose request is no longer waiting and whose leave ended before $cutoff (Y-m-d), oldest first.
      * @return list<object>
      */

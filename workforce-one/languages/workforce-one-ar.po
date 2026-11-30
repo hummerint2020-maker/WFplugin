@@ -11938,3 +11938,33 @@ msgstr[2] "بعد %d شهر من آخر يوم في الإجازة"
 msgstr[3] "بعد %d أشهر من آخر يوم في الإجازة"
 msgstr[4] "بعد %d شهرًا من آخر يوم في الإجازة"
 msgstr[5] "بعد %d شهر من آخر يوم في الإجازة"
+
+msgid "All employees"
+msgstr "كل الموظفين"
+
+msgid "Every leave that has files, waiting or decided. Opening a file is recorded in the Audit Log."
+msgstr "كل الإجازات التي لها ملفات، المنتظرة والتي تم البت فيها. فتح أي ملف يُسجَّل في سجل التدقيق."
+
+msgid "No leave has files."
+msgstr "لا توجد إجازة لها ملفات."
+
+msgid "Shown only to \"See leave attachments\" and site administrators."
+msgstr "تظهر فقط لمن لديه «عرض مرفقات الإجازات» ولمسؤولي الموقع."
+
+msgid "%1$d file deleted after %2$d months"
+msgid_plural "%1$d files deleted after %2$d months"
+msgstr[0] "%1$d ملف حُذف بعد %2$d شهرًا"
+msgstr[1] "%1$d ملف حُذف بعد %2$d شهرًا"
+msgstr[2] "%1$d ملف حُذف بعد %2$d شهرًا"
+msgstr[3] "%1$d ملفات حُذفت بعد %2$d شهرًا"
+msgstr[4] "%1$d ملفًا حُذف بعد %2$d شهرًا"
+msgstr[5] "%1$d ملف حُذف بعد %2$d شهرًا"
+
+msgid "%d leave with files."
+msgid_plural "%d leaves with files."
+msgstr[0] "%d إجازة لها ملفات."
+msgstr[1] "%d إجازة لها ملفات."
+msgstr[2] "%d إجازة لها ملفات."
+msgstr[3] "%d إجازات لها ملفات."
+msgstr[4] "%d إجازة لها ملفات."
+msgstr[5] "%d إجازة لها ملفات."

@@ -256,10 +256,38 @@ def hub():
     return make
 
 
+def files_page():
+    """Owner, 2026-11-30 (after the review): HR sees the files of decided leaves too, on a page of their own."""
+    def make():
+        rows = [
+            (('منى عادل', 'Mona Adel'), ('إجازة مرضية', 'Sick Leave'), ('29 نوفمبر – 1 ديسمبر', '29 Nov – 1 Dec'), ('مستني', 'Waiting'), 'waiting', [('ملف 1', 'File 1', T('صورة', 'Photo')), ('ملف 2', 'File 2', 'PDF')], 0),
+            (('كريم ناجي', 'Karim Nagi'), ('إجازة مرضية', 'Sick Leave'), ('16–17 نوفمبر', '16–17 Nov'), ('اتوافق عليها', 'Approved'), 'approved', [('ملف 1', 'File 1', 'PDF')], 0),
+            (('سارة حسن', 'Sara Hassan'), ('إجازة مرضية', 'Sick Leave'), ('3 نوفمبر', '3 Nov'), ('اترفضت', 'Rejected'), 'rejected', [('ملف 1', 'File 1', T('صورة', 'Photo'))], 0),
+            (('عمر خالد', 'Omar Khaled'), ('إجازة مرضية', 'Sick Leave'), ('10 أكتوبر 2025', '10 Oct 2025'), ('اتوافق عليها', 'Approved'), 'approved', [], 2),
+        ]
+        trs = ''
+        for who, typ, when, st, cls, files, gone in rows:
+            f = ' · '.join('<a href="#">%s</a> <small>(%s)</small>' % (esc(T(a, b)), esc(k)) for a, b, k in files)
+            if gone:
+                f = '<span class="wfo-lf-gone">%s</span>' % esc(T('%d ملف اتمسحوا بعد 12 شهر' % gone, '%d files deleted after 12 months' % gone))
+            trs += '<tr><td><b>%s</b></td><td>%s</td><td>%s</td><td><span class="wfo-lf-st is-%s">%s</span></td><td>%s</td></tr>' % (esc(T(*who)), esc(T(*typ)), esc(T(*when)), cls, esc(T(*st)), f)
+        emps = ''.join('<option>%s</option>' % esc(T(*w)) for w in [('كل الموظفين', 'All employees'), ('منى عادل', 'Mona Adel'), ('كريم ناجي', 'Karim Nagi')])
+        body = ('<h1>%s</h1><p>%s</p><form class="wfo-lf-filter"><select>%s</select> <input type="month" value="2026-11"> <button class="button">%s</button></form>'
+                '<table class="widefat striped wfo-lf-hub"><thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>'
+                '<p class="description">%s</p>') % (
+            esc(T('مرفقات الإجازات', 'Leave attachments')),
+            esc(T('كل الإجازات اللي ليها ملفات، المستنية واللي اتقرر فيها. فتح أي ملف بيتسجل في سجل التدقيق.', 'Every leave that has files, waiting or decided. Opening a file is recorded in the Audit Log.')),
+            emps, esc(T('عرض', 'Show')),
+            esc(T('الموظف', 'Employee')), esc(T('النوع', 'Type')), esc(T('الأيام', 'Days')), esc(T('الحالة', 'Status')), esc(T('الملفات', 'Files')), trs,
+            esc(T('بتظهر بس للي معاه صلاحية «شوف مرفقات الإجازات» ولمسؤولي الموقع، وبس والمرفقات شغالة.', 'Shown only to "See leave attachments" and site administrators, and only while leave attachments are on.')))
+        return admin_page(T('مرفقات الإجازات', 'Leave attachments'), body, SUB + [('files', ('مرفقات الإجازات', 'Leave attachments'))], 'files', feature_css='leave-files.css')
+    return make
+
+
 def build():
     for slug, make in [('sheet', sheet('chosen')), ('sheet-required', sheet('required')), ('sheet-error', sheet('error')),
                        ('mine', mine()), ('approvals', approvals()), ('viewer', approvals(True)),
-                       ('features', features('on')), ('features-blocked', features('blocked')), ('types', types()), ('roles', roles()), ('hub', hub())]:
+                       ('files-page', files_page()), ('features', features('on')), ('features-blocked', features('blocked')), ('types', types()), ('roles', roles()), ('hub', hub())]:
         write(F, slug, make)
     D, P = 'desk', 'phone'
     gallery(F, 'Leave attachments — mockups (Step 1)', (
@@ -274,7 +302,8 @@ def build():
         ('My approvals (manager)', 'The files show before Approve and Reject, not inside Details.',
          [('approvals', 'A request with a photo and a PDF; one made required later, without a file', P), ('viewer', 'Tapping the photo opens it over the page', P)]),
         ('wp-admin', '', [('features', 'Features: the switch and how long files are kept', D), ('features-blocked', 'Refused while private files are reachable by link', D),
-                          ('types', 'Leaves: the Files column per type', D), ('roles', 'Roles: the new permission', D), ('hub', 'Requests Hub: file links and a count', D)]),
+                          ('types', 'Leaves: the Files column per type', D), ('roles', 'Roles: the new permission', D), ('hub', 'Requests Hub: file links and a count', D),
+                          ('files-page', 'Owner, after the review: HR sees every leave with files, decided ones too', D)]),
     ])
 
 
