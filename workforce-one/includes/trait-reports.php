@@ -64,6 +64,7 @@ trait EWS_Reports_Trait {
         wp_enqueue_style('workforce-one-reports-page');
         return $this->render_template('app/reports',[
             'type'=>$type,'tabs'=>$tabs,'start'=>$s,'end'=>$e,'team'=>$team,'employee_id'=>$employee_id,'status'=>$status,'employee_status'=>$employee_status,
+            'ai_html'=>$this->air_section(),   // AI on reports (3.31.172): '' while off
             'team_options'=>$team_options,'emps'=>$emps,'quick'=>$quick_urls,'statuses'=>array_merge(\WorkforceOne\Reports\Summary::BUCKETS,$this->branch_settings()['mode']==='schedule'?['At Another Branch']:[]),'body'=>$body,'views'=>$views,'range'=>$range,
             'period_label'=>date_i18n('d M Y',strtotime($s)).' – '.date_i18n('d M Y',strtotime($e)),
         ]);
@@ -120,13 +121,17 @@ trait EWS_Reports_Trait {
 
     /**
      * Leave report data: LeaveReport::byEmployee(), the active leave types and the balance year
-     * (the year of the period's end).
+     * (the year of the period's end). $emps: these employees instead of the request's filters.
+     * @param array<int,object>|null $emps
      * @return array{0:array<int,array<string,mixed>>,1:string[],2:int}
      */
-    private function report_leave_data($s,$e){
+    private function report_leave_data($s,$e,$emps=null){
         global $wpdb;
-        [$team,$employee_id,,$employee_status]=$this->report_request_filters();
-        [$rows,,,$emps]=$this->report_attendance_data($s,$e,$team,$employee_id,'all',$employee_status);
+        if(is_array($emps)){$rows=$this->report_days($emps,$s,$e);}   // AI on reports (3.31.172): the employees it already scoped
+        else{
+            [$team,$employee_id,,$employee_status]=$this->report_request_filters();
+            [$rows,,,$emps]=$this->report_attendance_data($s,$e,$team,$employee_id,'all',$employee_status);
+        }
         $this->ensure_leave_schema();
         $year=(int)substr($e,0,4);
         $people=[];foreach($emps as $x)$people[]=['employee_id'=>(int)$x->id,'employee'=>(string)$x->name,'domain'=>(string)$x->domain_name,'teams'=>(array)($x->_report_teams??[])];

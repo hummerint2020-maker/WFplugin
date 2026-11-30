@@ -51,6 +51,7 @@ trait EWS_Dashboard_View_Trait {
                 'manager'=>true,'count'=>count($emps),'snapshot'=>Insights::snapshot($plans,isset($holidays[$today])),
                 'week_days'=>array_map(function($d)use($names){return $names[$d]??'';},$this->working_days()),
                 'can_attendance'=>$this->can('ews_manage_attendance'),
+                'ai_summary_html'=>$this->ais_card(),   // AI on reports (3.31.172): '' while off
             ]);
         }
 

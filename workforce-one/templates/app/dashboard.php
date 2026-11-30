@@ -79,7 +79,7 @@ $nudge_icons = ['attendance' => 'clock', 'tasks' => 'tasks', 'leave' => 'leave',
         <div class="wfo-kpi"><span class="wfo-kpi-icon is-blue"><?php echo Icons::svg('wfh', 22); ?></span><div><div class="n"><?php echo (int) $snapshot['wfh']; ?></div><div class="l"><?php esc_html_e('WFH Today', 'workforce-one'); ?></div></div></div>
         <div class="wfo-kpi"><span class="wfo-kpi-icon is-amber"><?php echo Icons::svg('briefcase', 22); ?></span><div><div class="n"><?php echo (int) $snapshot['away']; ?></div><div class="l"><?php esc_html_e('Leave / Mission', 'workforce-one'); ?></div></div></div>
     </section>
-    <?php else: ?>
+    <?php echo $ai_summary_html ?? ''; /* AI on reports (3.31.172): templates/app/ai-summary-card.php, '' while off */ else: ?>
     <section class="wfo-home-today" aria-label="<?php esc_attr_e('Today', 'workforce-one'); ?>">
         <div class="wfo-home-today-head">
             <div>

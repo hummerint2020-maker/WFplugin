@@ -5,6 +5,7 @@
       "label": "Platform: settings, schema, permissions, audit, files",
       "traits": [
         "core",
+        "ai",
         "schema",
         "permissions",
         "features",
@@ -1045,11 +1046,14 @@
     "reports": {
       "label": "Reports",
       "traits": [
-        "reports"
+        "reports",
+        "ai-reports",
+        "ai-summary"
       ],
       "tables": [],
       "api": [
-        "report_xlsx_from_table"
+        "report_xlsx_from_table",
+        "ais_card"
       ]
     },
     "app": {

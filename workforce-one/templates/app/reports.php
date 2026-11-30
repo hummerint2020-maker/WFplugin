@@ -17,6 +17,7 @@
  * @var array<string,array{url:string,active:bool}> $quick
  * @var string[] $statuses
  * @var string $body                    the report's own HTML
+ * @var string $ai_html                 AI on reports' question box (3.31.172), '' while it is off or the person may not ask
  * @var string $period_label
  * @var array<int,array{id:string,name:string,url:string}> $views  the user's saved views
  * @var string $range                   the quick range the period matches ('' = custom dates)
@@ -32,7 +33,7 @@ $tab_icons = ['summary' => 'insights', 'attendance' => 'attendance', 'timesheet'
     </nav>
     <p class="wfo-report-hint"><?php echo esc_html($tabs[$type]['hint']); ?></p>
 
-    <?php if ($views): ?>
+    <?php echo $ai_html; /* AI on reports' box: built and escaped by templates/app/report-ask.php; '' while off */ if ($views): ?>
     <div class="ews-rc-views wfo-report-views"><span class="wfo-report-views-label"><?php echo Icons::svg('sparkle', 15); ?><?php esc_html_e('Saved views', 'workforce-one'); ?></span>
         <?php foreach ($views as $v): ?>
         <span class="ews-rc-view-chip"><a class="ews-rc-view" href="<?php echo esc_url($v['url']); ?>"><?php echo esc_html($v['name']); ?></a><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">

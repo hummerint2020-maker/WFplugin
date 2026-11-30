@@ -11494,3 +11494,255 @@ msgstr "مسح المحادثة"
 
 msgid "This is the only arrangement that fits this week's rules (office minimums, office days, leave and preferred days): Plan again gave the same draft."
 msgstr "هذا هو الترتيب الوحيد الذي يناسب قواعد هذا الأسبوع (الحد الأدنى للمكتب، وأيام المكتب، والإجازات، والأيام المفضلة): أعطت «خطّط من جديد» المسودة نفسها."
+
+msgid "Gemini's explanation could not be checked against the numbers (or Google did not answer in time), so only the plugin's own table is shown."
+msgstr "تعذّر التحقق من شرح Gemini مقابل الأرقام (أو لم تُجب Google في الوقت المحدد)، لذلك يظهر جدول البرنامج نفسه فقط."
+
+msgid "The conversation was cleared."
+msgstr "تم مسح المحادثة."
+
+msgid "Write a question of up to 300 characters."
+msgstr "اكتب سؤالاً لا يزيد على 300 حرف."
+
+msgid "You have used today's questions. You can ask again tomorrow."
+msgstr "استخدمت أسئلة اليوم. يمكنك السؤال مرة أخرى غداً."
+
+msgid "The site has used today's questions. You can ask again tomorrow."
+msgstr "استخدم الموقع أسئلة اليوم. يمكنك السؤال مرة أخرى غداً."
+
+msgid "Your previous question is still being answered. Try again in a moment."
+msgstr "ما زالت الإجابة عن سؤالك السابق جارية. حاول مرة أخرى بعد لحظات."
+
+msgid "There is nothing in your reports for this: no employees in your scope."
+msgstr "لا يوجد في تقاريرك ما يخص هذا: لا يوجد موظفون ضمن نطاقك."
+
+msgid "No single employee in your reports matches that name. Choose the employee in the Reports filter."
+msgstr "لا يطابق هذا الاسم موظفاً واحداً في تقاريرك. اختر الموظف من مرشّح التقارير."
+
+msgid "Gemini could not tell what to look up. Try asking about attendance or leave, with a period, for example \"Who was late more than 3 times this month?\"."
+msgstr "لم يستطع Gemini تحديد ما يجب البحث عنه. جرّب السؤال عن الحضور أو الإجازات مع فترة زمنية، مثل «من تأخر أكثر من 3 مرات هذا الشهر؟»."
+
+msgid "That is outside the reports you can see."
+msgstr "هذا خارج التقارير التي يمكنك الاطلاع عليها."
+
+msgid "This box answers questions about attendance and leave numbers only."
+msgstr "يجيب هذا المربع عن أسئلة أرقام الحضور والإجازات فقط."
+
+msgid "The Gemini key has reached Google's limit for now. Try again later."
+msgstr "وصل مفتاح Gemini إلى حد Google في الوقت الحالي. حاول لاحقاً."
+
+msgid "Google is busy right now. Try again in a moment."
+msgstr "خوادم Google مشغولة الآن. حاول مرة أخرى بعد لحظات."
+
+msgid "Google could not be reached in time. Try again."
+msgstr "تعذّر الوصول إلى Google في الوقت المحدد. حاول مرة أخرى."
+
+msgid "Gemini's answer could not be read. Try asking again."
+msgstr "تعذّرت قراءة إجابة Gemini. حاول السؤال مرة أخرى."
+
+msgid "Questions about the reports are not available."
+msgstr "الأسئلة عن التقارير غير متاحة."
+
+msgid "The page has expired. Reload it and ask again."
+msgstr "انتهت صلاحية الصفحة. أعد تحميلها واسأل مرة أخرى."
+
+msgid "The weekly summary is off."
+msgstr "الملخص الأسبوعي متوقف."
+
+msgid "Punctuality"
+msgstr "الالتزام بالمواعيد"
+
+msgid "Late (min)"
+msgstr "التأخير (دقيقة)"
+
+msgid "Early Leave (min)"
+msgstr "الانصراف المبكر (دقيقة)"
+
+msgid "Approved requests"
+msgstr "الطلبات الموافق عليها"
+
+msgid "Pending requests"
+msgstr "الطلبات المعلّقة"
+
+msgid "Measure"
+msgstr "المقياس"
+
+msgid "This period"
+msgstr "هذه الفترة"
+
+msgid "Before"
+msgstr "السابقة"
+
+msgid "Group"
+msgstr "المجموعة"
+
+msgid "No one matches."
+msgstr "لا يوجد من يطابق."
+
+msgid "Who was late more than 3 times this month?"
+msgstr "من تأخر أكثر من 3 مرات هذا الشهر؟"
+
+msgid "Attendance rate this month compared with last month"
+msgstr "نسبة الحضور هذا الشهر مقارنة بالشهر الماضي"
+
+msgid "Who has pending leave requests?"
+msgstr "من لديه طلبات إجازة معلّقة؟"
+
+msgid "Ask about the reports"
+msgstr "اسأل عن التقارير"
+
+msgid "Ask in your own words about attendance and leave. The plugin computes the numbers; Gemini explains them."
+msgstr "اسأل بكلماتك عن الحضور والإجازات. يحسب البرنامج الأرقام، ويشرحها Gemini."
+
+msgid "Clear the conversation?"
+msgstr "مسح المحادثة؟"
+
+msgid "Written by Gemini from these numbers. It can be wrong."
+msgstr "كتبه Gemini من هذه الأرقام. قد يخطئ."
+
+msgid "The explanation was withheld: it had a number that is not in the report. The numbers below are the plugin's own."
+msgstr "حُجب الشرح لأنه تضمّن رقماً غير موجود في التقرير. الأرقام أدناه من البرنامج نفسه."
+
+msgid "Google did not explain these numbers this time. The numbers below are the plugin's own."
+msgstr "لم تشرح Google هذه الأرقام هذه المرة. الأرقام أدناه من البرنامج نفسه."
+
+msgid "Leave & Balances"
+msgstr "الإجازات والأرصدة"
+
+msgid "Attendance Summary"
+msgstr "ملخص الحضور"
+
+msgid "Gemini is working on it… This can take up to a minute."
+msgstr "Gemini يعمل على ذلك… قد يستغرق الأمر دقيقة."
+
+msgid "The question could not be sent. Try again."
+msgstr "تعذّر إرسال السؤال. حاول مرة أخرى."
+
+msgid "Your question"
+msgstr "سؤالك"
+
+msgid "e.g. Who was absent more than 2 days last week?"
+msgstr "مثلاً: من غاب أكثر من يومين الأسبوع الماضي؟"
+
+msgid "Ask"
+msgstr "اسأل"
+
+msgid "Sent to Google: your question, and the department and employee names in the report with their numbers only."
+msgstr "يُرسل إلى Google: سؤالك، وأسماء الإدارات والموظفين الواردة في التقرير مع أرقامهم فقط."
+
+#, php-format
+msgid "%d question left today."
+msgid_plural "%d questions left today."
+msgstr[0] "لم يتبقَّ أي سؤال اليوم (%d)."
+msgstr[1] "يتبقى سؤال واحد اليوم (%d)."
+msgstr[2] "يتبقى سؤالان اليوم (%d)."
+msgstr[3] "يتبقى %d أسئلة اليوم."
+msgstr[4] "يتبقى %d سؤالاً اليوم."
+msgstr[5] "يتبقى %d سؤال اليوم."
+
+msgid "Last week in brief"
+msgstr "الأسبوع الماضي باختصار"
+
+#, php-format
+msgid "%s: last week in brief"
+msgstr "%s: الأسبوع الماضي باختصار"
+
+msgid "Being prepared. It will be here shortly."
+msgstr "قيد الإعداد. سيظهر هنا قريباً."
+
+msgid "Written by Gemini from the plugin's numbers. It can be wrong."
+msgstr "كتبه Gemini من أرقام البرنامج. قد يخطئ."
+
+msgid "No summary this week: Gemini's words could not be checked against the numbers, or Google did not answer. The numbers above are the plugin's own."
+msgstr "لا ملخص هذا الأسبوع: تعذّر التحقق من كلام Gemini مقابل الأرقام، أو لم تُجب Google. الأرقام أعلاه من البرنامج نفسه."
+
+msgid "The numbers above are the plugin's own."
+msgstr "الأرقام أعلاه من البرنامج نفسه."
+
+msgid "Write again"
+msgstr "اكتبه مرة أخرى"
+
+msgid "See the numbers"
+msgstr "اعرض الأرقام"
+
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+msgid "One key for every AI feature: the schedule planner's assistant and AI on reports. Each feature has its own switch and is off until you turn it on."
+msgstr "مفتاح واحد لكل ميزات الذكاء الاصطناعي: مساعد مخطط الجدول والذكاء الاصطناعي في التقارير. لكل ميزة مفتاح تشغيل خاص بها، وتبقى متوقفة حتى تشغّلها."
+
+msgid "Only site administrators can change the Gemini key."
+msgstr "يمكن لمسؤولي الموقع فقط تغيير مفتاح Gemini."
+
+msgid "From Google AI Studio (Get API key). Stored encrypted and never shown again. The free tier has a daily limit for each model, shared by the features below."
+msgstr "من Google AI Studio (Get API key). يُحفظ مشفّراً ولا يُعرض مرة أخرى. للباقة المجانية حد يومي لكل نموذج، تتشاركه الميزات أدناه."
+
+#, php-format
+msgid "Model: %s. When Google no longer offers it to this key, the best one it offers is picked."
+msgstr "النموذج: %s. عندما لا تعود Google تتيحه لهذا المفتاح، يُختار أفضل نموذج تتيحه."
+
+msgid "AI on reports"
+msgstr "الذكاء الاصطناعي في التقارير"
+
+msgid "The plugin computes the numbers from its own reports (attendance and leave); Gemini only explains them, and the plugin's own table is always shown next to its words. Who may use them is set on Roles & Permissions."
+msgstr "يحسب البرنامج الأرقام من تقاريره (الحضور والإجازات)، ويقتصر دور Gemini على شرحها، ويظهر جدول البرنامج دائماً بجانب كلامه. تُحدَّد صلاحية الاستخدام من «الأدوار والصلاحيات»."
+
+msgid "Only site administrators can change AI on reports."
+msgstr "يمكن لمسؤولي الموقع فقط تغيير إعدادات الذكاء الاصطناعي في التقارير."
+
+msgid "It needs a Gemini key that can be read: see the \"Google Gemini\" card."
+msgstr "يحتاج إلى مفتاح Gemini قابل للقراءة: راجع بطاقة «Google Gemini»."
+
+msgid "Turn on questions about the reports (Report Center)"
+msgstr "تشغيل الأسئلة عن التقارير (مركز التقارير)"
+
+msgid "Turn on last week in brief (Dashboard)"
+msgstr "تشغيل «الأسبوع الماضي باختصار» (الرئيسية)"
+
+msgid "Questions a day"
+msgstr "عدد الأسئلة في اليوم"
+
+msgid "a person"
+msgstr "لكل شخص"
+
+msgid "for the whole site"
+msgstr "للموقع كله"
+
+msgid "Each question uses two or three requests of the Gemini key; the free tier's daily limit is shared with the schedule planner."
+msgstr "يستهلك كل سؤال طلبين أو ثلاثة من مفتاح Gemini، والحد اليومي للباقة المجانية مشترك مع مخطط الجدول."
+
+msgid "Summary time"
+msgstr "موعد الملخص"
+
+msgid "On the first working day of the week, about the week before (site time). Departments of fewer than 3 people get no summary of their own; they count in the company's."
+msgstr "في أول يوم عمل من الأسبوع، عن الأسبوع السابق (بتوقيت الموقع). الإدارات التي تضم أقل من 3 أشخاص ليس لها ملخص خاص، وتُحتسب ضمن ملخص الشركة."
+
+msgid "\"Ask AI about reports\": administrators and managers. \"See the AI weekly summary\": administrators. A manager asks about, and sees, their own department only, as in the Reports."
+msgstr "«اسأل الذكاء الاصطناعي عن التقارير»: المسؤولون والمديرون. «عرض الملخص الأسبوعي بالذكاء الاصطناعي»: المسؤولون. يسأل المدير عن إدارته فقط ويرى ملخصها فقط، كما في التقارير."
+
+msgid "What is sent to Google"
+msgstr "ما يُرسل إلى Google"
+
+msgid "The question, and the last 5 questions and answers of the conversation."
+msgstr "السؤال، وآخر 5 أسئلة وإجابات في المحادثة."
+
+msgid "The names of the departments and teams the person can see."
+msgstr "أسماء الإدارات والفرق التي يمكن للشخص رؤيتها."
+
+msgid "The names of the employees in the answer, with their numbers (attendance, late, absent, leave)."
+msgstr "أسماء الموظفين الواردة في الإجابة مع أرقامهم (الحضور، التأخير، الغياب، الإجازات)."
+
+msgid "The weekly summary: totals only, no names."
+msgstr "الملخص الأسبوعي: إجماليات فقط، دون أسماء."
+
+msgid "Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times. On the free tier Google may use this data to improve its products."
+msgstr "لا يُرسل أبداً: البريد الإلكتروني، الهاتف، الرقم القومي، اسم الدخول، الرواتب، أسباب الإجازات، أماكن تسجيل الحضور وأوقاته. في الباقة المجانية قد تستخدم Google هذه البيانات لتحسين منتجاتها."
+
+msgid "A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it. It uses the key in the \"Google Gemini\" card."
+msgstr "مربع أسفل المسودة تكتب فيه التعديل بكلمات بسيطة ويعدّل Gemini المسودة. يعمل المخطط المدمج بدونه. يستخدم المفتاح الموجود في بطاقة «Google Gemini»."
+
+msgid "Ask AI about reports"
+msgstr "اسأل الذكاء الاصطناعي عن التقارير"
+
+msgid "See the AI weekly summary"
+msgstr "عرض الملخص الأسبوعي بالذكاء الاصطناعي"

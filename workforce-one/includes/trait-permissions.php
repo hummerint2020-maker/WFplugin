@@ -33,6 +33,9 @@ trait EWS_Permissions_Trait {
                 'ews_view_system_health'=>'View System Health',   // 3.31.110: code paths, query shapes and slow endpoints
                 'ews_week_lock_override'=>'Edit a locked week',   // 3.31.121: change the schedule of a final week (audited)
                 'ews_manage_hr_letters'=>'Manage HR letters',   // HR letters (HL3): the HR letters page, files, direct letters, types and letterhead
+                // AI on reports (3.31.172): asking (a manager about their own department) and the weekly summary. Shown on the Roles page while either is on.
+                'ews_ai_reports_ask'=>'Ask AI about reports',
+                'ews_ai_summary_view'=>'See the AI weekly summary',
                 'ews_manage_messages'=>'Manage system messages',   // 3.31.166: edit the texts the plugin shows (System messages page)
             ];
         }
@@ -40,8 +43,8 @@ trait EWS_Permissions_Trait {
     private function role_defs(){
             return [
                 // Salaries: only WordPress administrators until a role is given "Manage Payroll" on the Roles page.
-                'ews_administrator'=>['name'=>'EWS Administrator','caps'=>array_values(array_diff(array_keys($this->permission_defs()),['ews_manage_payroll','ews_view_national_ids','ews_view_system_health']))],
-                'ews_manager'=>['name'=>'EWS Manager','caps'=>['ews_view_dashboard','ews_view_people','ews_manage_employees','ews_manage_schedule','ews_manage_attendance','ews_view_reports','ews_manage_time','ews_manage_auto_attendance','ews_view_audit_log','ews_manage_locations','ews_manage_settings','ews_manage_tasks']],
+                'ews_administrator'=>['name'=>'EWS Administrator','caps'=>array_values(array_diff(array_keys($this->permission_defs()),['ews_manage_payroll','ews_view_national_ids','ews_view_system_health']))],   // the AI ones too (owner: admins ask and see the summary)
+                'ews_manager'=>['name'=>'EWS Manager','caps'=>['ews_view_dashboard','ews_view_people','ews_manage_employees','ews_manage_schedule','ews_manage_attendance','ews_view_reports','ews_manage_time','ews_manage_auto_attendance','ews_view_audit_log','ews_manage_locations','ews_manage_settings','ews_manage_tasks','ews_ai_reports_ask']],
                 'ews_supervisor'=>['name'=>'EWS Supervisor','caps'=>['ews_view_dashboard','ews_view_people','ews_manage_schedule','ews_manage_attendance','ews_view_reports','ews_manage_time']],
                 'ews_employee'=>['name'=>'EWS Employee','caps'=>['ews_view_people']],
                 'ews_foreman'=>['name'=>'EWS Site Foreman','caps'=>['ews_dw_foreman']],

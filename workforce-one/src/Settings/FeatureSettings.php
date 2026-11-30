@@ -164,6 +164,8 @@ final class FeatureSettings
             'sp_days' => 'Schedule planner: office days a week must be a number from 0 to 7. Nothing was saved.',
             'sp_key' => 'Schedule planner: that is not a Gemini API key (letters, digits, - _ and . only). Nothing was saved.',
             'sp_sodium' => 'Schedule planner: this server cannot store the key safely (PHP sodium is missing). Nothing was saved.',
+            'ai_limits' => 'AI on reports: questions a day must be a number from 1 to 1000 a person and from 1 to 100000 for the site. Nothing was saved.',
+            'ai_hour' => 'AI on reports: the summary hour must be from 0 to 23. Nothing was saved.',
         ];
         if (isset($om[$code])) return $om[$code];
         return $code === 'early_leave_monthly'

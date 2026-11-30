@@ -139,6 +139,12 @@ final class Options
         'ews_planner_gemini_key' => ['group' => 'features', 'label' => 'Schedule planner: Gemini API key (sealed)', 'kind' => 'secret', 'default' => '', 'page' => 'ews31-features'],
         'ews_planner_gemini_model' => ['group' => 'features', 'label' => 'Schedule planner: the Gemini model found for the key', 'kind' => 'text', 'default' => '', 'internal' => true],
         'ews_planner_drafts' => ['group' => 'features', 'label' => 'Schedule planner: who has a draft for which week', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],
+        // AI on reports (3.31.172, docs/tasks/ai-reports.md): the same Gemini key; who may use it is two permissions.
+        'ews_feature_ai_reports' => ['group' => 'features', 'label' => 'AI on reports: questions in the Report Center (sends report numbers and names to Google)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
+        'ews_feature_ai_summary' => ['group' => 'features', 'label' => 'AI on reports: last week in brief on the Dashboard (sends weekly totals to Google)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
+        'ews_ai_reports' => ['group' => 'features', 'label' => 'AI on reports: questions a day per person and for the site, the summary hour', 'kind' => 'grouped', 'default' => [], 'builtin' => '20 a person, 200 for the site, the summary at 07:00', 'page' => 'ews31-features'],
+        'ews_ai_usage' => ['group' => 'features', 'label' => 'AI on reports: questions asked today on the site', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],
+        'ews_ai_summaries' => ['group' => 'features', 'label' => 'AI on reports: the weekly summaries written (the last 2 weeks)', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],
         'ews_feature_office_minimum' => ['group' => 'features', 'label' => 'Office minimum', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_feature_week_lock' => ['group' => 'features', 'label' => 'Week lock', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_feature_skeleton' => ['group' => 'features', 'label' => 'Skeleton loading (a grey outline of the next screen while it loads)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],

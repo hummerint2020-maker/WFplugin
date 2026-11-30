@@ -15101,3 +15101,332 @@ msgstr ""
 #: workforce-one/includes/trait-schedule-planner.php
 msgid "This is the only arrangement that fits this week's rules (office minimums, office days, leave and preferred days): Plan again gave the same draft."
 msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Gemini's explanation could not be checked against the numbers (or Google did not answer in time), so only the plugin's own table is shown."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "The conversation was cleared."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Write a question of up to 300 characters."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "You have used today's questions. You can ask again tomorrow."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "The site has used today's questions. You can ask again tomorrow."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Your previous question is still being answered. Try again in a moment."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "There is nothing in your reports for this: no employees in your scope."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "No single employee in your reports matches that name. Choose the employee in the Reports filter."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Gemini could not tell what to look up. Try asking about attendance or leave, with a period, for example \"Who was late more than 3 times this month?\"."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "That is outside the reports you can see."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "This box answers questions about attendance and leave numbers only."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "The Gemini key has reached Google's limit for now. Try again later."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Google is busy right now. Try again in a moment."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Google could not be reached in time. Try again."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Gemini's answer could not be read. Try asking again."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "Questions about the reports are not available."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-reports.php
+msgid "The page has expired. Reload it and ask again."
+msgstr ""
+
+#: workforce-one/includes/trait-ai-summary.php
+msgid "The weekly summary is off."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Punctuality"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Late (min)"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Early Leave (min)"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Approved requests"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Pending requests"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Measure"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "This period"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Before"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Group"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "No one matches."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Who was late more than 3 times this month?"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Attendance rate this month compared with last month"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Who has pending leave requests?"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Ask about the reports"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Ask in your own words about attendance and leave. The plugin computes the numbers; Gemini explains them."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Clear the conversation?"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Written by Gemini from these numbers. It can be wrong."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "The explanation was withheld: it had a number that is not in the report. The numbers below are the plugin's own."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Google did not explain these numbers this time. The numbers below are the plugin's own."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Leave & Balances"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Attendance Summary"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Gemini is working on it… This can take up to a minute."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "The question could not be sent. Try again."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Your question"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "e.g. Who was absent more than 2 days last week?"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Ask"
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+msgid "Sent to Google: your question, and the department and employee names in the report with their numbers only."
+msgstr ""
+
+#: workforce-one/templates/app/report-ask.php
+#, php-format
+msgid "%d question left today."
+msgid_plural "%d questions left today."
+msgstr[0] ""
+msgstr[1] ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+msgid "Last week in brief"
+msgstr ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+#, php-format
+msgid "%s: last week in brief"
+msgstr ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+msgid "Being prepared. It will be here shortly."
+msgstr ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+msgid "Written by Gemini from the plugin's numbers. It can be wrong."
+msgstr ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+msgid "No summary this week: Gemini's words could not be checked against the numbers, or Google did not answer. The numbers above are the plugin's own."
+msgstr ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+msgid "The numbers above are the plugin's own."
+msgstr ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+msgid "Write again"
+msgstr ""
+
+#: workforce-one/templates/app/ai-summary-card.php
+msgid "See the numbers"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Google Gemini"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "One key for every AI feature: the schedule planner's assistant and AI on reports. Each feature has its own switch and is off until you turn it on."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Only site administrators can change the Gemini key."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "From Google AI Studio (Get API key). Stored encrypted and never shown again. The free tier has a daily limit for each model, shared by the features below."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+#, php-format
+msgid "Model: %s. When Google no longer offers it to this key, the best one it offers is picked."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "AI on reports"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "The plugin computes the numbers from its own reports (attendance and leave); Gemini only explains them, and the plugin's own table is always shown next to its words. Who may use them is set on Roles & Permissions."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Only site administrators can change AI on reports."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "It needs a Gemini key that can be read: see the \"Google Gemini\" card."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Turn on questions about the reports (Report Center)"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Turn on last week in brief (Dashboard)"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Questions a day"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "a person"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "for the whole site"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Each question uses two or three requests of the Gemini key; the free tier's daily limit is shared with the schedule planner."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Summary time"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "On the first working day of the week, about the week before (site time). Departments of fewer than 3 people get no summary of their own; they count in the company's."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "\"Ask AI about reports\": administrators and managers. \"See the AI weekly summary\": administrators. A manager asks about, and sees, their own department only, as in the Reports."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "What is sent to Google"
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "The question, and the last 5 questions and answers of the conversation."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "The names of the departments and teams the person can see."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "The names of the employees in the answer, with their numbers (attendance, late, absent, leave)."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "The weekly summary: totals only, no names."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times. On the free tier Google may use this data to improve its products."
+msgstr ""
+
+#: workforce-one/templates/admin/features.php
+msgid "A box under the draft where you write a change in plain words and Gemini changes the draft. The built-in planner works without it. It uses the key in the \"Google Gemini\" card."
+msgstr ""
+
+#: workforce-one/includes/trait-permissions.php
+msgid "Ask AI about reports"
+msgstr ""
+
+#: workforce-one/includes/trait-permissions.php
+msgid "See the AI weekly summary"
+msgstr ""
