@@ -12,3 +12,11 @@ attendance and leave only; add **requests** and the **attendance schedule** (who
 - A manager asks about their own department only (the Reports scope); administrators about everyone.
 - Never sent to Google: emails, phones, national IDs, logins, pay, leave reasons, Sign In places and times.
 - Switchable; nothing changes for a site that does not turn it on.
+
+## Owner's decisions (cards, 2026-12-01)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which requests | **Time and attendance**: leave, early leave, overtime, attendance corrections, shift swaps, schedule changes. Not HR letters, not advances. |
+| 2 | What about requests | **Counts and status** (how many, waiting / approved / rejected, per kind, in a period); **who has requests** (e.g. "who has more than 3 overtime requests this month?"); **overdue ones and with whom** (waiting past their deadline, at which approver). |
+| 3 | What about the schedule | **Who is in the office on a day** (count, share, names); **office days per employee** (e.g. "who has fewer than 3 office days this week?"); **the schedule against attendance** (planned Office but absent, came while not planned). |
+| 4 | Schedule period | **The past, and this week and next week** (planning); attendance and leave stay past only. |
