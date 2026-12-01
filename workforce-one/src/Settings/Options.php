@@ -145,6 +145,10 @@ final class Options
         'ews_ai_reports' => ['group' => 'features', 'label' => 'AI on reports: questions a day per person and for the site, the summary hour', 'kind' => 'grouped', 'default' => [], 'builtin' => '20 a person, 200 for the site, the summary at 07:00', 'page' => 'ews31-features'],
         'ews_ai_usage' => ['group' => 'features', 'label' => 'AI on reports: questions asked today on the site', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],
         'ews_ai_summaries' => ['group' => 'features', 'label' => 'AI on reports: the weekly summaries written (the last 2 weeks)', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],
+        // Leave attachments (3.31.174, docs/tasks/leave-attachments.md): a photo or PDF with a leave request, seen before deciding.
+        'ews_feature_leave_files' => ['group' => 'features', 'label' => 'Leave attachments (a photo or PDF with a leave request, seen by the approvers)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
+        'ews_leave_files_table' => ['group' => 'features', 'label' => 'Leave attachments: the files table was made (the daily cleanup looks for files to delete)', 'kind' => 'bool', 'default' => false, 'internal' => true],
+        'ews_leave_files' => ['group' => 'features', 'label' => 'Leave attachments: which leave types take files, and the months they are kept after the leave', 'kind' => 'grouped', 'default' => [], 'builtin' => 'no type; 12 months', 'page' => 'ews31-features'],
         'ews_feature_office_minimum' => ['group' => 'features', 'label' => 'Office minimum', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_feature_week_lock' => ['group' => 'features', 'label' => 'Week lock', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_feature_skeleton' => ['group' => 'features', 'label' => 'Skeleton loading (a grey outline of the next screen while it loads)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],

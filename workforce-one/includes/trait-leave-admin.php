@@ -42,12 +42,13 @@ trait EWS_Leave_Admin_Trait {
         }
         echo $this->render_template('admin/leaves',[
             'types'=>(array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types ORDER BY id ASC"),
+            'file_rules'=>$this->leave_files_type_rules(),   // leave attachments (3.31.174): null while off
             'employees'=>$this->people_active_list(),
             'year'=>$year,'years'=>$years,'shown_year'=>$shown_year,'balances'=>$balance_rows,
             'saved'=>isset($_GET['leave_admin_saved']),'recorded'=>isset($_GET['leave_recorded']),
             'record_error'=>isset($_GET['leave_record_error'])?sanitize_text_field(wp_unslash($_GET['leave_record_error'])):'',
             'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),
-            'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),
+            'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url(),
         ]);
     }
 
@@ -126,7 +127,8 @@ trait EWS_Leave_Admin_Trait {
             $wpdb->insert($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>1,'paid_percent'=>$paid??100]+($rules??[]));
             $id=(int)$wpdb->insert_id;
         }
-        $this->audit('leave_type_update','leave_type',$id,$name.($rules?' · '.$rules['kind'].($rules['kind']==='unplanned'?' up to '.$rules['after_days'].' day(s) after':'').' · carry '.$rules['carry_mode'].($rules['carry_mode']==='max'?' '.$rules['carry_max']:''):''));
+        $files=$this->leave_files_type_save($id,wp_unslash($_POST));   // leave attachments (3.31.174): only while on
+        $this->audit('leave_type_update','leave_type',$id,$name.$files.($rules?' · '.$rules['kind'].($rules['kind']==='unplanned'?' up to '.$rules['after_days'].' day(s) after':'').' · carry '.$rules['carry_mode'].($rules['carry_mode']==='max'?' '.$rules['carry_max']:''):''));
         $this->leave_admin_redirect(['leave_admin_saved'=>1]);
     }
 
@@ -162,7 +164,7 @@ trait EWS_Leave_Admin_Trait {
     private function leave_admin_return_view($tab){
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters and a preview
         $base=['tab'=>$tab,'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),'employees'=>$this->people_active_list(),
-            'error'=>isset($_GET['lr_error'])?$this->leave_admin_return_error(sanitize_key($_GET['lr_error'])):'','done'=>isset($_GET['lr_done'])?sanitize_key($_GET['lr_done']):'','holiday_tab'=>$this->leave_holidays_on()];
+            'error'=>isset($_GET['lr_error'])?$this->leave_admin_return_error(sanitize_key($_GET['lr_error'])):'','done'=>isset($_GET['lr_done'])?sanitize_key($_GET['lr_done']):'','holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url()];
         $today=current_time('Y-m-d');
         if($tab==='changed'){
             $from=sanitize_text_field(wp_unslash($_GET['from']??''));$to=sanitize_text_field(wp_unslash($_GET['to']??''));

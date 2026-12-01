@@ -266,7 +266,9 @@ trait EWS_Frontend_Trait {
             }
             if(isset($_GET['leave_error'])){
                 $m=['self'=>__('You cannot decide your own request. Another approver must.','workforce-one'),'date'=>__('Please select a valid future date range.','workforce-one'),'no_working_days'=>__('The selected range contains no working days.','workforce-one'),'overlap'=>__('You already have a pending or approved leave overlapping this period.','workforce-one'),'balance'=>__('Insufficient available balance for this Leave Type.','workforce-one'),'cross_year'=>__('A leave cannot span two calendar years. Please submit one request for each year.','workforce-one'),'too_late'=>__('This leave can no longer be asked for those days: it is too long after them.','workforce-one'),'employee'=>__('Your account is not linked to an active employee.','workforce-one'),'save'=>__('We could not save the leave request. Please try again.','workforce-one'),'busy'=>__('Another request of yours is being saved. Try again in a moment.','workforce-one'),'note'=>__('Write why you reject it, then reject it again.','workforce-one'),'substitute'=>__('Pick who decides for you while you are away.','workforce-one'),'substitute_bad'=>__('That person cannot decide for you on these days (away themselves, or not allowed). Pick someone else.','workforce-one'),'moved'=>__('This request moved to another approval level since you opened the page, so nothing was changed. Open it again to see where it is.','workforce-one'),'decided'=>__('It was already decided, so nothing was changed.','workforce-one')];
-                return $this->ux_modal(__('Leave Request Not Submitted','workforce-one'),$m[sanitize_key($_GET['leave_error'])]??__('Please review the leave details and try again.','workforce-one'),'error');
+                $code=sanitize_key($_GET['leave_error']);
+                if(strpos($code,'files_')===0)return $this->ux_modal(__('Leave Request Not Submitted','workforce-one'),$this->leave_files_message($code),'error');   // leave attachments (3.31.174)
+                return $this->ux_modal(__('Leave Request Not Submitted','workforce-one'),$m[$code]??__('Please review the leave details and try again.','workforce-one'),'error');
             }
             if(isset($_GET['early_error'])){
                 $m=['future_date'=>__('Please select a future date for Early Leave.','workforce-one'),'working_day'=>__('Early Leave is available only on a configured working day.','workforce-one'),'office_only'=>__('Early Leave is available only on an Office workday. It cannot be requested on Work From Home or Leave/Vacation days.','workforce-one'),'max_duration'=>__('The requested Early Leave exceeds the maximum duration allowed for one request.','workforce-one'),'monthly_limit'=>__('The requested Early Leave exceeds the remaining monthly allowance.','workforce-one'),'save'=>__('We could not submit the Early Leave request. Please try again.','workforce-one'),'approval_conflict'=>__('This request can no longer be approved because the employee is no longer scheduled for an eligible Office workday.','workforce-one'),'decided'=>__('This request was already decided or withdrawn, so nothing was changed.','workforce-one')];
@@ -294,7 +296,7 @@ trait EWS_Frontend_Trait {
 
     public function enqueue_frontend_assets(){
             $root=plugin_dir_url(dirname(__DIR__) . '/employee-schedule-manager.php');
-            $ver=defined('EWS_VERSION') ? EWS_VERSION : '3.22.81';
+            $ver=defined('EWS_ASSET_VERSION') ? EWS_ASSET_VERSION : '3.22.81';
             // Page-specific scripts: registered on every front-end request (a view can also be
             // rendered by its own shortcode) and enqueued by the view that needs them.
             wp_register_script('workforce-one-jsqr', $root.'assets/vendor/jsQR-1.4.0.js', [], '1.4.0', true);

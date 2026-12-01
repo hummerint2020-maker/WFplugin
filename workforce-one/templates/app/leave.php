@@ -63,11 +63,11 @@ $early_messages = [
     <div class="ews-vac-card wfo-leave-card">
         <div class="wfo-card-title"><span class="wfo-card-icon"><?php echo Icons::svg('leave', 20); ?></span><h3><?php esc_html_e('Request Leave', 'workforce-one'); ?></h3></div>
         <p class="wfo-help"><?php esc_html_e('Select a Leave Type and future date range. Working days are calculated automatically.', 'workforce-one'); ?></p>
-        <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_vacation_request_create'); ?><input type="hidden" name="action" value="ews_vacation_request_create">
+        <form method="post" action="<?php echo esc_url($post_url); ?>"<?php $lf_on = (bool) array_filter($types, static function ($t) { return ($t['files'] ?? 'none') !== 'none'; }); /* leave attachments (3.31.174): only while on */ echo $lf_on ? ' enctype="multipart/form-data"' : ''; ?>><?php wp_nonce_field('ews_vacation_request_create'); ?><input type="hidden" name="action" value="ews_vacation_request_create">
             <div class="ews-vac-field"><label for="ews-vac-type"><?php esc_html_e('Leave Type', 'workforce-one'); ?></label><select id="ews-vac-type" name="leave_type_id" required>
                 <?php foreach ($types as $t): ?>
                     <?php /* translators: %s: available days */ ?>
-                    <option value="<?php echo (int) $t['id']; ?>" data-earliest="<?php echo esc_attr($t['earliest']); ?>" data-hint="<?php echo esc_attr($t['unplanned'] ? ($t['after'] ? sprintf(/* translators: %d: number of days */ _n('Unplanned leave: you can ask for it on the day or up to %d day after it.', 'Unplanned leave: you can ask for it on the day or up to %d days after it.', $t['after'], 'workforce-one'), $t['after']) : __('Unplanned leave: you can ask for it on the day itself.', 'workforce-one')) : __('Planned leave: ask for it before the day starts.', 'workforce-one')); ?>"><?php echo esc_html($t['name'] . ' — ' . ($t['deducts'] ? sprintf(__('Available: %s', 'workforce-one'), $t['available']) : __('No balance deduction', 'workforce-one'))); ?></option>
+                    <option value="<?php echo (int) $t['id']; ?>"<?php echo $lf_on ? ' data-files="' . esc_attr($t['files'] ?? 'none') . '"' : ''; ?> data-earliest="<?php echo esc_attr($t['earliest']); ?>" data-hint="<?php echo esc_attr($t['unplanned'] ? ($t['after'] ? sprintf(/* translators: %d: number of days */ _n('Unplanned leave: you can ask for it on the day or up to %d day after it.', 'Unplanned leave: you can ask for it on the day or up to %d days after it.', $t['after'], 'workforce-one'), $t['after']) : __('Unplanned leave: you can ask for it on the day itself.', 'workforce-one')) : __('Planned leave: ask for it before the day starts.', 'workforce-one')); ?>"><?php echo esc_html($t['name'] . ' — ' . ($t['deducts'] ? sprintf(__('Available: %s', 'workforce-one'), $t['available']) : __('No balance deduction', 'workforce-one'))); ?></option>
                 <?php endforeach; ?>
             </select></div>
             <p class="wfo-help" id="ews-vac-kind" aria-live="polite"></p>
@@ -78,6 +78,7 @@ $early_messages = [
             <?php /* translators: %d: number of working days */ ?>
             <div id="ews-vac-days" class="ews-vac-count" role="status" data-working-days="<?php echo esc_attr(wp_json_encode($working_days)); ?>" data-invalid="<?php esc_attr_e('Select a valid date range.', 'workforce-one'); ?>" data-count="<?php esc_attr_e('%d working day(s) requested.', 'workforce-one'); ?>"><?php esc_html_e('Select dates to calculate working days.', 'workforce-one'); ?></div>
             <?php $sub_id = 'ews-vac-substitute'; $sub_class = 'ews-vac-field'; include __DIR__ . '/substitute-field.php'; ?>
+<?php if ($lf_on): $lf_id = 'ews-vac-files'; $lf_show = ($types[0]['files'] ?? 'none') !== 'none'; $lf_class = 'ews-vac-field'; $lf_max = (int) min(10485760, wp_max_upload_size()); include __DIR__ . '/leave-files-field.php'; endif; ?>
             <div class="ews-vac-field"><label for="ews-vac-reason"><?php esc_html_e('Reason', 'workforce-one'); ?> <span class="wfo-optional"><?php esc_html_e('(optional)', 'workforce-one'); ?></span></label><textarea id="ews-vac-reason" name="reason" rows="3"></textarea></div>
             <button class="ews-btn ews-vac-submit" type="submit"><?php echo Icons::svg('arrow', 18, 2); ?><span><?php esc_html_e('Submit Leave Request', 'workforce-one'); ?></span></button>
         </form>
@@ -116,6 +117,7 @@ $early_messages = [
             <div class="ews-vac-date"><strong><?php echo esc_html($r->employee_name); ?></strong><span><?php echo esc_html($r->type_name . $level($r)); ?></span></div>
             <div class="ews-vac-meta"><?php echo esc_html($range((string) $r->start_date, (string) $r->end_date) . ' · ' . $days_label($r->requested_days) . ($r->reason ? ' · ' . $r->reason : '')); ?></div>
             <?php $om = $r->om ?? null; include __DIR__ . '/om-leave-note.php'; ?>
+<?php if (!empty($r->files)): $lf = $r->files; include __DIR__ . '/leave-files.php'; endif; /* leave attachments (3.31.174) */ ?>
             <?php echo $decision_form('ews_vacation_request_respond', 'ews_vacation_respond', (int) $r->id, __('Approve', 'workforce-one'), (int) ($r->approval_step ?? 0)); ?>
         </div><span class="ews-vac-status ews-vac-pending"><?php echo Icons::svg('overtime', 14, 2.2); ?><?php esc_html_e('Pending', 'workforce-one'); ?></span></div>
     <?php endforeach; ?>

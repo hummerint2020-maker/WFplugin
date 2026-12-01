@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) exit;
             <tr>
                 <td><strong><?php echo esc_html($r['title']); ?></strong></td>
                 <td><?php echo esc_html($r['employee']); ?></td>
-                <td><?php echo esc_html($r['detail']); ?></td>
+                <td><?php echo esc_html($r['detail']); ?><?php if (!empty($r['files'])): /* leave attachments (3.31.174) */ ?><div class="wfo-lf-hubfiles" style="margin-top:4px"><?php if ($r['files']['links']): ?><?php esc_html_e('Files:', 'workforce-one'); ?> <?php foreach ($r['files']['links'] as $i => $u): ?><?php echo $i ? ' · ' : ''; ?><a href="<?php echo esc_url($u); ?>" target="_blank" rel="noopener"><?php /* translators: %d: the file's number */ echo esc_html(sprintf(__('File %d', 'workforce-one'), $i + 1)); ?></a><?php endforeach; ?><?php else: ?><?php echo esc_html(sprintf(/* translators: %d: number of files */ _n('%d file attached (administrators and HR can open it)', '%d files attached (administrators and HR can open them)', $r['files']['count'], 'workforce-one'), $r['files']['count'])); ?><?php endif; ?></div><?php endif; ?></td>
                 <td><?php echo esc_html($r['approval']); ?></td>
                 <td><?php echo esc_html($r['requested_at']); ?></td>
                 <td><div style="display:flex;gap:7px;flex-wrap:wrap">

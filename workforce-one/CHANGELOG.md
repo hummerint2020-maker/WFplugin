@@ -1,5 +1,55 @@
 # Changelog
 
+## 3.31.174
+### Leave attachments (owner, 2026-11-30; docs/tasks/leave-attachments.md, mockups docs/mockups/leave-attachments/)
+A photo or PDF with a leave request (a medical report for sick leave), seen by the approvers before they decide. Off by default:
+with it off nothing changes, apart from the new "Leave attachments" card on Feature Configuration.
+- **Per leave type** (the Leaves page, while on): no files, optional, or required. No type takes files until the administrator
+  chooses.
+- **Asking for leave** (New request and the Leave page). Two buttons: "Take a photo" opens the camera; "Choose a file" opens the
+  gallery, Files or Drive.
+  - A photo or a PDF, up to 3 files, 10 MB each.
+  - A photo is made smaller on the phone before sending.
+  - A required type cannot be sent without a file.
+- **My requests**. While the request waits, the employee adds or removes files. After a level has approved, they can add but not
+  remove. Once it is decided the files are locked. The last file of a required type cannot be removed.
+- **The approver** sees the files on My approvals (and the Leave page) above Approve and Reject. Nothing is loaded with the page
+  (owner): a photo is a "Show" button that opens it over the page; a PDF opens in the browser. If a type was made required after the request was sent, the card says "No file attached" and it can still be
+  decided. The Requests Hub has links to the files; its report and export show a count only.
+- **Who may open a file**:
+  - the employee;
+  - everyone on the request's approval path (any level, whoever decided, the substitutes);
+  - site administrators;
+  - the new permission "See leave attachments" (HR; given to EWS Administrator).
+
+  A leave decided without approval levels: administrators and that permission only. Opening a file is in the Audit Log, once a day
+  per person and file.
+- **Kept safe**:
+  - Private files with random names, served only after the check, never cached.
+  - The kind is read from the file's own bytes; SVG, WebP and anything else is refused.
+  - A photo is saved again without its EXIF (the place it was taken) and opens in a sandbox.
+  - It cannot be turned on while the server lets private files be opened by a direct link (the existing warning).
+- **Deleted after 12 months** (3, 6, 12, 24 or 36) from the leave's last day, by the daily privacy cleanup, also when the feature
+  is later switched off. Files of requests still waiting are never deleted. The request stays, with a note that its files were
+  deleted.
+- **HR's tab** (owner, after testing): Leaves → "Leave attachments" lists every leave that has files, waiting and decided, with links
+  to them; files deleted by the cleanup show as deleted. Filters: employee and month. Only "See leave attachments" and site
+  administrators see it, and only while the feature is on; HR who may not open the Leaves page has it as a menu tab of its own.
+- The Nginx rule in the private files warning now also covers HR letters and leave attachments.
+- **Lists look like lists** (owner, testing): the lists of the New request sheets (Leave Type, the substitute, …) show a chevron;
+  phones drew no arrow on them, so they looked like text boxes.
+- **The page behind stays still** (owner, testing): while a sheet (New request, a form) or the More menu is open, the page behind it no
+  longer scrolls, and a scroll that reaches the end of the sheet stops there.
+- **Swipe down to close** (owner, testing): on a phone, the More menu and the form sheets close when pulled down from their top
+  edge (the handle); a scroll anywhere else in the sheet still scrolls it. A short pull goes back.
+- **A new build always reaches the phone** (owner, testing): the plugin's files are addressed (and the installed app's offline cache
+  named) with the version and the build's date, so a build that keeps the version number (a test zip, a hotfix) replaces the old
+  scripts in browsers and in the installed app. Swipe-down did not work on the phone because the app still used the old script.
+- **Skeleton loading in its place** (owner, testing): on a phone the page's real shape was drawn 14px to the side (it was measured
+  from the content's outer edge and drawn inside its padding). Both now use the inner box; the shapes noted before are dropped and
+  noted again (`wfo_skel_v2:`).
+- Tests: tests/e2e_leave_files.py and tests/unit/LeaveFilesTest.php.
+
 ## 3.31.173
 ### The splash screen and skeleton loading on phones (owner, 2026-11-30)
 - **The splash screen shows once each time the app is opened**, not on every page. The owner had turned it off because it

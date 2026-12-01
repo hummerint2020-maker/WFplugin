@@ -79,6 +79,8 @@ use WorkforceOne\HrLetters\Data\LetterQuery;
 use WorkforceOne\Requests\Data\HubReportQuery;
 use WorkforceOne\Requests\Data\WordPressHubReportQuery;
 use WorkforceOne\Leave\Data\LeaveDayQuery;
+use WorkforceOne\Leave\Data\LeaveFileStore;
+use WorkforceOne\Leave\Data\WordPressLeaveFileStore;
 use WorkforceOne\Leave\Data\WordPressLeaveDayQuery;
 use WorkforceOne\Leave\Data\LeaveHolidayStore;
 use WorkforceOne\Leave\Data\WordPressLeaveHolidayStore;
@@ -515,6 +517,13 @@ final class Services
     public function scheduleDays(): ScheduleDayService
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new ScheduleDayService($this->scheduleDayStore(), $this->people(), $this->scheduleNotifier, $this->audit, $this->clock);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** The files attached to leave requests (3.31.174). */
+    public function leaveFiles(): LeaveFileStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressLeaveFileStore($this->db);
         return $this->made[__FUNCTION__];
     }
 

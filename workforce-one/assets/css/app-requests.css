@@ -76,6 +76,8 @@ dialog.wfo-sheet[open]{animation:wfo-sheet-in .2s ease-out}
 .wfo-rq-field>label,.wfo-rq-field>.wfo-rq-label{font-size:12.5px;font-weight:600;color:#3B4466}
 .wfo-sheet .wfo-rq-field input,.wfo-sheet .wfo-rq-field select,.wfo-sheet .wfo-rq-field textarea{width:100%;box-sizing:border-box;min-height:46px;margin:0;padding:10px 12px;border:1px solid #DDE0EC;border-radius:var(--wfo-r-ctl,14px);background:#fff;color:var(--wfo-ink,#141A33);font:inherit;font-size:16px;box-shadow:none}
 .wfo-sheet .wfo-rq-field textarea{min-height:72px;resize:vertical}
+/* A list looks like one (owner, 2026-11-30): a chevron, as phones draw no arrow on a styled select. */
+.wfo-sheet .wfo-rq-field select{-webkit-appearance:none;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B3FD9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:14px 14px;cursor:pointer}
 .wfo-sheet .wfo-rq-field input:focus,.wfo-sheet .wfo-rq-field select:focus,.wfo-sheet .wfo-rq-field textarea:focus{outline:none;border-color:var(--wfo-pri,#5B3FD9);box-shadow:0 0 0 3px var(--wfo-pri-soft,#EBE8FA)}
 .wfo-rq-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .wfo-rq-days{display:flex;gap:6px}

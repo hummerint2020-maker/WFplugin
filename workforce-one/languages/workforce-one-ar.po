@@ -11746,3 +11746,228 @@ msgstr "اسأل الذكاء الاصطناعي عن التقارير"
 
 msgid "See the AI weekly summary"
 msgstr "عرض الملخص الأسبوعي بالذكاء الاصطناعي"
+
+msgid "(required)"
+msgstr "(مطلوب)"
+
+msgid "A file could not be uploaded. Try again."
+msgstr "تعذّر رفع ملف. حاول مرة أخرى."
+
+msgid "A file is larger than %s. Take a photo of it instead, or send a smaller copy."
+msgstr "أحد الملفات أكبر من %s. صوّره بدلًا من ذلك، أو أرسل نسخة أصغر."
+
+msgid "A level has already approved it, so its files can no longer be removed. You can still add one."
+msgstr "وافق عليه أحد المستويات بالفعل، لذا لا يمكن حذف ملفاته. لا يزال بإمكانك إضافة ملف."
+
+msgid "A level has approved: you can add files, not remove them."
+msgstr "وافق أحد المستويات: يمكنك إضافة ملفات، لا حذفها."
+
+msgid "A photo is too large to open. Take it again at a normal size."
+msgstr "إحدى الصور كبيرة جدًا ولا يمكن فتحها. التقطها مرة أخرى بحجم عادي."
+
+msgid "A photo or PDF (a medical report, say) with the request, seen by the approvers. Required: the request cannot be sent without one."
+msgstr "صورة أو PDF (تقرير طبي مثلًا) مع الطلب، يراها المعتمدون. مطلوب: لا يمكن إرسال الطلب بدونه."
+
+msgid "A request can have up to %d files."
+msgstr "يمكن أن يحتوي الطلب على %d ملفات كحد أقصى."
+
+msgid "Add a file"
+msgstr "أضف ملفًا"
+
+msgid "Choose a file"
+msgstr "اختر ملفًا"
+
+msgid "Correction photos, task files, daily workers' photos, Face Sign In photos, HR letters and leave attachments are protected by .htaccess, which this server ignores (Nginx, for example). Anyone with a file's link could open it."
+msgstr "صور التصحيحات وملفات المهام وصور العمالة اليومية وصور تسجيل الدخول بالوجه وخطابات الموارد البشرية ومرفقات الإجازات محمية بملف ‎.htaccess‎، وهذا الخادم يتجاهله (Nginx مثلًا). أي شخص لديه رابط الملف يمكنه فتحه."
+
+msgid "Counted from the leave's last day. The request itself stays, with a note that its file was deleted. Files of requests still waiting are never deleted. They are deleted on time even if you turn this off later."
+msgstr "تُحسب من آخر يوم في الإجازة. يبقى الطلب نفسه مع ملاحظة بأن ملفه حُذف. لا تُحذف أبدًا ملفات الطلبات التي لا تزال في الانتظار. وتُحذف في موعدها حتى لو أوقفت هذه الميزة لاحقًا."
+
+msgid "Delete files after"
+msgstr "احذف الملفات بعد"
+
+msgid "File %d"
+msgstr "ملف %d"
+
+msgid "Files"
+msgstr "الملفات"
+
+msgid "Files are locked after the decision."
+msgstr "الملفات مقفلة بعد القرار."
+
+msgid "Files:"
+msgstr "الملفات:"
+
+msgid "HEIC photo"
+msgstr "صورة HEIC"
+
+msgid "It cannot be turned on yet."
+msgstr "لا يمكن تشغيلها بعد."
+
+msgid "It was already decided, so its files can no longer change."
+msgstr "تم البت فيه بالفعل، لذا لا يمكن تغيير ملفاته."
+
+msgid "Leave attachments"
+msgstr "مرفقات الإجازات"
+
+msgid "Medical report or other file"
+msgstr "تقرير طبي أو ملف آخر"
+
+msgid "No file attached. This type needs one; it started needing it after the request was sent, so it can still be decided."
+msgstr "لا يوجد ملف مرفق. هذا النوع يحتاج ملفًا؛ أصبح مطلوبًا بعد إرسال الطلب، لذا يمكن البت فيه."
+
+msgid "No files"
+msgstr "بدون ملفات"
+
+msgid "No type takes files until you choose one on the Leaves page: no files, optional, or required."
+msgstr "لا يقبل أي نوع ملفات حتى تختار ذلك من صفحة الإجازات: بدون ملفات، أو اختياري، أو مطلوب."
+
+msgid "Only a photo (JPG, PNG, HEIC) or a PDF can be attached."
+msgstr "يمكن إرفاق صورة (JPG أو PNG أو HEIC) أو ملف PDF فقط."
+
+msgid "Only a photo or a PDF can be attached."
+msgstr "يمكن إرفاق صورة أو ملف PDF فقط."
+
+msgid "Only site administrators can change leave attachments."
+msgstr "مسؤولو الموقع فقط يمكنهم تغيير مرفقات الإجازات."
+
+msgid "Only the approvers on its path, administrators and HR can open the files."
+msgstr "المعتمدون في مساره والمسؤولون والموارد البشرية فقط يمكنهم فتح الملفات."
+
+msgid "Photo or PDF · up to 3 files · %s each. Only your approvers and HR can see it."
+msgstr "صورة أو PDF · حتى 3 ملفات · %s للملف. لا يراها إلا المعتمدون والموارد البشرية."
+
+msgid "Private files can be opened by a direct link on this server, and these are medical files. Fix it as the warning at the top of the page says (or set WFO_PRIVATE_DIR outside the website folder), then turn it on."
+msgstr "يمكن فتح الملفات الخاصة برابط مباشر على هذا الخادم، وهذه ملفات طبية. أصلح ذلك كما يوضح التحذير أعلى الصفحة (أو اضبط WFO_PRIVATE_DIR خارج مجلد الموقع)، ثم شغّلها."
+
+msgid "Remove this file?"
+msgstr "حذف هذا الملف؟"
+
+msgid "Take a photo"
+msgstr "صوّر"
+
+msgid "The employee uploads a photo or PDF (a medical report, say) with a leave request, and the approvers see it before they decide. Photo or PDF, up to 3 files, 10 MB each. Off by default."
+msgstr "يرفع الموظف صورة أو PDF (تقريرًا طبيًا مثلًا) مع طلب الإجازة، ويراه المعتمدون قبل أن يقرروا. صورة أو PDF، حتى 3 ملفات، 10 ميجابايت للملف. مقفلة افتراضيًا."
+
+msgid "The employee who sent it, the approvers on its path (and their substitutes), site administrators, and whoever has \"See leave attachments\" (the EWS Administrator role by default). A leave decided without approval levels: administrators and \"See leave attachments\" only."
+msgstr "الموظف صاحب الطلب، والمعتمدون في مساره (وبدلاؤهم)، ومسؤولو الموقع، ومن لديه صلاحية «عرض مرفقات الإجازات» (دور EWS Administrator افتراضيًا). الإجازة التي يُبت فيها بدون مستويات موافقة: المسؤولون ومن لديه «عرض مرفقات الإجازات» فقط."
+
+msgid "The file could not be saved. Try again."
+msgstr "تعذّر حفظ الملف. حاول مرة أخرى."
+
+msgid "The file was added. Your approvers can see it now."
+msgstr "تمت إضافة الملف. يمكن للمعتمدين رؤيته الآن."
+
+msgid "The file was removed."
+msgstr "تم حذف الملف."
+
+msgid "The files together were too large to send. Send fewer or smaller files."
+msgstr "الملفات معًا أكبر من أن تُرسل. أرسل ملفات أقل أو أصغر."
+
+msgid "This file is larger than %s. Take a photo of it instead, or send a smaller copy."
+msgstr "هذا الملف أكبر من %s. صوّره بدلًا من ذلك، أو أرسل نسخة أصغر."
+
+msgid "This leave type does not take files."
+msgstr "نوع الإجازة هذا لا يقبل ملفات."
+
+msgid "This leave type needs a file: add the new one first, then remove this one."
+msgstr "نوع الإجازة هذا يحتاج ملفًا: أضف الملف الجديد أولًا، ثم احذف هذا."
+
+msgid "This leave type needs a medical report or another file. Take a photo or choose one before sending."
+msgstr "نوع الإجازة هذا يحتاج تقريرًا طبيًا أو ملفًا آخر. صوّره أو اختره قبل الإرسال."
+
+msgid "This leave type needs a medical report or another file. Take a photo or choose one, then send it again."
+msgstr "نوع الإجازة هذا يحتاج تقريرًا طبيًا أو ملفًا آخر. صوّره أو اختره، ثم أرسل الطلب مرة أخرى."
+
+msgid "Up to %d files."
+msgstr "حتى %d ملفات."
+
+msgid "Who sees the files"
+msgstr "من يرى الملفات"
+
+msgid "You can add or remove files until it is decided."
+msgstr "يمكنك إضافة ملفات أو حذفها حتى يتم البت في الطلب."
+
+msgid "after resizing"
+msgstr "بعد التصغير"
+
+msgid "See leave attachments"
+msgstr "عرض مرفقات الإجازات"
+
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d ملف"
+msgstr[1] "%d ملف"
+msgstr[2] "%d ملف"
+msgstr[3] "%d ملفات"
+msgstr[4] "%d ملفًا"
+msgstr[5] "%d ملف"
+
+msgid "%d file attached."
+msgid_plural "%d files attached."
+msgstr[0] "%d ملف مرفق."
+msgstr[1] "%d ملف مرفق."
+msgstr[2] "%d ملف مرفق."
+msgstr[3] "%d ملفات مرفقة."
+msgstr[4] "%d ملفًا مرفقًا."
+msgstr[5] "%d ملف مرفق."
+
+msgid "%d file attached (administrators and HR can open it)"
+msgid_plural "%d files attached (administrators and HR can open them)"
+msgstr[0] "%d ملف مرفق (يفتحه المسؤولون والموارد البشرية)"
+msgstr[1] "%d ملف مرفق (يفتحه المسؤولون والموارد البشرية)"
+msgstr[2] "%d ملف مرفق (يفتحهما المسؤولون والموارد البشرية)"
+msgstr[3] "%d ملفات مرفقة (يفتحها المسؤولون والموارد البشرية)"
+msgstr[4] "%d ملفًا مرفقًا (يفتحها المسؤولون والموارد البشرية)"
+msgstr[5] "%d ملف مرفق (يفتحها المسؤولون والموارد البشرية)"
+
+msgid "%d file deleted"
+msgid_plural "%d files deleted"
+msgstr[0] "%d ملف محذوف"
+msgstr[1] "%d ملف محذوف"
+msgstr[2] "%d ملف محذوف"
+msgstr[3] "%d ملفات محذوفة"
+msgstr[4] "%d ملفًا محذوفًا"
+msgstr[5] "%d ملف محذوف"
+
+msgid "%d month after the leave's last day"
+msgid_plural "%d months after the leave's last day"
+msgstr[0] "بعد %d شهر من آخر يوم في الإجازة"
+msgstr[1] "بعد %d شهر من آخر يوم في الإجازة"
+msgstr[2] "بعد %d شهر من آخر يوم في الإجازة"
+msgstr[3] "بعد %d أشهر من آخر يوم في الإجازة"
+msgstr[4] "بعد %d شهرًا من آخر يوم في الإجازة"
+msgstr[5] "بعد %d شهر من آخر يوم في الإجازة"
+
+msgid "All employees"
+msgstr "كل الموظفين"
+
+msgid "Every leave that has files, waiting or decided. Opening a file is recorded in the Audit Log."
+msgstr "كل الإجازات التي لها ملفات، المنتظرة والتي تم البت فيها. فتح أي ملف يُسجَّل في سجل التدقيق."
+
+msgid "No leave has files."
+msgstr "لا توجد إجازة لها ملفات."
+
+msgid "Shown only to \"See leave attachments\" and site administrators."
+msgstr "تظهر فقط لمن لديه «عرض مرفقات الإجازات» ولمسؤولي الموقع."
+
+msgid "%1$d file deleted after %2$d months"
+msgid_plural "%1$d files deleted after %2$d months"
+msgstr[0] "%1$d ملف حُذف بعد %2$d شهرًا"
+msgstr[1] "%1$d ملف حُذف بعد %2$d شهرًا"
+msgstr[2] "%1$d ملف حُذف بعد %2$d شهرًا"
+msgstr[3] "%1$d ملفات حُذفت بعد %2$d شهرًا"
+msgstr[4] "%1$d ملفًا حُذف بعد %2$d شهرًا"
+msgstr[5] "%1$d ملف حُذف بعد %2$d شهرًا"
+
+msgid "%d leave with files."
+msgid_plural "%d leaves with files."
+msgstr[0] "%d إجازة لها ملفات."
+msgstr[1] "%d إجازة لها ملفات."
+msgstr[2] "%d إجازة لها ملفات."
+msgstr[3] "%d إجازات لها ملفات."
+msgstr[4] "%d إجازة لها ملفات."
+msgstr[5] "%d إجازة لها ملفات."
+
+msgid "Show %s"
+msgstr "عرض %s"

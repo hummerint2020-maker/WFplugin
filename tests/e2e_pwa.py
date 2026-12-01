@@ -41,7 +41,9 @@ check('the SVG icon is served', st == 200 and h.get('Content-Type', '').startswi
 st, sw, h = emp.req('/?ews_pwa=sw')
 check('the service worker is served as JavaScript for the whole site', st == 200 and 'javascript' in h.get('Content-Type', '') and h.get('Service-Worker-Allowed') == '/', (st, h.get('Content-Type'), h.get('Service-Worker-Allowed')))
 check('...never cached by the browser (updates reach phones)', 'no-cache' in h.get('Cache-Control', '') or 'no-store' in h.get('Cache-Control', ''))
-check('...its cache is named after the plugin version (a new version replaces it)', 'const CACHE="employee-hub-v%s";' % VERSION in sw, sw[:200])
+ASSET = php("echo EWS_ASSET_VERSION;").strip()
+check('...its cache is named after the plugin version and its build (a new version, or a new build of the same one, replaces it)',
+      'const CACHE="employee-hub-v%s";' % ASSET in sw and ASSET.startswith(VERSION + '.') and ASSET != VERSION, (ASSET, sw[:200]))
 assets = json.loads(re.search(r'const STATIC_ASSETS=(\[.*?\]);', sw).group(1)) if 'STATIC_ASSETS' in sw else []
 check('...the assets it stores offline all load', len(assets) == 5 and all(emp.req(a.split('127.0.0.1:8080')[-1])[0] == 200 for a in assets), assets)
 apath = json.loads(re.search(r'const ASSETS_PATH=(".*?");', sw).group(1)) if 'ASSETS_PATH' in sw else ''

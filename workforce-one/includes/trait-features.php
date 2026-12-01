@@ -90,6 +90,7 @@ trait EWS_Features_Trait {
             'privacy_html'=>$this->privacy_settings_section(),
             'planner'=>$this->sp_features_view(),   // schedule planner (3.31.170)
             'ai'=>$this->ai_features_view(),   // AI on reports (3.31.172)
+            'leave_files'=>$this->leave_files_features_view(),   // Leave attachments (3.31.174)
             'office_minimum'=>$om_tab['settings'],'om_teams'=>$this->om_admin_teams($om_tab['dept']),'om_managers'=>$this->om_admin_managers($om_tab['dept']),'om_statuses'=>$this->schedule_type_names(true),
             'om_departments'=>$om_tab['departments'],'om_dept'=>$om_tab['dept'],'om_dept_own'=>$om_tab['own'],
             'week_lock'=>$this->week_lock_settings(),'week_lock_next'=>$this->week_lock_next(),'timezone'=>wp_timezone_string(),'week_lock_can'=>$this->week_lock_can_override(),
@@ -144,6 +145,8 @@ trait EWS_Features_Trait {
         $ai=$this->ai_features_validate($post);   // AI on reports (3.31.172)
         [$early,$error]=FeatureSettings::earlyLeave($post['early_leave_max']??120,$post['early_leave_monthly']??240);
         if($error)$this->features_redirect(['features_error'=>$error]);
+        // Leave attachments (3.31.174), checked last: turning it on asks the site about private files and makes its table.
+        $lf=$this->leave_files_features_validate($post);
 
         $splash_post=is_array($post['pwa_splash']??null)?$post['pwa_splash']:[];
         foreach(['title','subtitle'] as $k)$splash_post[$k]=sanitize_text_field($splash_post[$k]??'');
@@ -225,6 +228,7 @@ trait EWS_Features_Trait {
         $this->occasions_store($occ);
         $this->sp_features_save($sp);
         $this->ai_features_save($ai);
+        $this->leave_files_features_save($lf);
         // System health (3.31.110): the switch, how many requests give query detail, how long the daily history is kept.
         if(isset($post['health_present'])){
             $was=$this->health_enabled();$now=$flag('health_enabled')?1:0;

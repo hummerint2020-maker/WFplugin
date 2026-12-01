@@ -297,7 +297,7 @@ trait EWS_Ai_Reports_Trait {
     private function air_section(){
         if(!$this->air_can())return '';
         $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
-        $ver=defined('EWS_VERSION')?EWS_VERSION:'1';
+        $ver=defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'1';
         wp_enqueue_style('workforce-one-ai',$root.'assets/css/app-ai.css',['workforce-one'],$ver);
         wp_style_add_data('workforce-one-ai','rtl','replace');
         wp_enqueue_script('workforce-one-report-ask',$root.'assets/js/report-ask.js',[],$ver,true);

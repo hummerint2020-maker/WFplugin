@@ -56,6 +56,7 @@ trait EWS_Admin_Nav_Trait {
             'ews31-payroll'=>__('Payroll','workforce-one'),
             'ews31-advances'=>__('Advances','workforce-one'),
             'ews31-hr-letters'=>__('HR letters','workforce-one'),
+            'ews31-leave-files'=>__('Leave attachments','workforce-one'),
             'ews31-daily-workers'=>__('Daily workers','workforce-one'),
             'ews31-moments'=>__('Moments','workforce-one'),
             'ews31-smart-nudges'=>__('Nudges','workforce-one'),
@@ -79,7 +80,7 @@ trait EWS_Admin_Nav_Trait {
 
     /** Features that hide a tab while off (AdminNav::sections()). @return array<string,bool> */
     private function admin_nav_features(){
-        return ['face'=>$this->face_signin_enabled(),'recognition'=>$this->recognition_enabled(),'tasks'=>$this->tasks_enabled(),'org'=>$this->org_enabled(),'substitutes'=>$this->substitutes_enabled(),'advances'=>$this->advances_enabled(),'hr_letters'=>$this->hr_letters_enabled() || (bool)get_option('ews_hr_letters_ever'),'health'=>$this->health_enabled()&&$this->health_can_view(),'system_messages'=>$this->system_messages_enabled()];
+        return ['face'=>$this->face_signin_enabled(),'recognition'=>$this->recognition_enabled(),'tasks'=>$this->tasks_enabled(),'org'=>$this->org_enabled(),'substitutes'=>$this->substitutes_enabled(),'advances'=>$this->advances_enabled(),'hr_letters'=>$this->hr_letters_enabled() || (bool)get_option('ews_hr_letters_ever'),'health'=>$this->health_enabled()&&$this->health_can_view(),'system_messages'=>$this->system_messages_enabled(),'leave_files_alone'=>$this->leave_files_on() && !$this->can('ews_manage_settings')];
     }
 
     /** End of admin_menu: one menu item per section, the other pages kept but hidden. */
@@ -116,7 +117,11 @@ trait EWS_Admin_Nav_Trait {
     /** The page being shown, when it is one of the sections' pages. @return array{0:string,1:string}|null [section, tab] */
     private function admin_nav_current(){
         $page=sanitize_key($_GET['page']??''); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- navigation
-        return $page!==''?AdminNav::place($page):null;
+        $cur=$page!==''?AdminNav::place($page):null;
+        // A page that belongs under another tab (Leave attachments under Leaves) but is its own tab for this person (HR who may not
+        // open the Leaves page): its own tab is the current one.
+        if($cur && $cur[1]!==$page && !in_array($cur[1],$this->ews_admin_nav[$cur[0]]??[],true) && in_array($page,$this->ews_admin_nav[$cur[0]]??[],true))$cur[1]=$page;
+        return $cur;
     }
 
     /** Keeps "Workforce One" open in the menu on every section page. */

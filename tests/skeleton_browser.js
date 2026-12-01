@@ -85,7 +85,7 @@ const SHOTS = process.env.SKEL_SHOTS || '';
   // 3.31.173: Schedule was opened, so its shape is known: the next slow tap draws that shape, not the fixed table.
   // The page notes its shape 400 ms after it has loaded.
   await page.waitForFunction(() => Object.keys(localStorage).some(k => k.indexOf('|schedule|') > 0), null, { timeout: 5000 }).catch(() => {});
-  const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => k.indexOf('wfo_skel_v1:') === 0).map(k => [k, localStorage.getItem(k)]));
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => k.indexOf('wfo_skel_v2:') === 0).map(k => [k, localStorage.getItem(k)]));
   check('real shape: the views opened are kept, one note each', kept.some(k => k[0].indexOf('|schedule|') > 0), kept.map(k => k[0]));
   check('...only sizes and places: no words of the page', kept.length > 0 && kept.every(k => { const v = JSON.parse(k[1]); return Array.isArray(v.b) && v.b.every(b => (b[0] === 'c' || b[0] === 'b') && b.slice(1).every(n => typeof n === 'number')); }), kept.map(k => k[1].slice(0, 80)));
   slow = true; log.length = 0;

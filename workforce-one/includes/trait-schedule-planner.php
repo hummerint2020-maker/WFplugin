@@ -217,7 +217,7 @@ trait EWS_Schedule_Planner_Trait {
 
     private function sp_assets(){
         $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
-        $ver=defined('EWS_VERSION')?EWS_VERSION:'1';
+        $ver=defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'1';
         wp_enqueue_style('workforce-one-planner',$root.'assets/css/app-planner.css',['workforce-one'],$ver);
         wp_style_add_data('workforce-one-planner','rtl','replace');
         wp_enqueue_script('workforce-one-planner',$root.'assets/js/schedule-planner.js',['workforce-one-attendance-grid'],$ver,true);
@@ -638,7 +638,7 @@ trait EWS_Schedule_Planner_Trait {
 
     private function sp_assets_profile(){
         $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
-        wp_enqueue_style('workforce-one-planner',$root.'assets/css/app-planner.css',['workforce-one'],defined('EWS_VERSION')?EWS_VERSION:'1');
+        wp_enqueue_style('workforce-one-planner',$root.'assets/css/app-planner.css',['workforce-one'],defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'1');
         wp_style_add_data('workforce-one-planner','rtl','replace');
     }
 

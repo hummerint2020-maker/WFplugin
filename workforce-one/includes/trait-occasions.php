@@ -62,7 +62,7 @@ trait EWS_Occasions_Trait {
         if($done)return;
         $done=true;
         $root=plugin_dir_url(dirname(__DIR__).'/employee-schedule-manager.php');
-        wp_register_style('workforce-one-occasions',$root.'assets/css/occasions.css',[],defined('EWS_VERSION')?EWS_VERSION:'1');
+        wp_register_style('workforce-one-occasions',$root.'assets/css/occasions.css',[],defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'1');
         wp_style_add_data('workforce-one-occasions','rtl','replace');
         wp_enqueue_style('workforce-one-occasions');
         $vars=OccasionArt::VARS[$o['key']]??'';

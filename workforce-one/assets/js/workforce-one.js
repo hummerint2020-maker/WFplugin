@@ -540,3 +540,50 @@ document.addEventListener("DOMContentLoaded",function(){if(document.querySelecto
         v.querySelector(".wfo-photo-x").focus();
     });
 })();
+
+/* Swipe down to close a bottom sheet (owner, 2026-11-30): the More menu and the form sheets (New request, …). Only a drag that
+   starts on the sheet's top edge (its handle and the strip around it) moves it, so a sheet full of things still scrolls; pulled
+   down far enough, or quickly, it closes, otherwise it goes back. Phones only, where a sheet sits at the bottom. */
+(function(){
+    var ZONE=40,cur=null;
+    function sheetOf(t){
+        var d=t&&t.closest?t.closest("dialog[open]"):null;
+        if(!d)return null;
+        if(d.classList.contains("wfo-more"))return {dialog:d,box:d.querySelector(".wfo-more-sheet")};
+        if(d.classList.contains("wfo-sheet"))return {dialog:d,box:d};
+        return null;
+    }
+    document.addEventListener("touchstart",function(e){
+        if(e.touches.length!==1||window.innerWidth>700)return;
+        var s=sheetOf(e.target);
+        if(!s||!s.box)return;
+        var r=s.box.getBoundingClientRect(),y=e.touches[0].clientY;
+        if(y<r.top||y>r.top+ZONE)return;
+        cur={s:s,y0:y,t0:Date.now(),dy:0,moved:false};
+    },{passive:true});
+    document.addEventListener("touchmove",function(e){
+        if(!cur)return;
+        var dy=e.touches[0].clientY-cur.y0;
+        if(!cur.moved&&Math.abs(dy)<6)return;   // a tap on the close button or the profile is still a tap
+        if(!cur.moved){cur.moved=true;cur.s.box.style.transition="none";}
+        cur.dy=Math.max(0,dy);
+        cur.s.box.style.transform="translateY("+cur.dy+"px)";
+        if(e.cancelable)e.preventDefault();
+    },{passive:false});
+    function end(){
+        if(!cur)return;
+        var c=cur,box=c.s.box;cur=null;
+        if(!c.moved)return;
+        var fast=c.dy>40&&(Date.now()-c.t0)<250;
+        box.style.transition="transform .2s ease";
+        if(c.dy>90||fast){
+            box.style.transform="translateY(100%)";
+            setTimeout(function(){c.s.dialog.close();box.style.transition="";box.style.transform="";},200);
+        }else{
+            box.style.transform="";
+            setTimeout(function(){box.style.transition="";},220);
+        }
+    }
+    document.addEventListener("touchend",end);
+    document.addEventListener("touchcancel",end);
+})();

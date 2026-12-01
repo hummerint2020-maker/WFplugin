@@ -5,100 +5,100 @@ trait EWS_Admin_Trait {
 
     public function enqueue_admin_ui_foundation($hook_suffix){
         if(strpos((string)$hook_suffix, "page_ews31") === false && (string)$hook_suffix !== "toplevel_page_ews31") return;
-        wp_enqueue_style('workforce-one-ui', plugin_dir_url(__FILE__) . '../assets/css/workforce-one-ui.css', [], EWS_VERSION);
+        wp_enqueue_style('workforce-one-ui', plugin_dir_url(__FILE__) . '../assets/css/workforce-one-ui.css', [], EWS_ASSET_VERSION);
         wp_style_add_data('workforce-one-ui', 'rtl', 'replace');
         if(substr((string)$hook_suffix,-strlen('ews31-schedule-config'))==='ews31-schedule-config'){
-            wp_enqueue_style('workforce-one-admin-schedule-config', $this->plugin_url('assets/css/admin-schedule-config.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-schedule-config', $this->plugin_url('assets/css/admin-schedule-config.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-schedule-config', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-features'))==='ews31-features'||substr((string)$hook_suffix,-strlen('ews31-tasks'))==='ews31-tasks'){
-            wp_enqueue_style('workforce-one-admin-features', $this->plugin_url('assets/css/admin-features.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-features', $this->plugin_url('assets/css/admin-features.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-features', 'rtl', 'replace');
             if(substr((string)$hook_suffix,-strlen('ews31-features'))==='ews31-features'){
                 // Occasions (3.31.145): the swatches and the card's preview use the occasions' art; the words' picker and preview.
-                wp_enqueue_style('workforce-one-occasions', $this->plugin_url('assets/css/occasions.css'), [], EWS_VERSION);
+                wp_enqueue_style('workforce-one-occasions', $this->plugin_url('assets/css/occasions.css'), [], EWS_ASSET_VERSION);
                 wp_style_add_data('workforce-one-occasions', 'rtl', 'replace');
                 $occ_css='';foreach(\WorkforceOne\Settings\OccasionArt::VARS as $k=>$v)$occ_css.='.wfo-occ-'.$k.'{'.$v.'}';
                 wp_add_inline_style('workforce-one-occasions', $occ_css);
-                wp_enqueue_script('workforce-one-admin-occasions', $this->plugin_url('assets/js/admin-occasions.js'), [], EWS_VERSION, true);
+                wp_enqueue_script('workforce-one-admin-occasions', $this->plugin_url('assets/js/admin-occasions.js'), [], EWS_ASSET_VERSION, true);
             }
         }
         if(substr((string)$hook_suffix,-strlen('ews31-requests'))==='ews31-requests'&&$this->hub_reports_enabled()){   // Requests Hub reports (3.31.159); off: nothing more loads
-            wp_enqueue_style('workforce-one-admin-requests', $this->plugin_url('assets/css/admin-requests.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-requests', $this->plugin_url('assets/css/admin-requests.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-requests', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-notifications'))==='ews31-notifications'){
-            wp_enqueue_style('workforce-one-admin-notifications', $this->plugin_url('assets/css/admin-notifications.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-notifications', $this->plugin_url('assets/css/admin-notifications.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-notifications', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-achievements'))==='ews31-achievements'){
-            wp_enqueue_style('workforce-one-admin-achievements', $this->plugin_url('assets/css/admin-achievements.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-achievements', $this->plugin_url('assets/css/admin-achievements.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-achievements', 'rtl', 'replace');
-            wp_enqueue_script('workforce-one-admin-achievements', $this->plugin_url('assets/js/admin-achievements.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-achievements', $this->plugin_url('assets/js/admin-achievements.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-smart-nudges'))==='ews31-smart-nudges'){
-            wp_enqueue_style('workforce-one-admin-smart-nudges', $this->plugin_url('assets/css/admin-smart-nudges.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-smart-nudges', $this->plugin_url('assets/css/admin-smart-nudges.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-smart-nudges', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-employee-profile'))==='ews31-employee-profile'){
-            wp_enqueue_style('workforce-one-admin-employee-profile', $this->plugin_url('assets/css/admin-employee-profile.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-employee-profile', $this->plugin_url('assets/css/admin-employee-profile.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-employee-profile', 'rtl', 'replace');
         }
         // The details for letters (HR letters HL2): the profile's Edit form, Add Employee's section, the file page.
         if(substr((string)$hook_suffix,-strlen('ews31-employee-profile'))==='ews31-employee-profile' || substr((string)$hook_suffix,-strlen('ews31-employees'))==='ews31-employees'){
-            wp_enqueue_style('workforce-one-admin-employee-details', $this->plugin_url('assets/css/admin-employee-details.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-employee-details', $this->plugin_url('assets/css/admin-employee-details.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-employee-details', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-hr-letters'))==='ews31-hr-letters'){   // HR letters (HL3)
-            wp_enqueue_style('workforce-one-admin-hr-letters', $this->plugin_url('assets/css/admin-hr-letters.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-hr-letters', $this->plugin_url('assets/css/admin-hr-letters.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-hr-letters', 'rtl', 'replace');
-            wp_enqueue_script('workforce-one-admin-hr-letters', $this->plugin_url('assets/js/admin-hr-letters.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-hr-letters', $this->plugin_url('assets/js/admin-hr-letters.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls'){
-            wp_enqueue_style('workforce-one-admin-polls', $this->plugin_url('assets/css/admin-polls.css'), [], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-polls', $this->plugin_url('assets/css/admin-polls.css'), [], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-polls', 'rtl', 'replace');
-            wp_enqueue_script('workforce-one-admin-polls', $this->plugin_url('assets/js/admin-polls.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-polls', $this->plugin_url('assets/js/admin-polls.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls'||substr((string)$hook_suffix,-strlen('ews31-departments'))==='ews31-departments'||substr((string)$hook_suffix,-strlen('ews31-teams'))==='ews31-teams'||substr((string)$hook_suffix,-strlen('ews31-auto-attendance'))==='ews31-auto-attendance'){
-            wp_enqueue_script('workforce-one-admin-organization', $this->plugin_url('assets/js/admin-organization.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-organization', $this->plugin_url('assets/js/admin-organization.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-multi-locations'))==='ews31-multi-locations'){
-            wp_enqueue_script('workforce-one-admin-locations', $this->plugin_url('assets/js/admin-locations.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-locations', $this->plugin_url('assets/js/admin-locations.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-approvals'))==='ews31-approvals'){
-            wp_enqueue_script('workforce-one-admin-approvals', $this->plugin_url('assets/js/admin-approvals.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-approvals', $this->plugin_url('assets/js/admin-approvals.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-daily-workers'))==='ews31-daily-workers'){
-            wp_enqueue_style('workforce-one-admin-daily-workers', $this->plugin_url('assets/css/admin-daily-workers.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-daily-workers', $this->plugin_url('assets/css/admin-daily-workers.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-daily-workers', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-corrections'))==='ews31-corrections'){
-            wp_enqueue_style('workforce-one-admin-corrections', $this->plugin_url('assets/css/admin-corrections.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-corrections', $this->plugin_url('assets/css/admin-corrections.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-corrections', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-payroll'))==='ews31-payroll'){
-            wp_enqueue_style('workforce-one-admin-payroll', $this->plugin_url('assets/css/admin-payroll.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-payroll', $this->plugin_url('assets/css/admin-payroll.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-payroll', 'rtl', 'replace');
-            wp_enqueue_script('workforce-one-admin-organization', $this->plugin_url('assets/js/admin-organization.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-organization', $this->plugin_url('assets/js/admin-organization.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-settings-overview'))==='ews31-settings-overview'){
-            wp_enqueue_style('workforce-one-admin-settings-overview', $this->plugin_url('assets/css/admin-settings-overview.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-settings-overview', $this->plugin_url('assets/css/admin-settings-overview.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-settings-overview', 'rtl', 'replace');
         }
         if(substr((string)$hook_suffix,-strlen('ews31-appearance'))==='ews31-appearance'){
-            wp_enqueue_style('workforce-one-admin-appearance', $this->plugin_url('assets/css/admin-appearance.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-appearance', $this->plugin_url('assets/css/admin-appearance.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-appearance', 'rtl', 'replace');
-            wp_enqueue_script('workforce-one-admin-appearance', $this->plugin_url('assets/js/admin-appearance.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-appearance', $this->plugin_url('assets/js/admin-appearance.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-org-chart'))==='ews31-org-chart'){
-            wp_enqueue_style('workforce-one-admin-org-chart', $this->plugin_url('assets/css/admin-org-chart.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-org-chart', $this->plugin_url('assets/css/admin-org-chart.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-org-chart', 'rtl', 'replace');
-            wp_enqueue_script('workforce-one-admin-org-chart', $this->plugin_url('assets/js/admin-org-chart.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-org-chart', $this->plugin_url('assets/js/admin-org-chart.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-attendance-insights'))==='ews31-attendance-insights'){
-            wp_enqueue_style('workforce-one-admin-attendance-insights', $this->plugin_url('assets/css/admin-attendance-insights.css'), ['workforce-one-ui'], EWS_VERSION);
+            wp_enqueue_style('workforce-one-admin-attendance-insights', $this->plugin_url('assets/css/admin-attendance-insights.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-attendance-insights', 'rtl', 'replace');
-            wp_enqueue_script('workforce-one-admin-attendance-insights', $this->plugin_url('assets/js/admin-attendance-insights.js'), [], EWS_VERSION, true);
+            wp_enqueue_script('workforce-one-admin-attendance-insights', $this->plugin_url('assets/js/admin-attendance-insights.js'), [], EWS_ASSET_VERSION, true);
         }
     }
 
@@ -125,6 +125,7 @@ trait EWS_Admin_Trait {
             if($this->system_messages_enabled())add_submenu_page('ews31',__('System messages','workforce-one'),__('System messages','workforce-one'),'ews_manage_messages','ews31-system-messages',[$this,'admin_system_messages']);   // 3.31.166, only while on
             if($this->advances_can_pay())add_submenu_page('ews31','Advances','Advances','read','ews31-advances',[$this,'admin_advances']);   // 3.31.109: only who may pay them
             if($this->hr_letters_enabled() || get_option('ews_hr_letters_ever'))add_submenu_page('ews31',__('HR letters','workforce-one'),__('HR letters','workforce-one'),'ews_manage_hr_letters','ews31-hr-letters',[$this,'admin_hr_letters']);   // HL3: while on, or once letters were made
+            if($this->leave_files_on())add_submenu_page('ews31',__('Leave attachments','workforce-one'),__('Leave attachments','workforce-one'),'ews_view_leave_files','ews31-leave-files',[$this,'admin_leave_files']);   // 3.31.174: HR, only while on
             if($this->corrections_enabled())add_submenu_page('ews31',__('Attendance Corrections','workforce-one'),__('Attendance Corrections','workforce-one'),'ews_manage_corrections','ews31-corrections',[$this,'admin_corrections']);
             if($this->dw_enabled())add_submenu_page('ews31',__('Daily Workers','workforce-one'),__('Daily Workers','workforce-one'),'ews_manage_daily_workers','ews31-daily-workers',[$this,'admin_daily_workers']);
             add_submenu_page('ews31','Face Reset Requests','Face Reset Requests','ews_manage_employees','ews31-face-reset-requests',[$this,'admin_face_reset_requests']);

@@ -53,4 +53,33 @@ final class Download
         echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- binary file
         flush();
     }
+
+    /**
+     * Sends a file someone uploaded (3.31.174, leave attachments): shown in the page (a photo, a PDF) or saved ($inline false), never
+     * stored by the browser. The type is the one read from the file's bytes when it was uploaded, never its name, and the browser may
+     * not guess another (nosniff). A photo opens in a sandbox (it can run nothing on the site); a PDF is left to the browser's own
+     * viewer as HR letters are (a sandbox stops that viewer in Chrome).
+     */
+    public static function privateFile(string $body, string $type, string $filename, bool $inline, string $original = ''): void
+    {
+        while (ob_get_level() > 0 && @ob_end_clean()) {
+        }
+        if (!headers_sent()) {
+            @ini_set('zlib.output_compression', 'Off'); // phpcs:ignore WordPress.PHP.IniSet.Risky -- binary file, must not be re-compressed
+            header_remove('Pragma');
+            header_remove('Expires');
+            header('Cache-Control: private, no-store, max-age=0');
+            header('Content-Type: ' . $type);
+            // filename: a plain name every browser reads; filename*: the name it was uploaded with, for saving (RFC 6266).
+            header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . str_replace(['"', "\r", "\n", '\\'], '', $filename) . '"'
+                . ($original !== '' ? "; filename*=UTF-8''" . rawurlencode($original) : ''));
+            header('X-Content-Type-Options: nosniff');
+            if (strpos($type, 'image/') === 0) header("Content-Security-Policy: sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
+            header('Cross-Origin-Resource-Policy: same-origin');
+            header('Referrer-Policy: no-referrer');
+            if (!ini_get('zlib.output_compression') && ob_get_level() === 0) header('Content-Length: ' . strlen($body));
+        }
+        echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- binary file
+        flush();
+    }
 }

@@ -47,7 +47,7 @@ trait EWS_PWA_Trait {
                 header('Service-Worker-Allowed: ' . (wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/'));
                 $root=$this->pwa_plugin_root();
                 echo $this->render_template('pwa/service-worker',[ // phpcs:ignore WordPress.Security.EscapeOutput -- JavaScript, values JSON-encoded in the template
-                    'sw'=>Manifest::serviceWorker($root,(string)wp_parse_url($root, PHP_URL_PATH),defined('EWS_VERSION') ? EWS_VERSION : '3.22.81'),
+                    'sw'=>Manifest::serviceWorker($root,(string)wp_parse_url($root, PHP_URL_PATH),defined('EWS_ASSET_VERSION') ? EWS_ASSET_VERSION : '3.22.81'),
                     'scope'=>home_url('/'),'home'=>home_url('/'),
                     'push_url'=>admin_url('admin-post.php'),'vapid_key'=>$this->get_vapid_public_key(),
                     'offline'=>['url'=>$this->offline_page_url(),'timeout'=>$this->offline_settings()['timeout'],

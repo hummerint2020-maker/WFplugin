@@ -393,6 +393,19 @@ trait EWS_Approvals_Trait {
         return $this->services()->approvalReads()->findRequest(sanitize_key($workflow_key),sanitize_key($entity_type),(int)$entity_id);
     }
 
+    /**
+     * Whether $uid is on the path of this request (3.31.174, leave attachments): an approver of any level not skipped, whoever
+     * decided one, the person it moved up from, or the manager away a substitute decides for (ApprovalReads::userOnPath).
+     */
+    private function approval_on_path($workflow_key,$entity_type,$entity_id,$uid){
+        $ar=$this->approval_find_request($workflow_key,$entity_type,$entity_id);
+        if(!$ar || !(int)$uid)return false;
+        $steps=$this->services()->approvalReads()->stepsOf([(int)$ar->id])[(int)$ar->id]??[];
+        $for=[];
+        foreach($steps as $st){$e=(int)($st->for_employee_id??0);if($e&&!isset($for[$e])){$p=$this->people_employee($e);$for[$e]=$p?(int)$p->wp_user_id:0;}}
+        return \WorkforceOne\Approvals\ApprovalReads::userOnPath($steps,(int)$uid,$for);
+    }
+
     private function approval_current_step($approval_request_id){
         return $this->services()->approvalReads()->currentStep((int)$approval_request_id);
     }
