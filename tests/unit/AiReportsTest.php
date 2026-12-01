@@ -123,7 +123,7 @@ final class AiReportsTest extends TestCase
     public function testSettings(): void
     {
         $this->assertSame(AiSettings::DEFAULTS, AiSettings::config(null));
-        $this->assertSame(['per_user_day' => 5, 'site_day' => 200, 'summary_hour' => 9], AiSettings::config(['per_user_day' => '5', 'summary_hour' => 9, 'site_day' => 0]));
+        $this->assertSame(['per_user_day' => 5, 'site_day' => 200, 'summary_hour' => 9, 'requests' => 0, 'schedule' => 0], AiSettings::config(['per_user_day' => '5', 'summary_hour' => 9, 'site_day' => 0]));
         $this->assertSame(['value' => [], 'error' => ''], AiSettings::fromPost(['ai_per_user_day' => '20', 'ai_site_day' => '200', 'ai_summary_hour' => '7']));
         $this->assertSame(['value' => ['per_user_day' => 10], 'error' => ''], AiSettings::fromPost(['ai_per_user_day' => '10', 'ai_site_day' => '200', 'ai_summary_hour' => '7']));
         $this->assertSame('ai_limits', AiSettings::fromPost(['ai_per_user_day' => '0', 'ai_site_day' => '200', 'ai_summary_hour' => '7'])['error']);
