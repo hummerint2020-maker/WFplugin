@@ -79,15 +79,16 @@ jobs:
           php-version: '8.3'
           extensions: mysqli, gd, openssl
           coverage: none
-          tools: wp-cli
-      # setup-php's wp-cli tool is not always installed; fall back to the official phar.
+          tools: wp-cli:2.12.0   # pinned: WP-CLI 3.0 (2026-12-01) turned the golden harness's redirects into empty ones
+      # setup-php's wp-cli tool is not always installed (or not the pinned version); fall back to the official 2.12.0 phar.
       - name: Install WP-CLI
         run: |
-          if ! command -v wp >/dev/null 2>&1; then
-            curl -fsSL --retry 3 -o /tmp/wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          if ! wp --version 2>/dev/null | grep -q '^WP-CLI 2\.12\.'; then
+            curl -fsSL --retry 3 -o /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
             sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
           fi
           wp --version
+          wp --version | grep -q '^WP-CLI 2\.12\.' || { echo 'Expected WP-CLI 2.12 (pinned)'; exit 1; }
       - name: Install WordPress
         run: |
           mkdir -p "$S"
@@ -436,15 +437,16 @@ jobs:
           php-version: '8.3'
           extensions: mysqli, gd, openssl
           coverage: none
-          tools: wp-cli
-      # setup-php's wp-cli tool is not always installed; fall back to the official phar.
+          tools: wp-cli:2.12.0   # pinned: WP-CLI 3.0 (2026-12-01) turned the golden harness's redirects into empty ones
+      # setup-php's wp-cli tool is not always installed (or not the pinned version); fall back to the official 2.12.0 phar.
       - name: Install WP-CLI
         run: |
-          if ! command -v wp >/dev/null 2>&1; then
-            curl -fsSL --retry 3 -o /tmp/wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          if ! wp --version 2>/dev/null | grep -q '^WP-CLI 2\.12\.'; then
+            curl -fsSL --retry 3 -o /tmp/wp-cli.phar https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
             sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
           fi
           wp --version
+          wp --version | grep -q '^WP-CLI 2\.12\.' || { echo 'Expected WP-CLI 2.12 (pinned)'; exit 1; }
       - name: Install WordPress
         run: |
           mkdir -p "$S"
