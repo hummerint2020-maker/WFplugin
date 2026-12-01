@@ -27,6 +27,19 @@ final class WordPressTimeReportQuery implements TimeReportQuery
     }
 
     /** The department scope, as SQL to add to a query joined on employees as "e". */
+    public function signedInAtBranch(array $employeeIds, string $from, string $to): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $employeeIds))));
+        $out = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $in = implode(',', $chunk);
+            $sql = $this->db->prepare("SELECT DISTINCT l.employee_id,l.work_date FROM {$this->logs} l WHERE l.employee_id IN ({$in}) AND l.work_date BETWEEN %s AND %s AND l.event_type IN ('sign_in','late_sign_in') AND l.location_id>0"
+                . " AND NOT EXISTS (SELECT 1 FROM {$this->logs} c WHERE c.corrects_id=l.id)", $from, $to);
+            foreach ((array) $this->db->get_results($sql) as $r) $out[(int) $r->employee_id][(string) $r->work_date] = true;
+        }
+        return $out;
+    }
+
     private function scope(?int $scope): string
     {
         if ($scope === null) return '';

@@ -147,16 +147,17 @@ trait EWS_Branches_Trait {
     }
 
     /** Plans the branch of a day on the Attendance grid (0 = their main branch). Ignored outside "By the schedule", for a status without a place, or a branch that is not theirs. */
+    /** @return bool whether the day's branch changed (3.31.175: a final day's branch change is recorded) */
     private function branch_plan_day($employee_id,$date,$status,$branch_id){
-        if($this->branch_settings()['mode']!=='schedule')return;
+        if($this->branch_settings()['mode']!=='schedule')return false;
         global $wpdb;
         $id=0;
         if($branch_id&&$this->schedule_type_requires_location($status)){
             $mine=array_merge([$this->branch_main_id($employee_id)],$this->branch_other_ids($employee_id));
-            if(!in_array($branch_id,$mine,true)||!isset($this->branch_choices()[$branch_id]))return;
+            if(!in_array($branch_id,$mine,true)||!isset($this->branch_choices()[$branch_id]))return false;
             $id=$branch_id;
         }
-        $wpdb->query($wpdb->prepare("UPDATE {$this->schedule} SET location_id=".($id?'%d':'NULL')." WHERE employee_id=%d AND work_date=%s",...($id?[$id,(int)$employee_id,$date]:[(int)$employee_id,$date])));
+        return (bool)$wpdb->query($wpdb->prepare("UPDATE {$this->schedule} SET location_id=".($id?'%d':'NULL')." WHERE employee_id=%d AND work_date=%s",...($id?[$id,(int)$employee_id,$date]:[(int)$employee_id,$date])));
     }
 
     /** May the current user change this employee's branches? Administrators always; with the permission, a manager for their department's people. */

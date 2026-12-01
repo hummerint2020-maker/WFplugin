@@ -229,8 +229,10 @@ trait EWS_Leave_Trait {
             $snap=$wpdb->prefix.'ews_leave_schedule_snapshots';
             // A leave counted without the company holidays (3.31.162) gets no leave day on the ones it skipped; an older one as before.
             $leave_dates=WorkingDays::dates($r->start_date,$r->end_date,$this->working_days(),!empty($r->holidays_skipped)?explode(',',(string)$r->holidays_skipped):[]);
+            $changes=[];
             foreach($leave_dates as $date){
                 $existing=$this->schedule_for_employee_date((int)$emp->id,$date);
+                $changes[$date]=[$existing?(string)$existing->status:'','Vacation'];
                 if($existing){
                     $q=$wpdb->insert($snap,['leave_request_id'=>$r->id,'employee_id'=>$emp->id,'work_date'=>$date,'had_schedule'=>1,'schedule_id'=>$existing->id,'status'=>$existing->status,'note'=>$existing->note,'schedule_data'=>wp_json_encode($existing)],['%d','%d','%s','%d','%d','%s','%s','%s']);
                     if($q===false)return new WP_Error('leave_schedule','Could not snapshot schedule.');
@@ -242,7 +244,7 @@ trait EWS_Leave_Trait {
                 }
                 if($q===false)return new WP_Error('leave_schedule','Could not apply vacation schedule.');
             }
-            $this->week_lock_record_request((int)$emp->id,$leave_dates,'leave','leave #'.(int)$r->id);   // applied as usual, recorded (3.31.121)
+            $this->week_lock_record_request((int)$emp->id,$leave_dates,'leave','leave #'.(int)$r->id,$changes);   // applied as usual, recorded (3.31.121); from → to (3.31.175)
             return true;
         }
 

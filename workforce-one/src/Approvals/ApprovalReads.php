@@ -57,6 +57,18 @@ final class ApprovalReads
         return $out;
     }
 
+    /**
+     * The waiting levels of open requests in these workflows (3.31.175, AI on reports): workflow => levels, longest waiting first,
+     * at most 500 a workflow (the deadlines' read). Each carries the requester, entity type and entity id.
+     * @param list<string> $workflows @return array<string,array<int,object>>
+     */
+    public function openSteps(array $workflows): array
+    {
+        $out = [];
+        foreach ($workflows as $w) $out[(string) $w] = $this->requests->overdueCandidates((string) $w);
+        return $out;
+    }
+
     public function currentStep(int $requestId): ?object
     {
         return $this->requests->currentStep($requestId);

@@ -58,12 +58,21 @@ trait EWS_Week_Lock_Trait {
 
     /**
      * An approved request wrote these days (leave, its cancellation, a swap): applied as usual, and the days that are in a
-     * final week recorded once. @param string[] $dates
+     * final week recorded once. $changes (3.31.175): date => [from, to], written into the row ("d: A → B") only while AI on reports
+     * asks about the schedule (docs/tasks/ai-reports-2.md §4, G2); otherwise the row is as before.
+     * @param string[] $dates @param array<string,array{0:string,1:string}> $changes
      */
-    private function week_lock_record_request($employee_id,array $dates,$source,$ref){
+    private function week_lock_record_request($employee_id,array $dates,$source,$ref,array $changes=[]){
         if(!$this->week_lock_enabled()||!$dates)return;
         $locked=array_values(array_filter(array_unique($dates),function($d){return $this->week_lock_is_locked($d);}));
-        if($locked)$this->audit('schedule_locked_by_'.$source,'employee',(int)$employee_id,$ref.' | '.implode(', ',$locked).' (final week)');
+        if(!$locked)return;
+        $list=$changes&&$this->week_lock_changes_on()?\WorkforceOne\Ai\ScheduleFacts::recordList($locked,$changes):implode(', ',$locked);
+        $this->audit('schedule_locked_by_'.$source,'employee',(int)$employee_id,$ref.' | '.$list.' (final week)');
+    }
+
+    /** Whether the changes to a final week are recorded in full (3.31.175): AI on reports asks about the schedule. */
+    private function week_lock_changes_on(){
+        return (bool)$this->option('ews_feature_ai_reports')&&\WorkforceOne\Settings\AiSettings::config(get_option('ews_ai_reports',[]))['schedule'];
     }
 
     /**

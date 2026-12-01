@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.31.175
+### AI on reports, part 2: requests and the attendance schedule (owner, 2026-12-01; docs/tasks/ai-reports-2.md, mockups docs/mockups/ai-reports-2/)
+The questions in the Report Center can now be about requests and the attendance schedule. As before, the plugin computes the numbers
+from its own data, Gemini only explains them, and the plugin's own table is always shown. Two sub-switches inside the "AI on reports"
+card, **Requests** and **Schedule**, both off by default: with them off nothing changes (the questions, what is sent to Google and
+the box are as in 3.31.172), apart from the two new checkboxes and lines on Feature Configuration. Managers ask too (through "Ask AI
+about reports"), about their own department only.
+- **Requests** (time and attendance only: leave, leave cancellation as its own kind, early leave, overtime, attendance correction,
+  shift swap, schedule change; a kind whose feature is off is not offered):
+  - counts and status over a period, compared with an earlier one or grouped by kind, department or team (the Requests Hub's own
+    counts);
+  - who has requests, with a threshold ("more than 3 overtime requests this month");
+  - which requests are overdue now and with whom, longest waiting first. Overdue is what My approvals counts. A substitute shows as
+    "A for B"; a level with nobody, as Administrators. A request with no approval path (every early leave, the older ones) is never
+    overdue: it is counted as "waiting with no deadline" (owner).
+- **Schedule** (the past, this week and next week; anything later is refused):
+  - who is in the office, at home, on leave, off or not set on a day ("on Sunday" is the next Sunday, or the week named), with the
+    office share, then the names;
+  - planned days per person over a period ("fewer than 3 office days next week"); days not planned yet count as "Not set";
+  - the plan against attendance: planned office days attended or absent, and days someone came when not planned: on an off,
+    not-set or leave day, a non-working day, or a home day signed in at a branch (owner). The place is read in the plugin only;
+  - while the week lock is on, every change made to a week after it became final, by an approved request or by an edit,
+    administrators included (owner), with from → to, who and when.
+- **Recorded from now on, only while the Schedule sub-switch is on:** a final day's branch change on the Attendance grid, and the
+  from → to of the days an approved leave writes into a final week.
+- **Never sent to Google**: request reasons and notes, amounts and overtime hours, leave types, sign-in places and times, ids.
+- **On a phone** a list answer shows one card per row.
+- **Fix:** "Clear the conversation" showed dark text on purple; it is white again.
+
 ## 3.31.174
 ### Leave attachments (owner, 2026-11-30; docs/tasks/leave-attachments.md, mockups docs/mockups/leave-attachments/)
 A photo or PDF with a leave request (a medical report for sick leave), seen by the approvers before they decide. Off by default:

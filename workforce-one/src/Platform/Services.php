@@ -615,6 +615,12 @@ final class Services
         return $this->made[__FUNCTION__];
     }
 
+    public function auditReads(): \WorkforceOne\Platform\AuditReads
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new \WorkforceOne\Platform\Data\WordPressAuditReads($this->db, (string) ($this->tables['audit'] ?? ''));
+        return $this->made[__FUNCTION__];
+    }
+
     public function approvalReads(): ApprovalReads
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new ApprovalReads($this->approvalRequestStore());

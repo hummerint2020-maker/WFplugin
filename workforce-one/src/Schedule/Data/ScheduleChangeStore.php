@@ -62,5 +62,11 @@ interface ScheduleChangeStore
     /** @return int how many wait */
     public function openCount(): int;
 
+    /**
+     * Requests sent between two days (requested_at), per requester and status (3.31.175, AI on reports). Never the reason or notes.
+     * @return array<int,array<string,int>> requester employee id => status => count
+     */
+    public function requestedBetween(string $from, string $to): array;
+
     public function lastError(): string;
 }

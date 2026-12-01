@@ -158,6 +158,15 @@ final class WordPressScheduleChangeStore implements ScheduleChangeStore
         return (array) $this->db->get_results($this->db->prepare("SELECT * FROM {$this->r} WHERE requester_employee_id=%d ORDER BY id DESC LIMIT %d", $employeeId, $limit));
     }
 
+    public function requestedBetween(string $from, string $to): array
+    {
+        $out = [];
+        foreach ((array) $this->db->get_results($this->db->prepare("SELECT requester_employee_id e,status,COUNT(*) n FROM {$this->r} WHERE requested_at BETWEEN %s AND %s GROUP BY requester_employee_id,status", $from . ' 00:00:00', $to . ' 23:59:59')) as $row) {
+            $out[(int) $row->e][(string) $row->status] = (int) $row->n;
+        }
+        return $out;
+    }
+
     public function openCount(): int
     {
         return (int) $this->db->get_var("SELECT COUNT(*) FROM {$this->r} WHERE status='pending'");

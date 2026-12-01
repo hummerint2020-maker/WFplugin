@@ -13,6 +13,12 @@ interface HubReportQuery
     public function counts(array $f, string $today): array;
 
     /**
+     * The same counts per employee (3.31.175, AI on reports): a swap counts for its requester. Only active employees' rows.
+     * @return array<int,array<int,array<int,int>>> employee id => type code => status code => count
+     */
+    public function countsByEmployee(array $f, string $today): array;
+
+    /**
      * Newest first. $after = [at, type code, id]: only rows after that one (the export's batches).
      * @return list<array{t:int,id:int,at:string}>
      */
