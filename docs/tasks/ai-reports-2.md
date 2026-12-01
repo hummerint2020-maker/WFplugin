@@ -243,3 +243,11 @@ The Features "What is sent" list gains two lines, and "Never sent" gains "reques
 3. "Came while not planned": only a sign-in on an off, not-set or leave day (proposed), or also a WFH day signed in at an office branch (the place is used locally, never sent)?
 4. Switches: two sub-switches, Requests and Schedule, off by default (proposed), or the one existing switch?
 5. Managers by default through "Ask AI about reports" (as attendance is), or administrators only at first?
+
+## Owner's answers to the open questions (cards, 2026-12-01) — binding
+| # | Answer |
+|---|---|
+| Q1 | Requests with no approval workflow (every early leave, legacy ones) are **never overdue**: counted as "waiting with no deadline". |
+| Q2 | Leave cancellations are **their own kind** (as in the Requests Hub): not counted with leave; `KINDS` gains `leave_cancellation`. |
+| Q3 | "Came while not planned" **also includes a WFH day signed in at the office** (the sign-in place is read locally and never sent to Google), besides a sign-in on an off, not-set or leave day. |
+| Q4/Q5 | **Two sub-switches** ("Requests", "Schedule") inside the AI on reports card, off by default; **managers too**, through "Ask AI about reports", about their own department as for attendance. |
