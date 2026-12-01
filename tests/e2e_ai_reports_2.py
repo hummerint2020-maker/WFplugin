@@ -243,4 +243,5 @@ features()
 check('off again: the sub-switches cleared', json.loads(php("echo wp_json_encode(get_option('ews_ai_reports',[]));").splitlines()[-1]) == {'per_user_day': 100, 'site_day': 500})
 php("delete_option('ews_feature_week_lock'); delete_option('ews_feature_ai_reports'); delete_option('ews_ai_reports'); delete_option('ews_planner_gemini_key'); delete_option('ews_feature_overtime'); delete_option('ews_feature_hub_reports');")
 
-sys.exit(results())
+print(f'{sum(results)} / {len(results)}')
+sys.exit(0 if all(results) else 1)
