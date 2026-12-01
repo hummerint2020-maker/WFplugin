@@ -251,3 +251,7 @@ The Features "What is sent" list gains two lines, and "Never sent" gains "reques
 | Q2 | Leave cancellations are **their own kind** (as in the Requests Hub): not counted with leave; `KINDS` gains `leave_cancellation`. |
 | Q3 | "Came while not planned" **also includes a WFH day signed in at the office** (the sign-in place is read locally and never sent to Google), besides a sign-in on an off, not-set or leave day. |
 | Q4/Q5 | **Two sub-switches** ("Requests", "Schedule") inside the AI on reports card, off by default; **managers too**, through "Ask AI about reports", about their own department as for attendance. |
+
+## Owner's answers after the test zip (2026-12-01) — binding
+- The office share is office ÷ **everyone in scope** (as in the mockup, "9 of 14"), not ÷ the people with a plan.
+- The "Clear the conversation" fix applies whether or not the sub-switches are on (it fixes part 1's button).
