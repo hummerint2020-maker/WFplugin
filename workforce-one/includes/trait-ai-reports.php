@@ -71,6 +71,8 @@ trait EWS_Ai_Reports_Trait {
     private function air_pick_data(array $scope,array $ctx,$text){
         $days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
         $periods=[];foreach($ctx['ranges'] as $k=>$r)$periods[$k]=['start'=>$r[0],'end'=>$r[1]];
+        // 3.31.175, with the Schedule on: the whole weeks the schedule uses, next week included.
+        if(!empty($ctx['schedule']))foreach((array)$ctx['weeks'] as $k=>$r)$periods['schedule_'.$k]=['start'=>$r[0],'end'=>$r[1]];
         $earlier=[];
         foreach($this->air_chat() as $c){
             $p=(array)($c['plan']??[]);

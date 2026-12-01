@@ -80,6 +80,9 @@ final class AiReports2Test extends TestCase
         $this->assertSame('no_working_day', Q::validate(['query' => 'schedule_day', 'weekday' => 'friday'], $c)['reason']);
         $this->assertSame('no_working_day', Q::validate(['query' => 'schedule_day', 'date' => '2026-12-04'], $c)['reason']);
         $this->assertSame('2026-12-01', Q::validate(['query' => 'schedule_day'], $c)['start']);
+        $this->assertSame('2026-11-30', Q::validate(['query' => 'schedule_day', 'period' => 'yesterday'], $c)['start']);
+        $this->assertFalse(Q::validate(['query' => 'schedule_day', 'period' => 'last_week'], $c)['ok']);   // not one day: Gemini must name it
+        $this->assertSame('future', Q::validate(['query' => 'attendance_totals', 'period' => 'next_week'], $this->ctx(['requests' => true, 'schedule' => false, 'lock' => false]))['reason']);
         $this->assertFalse(Q::validate(['query' => 'schedule_day', 'weekday' => 'someday'], $c)['ok']);
     }
 
@@ -163,6 +166,19 @@ final class AiReports2Test extends TestCase
         $this->assertSame([], S::lockedChange('schedule_locked_refused', '2 day(s) not saved (grid): the week is final'));
         $this->assertSame([], S::lockedChange('schedule_locked_by_magic', 'x #1 | 2026-12-01 (final week)'));
         $this->assertSame('2026-12-01: Office → Vacation, 2026-12-02', S::recordList(['2026-12-01', '2026-12-02'], ['2026-12-01' => ['Office', 'Vacation']]));
+        // A status name with a separator is recorded without from and to, so the row still reads.
+        $this->assertSame('2026-12-01', S::recordList(['2026-12-01'], ['2026-12-01' => ['Office', 'Site: A, B']]));
         $this->assertSame(1, count(S::lockedChange('schedule_locked_by_schedule_change', 'schedule change #4 | ' . S::recordList(['2026-12-01'], ['2026-12-01' => ['', 'Office']]) . ' (final week)')));
+    }
+
+    public function testListAnswersPassTheNumberCheck(): void
+    {
+        $sent = ['period' => ['start' => '2026-11-22', 'end' => '2026-11-26'], 'totals' => ['overdue' => 3, 'waiting' => 5, 'waiting_without_deadline' => 2],
+            'rows' => [['kind' => 'leave', 'name' => 'Karim Nagi', 'since' => '2026-11-26', 'hours' => 29, 'approver' => 'Ahmed Samir', 'for' => '', 'administrators' => false]], 'rows_total' => 1];
+        $ok = \WorkforceOne\Ai\ReportAnswer::read(['answer' => 'Karim Nagi has waited 29 working hours since 26 November; 3 are overdue.'], $sent);
+        $this->assertSame('ok', $ok['status']);
+        $this->assertSame('withheld', \WorkforceOne\Ai\ReportAnswer::read(['answer' => 'He waited 31 hours.'], $sent)['status']);
+        $this->assertSame(\WorkforceOne\Ai\ReportAnswer::INSTRUCTION, \WorkforceOne\Ai\ReportAnswer::instruction(false));
+        $this->assertStringContainsString('rows_total', \WorkforceOne\Ai\ReportAnswer::instruction(true));
     }
 }

@@ -23,12 +23,13 @@ trait EWS_Ai_Reports_Schedule_Trait {
         return $out;
     }
 
-    /** A status's category (ScheduleFacts::category), the office being the office-minimum statuses. */
-    private function air_category($status){
-        static $office=null;
-        if($office===null)$office=(array)($this->om_settings()['statuses']??['Office']);
+    /** A status's category (ScheduleFacts::category), the office being the office-minimum statuses of the employee's department (om_cfg). */
+    private function air_category($status,$dept=0){
+        static $office=[];
+        $dept=(int)$dept;
+        if(!isset($office[$dept]))$office[$dept]=(array)($this->om_cfg($dept)['statuses']??['Office']);
         $status=(string)$status;
-        return ScheduleFacts::category($status,$status!==''?$this->schedule_type_config($status):null,$office);
+        return ScheduleFacts::category($status,$status!==''?$this->schedule_type_config($status):null,$office[$dept]);
     }
 
     /** The working days of a period, company holidays left out. @return list<string> */
@@ -54,7 +55,7 @@ trait EWS_Ai_Reports_Schedule_Trait {
             $d=$dates[0];
             $count=function(array $emps)use($planned,$d,$cats){
                 $t=array_fill_keys($cats,0);
-                foreach($emps as $x){$c=$this->air_category($planned[(int)$x->id][$d]??'');if(isset($t[$c]))$t[$c]++;}
+                foreach($emps as $x){$c=$this->air_category($planned[(int)$x->id][$d]??'',(int)($x->department_id??0));if(isset($t[$c]))$t[$c]++;}
                 $t['office_share']=$emps?(int)round($t['office']*100/count($emps)):0;
                 $t['people']=count($emps);
                 return $t;
@@ -62,7 +63,7 @@ trait EWS_Ai_Reports_Schedule_Trait {
             $out['date']=$d;$out['totals']=$count(array_values($byId));$out['columns']=ReportQueries::SCHEDULE_DAY;
             if($plan['category']!==''){
                 $rows=[];
-                foreach($byId as $eid=>$x)if($this->air_category($planned[$eid][$d]??'')===$plan['category'])$rows[]=['name'=>(string)$x->name,'department'=>$dname($x)];
+                foreach($byId as $eid=>$x)if($this->air_category($planned[$eid][$d]??'',(int)($x->department_id??0))===$plan['category'])$rows[]=['name'=>(string)$x->name,'department'=>$dname($x)];
                 usort($rows,function($a,$b){return strcasecmp($a['name'],$b['name']);});
                 $out['kind']='list';$out['columns']=['name','department'];$out['category']=$plan['category'];
                 $out['rows_total']=count($rows);$out['rows']=array_slice($rows,0,min((int)$plan['limit'],ReportQueries::MAX_ROWS));
@@ -82,7 +83,7 @@ trait EWS_Ai_Reports_Schedule_Trait {
         $rows=[];$tot=array_fill_keys(ReportQueries::SCHEDULE_PEOPLE,0);
         foreach($byId as $eid=>$x){
             $r=array_fill_keys(ReportQueries::SCHEDULE_PEOPLE,0);
-            foreach($dates as $d){$c=$this->air_category($planned[$eid][$d]??'');if(isset($keys[$c]))$r[$keys[$c]]++;}
+            foreach($dates as $d){$c=$this->air_category($planned[$eid][$d]??'',(int)($x->department_id??0));if(isset($keys[$c]))$r[$keys[$c]]++;}
             foreach($r as $k=>$v)$tot[$k]+=$v;
             if(!ReportQueries::passes($r[$plan['metric']],$plan['op'],$plan['value']))continue;
             $rows[]=['name'=>(string)$x->name,'department'=>$dname($x)]+$r;
@@ -99,9 +100,10 @@ trait EWS_Ai_Reports_Schedule_Trait {
         $tot=array_fill_keys(ReportQueries::VS,0);$per=[];$list=[];
         foreach($days as $r){
             $eid=(int)$r['employee_id'];$d=(string)$r['date'];
-            $working=(string)($r['result']??'')!==DayMetrics::OFF_DAY;
-            $cat=$working?$this->air_category((string)($r['planned']??'')==='Not Set'?'':(string)$r['planned']):'not_set';
-            $k=ScheduleFacts::versus($cat,(string)($r['result']??''),!empty($r['first_in']),isset($at[$eid][$d]),$working);
+            // A company holiday is not a working day (design §7). The Sign In is read here only: its time is never added to the result.
+            $working=!in_array((string)($r['result']??''),[DayMetrics::OFF_DAY,DayMetrics::HOLIDAY],true);
+            $cat=$working?$this->air_category((string)($r['planned']??'')==='Not Set'?'':(string)$r['planned'],isset($byId[$eid])?(int)($byId[$eid]->department_id??0):0):'not_set';
+            $k=ScheduleFacts::versus($cat,(string)($r['result']??''),(string)($r['sign_in']??'')!=='',isset($at[$eid][$d]),$working);
             if($k==='')continue;
             $tot[$k]++;
             $per[$eid][$k]=($per[$eid][$k]??0)+1;
@@ -135,7 +137,9 @@ trait EWS_Ai_Reports_Schedule_Trait {
     private function air_run_changes(array $plan,array $out,array $byId,callable $dname){
         $since=date('Y-m-d',strtotime($plan['start'].' 12:00 -21 days')).' 00:00:00';
         $found=[];$refs=['leave'=>[],'swap'=>[],'schedule_change'=>[]];$users=[];
-        foreach($this->services()->auditReads()->byActionPrefix(ScheduleFacts::ACTION_PREFIX,$since,['schedule_locked_refused'],5000) as $a){
+        $audit=$this->services()->auditReads()->byActionPrefix(ScheduleFacts::ACTION_PREFIX,$since,['schedule_locked_refused'],array_keys($byId),5000);
+        $out['truncated']=count($audit)>=5000;
+        foreach($audit as $a){
             $eid=(int)$a->entity_id;
             if(!isset($byId[$eid]))continue;
             foreach(ScheduleFacts::lockedChange((string)$a->action,(string)$a->details) as $c){
@@ -151,6 +155,8 @@ trait EWS_Ai_Reports_Schedule_Trait {
         $sc=[];
         if($refs['schedule_change'])foreach($this->services()->scheduleChangeStore()->daysOf($refs['schedule_change']) as $rid=>$ds)foreach($ds as $d)$sc[(int)$rid][(int)$d->employee_id][(string)$d->work_date]=[(string)($d->old_status??''),(string)$d->new_status];
         $names=$users?$this->people_names_by_user(array_values(array_unique($users))):[];
+        // Who changed it (owner decision 5): their employee name; an administrator with no employee record as "Administrator" (never a display name).
+        foreach(array_unique($users) as $u)if(!isset($names[$u])||(string)$names[$u]==='')$names[$u]=user_can((int)$u,'manage_options')?'Administrator':'';
         $rows=[];$people=[];$byReq=0;$byEdit=0;
         foreach($found as $c){
             [$from,$to]=[$c['from'],$c['to']];

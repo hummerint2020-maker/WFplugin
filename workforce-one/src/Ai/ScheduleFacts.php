@@ -108,6 +108,8 @@ final class ScheduleFacts
         $out = [];
         foreach ($dates as $d) {
             $c = $changes[$d] ?? null;
+            // A status name with a separator of the row (",", "|", ":", "→") would break the reading: that day is recorded without from and to.
+            if ($c && preg_match('/[,|:→]/u', $c[0] . $c[1])) $c = null;
             $out[] = $c ? $d . ': ' . ($c[0] !== '' ? $c[0] : 'Not Set') . ' → ' . ($c[1] !== '' ? $c[1] : 'Not Set') : $d;
         }
         return implode(', ', $out);

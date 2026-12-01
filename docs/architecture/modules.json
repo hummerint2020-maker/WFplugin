@@ -273,6 +273,7 @@
         "planner_people"
       ],
       "api": [
+        "om_cfg",
         "week_lock_changes_on",
         "om_settings",
         "schedule_type_config",

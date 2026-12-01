@@ -165,7 +165,7 @@ final class ReportQueries
 
         // The period: a preset, or custom dates up to today, at most MAX_DAYS long, within 13 months.
         $period = $str('period') ?: 'this_month';
-        if ($period === 'next_week' && $son) return ['ok' => false, 'reason' => 'future'];   // attendance and leave: only what happened
+        if ($period === 'next_week' && ($ron || $son)) return ['ok' => false, 'reason' => 'future'];   // attendance and leave: only what happened
         if (!in_array($period, self::PERIODS, true)) return $bad;
         $today = (string) $ctx['today'];
         if ($period === 'custom') {
@@ -256,8 +256,12 @@ final class ReportQueries
                 if ($n === false) return $bad;
                 $date = self::weekday((int) $n, $period, $weeks, $today);
                 if ($date === '') return ['ok' => false, 'reason' => 'no_working_day'];
+            } elseif ($period === '' || $period === 'today') {
+                $date = $today;
+            } elseif ($period === 'yesterday') {
+                $date = (string) ($ctx['ranges']['yesterday'][0] ?? date('Y-m-d', strtotime($today . ' 12:00 -1 day')));
             } else {
-                $date = $period === 'tomorrow' ? date('Y-m-d', strtotime($today . ' 12:00 +1 day')) : $today;
+                return $bad;   // a week or a month is not one day: Gemini must name the day
             }
             if ($date > $nextEnd) return ['ok' => false, 'reason' => 'future'];
             if ($date < date('Y-m-d', strtotime($today . ' 12:00 -13 months'))) return $bad;

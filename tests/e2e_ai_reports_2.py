@@ -36,7 +36,7 @@ ids = json.loads(php("""
     $wpdb->query("DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE '%%ews_ai_uses'");
     update_option('ews_working_days',[0,1,2,3,4,5,6],false);
     update_option('ews_working_hours',['start'=>'09:00','normal_until'=>'11:00','end'=>'17:00'],false); update_option('ews_grace_period',10,false);
-    update_option('ews_feature_overtime',1,false);
+    update_option('ews_feature_overtime',1,false); update_option('ews_feature_hub_reports',1,false);   // the Requests answer links to the Hub's Reports tab
     $wpdb->query("UPDATE {$p}ews_employees SET active=0 WHERE id<>$eid");
     $wpdb->insert($p.'ews_departments',['name'=>'Ops','code'=>'ops','active'=>1]); $ops=$wpdb->insert_id;
     $wpdb->insert($p.'ews_departments',['name'=>'Sales','code'=>'sales','active'=>1]); $sales=$wpdb->insert_id;
@@ -240,6 +240,6 @@ php("$u=new WP_User(%s); $u->remove_cap('ews_ai_reports_ask'); $u->remove_cap('e
 # ------------------------------------------------------------------ the sub-switches off again
 features()
 check('off again: the sub-switches cleared', json.loads(php("echo wp_json_encode(get_option('ews_ai_reports',[]));").splitlines()[-1]) == {'per_user_day': 100, 'site_day': 500})
-php("delete_option('ews_feature_week_lock'); delete_option('ews_feature_ai_reports'); delete_option('ews_ai_reports'); delete_option('ews_planner_gemini_key'); delete_option('ews_feature_overtime');")
+php("delete_option('ews_feature_week_lock'); delete_option('ews_feature_ai_reports'); delete_option('ews_ai_reports'); delete_option('ews_planner_gemini_key'); delete_option('ews_feature_overtime'); delete_option('ews_feature_hub_reports');")
 
 sys.exit(results())

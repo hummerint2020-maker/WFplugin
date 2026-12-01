@@ -7,9 +7,9 @@ if (!defined('ABSPATH')) exit;
 interface AuditReads
 {
     /**
-     * Rows whose action starts with $prefix, written on or after $since (Y-m-d H:i:s), oldest first, at most $limit; the actions in
-     * $except are left out. Each row: id, user_id, action, entity_id, details, created_at.
-     * @param list<string> $except @return list<object>
+     * Rows whose action starts with $prefix about these employees (entity 'employee'), written on or after $since (Y-m-d H:i:s), the
+     * newest $limit, oldest first; the actions in $except are left out. Each row: id, user_id, action, entity_id, details, created_at.
+     * @param list<string> $except @param list<int> $employeeIds @return list<object>
      */
-    public function byActionPrefix(string $prefix, string $since, array $except, int $limit): array;
+    public function byActionPrefix(string $prefix, string $since, array $except, array $employeeIds, int $limit): array;
 }

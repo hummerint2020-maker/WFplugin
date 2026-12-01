@@ -62,7 +62,7 @@ $list = function (array $r, array $cols) use ($label, $kinds, $hows) {
             case 'how': return '<span class="wfo-ai-tag' . (in_array($v, ['edit', 'branch'], true) ? '' : ' is-ok') . '">' . esc_html($hows[(string) $v] ?? (string) $v) . '</span>';
             case 'from': return $v !== '' ? '<s>' . esc_html((string) $v) . '</s>' : '–';
             case 'to': return $v !== '' ? '<b>' . esc_html((string) $v) . '</b>' : '–';
-            case 'by': return esc_html($v === 'Automatic' ? __('Automatic', 'workforce-one') : ((string) $v !== '' ? (string) $v : '–'));
+            case 'by': return esc_html($v === 'Automatic' ? __('Automatic', 'workforce-one') : ($v === 'Administrator' ? __('Administrator', 'workforce-one') : ((string) $v !== '' ? (string) $v : '–')));
             case 'approver':
                 if (!empty($row['administrators'])) return esc_html__('Administrators', 'workforce-one');
                 /* translators: 1: substitute, 2: the manager away */
@@ -152,13 +152,16 @@ if (!empty($more['lock'])) $examples[] = __('What changed in this week after it 
                     if ($nd) $notes[] = sprintf(_n('%d more request is waiting with no deadline.', '%d more requests are waiting with no deadline.', $nd, 'workforce-one'), $nd);
                 } elseif ($q === 'schedule_people') $notes[] = __('Days not planned yet count as "Not set".', 'workforce-one');
                 elseif ($q === 'schedule_vs_attendance') $notes[] = __('Sign-in places and times are read inside the plugin only and never sent to Google.', 'workforce-one');
-                elseif ($q === 'schedule_changes') $notes[] = __('Any change after the week became final counts, even one an administrator made.', 'workforce-one');
+                elseif ($q === 'schedule_changes') {
+                    $notes[] = __('Any change after the week became final counts, even one an administrator made.', 'workforce-one');
+                    if (!empty($r['truncated'])) $notes[] = __('There are more changes than can be read at once: only the newest are counted. Ask about a shorter period.', 'workforce-one');
+                }
                 foreach ($notes as $n) echo '<p class="wfo-ai-note">' . esc_html($n) . '</p>';
             }
             ?>
             <div class="wfo-ai-foot"><span><?php
                 $ps = (string) ($r['period']['start'] ?? ''); $pe = (string) ($r['period']['end'] ?? '');
-                $period = $ps === $pe ? date_i18n('D j M Y', strtotime($ps . ' 12:00')) : date_i18n('d M', strtotime($ps . ' 12:00')) . ' – ' . date_i18n('d M Y', strtotime($pe . ' 12:00'));
+                $period = $more_report && $ps === $pe ? date_i18n('D j M Y', strtotime($ps . ' 12:00')) : date_i18n('d M', strtotime($ps . ' 12:00')) . ' – ' . date_i18n('d M Y', strtotime($pe . ' 12:00'));
                 $rname = ['Leave & Balances' => __('Leave & Balances', 'workforce-one'), 'Requests' => __('Requests report', 'workforce-one'), 'Schedule' => __('Schedule', 'workforce-one')][$r['report']] ?? __('Attendance Summary', 'workforce-one');
                 if (($c['plan']['query'] ?? '') === 'requests_overdue') $period = __('now', 'workforce-one');
                 $parts = [$rname, $period];

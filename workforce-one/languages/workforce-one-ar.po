@@ -12118,3 +12118,9 @@ msgstr[2] "طلبان آخران بانتظار القرار دون مهلة (%d
 msgstr[3] "%d طلبات أخرى بانتظار القرار دون مهلة."
 msgstr[4] "%d طلبًا آخر بانتظار القرار دون مهلة."
 msgstr[5] "%d طلب آخر بانتظار القرار دون مهلة."
+
+msgid "Administrator"
+msgstr "مسؤول"
+
+msgid "There are more changes than can be read at once: only the newest are counted. Ask about a shorter period."
+msgstr "التغييرات أكثر مما يمكن قراءته مرة واحدة: احتُسبت الأحدث فقط. اسأل عن فترة أقصر."
