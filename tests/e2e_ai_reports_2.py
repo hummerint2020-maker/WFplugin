@@ -132,7 +132,8 @@ def ask(sess, text):
 def features(**extra):
     pg = adm.req(FEAT)[1]
     data = {'_wpnonce': form_nonce(pg, 'ews31_features_save'), 'schedule_planner_present': 1, 'sp_office_days': '3', 'sp_prefs': 1, 'sp_rotation': 1,
-            'ai_reports_present': 1, 'ai_reports_enabled': 1, 'ai_per_user_day': '100', 'ai_site_day': '500', 'ai_summary_hour': '7'}
+            'ai_reports_present': 1, 'ai_reports_enabled': 1, 'ai_per_user_day': '100', 'ai_site_day': '500', 'ai_summary_hour': '7',
+            'overtime_enabled': 1, 'hub_reports_enabled': 1}   # the form saves every switch: these two stay on (overtime is a kind; the Hub link)
     data.update(extra)
     return adm.post('ews31_features_save', **data)
 
