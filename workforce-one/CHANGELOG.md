@@ -11,7 +11,7 @@
   - a month named in the question ("in October") sets the period;
   - plain Arabic questions are answered as lists of people: who was absent, who was never absent, who came on time (on every
     attended day, or every working day), who forgot to sign out, who was late (with "more than / at least / exactly N times");
-  - "the first 5", "top 10" shows that many; any other list is shown whole, up to 500 rows. The explanation still gets 20 rows,
+  - "the first 5", "top 10" shows that many; any other list is shown whole, up to 200 rows. The explanation still gets 20 rows,
     with how many are shown;
   - the instructions to the AI say what present, absent and late count (employee-days) and how to rank.
 - An earlier answer is shown again only while the person's scope and the switches are those it was computed with.

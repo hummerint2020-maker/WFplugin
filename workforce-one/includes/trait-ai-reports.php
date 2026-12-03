@@ -223,7 +223,8 @@ trait EWS_Ai_Reports_Trait {
         $defs=[];foreach(array_unique(array_merge([$res['metric']],(array)$res['columns'])) as $k){$label=$map[$k]??'';if($label!==''&&isset($def[$label]))$defs[$k]=$def[$label];}
         $data=$res;unset($data['kind']);
         $data['displayed_rows']=count($res['rows']);
-        $data['rows']=array_slice($res['rows'],0,ReportQueries::MAX_ROWS);
+        // The explanation gets 20 rows: the first of a list, the latest days of a trend (review 3.31.176, 5).
+        $data['rows']=($res['kind']??'')==='trend'?array_slice($res['rows'],-ReportQueries::MAX_ROWS):array_slice($res['rows'],0,ReportQueries::MAX_ROWS);
         return ['question'=>(string)$text,'language'=>ReportQueries::language((string)$text),'definitions'=>$defs]+$data;
     }
 

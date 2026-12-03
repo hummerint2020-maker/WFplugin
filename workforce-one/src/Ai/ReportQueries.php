@@ -29,8 +29,8 @@ final class ReportQueries
     public const MAX_DAYS = 93;
     /** Maximum number of sample rows sent for explanation, also the legacy router limit. */
     public const MAX_ROWS = 20;
-    /** The most rows a list answer shows and keeps in the conversation (a list of everyone stays readable and the transient small). */
-    public const MAX_SHOWN = 500;
+    /** The most rows a list answer shows and keeps in the conversation: five answers stay well under an object cache's 1 MB item (review 3.31.176, 7). */
+    public const MAX_SHOWN = 200;
     private const FIELDS = ['query', 'period', 'start', 'end', 'compare', 'department', 'team', 'employee_name', 'metric', 'op', 'value', 'group_by', 'sort', 'limit', 'reason'];
 
     // ---- 3.31.175: requests and the schedule
@@ -161,6 +161,11 @@ final class ReportQueries
         $q = is_string($pick['query'] ?? null) ? trim($pick['query']) : '';
         if (in_array($q, ['attendance_people','attendance_totals','attendance_trend','leave_people','leave_totals','requests_people','requests_totals'], true)) {
             $month = self::namedMonth($question, (string) $ctx['today']);
+            // Not when the pick already has a range inside that month, or the "month" is the person asked about (June, May).
+            $pickStart = is_string($pick['start'] ?? null) ? $pick['start'] : ''; $pickEnd = is_string($pick['end'] ?? null) ? $pick['end'] : '';
+            $who = self::normaliseName(is_string($pick['employee_name'] ?? null) ? $pick['employee_name'] : '');
+            if ($month !== null && (($pick['period'] ?? '') === 'custom' && $pickStart >= $month[0] && $pickEnd !== '' && $pickEnd <= $month[1])) $month = null;
+            if ($month !== null && $who !== '' && preg_match('/\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/u', $who)) $month = null;
             if ($month !== null) {
                 $pick['period'] = 'custom';
                 [$pick['start'], $pick['end']] = $month;
@@ -169,7 +174,7 @@ final class ReportQueries
         $str = function (string $k) use ($pick): string { return is_string($pick[$k] ?? null) ? trim($pick[$k]) : ''; };
         if (in_array($q, self::REQUEST_QUERIES, true) || in_array($q, self::SCHEDULE_QUERIES, true)) {
             $plan = self::validateMore($pick, $ctx, $q);
-            if ($plan['ok'] && $question !== '') $plan['display_limit'] = self::displayLimit($question, $plan['limit']);
+            if ($plan['ok'] && $question !== '') $plan['display_limit'] = self::displayLimit($question, self::pickLimit($pick));
             return $plan;
         }
         if (!in_array($q, self::QUERIES, true)) return $bad;
@@ -235,17 +240,23 @@ final class ReportQueries
                 $q = 'attendance_people';
                 $group = 'none';
                 [$metric, $op, $value, $allExpected] = $event;
+                // "Every working day": up to yesterday, so nobody is left out for a day they have not signed in yet.
+                if ($allExpected && $e >= $today && $s < $today) $e = date('Y-m-d', strtotime($today . ' 12:00 -1 day'));
             } elseif ($q === 'attendance_people' && $metric === 'late') {
-                if (preg_match('/\b(?:اول|اعلي|top|first)\s+(?:[1-9][0-9]*|عشره?|عشرين|عشرون|ten|twenty)\b/u', $text)
-                    && !preg_match('/\b(?:الاقل|اقل|تصاعدي\p{L}*|least|fewest|lowest|ascending)\b/u', $text)) $sort = 'desc';
-                [$op, $value] = self::latePeopleFilter($text, $op, $value);
+                // Only when the pick did not choose a sort itself (review 3.31.176, 2).
+                if ($str('sort') === '' && preg_match('/\b(?:اول|اعلي|top|first)\s+(?:[1-9][0-9]*|عشره?|عشرين|عشرون|ten|twenty)\b/u', $text)
+                    && !preg_match('/\b(?:الاقل|اقل|تصاعدي\p{L}*|least|fewest|lowest|ascending|التزام\p{L}*|punctual|rarely|نادرا)\b/u', $text)) $sort = 'desc';
+                // A threshold the pick set is kept (except "at least 0"); compound questions and rankings are left to the pick (review 3.31.176, 3).
+                if (($op === '' || ($op === 'gte' && $value === 0)) && !preg_match('/\b(?:او|or|rank|sort|رتب|ترتيب|each|every|كل|once|twice|مرتين|include)\b|مره\s+واحده/u', $text)) {
+                    [$op, $value] = self::latePeopleFilter($text, $op, $value);
+                }
             }
         }
         $name = mb_substr($str('employee_name'), 0, 80);
         return ['ok' => true, 'query' => $q, 'family' => $family, 'period' => $period, 'start' => $s, 'end' => $e, 'compare' => $cmp,
             'department' => $dept, 'team' => $team, 'employee_name' => $name, 'metric' => $metric, 'op' => $op, 'value' => $value,
             'group_by' => $group, 'sort' => $sort, 'limit' => $limit]
-            + ($question !== '' ? ['display_limit' => self::displayLimit($question, $limit)] : [])
+            + ($question !== '' ? ['display_limit' => self::displayLimit($question, self::pickLimit($pick))] : [])
             + ($allExpected ? ['all_expected_on_time' => true] : []);
     }
 
@@ -409,7 +420,14 @@ final class ReportQueries
     }
 
     /** Local tables are complete unless the user asks for a shortlist. The provider sampling limit is separate. */
-    private static function displayLimit(string $question, int $modelLimit): int
+    /** The limit the pick asked for, as written (not capped at MAX_ROWS), or null. @param array<string,mixed> $pick */
+    private static function pickLimit(array $pick): ?int
+    {
+        return isset($pick['limit']) && is_int($pick['limit']) && $pick['limit'] > 0 ? min(self::MAX_SHOWN, $pick['limit']) : null;
+    }
+
+    /** How many rows a list shows: the number in the question, else the pick's own limit, else all (review 3.31.176, 1). */
+    private static function displayLimit(string $question, ?int $pickLimit): int
     {
         $text = self::normaliseName(ReportAnswer::digits($question));
         $words = ['واحد'=>1,'اتنين'=>2,'ثلاث'=>3,'ثلاثه'=>3,'تلات'=>3,'تلاته'=>3,'اربع'=>4,'اربعه'=>4,'خمس'=>5,'خمسه'=>5,'عشر'=>10,'عشره'=>10,'عشرين'=>20,'عشرون'=>20,
@@ -420,11 +438,11 @@ final class ReportQueries
         if (preg_match('/(?:^|\b'.$rank.'\s+)'.$number.'\s+'.$row.'\b/u', $text, $m)
             || preg_match('/\b(?:top|first)\s+'.$number.'\s+(?:late|absent|punctual|overdue|matching)\s+'.$row.'\b/u', $text, $m)
             || preg_match('/\b'.$rank.'\s+'.$number.'\b(?=\s+(?:اللي|who|بس|فقط|only|اتاخروا?)\b|[\s؟?.!,،]*$)/u', $text, $m)) {
-            return $words[$m[1]] ?? (int) $m[1];
+            return min(self::MAX_SHOWN, $words[$m[1]] ?? (int) $m[1]);
         }
+        if ($pickLimit !== null) return $pickLimit;
         // Keep an explicit word-based or singular ranking interpreted by the router.
-        if (preg_match('/\b(?:who (?:was|is|has) the (?:most|least|highest|lowest)|اكتر واحد|اكثر واحد|اقل واحد|اول موظف|اكتر موظف|اكثر موظف)\b/u', $text)
-            && $modelLimit < self::MAX_ROWS && $modelLimit !== 10) return $modelLimit;
+        if (preg_match('/\b(?:who (?:was|is|has) the (?:most|least|highest|lowest)|اكتر واحد|اكثر واحد|اقل واحد|اول موظف|اكتر موظف|اكثر موظف)\b/u', $text)) return 1;
         return PHP_INT_MAX;
     }
 
@@ -489,7 +507,7 @@ final class ReportQueries
         // Restrict this override to an explicit month phrase or a month-only follow-up.
         if (!preg_match('/(?:^|\b(?:في(?: شهر)?|خلال(?: شهر)?|شهر|in(?: the month of)?|during(?: the month of)?|for)\s+)(?<month>'.$names.')\b(?:\s+(?<year>[0-9]{4}))?[\s؟?!.،,]*$/u', $text, $match, PREG_OFFSET_CAPTURE)) return null;
         $prefix = substr($text, 0, $match[0][1]);
-        if (preg_match('/\b(?:اسبوع|الاسبوع|يوم|النصف|نصف|ربع|الربع|ايام|بدايه|نهايه|منتصف|بين|منذ|حتي|مقارنه|الماضيه|القادم|الجمعه|السبت|الاحد|الاثنين|الثلاثاء|الاربعاء|الخميس|week|weeks|days?|half|quarter|since|until|between|from|compare|compared|versus|next|last year|this year|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/u', $prefix)) return null;
+        if (preg_match('/\b(?:اشهر|شهور|شهرين|الشهرين|خلصوا|خلص|لحد|قبل|بعد|months|ending|ended|through|till|to|before|after|اسبوع|الاسبوع|يوم|النصف|نصف|ربع|الربع|ايام|بدايه|نهايه|منتصف|بين|منذ|حتي|مقارنه|الماضيه|القادم|الجمعه|السبت|الاحد|الاثنين|الثلاثاء|الاربعاء|الخميس|week|weeks|days?|half|quarter|since|until|between|from|compare|compared|versus|next|last year|this year|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/u', $prefix)) return null;
         $number = $months[$match['month'][0]];
         $year = isset($match['year']) ? (int) $match['year'][0] : (int) substr($today, 0, 4);
         if (!isset($match['year']) && $number > (int) substr($today, 5, 2)) --$year;

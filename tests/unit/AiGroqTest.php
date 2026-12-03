@@ -59,4 +59,28 @@ final class AiGroqTest extends TestCase
         $this->assertSame(['attendance_totals', '2026-12-01'], [$p['query'], $p['start']]);
         $this->assertArrayNotHasKey('display_limit', $p);
     }
+
+    public function testTheRulesNeverOverrideACorrectPick(): void
+    {
+        $c = $this->ctx();
+        // 1. The pick's own top-N is kept.
+        $this->assertSame(5, Q::validate(['query' => 'attendance_people', 'metric' => 'absent', 'sort' => 'desc', 'limit' => 5], $c, 'Who are the five most absent employees?')['display_limit']);
+        $this->assertSame(3, Q::validate(['query' => 'attendance_people', 'metric' => 'absent', 'limit' => 3], $c, 'أكثر 3 موظفين غيابا')['display_limit']);
+        // 2. An ascending pick stays ascending.
+        $this->assertSame('asc', Q::validate(['query' => 'attendance_people', 'metric' => 'late', 'sort' => 'asc', 'limit' => 5], $c, 'اعلى 5 موظفين التزاما بالمواعيد')['sort']);
+        $this->assertSame('asc', Q::validate(['query' => 'attendance_people', 'metric' => 'late', 'sort' => 'asc'], $c, 'top 10 employees who were rarely late')['sort']);
+        // 3. A threshold or a ranking the pick set is kept.
+        $p = Q::validate(['query' => 'attendance_people', 'metric' => 'late', 'op' => 'lte', 'value' => 1], $c, 'Who was never late or late only once?');
+        $this->assertSame(['lte', 1], [$p['op'], $p['value']]);
+        $p = Q::validate(['query' => 'attendance_people', 'metric' => 'late'], $c, 'Rank employees by how many times they were late');
+        $this->assertSame(['', null], [$p['op'], $p['value']]);
+        // 4. A range ending in a month, and a person called June.
+        $p = Q::validate(['query' => 'attendance_totals', 'period' => 'custom', 'start' => '2026-10-01', 'end' => '2026-11-30'], $c, 'attendance in the two months ending in november');
+        $this->assertSame(['2026-10-01', '2026-11-30'], [$p['start'], $p['end']]);
+        $p = Q::validate(['query' => 'attendance_totals', 'period' => 'this_month', 'employee_name' => 'June'], $c, 'Attendance for June');
+        $this->assertSame('2026-12-01', $p['start']);
+        // 8. Every working day stops at yesterday.
+        $p = Q::validate(['query' => 'attendance_totals', 'period' => 'this_month'], $c, 'مين حضر في ميعاده كل ايام الشغل الشهر ده');
+        $this->assertSame(['2026-12-01', '2026-12-02', true], [$p['start'], $p['end'], $p['all_expected_on_time'] ?? false]);
+    }
 }

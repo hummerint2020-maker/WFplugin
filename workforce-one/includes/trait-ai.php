@@ -185,9 +185,13 @@ trait EWS_Ai_Trait {
     /** Saves what ai_features_validate() returned, each value only when it changed: a save that leaves both off writes nothing. */
     private function ai_features_save($v){
         if(!$v)return;
-        if(isset($v['groq_sealed']))update_option('ews_ai_groq_key',$v['groq_sealed'],false);
-        elseif(!empty($v['groq_remove']))delete_option('ews_ai_groq_key');
-        if(isset($v['provider'])&&$this->ai_report_provider()!==$v['provider'])update_option('ews_ai_report_provider',$v['provider'],false);
+        // Who processes the report data, and its key, are in the Audit Log (never the key itself; review 3.31.176, 6).
+        if(isset($v['groq_sealed'])){update_option('ews_ai_groq_key',$v['groq_sealed'],false);$this->audit('ai_groq_key_saved','settings',0,'');}
+        elseif(!empty($v['groq_remove'])&&(string)get_option('ews_ai_groq_key','')!==''){delete_option('ews_ai_groq_key');$this->audit('ai_groq_key_removed','settings',0,'');}
+        if(isset($v['provider'])&&$this->ai_report_provider()!==$v['provider']){
+            $this->audit('ai_report_provider_update','settings',0,$this->ai_report_provider().' → '.$v['provider']);
+            update_option('ews_ai_report_provider',$v['provider'],false);
+        }
         $was=$this->ai_reports_on()||$this->ai_summary_on();
         if($this->ai_reports_on()!==$v['reports']){
             update_option('ews_feature_ai_reports',$v['reports']?1:0,false);
