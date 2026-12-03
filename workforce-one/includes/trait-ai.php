@@ -2,6 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 use WorkforceOne\Ai\Gemini;
+use WorkforceOne\Ai\Groq;
 use WorkforceOne\Settings\AiSettings;
 use WorkforceOne\Support\SecretBox;
 
@@ -109,6 +110,44 @@ trait EWS_Ai_Trait {
 
     private function ai_reports_on(){ return (bool)$this->option('ews_feature_ai_reports'); }
 
+    private function ai_report_provider(){
+        return get_option('ews_ai_report_provider','gemini')==='groq'?'groq':'gemini';
+    }
+
+    private function ai_groq_secret(){
+        return hash_hmac('sha256','report-groq-v1',$this->ai_key_secret(),true);
+    }
+
+    private function ai_report_key($provider){
+        if($provider==='gemini')return $this->ai_key();
+        $sealed=(string)get_option('ews_ai_groq_key','');
+        return $sealed===''?'':(string)SecretBox::open($sealed,$this->ai_groq_secret());
+    }
+
+    private function ai_ask_report($provider,$instruction,array $data,array $schema,$deadline){
+        if($provider==='gemini'){
+            $r=$this->ai_gemini_ask(function($model)use($instruction,$data,$schema){return Gemini::body($instruction,$data,$schema,$model);},45,$deadline);
+            $r['json']=Gemini::json($r['body']);
+            return $r;
+        }
+        $key=$this->ai_report_key('groq');
+        $r=['status'=>0,'model'=>Groq::MODEL,'tries'=>[],'json'=>null,'body'=>'','err'=>'','fail'=>['error'=>'key']];
+        if($key==='')return $r;
+        $response=wp_remote_post(Groq::URL,['timeout'=>min(45,max(1,$deadline-time())),'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,
+            'headers'=>['Content-Type'=>'application/json','Authorization'=>'Bearer '.$key],'body'=>wp_json_encode(Groq::body($instruction,$data,$schema))]);
+        if(is_wp_error($response)){$r['fail']=['error'=>'reach'];$r['err']=$response->get_error_message();return $r;}
+        $r['status']=(int)wp_remote_retrieve_response_code($response);
+        $body=(string)wp_remote_retrieve_body($response);
+        $r['fail']=Gemini::failure($r['status'],'',(string)wp_remote_retrieve_header($response,'retry-after'));
+        if(!$r['fail']){
+            $r['json']=Groq::json($body);
+            if($r['json']===null)$r['fail']=['error'=>'unreadable'];
+        }else{
+            $r['body']=mb_substr($body,0,4000);   // only a refusal's body is kept, for its message in the Audit Log (Gemini::errorText reads Groq's {error:{message}} too)
+        }
+        return $r;
+    }
+
     private function ai_summary_on(){ return (bool)$this->option('ews_feature_ai_summary'); }
 
     private function ai_settings(){ return AiSettings::config(get_option('ews_ai_reports',[])); }
@@ -116,6 +155,7 @@ trait EWS_Ai_Trait {
     /** @return array<string,mixed> */
     private function ai_features_view(){
         return ['reports'=>$this->ai_reports_on(),'summary'=>$this->ai_summary_on(),'settings'=>$this->ai_settings(),'key'=>$this->ai_key_state(),
+            'provider'=>$this->ai_report_provider(),'groq_saved'=>(string)get_option('ews_ai_groq_key','')!=='','groq_ready'=>$this->ai_report_key('groq')!=='',
             'can'=>current_user_can('manage_options'),'roles_url'=>admin_url('admin.php?page=ews31-roles')];
     }
 
@@ -127,12 +167,27 @@ trait EWS_Ai_Trait {
         if(!isset($post['ai_reports_present'])||!current_user_can('manage_options'))return null;
         $s=AiSettings::fromPost($post);
         if($s['error']!=='')$this->features_redirect(['features_error'=>$s['error']]);
-        return ['reports'=>!empty($post['ai_reports_enabled']),'summary'=>!empty($post['ai_summary_enabled']),'settings'=>$s['value']];
+        $values=['reports'=>!empty($post['ai_reports_enabled']),'summary'=>!empty($post['ai_summary_enabled']),'settings'=>$s['value']];
+        if(!isset($post['ai_report_provider']))return $values;
+        $provider=$post['ai_report_provider'];
+        if(!in_array($provider,['gemini','groq'],true))$this->features_redirect(['features_error'=>'ai_provider']);
+        $key=is_string($post['ai_groq_key']??'')?trim($post['ai_groq_key']??''):'';
+        $remove=!empty($post['ai_groq_remove']);
+        if($key!==''){
+            if(!preg_match('/^gsk_[a-zA-Z0-9_-]{12,240}$/D',$key)||$remove)$this->features_redirect(['features_error'=>'ai_groq_key']);
+            if(!SecretBox::available())$this->features_redirect(['features_error'=>'ai_groq_storage']);
+            $values['groq_sealed']=SecretBox::seal($key,$this->ai_groq_secret());
+        }
+        if($provider==='groq'&&$values['reports']&&($remove||($key===''&&$this->ai_report_key('groq')==='')))$this->features_redirect(['features_error'=>'ai_groq_required']);
+        return $values+['provider'=>$provider,'groq_remove'=>$remove];
     }
 
     /** Saves what ai_features_validate() returned, each value only when it changed: a save that leaves both off writes nothing. */
     private function ai_features_save($v){
         if(!$v)return;
+        if(isset($v['groq_sealed']))update_option('ews_ai_groq_key',$v['groq_sealed'],false);
+        elseif(!empty($v['groq_remove']))delete_option('ews_ai_groq_key');
+        if(isset($v['provider'])&&$this->ai_report_provider()!==$v['provider'])update_option('ews_ai_report_provider',$v['provider'],false);
         $was=$this->ai_reports_on()||$this->ai_summary_on();
         if($this->ai_reports_on()!==$v['reports']){
             update_option('ews_feature_ai_reports',$v['reports']?1:0,false);

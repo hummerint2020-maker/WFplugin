@@ -115,7 +115,7 @@ trait EWS_Ai_Reports_Requests_Trait {
     private function air_run_overdue(array $plan,array $out,array $byId,callable $dname,array $kinds){
         $s=$this->approval_settings();$days=$this->working_days();$now=current_time('mysql');
         $steps=[];$approvers=[];
-        foreach($this->services()->approvalReads()->openSteps(RequestFacts::WORKFLOWS) as $wf=>$list){
+        foreach($this->services()->approvalReads()->openSteps(RequestFacts::WORKFLOWS,array_keys($byId)) as $wf=>$list){
             $limit=(int)$this->approval_overdue_hours($wf);
             foreach($list as $st){
                 $eid=(int)$st->requester_employee_id;
@@ -149,8 +149,8 @@ trait EWS_Ai_Reports_Requests_Trait {
         $out['kind']='list';$out['period']=['start'=>current_time('Y-m-d'),'end'=>current_time('Y-m-d')];
         $out['columns']=['kind','name','department','since','hours','approver'];
         $out['totals']=['overdue'=>$overdue,'waiting'=>count($steps),'waiting_without_deadline'=>max(0,$waiting-$onLevels)];
-        $out['rows_total']=count($rows);
-        $out['rows']=array_map(function($r){unset($r['_h']);return $r;},array_slice($rows,0,min((int)$plan['limit'],ReportQueries::MAX_ROWS)));
-        return $out;
+        foreach($rows as &$row)unset($row['_h']);
+        unset($row);
+        return $this->air_list_result($out,$rows,$plan);
     }
 }

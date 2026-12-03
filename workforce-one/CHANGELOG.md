@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.31.176
+### AI on reports: Groq as a second provider, and better reading of questions (owner's build 3.31.175.3; docs/tasks/ai-groq.md)
+- **Groq** (Feature Configuration → AI on reports → "Report questions provider"). Gemini stays the default. Choosing Groq needs a
+  Groq API key (`gsk_…`), stored sealed and never shown again; it goes in the Authorization header only. The questions then go to
+  Groq's `openai/gpt-oss-120b` with the same two steps: pick one of the plugin's queries, then explain the plugin's numbers, checked
+  number by number as before. The weekly summary and the schedule planner stay on Gemini. Groq's own messages for a refused key,
+  its limit, a busy service or an unreadable answer; the Audit Log keeps Groq's reason. Each provider has its own conversation.
+- **Better reading of questions, for both providers (owner: fixes to part 1, for everyone):**
+  - a month named in the question ("in October") sets the period;
+  - plain Arabic questions are answered as lists of people: who was absent, who was never absent, who came on time (on every
+    attended day, or every working day), who forgot to sign out, who was late (with "more than / at least / exactly N times");
+  - "the first 5", "top 10" shows that many; any other list is shown whole, up to 500 rows. The explanation still gets 20 rows,
+    with how many are shown;
+  - the instructions to the AI say what present, absent and late count (employee-days) and how to rank.
+- An earlier answer is shown again only while the person's scope and the switches are those it was computed with.
+- The final-week changes are read in full (500 rows at a time); the overdue requests are read in full for the asker's scope.
+
 ## 3.31.175
 ### AI on reports, part 2: requests and the attendance schedule (owner, 2026-12-01; docs/tasks/ai-reports-2.md, mockups docs/mockups/ai-reports-2/)
 The questions in the Report Center can now be about requests and the attendance schedule. As before, the plugin computes the numbers

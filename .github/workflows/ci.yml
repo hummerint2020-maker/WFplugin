@@ -202,6 +202,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_leave_files.py "$S"
       - name: AI on reports part 2 (sub-switches off by default; requests counted as the Hub, overdue with whom; the schedule, the plan against attendance, final-week changes; the future refused; nothing private sent)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_ai_reports_2.py "$S"
+      - name: AI on reports with Groq (Gemini stays the default; Groq needs a sealed key; the key only in its header; whole lists shown, 20 rows explained; Groq's refusals)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_ai_groq.py "$S"
       - name: Corrections balance in My requests (off by default; corrections left this month, to HR or refused, no limit, with leave)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_corrections_balance.py "$S"
       - name: Leave return (off by default; a leave changed more than once, HR records a return, the changed days report)

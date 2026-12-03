@@ -338,7 +338,7 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </table></div></div></div>
 
 <div class="wfo-feature-section" id="ews-gemini"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title"><?php esc_html_e('Google Gemini', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('One key for every AI feature: the schedule planner\'s assistant and AI on reports. Each feature has its own switch and is off until you turn it on.', 'workforce-one'); ?></div></div>
+    <div><div class="wfo-feature-title"><?php esc_html_e('Google Gemini', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Used by the schedule planner, weekly summary and report questions when Gemini is selected.', 'workforce-one'); ?></div></div>
 </div>
 <?php if (!$planner['can']): ?><p class="description"><?php esc_html_e('Only site administrators can change the Gemini key.', 'workforce-one'); ?></p><?php endif; ?>
 <fieldset<?php echo $planner['can'] ? '' : ' disabled'; ?>><table class="form-table" role="presentation"><tr><th scope="row"><label for="ews-sp-key"><?php esc_html_e('Gemini API key', 'workforce-one'); ?></label></th><td>
@@ -352,12 +352,19 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </fieldset></div>
 
 <div class="wfo-feature-section" id="ews-ai-reports"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title"><?php esc_html_e('AI on reports', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('The plugin computes the numbers from its own reports (attendance and leave); Gemini only explains them, and the plugin\'s own table is always shown next to its words. Who may use them is set on Roles & Permissions.', 'workforce-one'); ?></div></div>
+    <div><div class="wfo-feature-title"><?php esc_html_e('AI on reports', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Choose which provider interprets report questions and explains the figures calculated by the plugin.', 'workforce-one'); ?></div></div>
     <?php if (!$ai['can']): ?><span class="wfo-feature-status"><?php echo ($ai['reports'] || $ai['summary']) ? esc_html__('Enabled', 'workforce-one') : esc_html__('Disabled', 'workforce-one'); ?></span><?php endif; ?>
 </div>
 <?php if (!$ai['can']): ?><p class="description"><?php esc_html_e('Only site administrators can change AI on reports.', 'workforce-one'); ?></p><?php endif; ?>
-<?php if ($ai['key'] !== 'set' && ($ai['reports'] || $ai['summary'])): ?><p class="description" style="color:#b32d2e"><?php esc_html_e('It needs a Gemini key that can be read: see the "Google Gemini" card.', 'workforce-one'); ?></p><?php endif; ?>
+<?php if ($ai['key'] !== 'set' && (($ai['reports'] && $ai['provider'] === 'gemini') || $ai['summary'])): ?><p class="description" style="color:#b32d2e"><?php esc_html_e('It needs a Gemini key that can be read: see the "Google Gemini" card.', 'workforce-one'); ?></p><?php endif; ?>
 <fieldset<?php echo $ai['can'] ? '' : ' disabled'; ?>><?php if ($ai['can']): ?><input type="hidden" name="ai_reports_present" value="1"><?php endif; ?>
+<p><label for="ews-report-provider"><?php esc_html_e('Report questions provider', 'workforce-one'); ?></label>
+    <select id="ews-report-provider" name="ai_report_provider"><option value="gemini" <?php selected($ai['provider'], 'gemini'); ?>>Google Gemini</option><option value="groq" <?php selected($ai['provider'], 'groq'); ?>>Groq</option></select></p>
+<p><label for="ews-groq-key"><?php esc_html_e('Groq API key', 'workforce-one'); ?></label>
+    <input id="ews-groq-key" type="password" class="regular-text" name="ai_groq_key" value="" autocomplete="new-password" dir="ltr" placeholder="gsk_…">
+    <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Get a Groq API key', 'workforce-one'); ?></a></p>
+<?php if ($ai['groq_saved']): ?><p><?php echo $ai['groq_ready'] ? esc_html__('A key is saved. Leave the box empty to keep it.', 'workforce-one') : esc_html__('The saved Groq key cannot be read. Enter it again.', 'workforce-one'); ?>
+    <label><input type="checkbox" name="ai_groq_remove" value="1"> <?php esc_html_e('Remove the saved key', 'workforce-one'); ?></label></p><?php endif; ?>
 <p><label><input type="checkbox" name="ai_reports_enabled" value="1" <?php checked($ai['reports']); ?>> <?php esc_html_e('Turn on questions about the reports (Report Center)', 'workforce-one'); ?></label></p>
 <?php /* 3.31.175 (docs/tasks/ai-reports-2.md; mockup docs/mockups/ai-reports-2/features): what else the questions answer, each off by default */ ?>
 <div style="margin-inline-start:26px;padding:4px 12px;border-inline-start:3px solid #ddd3ff;background:#faf9ff">
@@ -372,13 +379,13 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
     <tr><th scope="row"><?php esc_html_e('Questions a day', 'workforce-one'); ?></th><td>
         <label><input type="number" class="small-text" name="ai_per_user_day" min="1" max="1000" value="<?php echo (int) $ai['settings']['per_user_day']; ?>"> <?php esc_html_e('a person', 'workforce-one'); ?></label>
         &nbsp; <label><input type="number" class="small-text" name="ai_site_day" min="1" max="100000" value="<?php echo (int) $ai['settings']['site_day']; ?>"> <?php esc_html_e('for the whole site', 'workforce-one'); ?></label>
-        <p class="description"><?php esc_html_e('Each question uses two or three requests of the Gemini key; the free tier\'s daily limit is shared with the schedule planner.', 'workforce-one'); ?></p></td></tr>
+        <p class="description"><?php esc_html_e('A report question normally uses two API calls to the selected provider.', 'workforce-one'); ?></p></td></tr>
     <tr><th scope="row"><label for="ews-ai-hour"><?php esc_html_e('Summary time', 'workforce-one'); ?></label></th><td>
         <select id="ews-ai-hour" name="ai_summary_hour"><?php for ($h = 0; $h < 24; $h++): ?><option value="<?php echo (int) $h; ?>" <?php selected((int) $ai['settings']['summary_hour'], $h); ?>><?php echo esc_html(sprintf('%02d:00', $h)); ?></option><?php endfor; ?></select>
         <p class="description"><?php esc_html_e('On the first working day of the week, about the week before (site time). Departments of fewer than 3 people get no summary of their own; they count in the company\'s.', 'workforce-one'); ?></p></td></tr>
     <tr><th scope="row"><?php esc_html_e('Permissions', 'workforce-one'); ?></th><td><p><?php esc_html_e('"Ask AI about reports": administrators and managers. "See the AI weekly summary": administrators. A manager asks about, and sees, their own department only, as in the Reports.', 'workforce-one'); ?> <a href="<?php echo esc_url($ai['roles_url']); ?>"><?php esc_html_e('Roles & Permissions', 'workforce-one'); ?></a></p></td></tr>
 </table>
-<div class="notice notice-warning inline"><p><strong><?php esc_html_e('What is sent to Google', 'workforce-one'); ?></strong></p><ul style="list-style:disc;padding-inline-start:20px">
+<div class="notice notice-warning inline"><p><strong><?php esc_html_e('Report questions are sent to the selected provider. Weekly summaries use Google Gemini.', 'workforce-one'); ?></strong></p><ul style="list-style:disc;padding-inline-start:20px">
     <li><?php esc_html_e('The question, and the last 5 questions and answers of the conversation.', 'workforce-one'); ?></li>
     <li><?php esc_html_e('The names of the departments and teams the person can see.', 'workforce-one'); ?></li>
     <li><?php esc_html_e('The names of the employees in the answer, with their numbers (attendance, late, absent, leave).', 'workforce-one'); ?></li>
