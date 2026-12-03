@@ -7,10 +7,18 @@ cancellation gives back only what the leave still charges.
 Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_leave_holidays.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin, emp1/emp1pass) at http://127.0.0.1:8080. Wipes Workforce One leave data.
 """
-import atexit, json, os, re, sys
+import datetime, atexit, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from e2e_support import Session, check, d, php, q, results, wp, HERE  # noqa: E402
+from e2e_support import Session, check, php, q, results, today, wp, HERE  # noqa: E402
+
+# Every day this suite uses is BASE + up to 31 days. A leave cannot span two calendar years, so when that would reach into the next
+# year (all of December), the whole suite moves to January of the next year (its balance is created on demand).
+BASE = today if (today + datetime.timedelta(days=35)).year == today.year else datetime.date(today.year + 1, 1, 2)
+
+
+def d(days):
+    return (BASE + datetime.timedelta(days=days)).isoformat()
 
 wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))
 php("""file_put_contents(getenv('S').'/leave_holidays_saved.ser',serialize(['o'=>$wpdb->get_results("SELECT option_name,option_value,autoload FROM {$wpdb->options} WHERE option_name LIKE 'ews\\\\_%' AND option_name NOT LIKE '%transient%'",ARRAY_A),
