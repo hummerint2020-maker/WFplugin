@@ -205,7 +205,11 @@ check('...the result message', '3 requests approved.' in inbox(S['mona'], '&apv_
 
 # ---------------------------------------------------------------- My requests
 save('vacation', 'LEVEL_2', level_1_type='SUPERVISOR', level_2_type='MANAGERS_MANAGER')
-wl = leave(emp, d(30), d(31))
+# Two days a month ahead, within one calendar year (a leave cannot span two; the pending days are summed over the years below).
+wl_from, wl_to = d(30), d(31)
+if wl_from[:4] != wl_to[:4]:
+    wl_from, wl_to = '%s-01-05' % wl_to[:4], '%s-01-06' % wl_to[:4]
+wl = leave(emp, wl_from, wl_to)
 n = emp.nonce('ews_overtime_request_create', 'overtime')
 emp.post('ews_overtime_request_create', _wpnonce=n, overtime_date=d(3), start_time='18:00', end_time='19:00', reason='x')
 wo = int(q("SELECT id FROM {p}ews_overtime_requests ORDER BY id DESC LIMIT 1")[0]['id'])
@@ -215,14 +219,14 @@ blk = re.search(r'data-req="leave-%d".*?</article>' % wl, mine, re.S).group(0)
 check('...the waiting leave: "Waiting · level 1 of 2", Mona deciding now, Big Boss next, Withdraw', 'Waiting · level 1 of 2' in blk and 'Mona Manager' in blk and 'Big Boss' in blk and 'value="ews_request_withdraw"' in blk)
 blk = re.search(r'data-req="overtime-%d".*?</article>' % oid, mine, re.S).group(0)
 check('...the rejected overtime shows why, and cannot be withdrawn', 'Rejected' in blk and 'Not this month' in blk and 'ews_request_withdraw' not in blk)
-pend = float(q("SELECT pending FROM {p}ews_leave_balances WHERE employee_id=%d" % ids['emp'])[0]['pending'])
+pend = float(q("SELECT COALESCE(SUM(pending),0) pending FROM {p}ews_leave_balances WHERE employee_id=%d" % ids['emp'])[0]['pending'])
 m = re.search(r'data-req="leave-%d".*?name="_wpnonce" value="([^"]+)"' % wl, mine, re.S)
 st, body, h = emp.req('/wp-admin/admin-post.php', {'action': 'ews_request_withdraw', '_wpnonce': m.group(1), 'kind': 'leave', 'id': wl})
 wloc = h.get('Location', '')
 qs = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(wloc).query).items()}
 check('withdrawing returns to My requests in the app, not to a blank admin-post page', 'admin-post.php' not in wloc and '/app/' in wloc and 'ews_view=requests' in wloc, wloc)
 check('withdrawing the waiting leave: cancelled, its 2 days no longer reserved, its approval closed', qs.get('req_done') == 'leave' and q("SELECT status FROM {p}ews_leave_requests WHERE id=%d" % wl)[0]['status'] == 'Cancelled'
-      and float(q("SELECT pending FROM {p}ews_leave_balances WHERE employee_id=%d" % ids['emp'])[0]['pending']) == pend - 2 and ar_id('leave', wl)[1] == 'CANCELLED', (qs, pend))
+      and float(q("SELECT COALESCE(SUM(pending),0) pending FROM {p}ews_leave_balances WHERE employee_id=%d" % ids['emp'])[0]['pending']) == pend - 2 and ar_id('leave', wl)[1] == 'CANCELLED', (qs, pend))
 check('...and gone from Mona\'s inbox', ar_id('leave', wl)[0] not in [int(i) for i, _ in items(inbox(S['mona']))])
 check('...the Audit Log has it', q("SELECT id FROM {p}ews_audit_log WHERE action='leave_withdrawn' AND entity_id=%d" % wl))
 st, qs, _ = emp.post('ews_request_withdraw', _wpnonce=m.group(1), kind='leave', id=wl)
