@@ -359,6 +359,14 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 <?php if ($ai['key'] !== 'set' && ($ai['reports'] || $ai['summary'])): ?><p class="description" style="color:#b32d2e"><?php esc_html_e('It needs a Gemini key that can be read: see the "Google Gemini" card.', 'workforce-one'); ?></p><?php endif; ?>
 <fieldset<?php echo $ai['can'] ? '' : ' disabled'; ?>><?php if ($ai['can']): ?><input type="hidden" name="ai_reports_present" value="1"><?php endif; ?>
 <p><label><input type="checkbox" name="ai_reports_enabled" value="1" <?php checked($ai['reports']); ?>> <?php esc_html_e('Turn on questions about the reports (Report Center)', 'workforce-one'); ?></label></p>
+<?php /* 3.31.175 (docs/tasks/ai-reports-2.md; mockup docs/mockups/ai-reports-2/features): what else the questions answer, each off by default */ ?>
+<div style="margin-inline-start:26px;padding:4px 12px;border-inline-start:3px solid #ddd3ff;background:#faf9ff">
+    <p><strong><?php esc_html_e('What else it can answer', 'workforce-one'); ?></strong></p>
+    <p><label><input type="checkbox" name="ai_requests_enabled" value="1" <?php checked((bool) $ai['settings']['requests']); ?>> <?php esc_html_e('Requests', 'workforce-one'); ?></label></p>
+    <p class="description"><?php esc_html_e('Counts and status of leave, early-leave, overtime, correction, swap, schedule-change and leave-cancellation requests; which are overdue and with whom.', 'workforce-one'); ?></p>
+    <p><label><input type="checkbox" name="ai_schedule_enabled" value="1" <?php checked((bool) $ai['settings']['schedule']); ?>> <?php esc_html_e('Schedule', 'workforce-one'); ?></label></p>
+    <p class="description"><?php esc_html_e('Who is in the office on a day, office days per person, the plan against attendance, and the changes after a week became final. The past, this week and next week only.', 'workforce-one'); ?></p>
+</div>
 <p><label><input type="checkbox" name="ai_summary_enabled" value="1" <?php checked($ai['summary']); ?>> <?php esc_html_e('Turn on last week in brief (Dashboard)', 'workforce-one'); ?></label></p>
 <table class="form-table" role="presentation">
     <tr><th scope="row"><?php esc_html_e('Questions a day', 'workforce-one'); ?></th><td>
@@ -374,8 +382,10 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
     <li><?php esc_html_e('The question, and the last 5 questions and answers of the conversation.', 'workforce-one'); ?></li>
     <li><?php esc_html_e('The names of the departments and teams the person can see.', 'workforce-one'); ?></li>
     <li><?php esc_html_e('The names of the employees in the answer, with their numbers (attendance, late, absent, leave).', 'workforce-one'); ?></li>
+    <li><?php esc_html_e('Requests (when on): their kind, counts and status; for overdue ones, since when, the working hours and the approver\'s name.', 'workforce-one'); ?></li>
+    <li><?php esc_html_e('Schedule (when on): each day\'s plan (office, home, leave…), the plan against attendance as counts, and the changes to a final week with who made them.', 'workforce-one'); ?></li>
     <li><?php esc_html_e('The weekly summary: totals only, no names.', 'workforce-one'); ?></li>
-</ul><p><?php esc_html_e('Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
+</ul><p><?php esc_html_e('Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times, request reasons and notes, amounts and overtime hours, leave types. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
 </fieldset></div>
 
 <?php $lfv = $leave_files; /* leave attachments (3.31.174, docs/tasks/leave-attachments.md) */ ?>

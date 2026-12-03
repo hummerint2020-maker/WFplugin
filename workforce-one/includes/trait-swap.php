@@ -57,6 +57,26 @@ trait EWS_Swap_Trait {
             return $wpdb->update($table,['status'=>$status,$col.'_by'=>get_current_user_id(),$col.'_at'=>current_time('mysql')],['id'=>$id,'status'=>$from],['%s','%d','%s'],['%d','%s']);
         }
 
+    /**
+     * What each side of these swaps had and got (3.31.175, AI on reports: a final week's changes): swap id => employee id =>
+     * [from, to]. The requester's day goes from their status to the colleague's, and the other way round.
+     * @param list<int> $ids @return array<int,array<int,array{0:string,1:string}>>
+     */
+    private function swap_statuses_of(array $ids){
+            global $wpdb;$table=$wpdb->prefix.'ews_schedule_swaps';
+            $ids=array_values(array_unique(array_filter(array_map('intval',$ids))));
+            $out=[];
+            if(!$ids||$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$table))!==$table)return $out;
+            foreach(array_chunk($ids,500) as $chunk){
+                $in=implode(',',$chunk);
+                foreach((array)$wpdb->get_results("SELECT id,requester_employee_id,target_employee_id,requester_status,target_status FROM {$table} WHERE id IN ({$in})") as $r){
+                    $out[(int)$r->id][(int)$r->requester_employee_id]=[(string)$r->requester_status,(string)$r->target_status];
+                    $out[(int)$r->id][(int)$r->target_employee_id]=[(string)$r->target_status,(string)$r->requester_status];
+                }
+            }
+            return $out;
+        }
+
     /** The Shift Swap workflow's levels after the colleague: LEVEL_1 … LEVEL_4, or '' (the colleague alone decides). */
     private function swap_manager_mode(){
             $w=$this->approval_workflow('shift_swap');

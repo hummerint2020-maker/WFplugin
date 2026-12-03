@@ -32,6 +32,21 @@ final class WordPressLeaveDayQuery implements LeaveDayQuery
         return $out;
     }
 
+    public function snapshotsOf(array $leaveIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $leaveIds))));
+        $out = [];
+        if (!$ids) return $out;
+        $p = $this->db->prefix;
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $in = implode(',', $chunk);
+            foreach ((array) $this->db->get_results("SELECT leave_request_id,work_date,had_schedule,status FROM {$p}ews_leave_schedule_snapshots WHERE leave_request_id IN ({$in})") as $r) {
+                $out[(int) $r->leave_request_id][(string) $r->work_date] = (int) $r->had_schedule ? (string) $r->status : '';
+            }
+        }
+        return $out;
+    }
+
     public function heldDays(array $employeeIds, string $from, string $to): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $employeeIds))));

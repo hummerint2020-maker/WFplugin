@@ -11971,3 +11971,156 @@ msgstr[5] "%d إجازة لها ملفات."
 
 msgid "Show %s"
 msgstr "عرض %s"
+
+msgid "All requests"
+msgstr "كل الطلبات"
+
+msgid "Waiting with no deadline"
+msgstr "بانتظار القرار دون مهلة"
+
+msgid "Business trip"
+msgstr "مهمة عمل"
+
+msgid "Planned office, came"
+msgstr "مخطط في المكتب وحضر"
+
+msgid "Planned office, absent"
+msgstr "مخطط في المكتب وغاب"
+
+msgid "Came when not planned"
+msgstr "حضر دون أن يكون مخططًا"
+
+msgid "By requests"
+msgstr "بطلبات"
+
+msgid "By edits"
+msgstr "بتعديل يدوي"
+
+msgid "Not a working day"
+msgstr "ليس يوم عمل"
+
+msgid "Branch changed"
+msgstr "تغيير الفرع"
+
+msgid "Leave request"
+msgstr "طلب إجازة"
+
+msgid "Leave cancelled"
+msgstr "إلغاء إجازة"
+
+msgid "Leave restored"
+msgstr "استعادة إجازة"
+
+msgid "Holiday given back"
+msgstr "استرداد يوم عطلة"
+
+msgid "Schedule change request"
+msgstr "طلب تغيير الجدول"
+
+msgid "Since"
+msgstr "منذ"
+
+msgid "Working hours"
+msgstr "ساعات العمل"
+
+msgid "Waiting with"
+msgstr "بانتظار"
+
+msgid "Planned"
+msgstr "المخطط"
+
+msgid "When"
+msgstr "متى"
+
+msgid "Automatic"
+msgstr "تلقائي"
+
+msgid "Who has more than 3 overtime requests this month?"
+msgstr "من لديه أكثر من 3 طلبات عمل إضافي هذا الشهر؟"
+
+msgid "Which requests are overdue, and with whom?"
+msgstr "ما الطلبات المتأخرة، وعند من تنتظر؟"
+
+msgid "Who is in the office on Sunday?"
+msgstr "من في المكتب يوم الأحد؟"
+
+msgid "Who has fewer than 3 office days next week?"
+msgstr "من لديه أقل من 3 أيام في المكتب الأسبوع القادم؟"
+
+msgid "What changed in this week after it became final?"
+msgstr "ما الذي تغيّر في هذا الأسبوع بعد أن أصبح نهائيًا؟"
+
+msgid "Ask in your own words about attendance, leave, requests and the schedule. The plugin computes the numbers; Gemini explains them."
+msgstr "اسأل بكلماتك عن الحضور والإجازات والطلبات والجدول. البرنامج يحسب الأرقام، وGemini يشرحها."
+
+msgid "Overdue = waiting longer than the step allows, as in My approvals. Early-leave requests and older requests with no approval path are never overdue."
+msgstr "المتأخر = ما ينتظر أطول مما تسمح به الخطوة، كما في «موافقاتي». طلبات الانصراف المبكر والطلبات القديمة التي ليس لها مسار موافقة لا تُعد متأخرة أبدًا."
+
+msgid "Days not planned yet count as \"Not set\"."
+msgstr "الأيام التي لم تُخطط بعد تُحسب «غير محدد»."
+
+msgid "Sign-in places and times are read inside the plugin only and never sent to Google."
+msgstr "أماكن ومواعيد تسجيل الحضور تُقرأ داخل البرنامج فقط ولا تُرسل إلى Google أبدًا."
+
+msgid "Any change after the week became final counts, even one an administrator made."
+msgstr "أي تغيير بعد أن أصبح الأسبوع نهائيًا يُحتسب، حتى لو أجراه مسؤول."
+
+msgid "Requests report"
+msgstr "تقرير الطلبات"
+
+msgid "now"
+msgstr "الآن"
+
+msgid "Open Requests"
+msgstr "افتح الطلبات"
+
+msgid "Open the week in Attendance"
+msgstr "افتح الأسبوع في الحضور"
+
+msgid "Sent to Google: your question, and the department and employee names in the answer with their numbers only."
+msgstr "يُرسل إلى Google: سؤالك، وأسماء الأقسام والموظفين في الإجابة مع أرقامهم فقط."
+
+msgid "What else it can answer"
+msgstr "ما الذي يمكنه الإجابة عنه أيضًا"
+
+msgid "Counts and status of leave, early-leave, overtime, correction, swap, schedule-change and leave-cancellation requests; which are overdue and with whom."
+msgstr "أعداد وحالة طلبات الإجازة والانصراف المبكر والعمل الإضافي وتصحيح الحضور والتبديل وتغيير الجدول وإلغاء الإجازة؛ والمتأخر منها وعند من ينتظر."
+
+msgid "Who is in the office on a day, office days per person, the plan against attendance, and the changes after a week became final. The past, this week and next week only."
+msgstr "من في المكتب في يوم معيّن، وأيام المكتب لكل موظف، والمخطط مقابل الحضور، والتغييرات بعد أن يصبح الأسبوع نهائيًا. الماضي وهذا الأسبوع والأسبوع القادم فقط."
+
+msgid "Requests (when on): their kind, counts and status; for overdue ones, since when, the working hours and the approver's name."
+msgstr "الطلبات (عند تشغيلها): نوعها وأعدادها وحالتها؛ وللمتأخر منها: منذ متى، وساعات العمل، واسم من ينتظر عنده."
+
+msgid "Schedule (when on): each day's plan (office, home, leave…), the plan against attendance as counts, and the changes to a final week with who made them."
+msgstr "الجدول (عند تشغيله): خطة كل يوم (مكتب، منزل، إجازة…)، والمخطط مقابل الحضور كأعداد، وتغييرات الأسبوع النهائي ومن أجراها."
+
+msgid "Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times, request reasons and notes, amounts and overtime hours, leave types. On the free tier Google may use this data to improve its products."
+msgstr "لا يُرسل أبدًا: البريد الإلكتروني، الهاتف، الرقم القومي، اسم الدخول، الرواتب، أسباب الإجازات، أماكن ومواعيد تسجيل الحضور، أسباب الطلبات وملاحظاتها، المبالغ وساعات العمل الإضافي، أنواع الإجازات. في الباقة المجانية قد تستخدم Google هذه البيانات لتحسين منتجاتها."
+
+msgid "This box answers questions about attendance, leave, requests and the schedule only."
+msgstr "هذا المربع يجيب عن أسئلة الحضور والإجازات والطلبات والجدول فقط."
+
+msgid "I can't answer about attendance, leave or requests that have not happened yet. About what is coming I can only tell you what is in the schedule, up to the end of next week."
+msgstr "لا أستطيع الإجابة عن حضور أو إجازات أو طلبات لم تحدث بعد. عن القادم أستطيع إخبارك بما في الجدول فقط، حتى نهاية الأسبوع القادم."
+
+msgid "That day is not a working day."
+msgstr "هذا اليوم ليس يوم عمل."
+
+msgid "Changes to a final week are recorded only while the week lock is on."
+msgstr "تغييرات الأسبوع النهائي تُسجّل فقط أثناء تشغيل قفل الأسبوع."
+
+msgid "%d more request is waiting with no deadline."
+msgid_plural "%d more requests are waiting with no deadline."
+msgstr[0] "لا توجد طلبات أخرى بانتظار القرار دون مهلة (%d)."
+msgstr[1] "طلب واحد آخر بانتظار القرار دون مهلة (%d)."
+msgstr[2] "طلبان آخران بانتظار القرار دون مهلة (%d)."
+msgstr[3] "%d طلبات أخرى بانتظار القرار دون مهلة."
+msgstr[4] "%d طلبًا آخر بانتظار القرار دون مهلة."
+msgstr[5] "%d طلب آخر بانتظار القرار دون مهلة."
+
+msgid "Administrator"
+msgstr "مسؤول"
+
+msgid "There are more changes than can be read at once: only the newest are counted. Ask about a shorter period."
+msgstr "التغييرات أكثر مما يمكن قراءته مرة واحدة: احتُسبت الأحدث فقط. اسأل عن فترة أقصر."

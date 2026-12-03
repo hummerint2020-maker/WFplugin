@@ -110,5 +110,16 @@ final class MemoryScheduleChangeStore implements ScheduleChangeStore
     }
 
     public function openCount(): int { return count($this->waiting(PHP_INT_MAX)); }
+    public function requestedBetween(string $from, string $to): array
+    {
+        $out = [];
+        foreach ($this->requests as $r) {
+            $at = substr((string) ($r->requested_at ?? ''), 0, 10);
+            if ($at < $from || $at > $to) continue;
+            $e = (int) $r->requester_employee_id; $st = (string) $r->status;
+            $out[$e][$st] = ($out[$e][$st] ?? 0) + 1;
+        }
+        return $out;
+    }
     public function lastError(): string { return ''; }
 }

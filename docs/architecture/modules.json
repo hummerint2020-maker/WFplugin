@@ -273,6 +273,11 @@
         "planner_people"
       ],
       "api": [
+        "om_cfg",
+        "week_lock_changes_on",
+        "om_settings",
+        "schedule_type_config",
+        "swap_statuses_of",
         "working_days",
         "schedule_leave_dates",
         "schedule_for_employee_date",
@@ -766,6 +771,7 @@
         "approval_substitutes"
       ],
       "api": [
+        "approval_overdue_hours",
         "approval_self_gate",
         "approval_waiting_on_supervisors",
         "approval_reassign_supervisor",
@@ -1078,6 +1084,8 @@
       "traits": [
         "reports",
         "ai-reports",
+        "ai-reports-requests",
+        "ai-reports-schedule",
         "ai-summary"
       ],
       "tables": [],

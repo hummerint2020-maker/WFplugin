@@ -21,4 +21,11 @@ interface LeaveDayQuery
      * @return array<int,array<string,int>> employee id => Y-m-d => the leave's id
      */
     public function heldDays(array $employeeIds, string $from, string $to): array;
+
+    /**
+     * What the schedule had before these leaves were approved (3.31.175, AI on reports: a final week's changes): leave id =>
+     * Y-m-d => the status, '' for a day with no schedule. Days already given back (a cancellation, a return) are not there.
+     * @param list<int> $leaveIds @return array<int,array<string,string>>
+     */
+    public function snapshotsOf(array $leaveIds): array;
 }

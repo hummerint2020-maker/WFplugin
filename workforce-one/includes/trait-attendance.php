@@ -292,7 +292,9 @@ trait EWS_Attendance_Trait {
                         continue;
                     }
                     // "By the schedule" (3.31.72): the day's branch, one of the employee's that this manager may plan.
-                    if(array_key_exists('branch',$change))$this->branch_plan_day($eid,$date,$status,absint($change['branch']));
+                    $moved=array_key_exists('branch',$change)&&$this->branch_plan_day($eid,$date,$status,absint($change['branch']));
+                    // A final day whose branch alone changed (3.31.175, G1): recorded while AI on reports asks about the schedule.
+                    if($moved&&$lock==='override'&&empty($result['changed'])&&$this->week_lock_changes_on())$this->week_lock_audit_edit($eid,$date,'branch',$status,$status);
 
                     $saved++;
                     if(!empty($result['id']) && !empty($result['changed'])){

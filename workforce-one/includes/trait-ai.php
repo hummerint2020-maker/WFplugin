@@ -148,7 +148,9 @@ trait EWS_Ai_Trait {
         $stored=get_option('ews_ai_reports',[]);
         if(AiSettings::config($stored)!==AiSettings::config($v['settings'])){
             if($v['settings'])update_option('ews_ai_reports',$v['settings'],false);else delete_option('ews_ai_reports');
-            $this->audit('ai_reports_settings_update','settings',0,wp_json_encode(AiSettings::config($v['settings'])));
+            $logged=AiSettings::config($v['settings']);
+            if(!$logged['requests']&&!$logged['schedule'])unset($logged['requests'],$logged['schedule']);   // off: the row as before 3.31.175
+            $this->audit('ai_reports_settings_update','settings',0,wp_json_encode($logged));
         }
         // First turned on: the roles get the two permissions' defaults (admins and managers ask; admins see the summary).
         if(!$was&&($v['reports']||$v['summary']))$this->ensure_roles_permissions();

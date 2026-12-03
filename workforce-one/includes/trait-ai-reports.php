@@ -53,28 +53,40 @@ trait EWS_Ai_Reports_Trait {
         return ['emps'=>$emps,'departments'=>$departments,'teams'=>$teams,'dref'=>$dref,'tref'=>$tref,'admin'=>$admin];
     }
 
-    /** What ReportQueries::validate() needs. @param array<string,mixed> $scope @return array<string,mixed> */
+    /** What ReportQueries::validate() needs; with a sub-switch on (3.31.175) also what part 2 reads. @param array<string,mixed> $scope @return array<string,mixed> */
     private function air_ctx(array $scope){
         $ranges=[];
         foreach($this->report_quick_ranges() as $k=>$r){if($k!=='next_two_weeks')$ranges[$k]=[$r[1],$r[2]];}
-        return ['today'=>current_time('Y-m-d'),'ranges'=>$ranges,'departments'=>$scope['dref'],'teams'=>$scope['tref'],'admin'=>$scope['admin']];
+        $ctx=['today'=>current_time('Y-m-d'),'ranges'=>$ranges,'departments'=>$scope['dref'],'teams'=>$scope['tref'],'admin'=>$scope['admin']];
+        $cfg=$this->ai_settings();
+        if($cfg['requests']||$cfg['schedule']){
+            $ctx+=['requests'=>(bool)$cfg['requests'],'schedule'=>(bool)$cfg['schedule'],'lock'=>$this->week_lock_enabled(),
+                'kinds'=>$cfg['requests']?$this->air_request_kinds():[],'working'=>array_map('intval',(array)$this->working_days()),
+                'weeks'=>['last_week'=>$this->report_work_week_range(null,-1),'this_week'=>$this->report_work_week_range(),'next_week'=>$this->report_work_week_range(null,1)]];
+        }
+        return $ctx;
     }
 
     /** Call 1's data (field by field: docs/tasks/ai-reports.md §5). @param array<string,mixed> $scope @param array<string,mixed> $ctx @return array<string,mixed> */
     private function air_pick_data(array $scope,array $ctx,$text){
         $days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
         $periods=[];foreach($ctx['ranges'] as $k=>$r)$periods[$k]=['start'=>$r[0],'end'=>$r[1]];
+        // 3.31.175, with the Schedule on: the whole weeks the schedule uses, next week included.
+        if(!empty($ctx['schedule']))foreach((array)$ctx['weeks'] as $k=>$r)$periods['schedule_'.$k]=['start'=>$r[0],'end'=>$r[1]];
         $earlier=[];
         foreach($this->air_chat() as $c){
             $p=(array)($c['plan']??[]);
-            $earlier[]=['question'=>(string)$c['q'],'answer'=>(string)($c['text']??''),'query'=>(string)($p['query']??''),'metric'=>(string)($p['metric']??''),
+            $one=['question'=>(string)$c['q'],'answer'=>(string)($c['text']??''),'query'=>(string)($p['query']??''),'metric'=>(string)($p['metric']??''),
                 'period'=>['start'=>(string)($p['start']??''),'end'=>(string)($p['end']??'')],'department'=>(string)($c['result']['scope']['department']??''),'team'=>(string)($c['result']['scope']['team']??'')];
+            if(!empty($p['kind']))$one['kind']=(string)$p['kind'];
+            if(!empty($p['category']))$one['category']=(string)$p['category'];
+            $earlier[]=$one;
         }
         $depts=[];foreach($scope['dref'] as $ref=>$id)$depts[]=['ref'=>$ref,'name'=>$scope['departments'][$id]];
         $teams=[];foreach($scope['tref'] as $ref=>$name)$teams[]=['ref'=>$ref,'name'=>$name];
         return ['today'=>$ctx['today'],'weekday'=>$days[(int)date('w',strtotime($ctx['today'].' 12:00'))],
             'working_days'=>array_values(array_map(function($w)use($days){return $days[(int)$w]??'';},(array)$this->working_days())),
-            'periods'=>$periods,'departments'=>$depts,'teams'=>$teams,'queries'=>ReportQueries::catalogue(),'earlier'=>$earlier,'question'=>(string)$text];
+            'periods'=>$periods,'departments'=>$depts,'teams'=>$teams,'queries'=>ReportQueries::catalogue($ctx),'earlier'=>$earlier,'question'=>(string)$text];
     }
 
     /**
@@ -105,6 +117,9 @@ trait EWS_Ai_Reports_Trait {
             'scope'=>['department'=>$plan['department']?(string)($names[$plan['department']]??''):($scope['admin']?'all':(string)reset($scope['departments'])),'team'=>$plan['team'],'employee'=>$person?(string)$person->name:''],
             'filter'=>$plan['op']!==''?['metric'=>$plan['metric'],'op'=>$plan['op'],'value'=>$plan['value']]:null,
             'metric'=>$plan['metric'],'columns'=>[],'rows'=>[],'rows_total'=>0,'totals'=>null,'previous'=>null,'change'=>null];
+        // 3.31.175: requests and the schedule (their sub-switch was checked by validate()).
+        if(in_array($plan['family'],['requests','overdue'],true))return $this->air_run_requests($plan,$out,$byId,$dname);
+        if(in_array($plan['family'],['schedule','vs','changes'],true))return $this->air_run_schedule($plan,$out,$byId,$dname);
         $pick=function(array $t,array $keys){$o=[];foreach($keys as $k)$o[$k]=$t[$k]??0;return $o;};
         $change=function($now,$before){
             if(!$before)return null;
@@ -209,21 +224,22 @@ trait EWS_Ai_Reports_Trait {
             if(function_exists('set_time_limit'))@set_time_limit(240);
             $deadline=time()+100;
             $data=$this->air_pick_data($scope,$ctx,$text);
-            $r1=$this->ai_gemini_ask(function($m)use($data){return Gemini::body(ReportQueries::INSTRUCTION,$data,ReportQueries::schema(),(string)$m,1024);},45,$deadline);
+            $r1=$this->ai_gemini_ask(function($m)use($data,$ctx){return Gemini::body(ReportQueries::instruction($ctx),$data,ReportQueries::schema($ctx),(string)$m,1024);},45,$deadline);
             $base=$r1['model'].' | HTTP '.$r1['status'].(count($r1['tries'])>1?' | tried '.implode(', ',$r1['tries']):'');
             if($r1['fail']){$why=Gemini::errorText($r1['body'])?:$r1['err'];$this->audit('ai_report_ask','reports',0,$base.' | '.$r1['fail']['error'].($why!==''?' ('.$why.')':'').' | '.$text);return $r1['fail']['error']==='busy'?'ai_busy503':'ai_'.$r1['fail']['error'];}
             $pick=Gemini::json($r1['body']);
             $plan=$pick===null?['ok'=>false,'reason'=>'unclear']:ReportQueries::validate($pick,$ctx);
-            if(!$plan['ok']){$this->audit('ai_report_ask','reports',0,$base.' | '.$plan['reason'].' | '.$text);return $plan['reason']==='unclear'?'ai_unclear':($plan['reason']==='out_of_scope'?'ai_scope':'ai_not_report');}
+            if(!$plan['ok']){$this->audit('ai_report_ask','reports',0,$base.' | '.$plan['reason'].' | '.$text);return ['unclear'=>'ai_unclear','out_of_scope'=>'ai_scope','future'=>'ai_future','no_working_day'=>'ai_no_working_day','no_lock'=>'ai_no_lock'][$plan['reason']]??'ai_not_report';}
             $res=$this->air_run($plan,$scope);
-            $params=wp_json_encode(array_intersect_key($plan,array_flip(['query','start','end','compare','department','team','metric','op','value','group_by','sort','limit'])));
+            $params=wp_json_encode(array_intersect_key($plan,array_flip(['query','start','end','compare','department','team','metric','op','value','group_by','sort','limit','kind','category'])));
             if(is_string($res)){$this->audit('ai_report_ask','reports',0,$base.' | '.$res.' | '.$params.' | '.$text);return $res;}
             // Call 2: the words. If Google cannot answer now, the plugin's table is still shown.
             $sent=$this->air_explain_data($res,$text);
-            $r2=time()<$deadline-10?$this->ai_gemini_ask(function($m)use($sent){return Gemini::body(ReportAnswer::INSTRUCTION,$sent,ReportAnswer::schema(),(string)$m,1024);},45,$deadline):null;
+            $explain=ReportAnswer::instruction(in_array($plan['family'],['requests','overdue','schedule','vs','changes'],true));
+            $r2=time()<$deadline-10?$this->ai_gemini_ask(function($m)use($sent,$explain){return Gemini::body($explain,$sent,ReportAnswer::schema(),(string)$m,1024);},45,$deadline):null;
             $read=$r2&&!$r2['fail']?ReportAnswer::read(Gemini::json($r2['body']),$sent):['text'=>'','status'=>$r2&&$r2['fail']?'failed':'late'];
             $chat=$this->air_chat();
-            $chat[]=['q'=>$text,'text'=>$read['text'],'status'=>$read['status'],'plan'=>array_intersect_key($plan,array_flip(['query','start','end','metric','op','value','department','team','employee_name'])),'result'=>$res,'at'=>current_time('mysql')];
+            $chat[]=['q'=>$text,'text'=>$read['text'],'status'=>$read['status'],'plan'=>array_intersect_key($plan,array_flip(['query','start','end','metric','op','value','department','team','employee_name','kind','category'])),'result'=>$res,'at'=>current_time('mysql')];
             set_transient($this->air_chat_key(),array_slice($chat,-AiSettings::MEMORY),2*HOUR_IN_SECONDS);
             $this->audit('ai_report_ask','reports',0,$base.' | '.($read['status']==='ok'?'answered':'table only: '.$read['status']).' | '.$params.' | '.$text);
             return $read['status']==='ok'?'ai_ok':'ai_table';
@@ -264,7 +280,10 @@ trait EWS_Ai_Reports_Trait {
             'ai_person'=>['info',__('No single employee in your reports matches that name. Choose the employee in the Reports filter.','workforce-one')],
             'ai_unclear'=>['info',__('Gemini could not tell what to look up. Try asking about attendance or leave, with a period, for example "Who was late more than 3 times this month?".','workforce-one')],
             'ai_scope'=>['info',__('That is outside the reports you can see.','workforce-one')],
-            'ai_not_report'=>['info',__('This box answers questions about attendance and leave numbers only.','workforce-one')],
+            'ai_not_report'=>['info',$this->ai_settings()['requests']||$this->ai_settings()['schedule']?__('This box answers questions about attendance, leave, requests and the schedule only.','workforce-one'):__('This box answers questions about attendance and leave numbers only.','workforce-one')],
+            'ai_future'=>['info',__('I can\'t answer about attendance, leave or requests that have not happened yet. About what is coming I can only tell you what is in the schedule, up to the end of next week.','workforce-one')],
+            'ai_no_working_day'=>['info',__('That day is not a working day.','workforce-one')],
+            'ai_no_lock'=>['info',__('Changes to a final week are recorded only while the week lock is on.','workforce-one')],
             'ai_quota'=>['error',__('The Gemini key has reached Google\'s limit for now. Try again later.','workforce-one')],
             'ai_key'=>['error',__('Google refused the API key. An administrator can paste a new key in Feature Configuration.','workforce-one')],
             'ai_model'=>['error',__('The Gemini model is not available to this key.','workforce-one')],
@@ -286,11 +305,15 @@ trait EWS_Ai_Reports_Trait {
         $chat=$this->air_chat();
         foreach($chat as $i=>$c){
             $r=(array)$c['result'];
+            // 3.31.175: requests → the Requests Hub's Reports tab (administrators); the schedule → its week on the Attendance page.
+            if(($r['report']??'')==='Requests'){$chat[$i]['link']=current_user_can('manage_options')&&$this->hub_reports_enabled()?admin_url('admin.php?page=ews31-requests&tab=reports'):'';continue;}
+            if(($r['report']??'')==='Schedule'){$chat[$i]['link']=add_query_arg(['ews_view'=>'attendance','week'=>(string)($r['period']['start']??'')],$this->app_view_url('attendance'));continue;}
             $chat[$i]['link']=add_query_arg(array_filter(['ews_view'=>'reports','report_type'=>($r['report']??'')==='Leave & Balances'?'leave':'summary',
                 'start'=>$r['period']['start']??'','end'=>$r['period']['end']??'','team'=>$r['scope']['team']??''],function($v){return $v!=='';}),$this->app_view_url('reports'));
         }
         $msg=$code!==null?$this->air_message($code):(isset($_GET['ai_msg'])?$this->air_message(sanitize_key(wp_unslash($_GET['ai_msg']))):null);
-        return $this->render_template('app/report-ask',['chat'=>$chat,'left'=>$left,'nonce'=>wp_create_nonce('ews_ai_ask'),'post_url'=>admin_url('admin-post.php'),'message'=>$msg]);
+        $more=['requests'=>(bool)$cfg['requests'],'schedule'=>(bool)$cfg['schedule'],'lock'=>$cfg['schedule']&&$this->week_lock_enabled()];
+        return $this->render_template('app/report-ask',['chat'=>$chat,'left'=>$left,'nonce'=>wp_create_nonce('ews_ai_ask'),'post_url'=>admin_url('admin-post.php'),'message'=>$msg,'more'=>$more]);
     }
 
     /** For reports_content(): the box and its assets, or '' (the feature off: nothing read but the switch). */

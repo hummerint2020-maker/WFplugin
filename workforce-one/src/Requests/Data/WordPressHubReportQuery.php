@@ -53,8 +53,8 @@ final class WordPressHubReportQuery implements HubReportQuery
         return isset($this->present[$table]);
     }
 
-    /** The UNION of the filter's types; null when none can be read. */
-    private function union(array $f, string $today): ?string
+    /** The UNION of the filter's types; null when none can be read. $withEmp: each row also gives its (requesting) employee as e. */
+    private function union(array $f, string $today, bool $withEmp = false): ?string
     {
         $quote = function ($v) { return $this->db->prepare('%s', (string) $v); };
         $from = $f['from'] . ' 00:00:00';
@@ -66,7 +66,7 @@ final class WordPressHubReportQuery implements HubReportQuery
             if ($extra !== '') $where[] = $extra;
             if ($f['employee']) $where[] = $peer !== '' ? $this->db->prepare("({$emp}=%d OR {$peer}=%d)", $f['employee'], $f['employee']) : $this->db->prepare("{$emp}=%d", $f['employee']);
             if ($f['department']) $join .= ' ' . $this->db->prepare("JOIN {$this->e} de ON de.id={$emp} AND de.department_id=%d", $f['department']);
-            $sql[] = 'SELECT ' . (int) HubReport::TYPE_CODES[$type] . " AS t,r.id AS id,{$at} AS at," . HubReport::caseSql($type, 'r', $quote, $today) . " AS st FROM {$table} r {$join} WHERE " . implode(' AND ', $where);
+            $sql[] = 'SELECT ' . (int) HubReport::TYPE_CODES[$type] . " AS t,r.id AS id,{$at} AS at," . ($withEmp ? "{$emp} AS e," : '') . HubReport::caseSql($type, 'r', $quote, $today) . " AS st FROM {$table} r {$join} WHERE " . implode(' AND ', $where);
         }
         return $sql ? implode(' UNION ALL ', $sql) : null;
     }
@@ -77,6 +77,15 @@ final class WordPressHubReportQuery implements HubReportQuery
         if ($u === null) return [];
         $out = [];
         foreach ((array) $this->db->get_results("SELECT t,st,COUNT(*) n FROM ({$u}) x GROUP BY t,st") as $r) $out[(int) $r->t][(int) $r->st] = (int) $r->n;
+        return $out;
+    }
+
+    public function countsByEmployee(array $f, string $today): array
+    {
+        $u = $this->union($f, $today, true);
+        if ($u === null) return [];
+        $out = [];
+        foreach ((array) $this->db->get_results("SELECT x.e,x.t,x.st,COUNT(*) n FROM ({$u}) x JOIN {$this->e} ae ON ae.id=x.e AND ae.active=1 GROUP BY x.e,x.t,x.st") as $r) $out[(int) $r->e][(int) $r->t][(int) $r->st] = (int) $r->n;
         return $out;
     }
 

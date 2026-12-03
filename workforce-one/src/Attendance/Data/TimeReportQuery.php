@@ -12,6 +12,12 @@ interface TimeReportQuery
     /** How many rows the filter selects (records and attempts together). */
     public function count(TimeReportFilter $f): int;
 
+    /**
+     * The days these employees signed in at a branch (3.31.175, AI on reports: a home day signed in at the office). Corrected
+     * logs left out. The place is used here only. @param list<int> $employeeIds @return array<int,array<string,true>> employee id => Y-m-d => true
+     */
+    public function signedInAtBranch(array $employeeIds, string $from, string $to): array;
+
     /** @return object[] kind ('log' | 'attempt') and id of one page, newest first */
     public function pageKeys(TimeReportFilter $f, int $perPage, int $offset): array;
 
