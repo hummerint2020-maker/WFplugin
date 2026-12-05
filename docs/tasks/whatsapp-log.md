@@ -149,3 +149,20 @@ In docs/mockups/whatsapp/:
 - **Q-L7:** inside W1 or as W1.1;
 - **Q-L8:** the delivered/read tracking window (2 h or 24 h);
 - **Q-L9:** whether the log is kept while WhatsApp is switched off.
+
+## Owner's answers (cards, 2026-12-05) — binding
+- **Q-L7 Release:** inside W1 (PR #77).
+- **Q-L1 / Q-L4 Where and who:**
+  - a separate "WhatsApp log" page for settings managers (`ews_manage_settings`);
+  - full numbers for site administrators only, and each showing is audited.
+- **Q-L3 Alert:**
+  - when 5 messages fail in a day (a setting), one in-app notification a day to site administrators;
+  - never on WhatsApp.
+- **Q-L2 Not linked:** counted as one number per day and kind.
+- **Q-L5 CSV:** yes. Site administrators get it **with the numbers**; settings managers get it without them. Each export is audited.
+- **Q-L6 Per employee:** shows the kind, the time **and the notification's title**, never its text.
+- **Q-L8 Delivered/read:** tracked for 24 hours after sending.
+- **Q-L9 After switching off:**
+  - the log and the counters are still deleted after 30 days;
+  - the cleanup runs daily even while WhatsApp is off, but only on a site that once had the tables (`ews_whatsapp_tables`), through an
+    existing daily job, so no new cron is added.
