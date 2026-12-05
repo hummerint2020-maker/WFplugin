@@ -248,7 +248,9 @@ notify('schedule')
 notify('correction')
 tick()
 health = json.loads(opt('ews_whatsapp_health', '[]'))
-check('a refused key: sending stops for the whole site, the messages wait', len(posts()) == n + 1 and int(health.get('stop_until', 0)) > 0 and len(outbox("status='queued'")) >= 1, (health, outbox("status='queued'")))
+waiting = outbox("status='queued'")
+check('a refused key: sending stops for the whole site; both notifications wait, each with its own text (not merged)', len(posts()) == n + 1 and int(health.get('stop_until', 0)) > 0
+      and len(waiting) == 2 and all(w['body'] for w in waiting) and outbox("status='merged' AND body IS NULL AND id>%d" % int(waiting[0]['id'])) == [], (health, waiting))
 php("$wpdb->query(\"UPDATE {$p}ews_wa_outbox SET status='expired' WHERE status='queued'\"); $h=get_option('ews_whatsapp_health'); $h['stop_until']=0; update_option('ews_whatsapp_health',$h,false);")
 
 # ------------------------------------------------------------------ administrators, STOP, off

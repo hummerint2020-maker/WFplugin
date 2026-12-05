@@ -222,8 +222,9 @@ KEY created_at (created_at)
     public function purge(string $before, string $textBefore): void
     {
         if (!$this->exists()) return;
-        $this->db->query($this->db->prepare("DELETE FROM {$this->outbox} WHERE status IN ('sent','failed','expired') AND created_at<%s", $before));
-        $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET body=NULL WHERE status IN ('sent','failed','expired') AND body IS NOT NULL AND created_at<%s", $textBefore));
+        // Every finished row, and a send never resolved (review 5), goes after the retention; texts after a day.
+        $this->db->query($this->db->prepare("DELETE FROM {$this->outbox} WHERE status IN ('sent','failed','expired','merged','unknown') AND created_at<%s", $before));
+        $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET body=NULL WHERE status IN ('sent','failed','expired','merged') AND body IS NOT NULL AND created_at<%s", $textBefore));
         $this->db->query($this->db->prepare("DELETE FROM {$this->inbound} WHERE created_at<%s", $before));
     }
 

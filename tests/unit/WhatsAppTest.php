@@ -106,6 +106,9 @@ final class WhatsAppTest extends TestCase
         $this->assertSame('2026-12-05T10:02:00Z', $p['items'][2]['at']);
         $this->assertNull(UmGateway::parseInbound('<html>', 'acc_1'));
 
+        parse_str((string) parse_url(UmGateway::outboundRequest('k', 'acc_1', 'T', '', 'desc')['url'], PHP_URL_QUERY), $oq);
+        $this->assertSame(['OUT', 'desc', 'acc_1'], [$oq['direction'], $oq['sort'], $oq['messagingAccountId']]);
+        $this->assertArrayNotHasKey('interlocutor', $oq);
         $o = UmGateway::parseOutbound((string) json_encode(['data' => [['id' => 'o1', 'direction' => 'OUT', 'interlocutor' => '201001234567@s.whatsapp.net', 'status' => 'undeliverable',
             'content' => "Hello\n\nSent with UnlimitedMessaging.app"]]]));
         $this->assertSame([['id' => 'o1', 'to' => '+201001234567', 'status' => 'UNDELIVERABLE', 'hash' => hash('sha256', 'Hello')]], $o);

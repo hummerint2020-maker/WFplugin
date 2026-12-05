@@ -247,7 +247,7 @@ trait EWS_WhatsApp_Trait {
         elseif($code>=200&&$code<300&&($a=UmGateway::parseAccount($body))){
             $set+=['status'=>$a['status'],'phone'=>$a['phone'],'blocked_until'=>$a['blocked_until'],'sync'=>$a['sync']?1:0,'interval'=>$a['interval']];
             if($a['status']==='ACTIVE'&&empty($before['first_active']))$set['first_active']=$now;
-            if($a['status']==='ACTIVE')$set['stop_until']=0;
+            if($a['status']==='ACTIVE'&&($before['stop_code']??'')!=='rate')$set['stop_until']=0;
         }else{
             $set['last_error']=$code?'http_'.$code:($err!==''?$err:'unreachable');
             $this->whatsapp_health_set($set);
@@ -289,9 +289,9 @@ trait EWS_WhatsApp_Trait {
                 foreach($list['items'] as $m){
                     if(time()>=$deadline||$handled>=30)break 2;
                     $at=PollWindow::time($m['at']);
-                    $this->whatsapp_handle_inbound($m,$at,$now,$s,$g['account_id']);
+                    // Only messages handled now count against the run's 30 (review 1: re-read ones never block new ones).
+                    if($this->whatsapp_handle_inbound($m,$at,$now,$s,$g['account_id']))$handled++;
                     $cursor=PollWindow::advance($cursor,$at);
-                    $handled++;
                 }
                 if($page>=$list['pages'])break;
             }
@@ -303,7 +303,7 @@ trait EWS_WhatsApp_Trait {
 
     /**
      * One received message. Unknown and hidden numbers get no answer; only a count is kept (owner N10). The text is never stored.
-     * @param array{id:string,from:?string,text:string,at:string} $m @param array<string,mixed> $s
+     * @param array{id:string,from:?string,text:string,at:string} $m @param array<string,mixed> $s @return bool false: handled before
      */
     private function whatsapp_handle_inbound(array $m,$at,$now,array $s,$account){
         $store=$this->whatsapp_store();
@@ -311,33 +311,34 @@ trait EWS_WhatsApp_Trait {
         $from=$m['from'];
         $hash=$from!==null?$this->whatsapp_number_hash($from):'';
         $row=['from_hash'=>$hash,'kind'=>'new','sent_at'=>$at?$this->whatsapp_utc($at):null];
-        if(!$store->claimInbound($key,$row))return;   // handled already
-        if(PollWindow::tooOld($at,$now,(int)$s['catchup_hours'])){$store->updateInbound($key,['kind'=>'old']);return;}
-        if($from===null){$store->updateInbound($key,['kind'=>'hidden']);return;}
+        if(!$store->claimInbound($key,$row))return false;   // handled already
+        if(PollWindow::tooOld($at,$now,(int)$s['catchup_hours'])){$store->updateInbound($key,['kind'=>'old']);return true;}
+        if($from===null){$store->updateInbound($key,['kind'=>'hidden']);return true;}
         $c=$store->contactByHash($hash);
-        if(!$c||$c->state==='off'){$store->updateInbound($key,['kind'=>'unknown']);return;}
+        if(!$c||$c->state==='off'){$store->updateInbound($key,['kind'=>'unknown']);return true;}
         $uid=(int)$c->user_id;
         [$kind,$code]=ReplyParser::parse($m['text']);
         $store->updateInbound($key,['kind'=>$kind,'user_id'=>$uid]);
         $late=PollWindow::late($at,$now);
         if($kind===ReplyParser::START){
-            if($store->inboundCount($hash,'bad',$this->whatsapp_utc($now-3600))>=Codes::BAD_PER_HOUR){$store->updateInbound($key,['kind'=>'locked']);return;}
+            if($store->inboundCount($hash,'bad',$this->whatsapp_utc($now-3600))>=Codes::BAD_PER_HOUR){$store->updateInbound($key,['kind'=>'locked']);return true;}
             $ok=!empty($c->code_hash) && !empty($c->code_expires) && strtotime((string)$c->code_expires.' UTC')>=($at?:$now)-60
                 && hash_equals((string)$c->code_hash,Codes::hash($code,$this->whatsapp_secret('hash')));
-            if(!$ok){$store->updateInbound($key,['kind'=>'bad']);return;}
+            if(!$ok){$store->updateInbound($key,['kind'=>'bad']);return true;}
             $store->saveContact($uid,['state'=>'confirmed','code_hash'=>null,'code_expires'=>null,'confirmed_at'=>$this->whatsapp_utc($now),'last_in_at'=>$this->whatsapp_utc($now),'undeliverable'=>0]);
             $this->whatsapp_audit_as($uid,'whatsapp_confirmed','Linked WhatsApp '.PhoneNumber::mask($from));
             $this->whatsapp_reply($uid,'confirm',$late);
-            return;
+            return true;
         }
         $store->saveContact($uid,['last_in_at'=>$this->whatsapp_utc($now)]);
         if($kind===ReplyParser::STOP && $c->state==='confirmed'){
             $store->saveContact($uid,['state'=>'stopped']);
             $this->whatsapp_audit_as($uid,'whatsapp_stopped','STOP from WhatsApp');
             $this->whatsapp_reply($uid,'stop',$late,true);
-            return;
+            return true;
         }
         if($kind===ReplyParser::HELP && $c->state==='confirmed')$this->whatsapp_reply($uid,'help',$late);
+        return true;
     }
 
     /** An answer to what the person sent (never held by quiet hours or the per-person limits); skipped when it was read late. */
@@ -363,8 +364,9 @@ trait EWS_WhatsApp_Trait {
 
     /** A site-wide stop after the gateway refused the key, the scope or the account, or asked us to slow down. @param array<string,mixed> $r */
     private function whatsapp_stop(array $r){
-        $wait=$r['code']==='rate'?(int)$r['retry_after']:600;
-        $this->whatsapp_health_set(['stop_until'=>time()+$wait,'last_error'=>(string)$r['code'],'recheck'=>1]);
+        // The gateway's rate limit is waited out in full; a refused key, scope or account is checked again at once (review 3).
+        $rate=$r['code']==='rate';
+        $this->whatsapp_health_set(['stop_until'=>time()+($rate?(int)$r['retry_after']:600),'stop_code'=>(string)$r['code'],'last_error'=>(string)$r['code'],'recheck'=>$rate?0:1]);
     }
 
     /** Sends what is due within the time left: limits, quiet hours, a gap between sends; a person's waiting notifications as one summary. */
@@ -388,9 +390,14 @@ trait EWS_WhatsApp_Trait {
                 $counts=$store->sentCounts((int)$row->user_id,$this->whatsapp_day_start_utc(),$this->whatsapp_utc(time()-3600),$this->whatsapp_utc(time()-60));
                 $go=Pacing::decide($s,$counts,$warm,$reply);
                 if($go===Pacing::LATER){$store->update((int)$row->id,['next_try_at'=>$this->whatsapp_utc(time()+60)]);continue;}
-                if($go===Pacing::WAIT){$store->update((int)$row->id,['next_try_at'=>$this->whatsapp_utc(strtotime($this->whatsapp_day_start_utc().' UTC')+86400+60)]);continue;}
+                if($go===Pacing::WAIT){
+                    // Over the day's limit: tomorrow, kept alive until then, and sent with the others as one summary (review 4).
+                    $next=strtotime($this->whatsapp_day_start_utc().' UTC')+86400+60;
+                    $store->update((int)$row->id,['next_try_at'=>$this->whatsapp_utc($next),'expires_at'=>$this->whatsapp_utc(max(strtotime((string)$row->expires_at.' UTC'),$next+(int)$s['notify_ttl_hours']*3600))]);
+                    continue;
+                }
                 $contact=$store->contactByUser((int)$row->user_id);
-                $okState=$contact&&($contact->state==='confirmed'||$row->kind==='final');
+                $okState=$contact&&($contact->state==='confirmed'||($row->kind==='final'&&$contact->state==='stopped'));
                 $to=$okState?$this->whatsapp_number_open($contact):'';
                 if($to===''){$store->update((int)$row->id,['status'=>'failed','error'=>'no_contact','body'=>null]);continue;}
                 $text=(string)$row->body;$merged=[];
@@ -399,22 +406,25 @@ trait EWS_WhatsApp_Trait {
                     if($others){$merged=array_map(function($x){return (int)$x->id;},$others);$text=$this->whatsapp_digest_text((int)$row->user_id,array_merge([$row],$others),$s);}
                 }
                 if(!$store->claim((int)$row->id,$this->whatsapp_utc()))continue;
-                if($merged)$store->updateMany($merged,['status'=>'merged','body'=>null]);
+                // The text going out and its hash, before the request: a run that dies after it can still be reconciled (review 8).
+                $store->update((int)$row->id,['body'=>$text,'body_hash'=>hash('sha256',$text)]);
                 if($sent>0){$gap=(int)apply_filters('ews_whatsapp_gap',Pacing::gap(random_int(0,1000)));if($gap>0&&time()+$gap<$deadline-2)sleep($gap);}
                 [$code,$body,$retry,$err]=$this->whatsapp_http(UmGateway::sendRequest($key,$g['account_id'],$to,$text,$reply),$deadline);
                 $r=$code?UmGateway::sendResult($code,$body,$retry):['result'=>'unknown','code'=>$err!==''?'net':'net','id'=>'','status'=>'','retry_after'=>0];
                 $done=['body_hash'=>hash('sha256',$text)];
+                // The summarised rows become "merged" only once the summary went (or may have gone); otherwise they stay queued (review 2).
+                if($merged&&in_array($r['result'],['ok','unknown'],true))$store->updateMany($merged,['status'=>'merged','body'=>null]);
+                $single=['body'=>(string)$row->body,'body_hash'=>(string)$row->body_hash];
                 if($r['result']==='ok'){$store->update((int)$row->id,$done+['status'=>'sent','sent_at'=>$this->whatsapp_utc(),'provider_id'=>substr($r['id'],0,64),'gw_status'=>substr($r['status'],0,14),'body'=>null,'error'=>null]);$sent++;}
                 elseif($r['result']==='unknown'){$store->update((int)$row->id,$done+['status'=>'unknown','sent_at'=>$this->whatsapp_utc(),'body'=>$text,'error'=>substr((string)$r['code'],0,160)]);$sent++;}
                 elseif($r['result']==='final'){$store->update((int)$row->id,['status'=>'failed','error'=>UmGateway::errorText($r['code'].' '.$body,$key),'body'=>null]);}
                 elseif($r['result']==='stop'){
-                    $store->update((int)$row->id,['status'=>'queued','tries'=>max(0,(int)$row->tries),'next_try_at'=>$this->whatsapp_utc(time()+60)]);
-                    if($merged)$store->updateMany($merged,['status'=>'queued','body'=>null]);
+                    $store->update((int)$row->id,$single+['status'=>'queued','tries'=>max(0,(int)$row->tries),'next_try_at'=>$this->whatsapp_utc(time()+60)]);
                     $this->whatsapp_stop($r);
                     break;
                 }else{
                     $tries=(int)$row->tries+1;
-                    $store->update((int)$row->id,$tries>=5?['status'=>'failed','error'=>$r['code'],'body'=>null]:['status'=>'queued','next_try_at'=>$this->whatsapp_utc(time()+min(1800,60*(2**$tries))),'error'=>$r['code']]);
+                    $store->update((int)$row->id,$tries>=5?['status'=>'failed','error'=>$r['code'],'body'=>null]:$single+['status'=>'queued','next_try_at'=>$this->whatsapp_utc(time()+min(1800,60*(2**$tries))),'error'=>$r['code']]);
                 }
                 if($r['result']!=='stop')$this->whatsapp_health_set(['last_send'=>time()]);
             }
@@ -443,13 +453,17 @@ trait EWS_WhatsApp_Trait {
             $to=$c?$this->whatsapp_number_open($c):'';
             if($to===''){$store->update((int)$row->id,['status'=>'failed','error'=>'no_contact','body'=>null]);continue;}
             $since=strtotime((string)($row->claimed_at?:$row->created_at).' UTC')-60;
-            [$code,$body]=$this->whatsapp_http(UmGateway::outboundRequest($key,$g['account_id'],PollWindow::iso($since),$to),$deadline);
+            // The number is matched here, in our own E.164 form, not by the gateway's filter (review 7).
+            [$code,$body]=$this->whatsapp_http(UmGateway::outboundRequest($key,$g['account_id'],PollWindow::iso($since)),$deadline);
             $list=$code>=200&&$code<300?UmGateway::parseOutbound($body):null;
             if($list===null)continue;
-            $found=null;foreach($list as $o)if($o['hash']===(string)$row->body_hash){$found=$o;break;}
+            $found=null;foreach($list as $o)if($o['hash']===(string)$row->body_hash&&$o['to']===$to){$found=$o;break;}
             if($found){$store->update((int)$row->id,['status'=>'sent','provider_id'=>substr($found['id'],0,64),'gw_status'=>substr($found['status'],0,14),'body'=>null,'error'=>null]);continue;}
-            if((string)$row->gw_status==='CHECKED')$store->update((int)$row->id,['status'=>$row->body!==null?'queued':'failed','gw_status'=>null,'sent_at'=>null,'next_try_at'=>$this->whatsapp_utc()]);
-            else $store->update((int)$row->id,['gw_status'=>'CHECKED']);
+            // Not found: looked for three times, a few minutes apart (a message can wait in the gateway's queue), then sent again.
+            $looks=(int)substr((string)$row->gw_status,5);
+            if((string)$row->gw_status!==''&&strpos((string)$row->gw_status,'CHECK')!==0)$looks=0;
+            if($looks>=2)$store->update((int)$row->id,['status'=>$row->body!==null?'queued':'failed','gw_status'=>null,'sent_at'=>null,'next_try_at'=>$this->whatsapp_utc()]);
+            else $store->update((int)$row->id,['gw_status'=>'CHECK'.($looks+1),'status'=>'unknown']);
         }
     }
 
@@ -459,7 +473,7 @@ trait EWS_WhatsApp_Trait {
         $store=$this->whatsapp_store();$g=$this->whatsapp_gateway();
         $mine=[];foreach($store->sentSince($this->whatsapp_utc(time()-7200)) as $r)$mine[(string)$r->provider_id]=$r;
         if(!$mine)return;
-        [$code,$body]=$this->whatsapp_http(UmGateway::outboundRequest($this->whatsapp_key(),$g['account_id'],PollWindow::iso(time()-7200)),$deadline);
+        [$code,$body]=$this->whatsapp_http(UmGateway::outboundRequest($this->whatsapp_key(),$g['account_id'],PollWindow::iso(time()-7200),'','desc'),$deadline);
         $list=$code>=200&&$code<300?UmGateway::parseOutbound($body):null;
         foreach((array)$list as $o){
             $r=$mine[$o['id']]??null;
@@ -552,6 +566,10 @@ trait EWS_WhatsApp_Trait {
         $number=PhoneNumber::normalise(sanitize_text_field(wp_unslash($_POST['number']??'')));
         if($number===null)$this->whatsapp_profile_redirect('number');
         $uid=get_current_user_id();
+        // At most 5 numbers typed an hour, counted before anything is looked up (review 10: "taken" is not a lookup service).
+        $tries=(int)get_transient('ews_wa_saves_'.$uid);
+        if($tries>=5)$this->whatsapp_profile_redirect('codes');
+        set_transient('ews_wa_saves_'.$uid,$tries+1,HOUR_IN_SECONDS);
         $store=$this->whatsapp_store();
         $hash=$this->whatsapp_number_hash($number);
         $other=$store->contactByHash($hash);
@@ -706,7 +724,7 @@ trait EWS_WhatsApp_Trait {
         if($v['on']){
             if(!get_option('ews_whatsapp_tables'))update_option('ews_whatsapp_tables',1,false);
             // Autoloaded, so notify() reads the switch without a query on every request.
-            if(get_option('ews_feature_whatsapp',null)===null)add_option('ews_feature_whatsapp',1,'','yes');else update_option('ews_feature_whatsapp',1);
+            if(get_option('ews_feature_whatsapp',null)===null)add_option('ews_feature_whatsapp',1,'','yes');else update_option('ews_feature_whatsapp',1,true);
             $poll=$this->option('ews_whatsapp_poll');$poll=is_array($poll)?$poll:[];
             $poll['start']=time();$poll['cursor']=0;
             update_option('ews_whatsapp_poll',$poll,false);

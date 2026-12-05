@@ -59,9 +59,9 @@ final class UmGateway
     }
 
     /** Our own sent messages from $afterIso on (status of what we sent; a send that timed out). @return array<string,mixed> */
-    public static function outboundRequest(string $key, string $accountId, string $afterIso, string $to = ''): array
+    public static function outboundRequest(string $key, string $accountId, string $afterIso, string $to = '', string $sort = 'asc'): array
     {
-        $q = ['direction' => 'OUT', 'channel' => 'WHATSAPP', 'after' => $afterIso, 'sort' => 'asc', 'limit' => self::PAGE, 'page' => 1];
+        $q = ['direction' => 'OUT', 'channel' => 'WHATSAPP', 'after' => $afterIso, 'sort' => $sort === 'desc' ? 'desc' : 'asc', 'limit' => self::PAGE, 'page' => 1];
         if ($accountId !== '') $q['messagingAccountId'] = $accountId;
         if ($to !== '') $q['interlocutor'] = $to;
         return ['method' => 'GET', 'url' => self::BASE . '/message?' . http_build_query($q, '', '&', PHP_QUERY_RFC3986), 'headers' => self::headers($key, false), 'body' => '', 'timeout' => 15];
