@@ -15999,3 +15999,7 @@ msgstr ""
 #: workforce-one/templates/app/whatsapp-card.php
 msgid "Waiting for your message… this card updates by itself (it can take a minute or two)."
 msgstr ""
+
+#: workforce-one/templates/admin/features-whatsapp.php
+msgid "A neutral line for the kind of notification, the person's first name, and the link if it is on. Never the notification's own text (a reason, a sick-leave type, pay, a place), except a schedule change, which is sent as it is."
+msgstr ""

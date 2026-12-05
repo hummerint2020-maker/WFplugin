@@ -208,6 +208,12 @@ new = sent_texts()[n:]
 check('a leave notification: one message to the linked number', len(new) == 1 and new[0]['recipient'] == MINE and new[0]['priority'] == 'normal', new)
 check('...never the notification\'s own text; the link with ews_nid', new and 'XYZ' not in new[0]['text'] and 'Secret' not in new[0]['text'] and 'ews_nid=' in new[0]['text'], new)
 n = len(posts())
+notify('schedule', 'Schedule Updated', 'Your schedule for <strong>Sunday</strong> is now <strong>Office</strong>.')
+tick()
+new = sent_texts()[n:]
+check('a schedule change: the change itself, as plain text (owner), with the link', len(new) == 1 and 'Your schedule for Sunday is now Office.' in new[0]['text'] and '<strong>' not in new[0]['text']
+      and 'ews_nid=' in new[0]['text'], new)
+n = len(posts())
 notify('task')
 tick()
 check('a kind the administrator did not choose (tasks): nothing sent', len(posts()) == n and outbox("category='task'") == [])

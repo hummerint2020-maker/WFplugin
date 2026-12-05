@@ -204,6 +204,7 @@ final class WhatsAppTest extends TestCase
         $this->assertSame('wa_limits', WhatsAppSettings::fromPost(['wa_person_daily' => '3', 'wa_person_hourly' => '4'])[1]);
         $this->assertSame('wa_quiet', WhatsAppSettings::fromPost(['wa_quiet_from' => '25:00'])[1]);
         $this->assertSame(0, WhatsAppSettings::fromPost([])[0]['include_link']);
+        $this->assertSame(['schedule'], WhatsAppSettings::FULL_TEXT);   // only the schedule's message goes as it is
         $kinds = ['leave', 'task', 'schedule'];
         $this->assertSame(['leave' => 1, 'task' => 0, 'schedule' => 1], WhatsAppSettings::policy(null, $kinds));
         $this->assertSame(['leave' => 0, 'task' => 1, 'schedule' => 1], WhatsAppSettings::policy(['leave' => 0, 'task' => 1], $kinds));

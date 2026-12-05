@@ -300,7 +300,7 @@ return [
 'A minimum of 0 means no check for this department.'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A missing or wrong Sign In or Out'=>['m'=>'approvals','r'=>['includes/trait-my-approvals.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A move is already scheduled for this employee. Cancel it first.'=>['m'=>'people','r'=>['includes/trait-org-moves.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
-'A neutral line for the kind of notification, the person\'s first name, and the link if it is on. Never the notification\'s own text (a reason, a sick-leave type, pay, a place).'=>['m'=>'platform','r'=>['templates/admin/features-whatsapp.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'A neutral line for the kind of notification, the person\'s first name, and the link if it is on. Never the notification\'s own text (a reason, a sick-leave type, pay, a place), except a schedule change, which is sent as it is.'=>['m'=>'platform','r'=>['templates/admin/features-whatsapp.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A new type'=>['m'=>'hr_letters','r'=>['templates/admin/hr-letters.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A notification before the due time. Needs a due time.'=>['m'=>'tasks','r'=>['templates/admin/tasks.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'A page is slow when 1 in 20 loads is longer than (ms)'=>['m'=>'health','r'=>['templates/admin/system-health.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

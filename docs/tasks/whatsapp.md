@@ -808,3 +808,8 @@ New:
   Audit Log. Numbers stay sealed at rest.
 - **Q12:** the outbox and the inbound log are kept 30 days. No message text is stored.
 - **Q15:** people re-confirm every 180 days by sending START again.
+
+- **Owner, after testing W1 (2026-12-05):** a schedule notification carries the change itself ("Your schedule for Sunday is now
+  Office"), not the neutral line. The schedule holds nothing private. Every other kind keeps the neutral line
+  (`WhatsAppSettings::FULL_TEXT = ['schedule']`).
+- **Owner, after testing W1:** the My Profile card works in place (AJAX), with no page load.

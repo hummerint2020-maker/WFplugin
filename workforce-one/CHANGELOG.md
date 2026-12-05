@@ -29,7 +29,8 @@ Approving requests by reply is not part of this release. It comes next, one rele
 
   Numbers are confirmed again every 180 days. One person per number.
 - **Messages:**
-  - A neutral line, the person's first name, and the link (with `ews_nid`). Never a notification's own text.
+  - A neutral line, the person's first name, and the link (with `ews_nid`). Never a notification's own text, except a schedule
+    change, which is sent as it is (owner, after testing).
   - Several waiting notifications go as one summary.
   - Sending STOP turns WhatsApp off for that person.
   - Messages from unknown numbers, groups and hidden numbers get no answer. Only a count is kept.

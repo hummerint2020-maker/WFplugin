@@ -77,7 +77,7 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
         <p class="description"><?php esc_html_e('It helps people, but links from a new number can look like spam to WhatsApp.', 'workforce-one'); ?></p>
         <label><?php esc_html_e('If the number disconnects, notifications wait', 'workforce-one'); ?> <input type="number" class="small-text" name="wa_notify_ttl_hours" min="1" max="72" value="<?php echo (int) $s['notify_ttl_hours']; ?>"> <?php esc_html_e('hours', 'workforce-one'); ?></label></td></tr>
     <tr><th scope="row"><?php esc_html_e('What is sent and kept', 'workforce-one'); ?></th><td><ul class="wfo-wa-list">
-        <li><?php esc_html_e('A neutral line for the kind of notification, the person\'s first name, and the link if it is on. Never the notification\'s own text (a reason, a sick-leave type, pay, a place).', 'workforce-one'); ?></li>
+        <li><?php esc_html_e('A neutral line for the kind of notification, the person\'s first name, and the link if it is on. Never the notification\'s own text (a reason, a sick-leave type, pay, a place), except a schedule change, which is sent as it is.', 'workforce-one'); ?></li>
         <li><?php esc_html_e('On the Free plan every message ends with "Sent with UnlimitedMessaging.app". Unlimited Messaging (EU) keeps messages for 30 days.', 'workforce-one'); ?></li>
         <li><?php esc_html_e('The plugin keeps a log (to whom and when, no text after a day) for 30 days. Numbers are stored sealed. Messages from numbers that are not linked are ignored, with no reply.', 'workforce-one'); ?></li>
         <li><?php esc_html_e('Each person confirms their number again every 180 days.', 'workforce-one'); ?></li></ul></td></tr>

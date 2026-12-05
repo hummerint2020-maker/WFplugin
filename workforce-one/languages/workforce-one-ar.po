@@ -12575,3 +12575,6 @@ msgstr "حدث خطأ. حاول مرة أخرى."
 
 msgid "Waiting for your message… this card updates by itself (it can take a minute or two)."
 msgstr "بانتظار رسالتك… يتحدّث هذا الجزء تلقائيًا (قد يستغرق ذلك دقيقة أو دقيقتين)."
+
+msgid "A neutral line for the kind of notification, the person's first name, and the link if it is on. Never the notification's own text (a reason, a sick-leave type, pay, a place), except a schedule change, which is sent as it is."
+msgstr "سطر محايد لنوع الإشعار واسم الشخص الأول والرابط إن كان مفعّلًا. لا يُرسل نص الإشعار نفسه أبدًا (سبب، نوع إجازة مرضية، راتب، مكان)، إلا تغيير الجدول فيُرسل كما هو."

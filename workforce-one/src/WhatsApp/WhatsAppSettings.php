@@ -22,6 +22,8 @@ final class WhatsAppSettings
     ];
     /** The notification kinds that go to WhatsApp unless the administrator changes them (owner Q5). */
     public const ON_BY_DEFAULT = ['leave', 'vacation', 'correction', 'swap', 'schedule', 'system'];
+    /** The kinds whose message goes as it is, not as a neutral line (owner, 2026-12-05: the schedule change itself; nothing private). */
+    public const FULL_TEXT = ['schedule'];
 
     /** @param mixed $saved @return array<string,mixed> */
     public static function get($saved): array

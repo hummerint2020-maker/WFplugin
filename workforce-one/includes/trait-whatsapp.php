@@ -21,7 +21,7 @@ use WorkforceOne\WhatsApp\WhatsAppSettings;
  */
 trait EWS_WhatsApp_Trait {
 
-    /** @var list<array{0:int,1:string,2:string}> notifications waiting for the end of the request (user, kind, link) */
+    /** @var list<array{0:int,1:string,2:string,3:string}> notifications waiting for the end of the request (user, kind, link, message) */
     private static $ews_wa_queue=[];
     /** @var bool|null */
     private $ews_wa_on=null;
@@ -107,9 +107,10 @@ trait EWS_WhatsApp_Trait {
     // ------------------------------------------------------------------ notifications into the outbox
 
     /** Called at the end of notify(): remembers it for the end of the request (nothing is written inside the caller's work). */
-    private function whatsapp_queue_notify($user_id,$category,$link){
+    private function whatsapp_queue_notify($user_id,$category,$link,$message=''){
         if(!self::$ews_wa_queue)add_action('shutdown',[$this,'whatsapp_flush'],2);
-        self::$ews_wa_queue[]=[(int)$user_id,(string)$category,(string)$link];
+        // The message is kept only for the kinds that send it as it is (the schedule); every other kind gets a neutral line.
+        self::$ews_wa_queue[]=[(int)$user_id,(string)$category,(string)$link,in_array((string)$category,WhatsAppSettings::FULL_TEXT,true)?(string)$message:''];
     }
 
     /** Shutdown: the request's notifications become WhatsApp messages for the people who linked their number and want that kind. */
@@ -124,12 +125,12 @@ trait EWS_WhatsApp_Trait {
             $s=$this->whatsapp_settings();
             $contacts=$this->whatsapp_store()->confirmed(array_map(function($x){return $x[0];},$batch));
             $queued=0;
-            foreach($batch as [$uid,$category,$link]){
+            foreach($batch as [$uid,$category,$link,$message]){
                 $c=$contacts[$uid]??null;
                 if(!$c||empty($policy[$category])||$this->whatsapp_needs_reconfirm($c,$s))continue;
                 $off=json_decode((string)($c->prefs??''),true);
                 if(is_array($off)&&in_array($category,$off,true))continue;
-                $text=$this->whatsapp_notify_text($uid,$category,$s['include_link']?$link:'');
+                $text=$this->whatsapp_notify_text($uid,$category,$s['include_link']?$link:'',$message);
                 if($this->whatsapp_queue_row($uid,'notify',$category,$text,$this->whatsapp_utc(time()+(int)$s['notify_ttl_hours']*3600)))$queued++;
             }
             if($queued)$this->whatsapp_kick();
@@ -181,11 +182,14 @@ trait EWS_WhatsApp_Trait {
         return MessageText::variant($list,$seed);
     }
 
-    private function whatsapp_notify_text($uid,$category,$link){
+    private function whatsapp_notify_text($uid,$category,$link,$message=''){
         $switched=switch_to_locale(get_user_locale((int)$uid));
         $first=MessageText::firstName($this->whatsapp_person_name($uid));
-        $line=$this->whatsapp_neutral_line($category,(int)$uid+(int)gmdate('z'));
-        $text=MessageText::compose($this->whatsapp_kind_label($category),$first,$link!==''?$line.' '.__('Open:','workforce-one'):$line,$link);
+        // The schedule: the change itself, as plain text (owner, 2026-12-05). Other kinds: a neutral line.
+        $plain=trim(preg_replace('/\s+/u',' ',html_entity_decode(wp_strip_all_tags((string)$message),ENT_QUOTES|ENT_HTML5,'UTF-8'))??'');
+        $line=$plain!==''?rtrim($plain,'.').'.':$this->whatsapp_neutral_line($category,(int)$uid+(int)gmdate('z'));
+        // The change itself already says whose schedule it is; a neutral line is addressed to the person by first name.
+        $text=MessageText::compose($this->whatsapp_kind_label($category),$plain!==''?'':$first,$link!==''?$line.' '.__('Open:','workforce-one'):$line,$link);
         if($switched)restore_previous_locale();
         return $text;
     }
