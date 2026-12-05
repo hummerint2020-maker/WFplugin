@@ -15,6 +15,7 @@
  * @var string $vapid_subject
  * @var string|null $notice
  * @var string $post_url
+ * @var array{counts:array<string,int>,people:list<array{name:string,state:string,since:string}>}|null $wa_people  who linked WhatsApp (3.31.178), null while off
  * @var array<string,int>|null $wa_policy  the WhatsApp column (3.31.178): null while WhatsApp is off
  * @var array{at?:string,sent?:int,failed?:int,errors?:string[]} $last_delivery the last batch of notification pushes (sent after the response)
  */
@@ -33,6 +34,23 @@ $switch = static function (string $name, int $on) {
     <div class="wfo-health-card"><span class="wfo-health-icon">●</span><div><strong><?php echo (int) $health['not_configured']; ?></strong><span>Not Configured</span></div></div>
     <div class="wfo-health-meta"><strong>Push Delivery Health</strong><span><?php echo $health['configured'] ? 'Push infrastructure is configured.' : 'Push infrastructure is not configured yet.'; ?></span></div>
 </div>
+<?php if ($wa_people !== null): $wac = $wa_people['counts']; $wa_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __('Waiting for START', 'workforce-one'), 'paused' => __('Paused: not receiving', 'workforce-one'), 'stopped' => __('Sent STOP', 'workforce-one')]; ?>
+<div class="wfo-policy-wa" id="wfo-wa-people">
+    <div class="wfo-policy-health">
+        <div class="wfo-health-card"><span class="wfo-health-icon">●</span><div><strong><?php echo (int) ($wac['confirmed'] ?? 0); ?></strong><span><?php esc_html_e('WhatsApp linked', 'workforce-one'); ?></span></div></div>
+        <div class="wfo-health-card"><span class="wfo-health-icon">●</span><div><strong><?php echo (int) ($wac['pending'] ?? 0); ?></strong><span><?php esc_html_e('Waiting for START', 'workforce-one'); ?></span></div></div>
+        <div class="wfo-health-card"><span class="wfo-health-icon">●</span><div><strong><?php echo (int) ($wac['paused'] ?? 0) + (int) ($wac['stopped'] ?? 0); ?></strong><span><?php esc_html_e('Paused or stopped', 'workforce-one'); ?></span></div></div>
+        <div class="wfo-health-meta"><strong><?php esc_html_e('WhatsApp notifications', 'workforce-one'); ?></strong><span><?php esc_html_e('People who linked their WhatsApp on My Profile. Their numbers are on Feature Configuration.', 'workforce-one'); ?></span></div>
+    </div>
+    <details class="wfo-policy-wa-list"><summary><?php echo esc_html(sprintf(/* translators: %d: people */ __('Who (%d)', 'workforce-one'), count($wa_people['people']))); ?></summary>
+        <?php if ($wa_people['people']): ?>
+        <table class="widefat striped"><thead><tr><th><?php esc_html_e('Employee', 'workforce-one'); ?></th><th><?php esc_html_e('State', 'workforce-one'); ?></th><th><?php esc_html_e('Linked on', 'workforce-one'); ?></th></tr></thead><tbody>
+        <?php foreach ($wa_people['people'] as $p): ?><tr><td><?php echo esc_html($p['name']); ?></td><td><?php echo esc_html($wa_states[$p['state']] ?? $p['state']); ?></td><td><?php echo esc_html($p['since']); ?></td></tr><?php endforeach; ?>
+        </tbody></table>
+        <?php else: ?><p><?php esc_html_e('Nobody has linked a number yet.', 'workforce-one'); ?></p><?php endif; ?>
+    </details>
+</div>
+<?php endif; ?>
 
 <form method="post" action="<?php echo esc_url($post_url); ?>">
     <?php wp_nonce_field('ews_notification_policy_save'); ?>

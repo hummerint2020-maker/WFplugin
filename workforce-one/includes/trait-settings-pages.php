@@ -109,6 +109,7 @@ trait EWS_Settings_Pages_Trait {
             'vapid_subject'=>(string)get_option('ews_vapid_subject','mailto:'.get_option('admin_email','admin@example.com')),
             'notice'=>$notice,'post_url'=>admin_url('admin-post.php'),
             'wa_policy'=>$this->whatsapp_on()?$this->whatsapp_policy():null,   // WhatsApp (3.31.178): the column only while on
+            'wa_people'=>$this->whatsapp_people_summary(),   // ...and who linked it (names only), null while off
             'last_delivery'=>is_array($this->option('ews_push_last_delivery'))?$this->option('ews_push_last_delivery'):[],
         ]);
     }

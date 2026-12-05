@@ -804,6 +804,23 @@ trait EWS_WhatsApp_Trait {
         $this->features_redirect(['features_saved'=>1,'wa_people'=>1]);
     }
 
+    /**
+     * Notification Policy Center (owner, after testing W1): how many people linked WhatsApp, and who. Names and states only;
+     * the numbers stay on Feature Configuration, where showing them is audited. null while off.
+     * @return array{counts:array<string,int>,people:list<array{name:string,state:string,since:string}>}|null
+     */
+    private function whatsapp_people_summary(){
+        if(!$this->whatsapp_on())return null;
+        $store=$this->whatsapp_store();
+        $people=[];
+        foreach($store->contacts(500) as $c){
+            $people[]=['name'=>$this->whatsapp_person_name((int)$c->user_id),'state'=>(string)$c->state,
+                'since'=>$c->confirmed_at?get_date_from_gmt((string)$c->confirmed_at,'j M Y'):'—'];
+        }
+        usort($people,function($a,$b){return [$a['state']!=='confirmed',$a['name']]<=>[$b['state']!=='confirmed',$b['name']];});
+        return ['counts'=>$store->contactCounts(),'people'=>$people];
+    }
+
     /** The Notification Settings column, saved only while on (a form without it keeps the saved choices). */
     private function whatsapp_policy_save(array $post){
         if(!$this->whatsapp_on()||!isset($post['wa_policy_present']))return;

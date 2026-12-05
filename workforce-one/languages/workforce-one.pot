@@ -16003,3 +16003,19 @@ msgstr ""
 #: workforce-one/templates/admin/features-whatsapp.php
 msgid "A neutral line for the kind of notification, the person's first name, and the link if it is on. Never the notification's own text (a reason, a sick-leave type, pay, a place), except a schedule change, which is sent as it is."
 msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "WhatsApp linked"
+msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "Paused or stopped"
+msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "People who linked their WhatsApp on My Profile. Their numbers are on Feature Configuration."
+msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "Who (%d)"
+msgstr ""

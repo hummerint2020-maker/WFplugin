@@ -123,7 +123,7 @@ check('off: no table, no request to the gateway', tables() == [] and log() == []
 pg = emp.req(PROFILE)[1]
 check('off: no WhatsApp card on My Profile', 'id="wfo-wa"' not in pg)
 pg = adm.req('/wp-admin/admin.php?page=ews31-notifications')[1]
-check('off: no WhatsApp column in Notification Settings', 'wa_policy' not in pg)
+check('off: no WhatsApp column and no WhatsApp people in Notification Settings', 'wa_policy' not in pg and 'wfo-wa-people' not in pg)
 pg = adm.req(FEAT)[1]
 check('off: Feature Configuration shows the card, switched off', 'id="wfo-wa"' in pg and 'name="whatsapp_present"' in pg and not re.search(r'name="whatsapp_enabled" value="1"\s+checked', pg), '')
 st, qs, _ = features(wa_quiet_from='22:00', wa_quiet_until='07:00', wa_person_daily='8', wa_person_hourly='4', wa_site_daily='200', wa_site_per_minute='4', wa_warmup_days='14')
@@ -199,6 +199,8 @@ check('a message read twice is handled once; a group message and an unknown numb
       and [r['kind'] for r in q("SELECT kind FROM {p}ews_wa_inbound WHERE kind='unknown'")] != [], q("SELECT kind FROM {p}ews_wa_inbound ORDER BY id"))
 pg = emp.req(PROFILE)[1]
 check('My Profile: linked, with the kinds to choose', 'name="kinds[]"' in pg and '+20 100 123 4567' in pg)
+pg = adm.req('/wp-admin/admin.php?page=ews31-notifications')[1]
+check('Notification Policy Center: how many linked WhatsApp and who (names, never numbers)', 'id="wfo-wa-people"' in pg and 'Emp One' in pg and '1234567' not in pg, '')
 
 # ------------------------------------------------------------------ notifications
 n = len(posts())

@@ -1177,7 +1177,8 @@
         "whatsapp_test_connection",
         "whatsapp_admin_off",
         "whatsapp_policy_save",
-        "whatsapp_policy"
+        "whatsapp_policy",
+        "whatsapp_people_summary"
       ],
       "layered": []
     },
