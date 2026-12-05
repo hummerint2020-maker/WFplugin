@@ -127,7 +127,7 @@ if (!empty($more['schedule'])) array_push($examples, __('Who is in the office on
 if (!empty($more['lock'])) $examples[] = __('What changed in this week after it became final?', 'workforce-one');
 ?>
 <section class="wfo-ai-ask" data-ai-ask aria-label="<?php esc_attr_e('Ask about the reports', 'workforce-one'); ?>">
-    <div class="wfo-ai-ask-head"><?php echo Icons::svg('sparkle', 20, 2); ?><div><b><?php esc_html_e('Ask about the reports', 'workforce-one'); ?></b><span><?php echo $any_more ? esc_html__('Ask in your own words about attendance, leave, requests and the schedule. The plugin computes the numbers; Gemini explains them.', 'workforce-one') : esc_html__('Ask in your own words about attendance and leave. The plugin computes the numbers; Gemini explains them.', 'workforce-one'); ?></span></div>
+    <div class="wfo-ai-ask-head"><?php echo Icons::svg('sparkle', 20, 2); ?><div><b><?php esc_html_e('Ask about the reports', 'workforce-one'); ?></b><span><?php echo !empty($groq) ? esc_html__('Ask about your reports. Groq explains the figures calculated by the plugin.', 'workforce-one') : ($any_more ? esc_html__('Ask in your own words about attendance, leave, requests and the schedule. The plugin computes the numbers; Gemini explains them.', 'workforce-one') : esc_html__('Ask in your own words about attendance and leave. The plugin computes the numbers; Gemini explains them.', 'workforce-one')); ?></span></div>
         <?php if ($chat): ?><form method="post" action="<?php echo esc_url($post_url); ?>" data-ai-reset data-confirm="<?php esc_attr_e('Clear the conversation?', 'workforce-one'); ?>"><input type="hidden" name="action" value="ews_ai_chat_reset"><input type="hidden" name="_wpnonce" value="<?php echo esc_attr($nonce); ?>"><button type="submit" class="ews-btn ews-btn-ghost wfo-ai-clear"><?php esc_html_e('Clear the conversation', 'workforce-one'); ?></button></form><?php endif; ?>
     </div>
     <?php if ($message && $message['text'] !== ''): ?><div class="ews-notice wfo-ai-msg is-<?php echo esc_attr($message['type']); ?>" role="<?php echo $message['type'] === 'error' ? 'alert' : 'status'; ?>"><?php echo esc_html($message['text']); ?></div><?php endif; ?>
@@ -136,9 +136,9 @@ if (!empty($more['lock'])) $examples[] = __('What changed in this week after it 
         <p class="wfo-ai-me"><?php echo esc_html((string) $c['q']); ?></p>
         <div class="wfo-ai-a<?php echo $ok ? '' : ' is-withheld'; ?>">
             <?php if ($ok): ?><p class="wfo-ai-text"><?php echo esc_html((string) $c['text']); ?></p>
-            <p class="wfo-ai-label"><?php echo Icons::svg('sparkle', 14, 2); ?><?php esc_html_e('Written by Gemini from these numbers. It can be wrong.', 'workforce-one'); ?></p>
+            <p class="wfo-ai-label"><?php echo Icons::svg('sparkle', 14, 2); ?><?php if (!empty($groq)) esc_html_e('Written by Groq from these numbers. It can be wrong.', 'workforce-one'); else esc_html_e('Written by Gemini from these numbers. It can be wrong.', 'workforce-one'); ?></p>
             <?php elseif (($c['status'] ?? '') === 'withheld'): ?><p class="wfo-ai-label"><?php echo Icons::svg('alert', 14, 2); ?><?php esc_html_e('The explanation was withheld: it had a number that is not in the report. The numbers below are the plugin\'s own.', 'workforce-one'); ?></p>
-            <?php else: ?><p class="wfo-ai-label"><?php echo Icons::svg('alert', 14, 2); ?><?php esc_html_e('Google did not explain these numbers this time. The numbers below are the plugin\'s own.', 'workforce-one'); ?></p><?php endif; ?>
+            <?php else: ?><p class="wfo-ai-label"><?php echo Icons::svg('alert', 14, 2); ?><?php if (!empty($groq)) esc_html_e('Groq did not return a verified explanation. The table shows the report figures.', 'workforce-one'); else esc_html_e('Google did not explain these numbers this time. The numbers below are the plugin\'s own.', 'workforce-one'); ?></p><?php endif; ?>
             <?php $table($r);
             $more_report = in_array($r['report'] ?? '', ['Requests', 'Schedule'], true);
             if ($more_report) {
@@ -151,10 +151,9 @@ if (!empty($more['lock'])) $examples[] = __('What changed in this week after it 
                     /* translators: %d: requests */
                     if ($nd) $notes[] = sprintf(_n('%d more request is waiting with no deadline.', '%d more requests are waiting with no deadline.', $nd, 'workforce-one'), $nd);
                 } elseif ($q === 'schedule_people') $notes[] = __('Days not planned yet count as "Not set".', 'workforce-one');
-                elseif ($q === 'schedule_vs_attendance') $notes[] = __('Sign-in places and times are read inside the plugin only and never sent to Google.', 'workforce-one');
+                elseif ($q === 'schedule_vs_attendance') $notes[] = !empty($groq) ? __('Sign-in places and times stay inside the plugin.', 'workforce-one') : __('Sign-in places and times are read inside the plugin only and never sent to Google.', 'workforce-one');
                 elseif ($q === 'schedule_changes') {
                     $notes[] = __('Any change after the week became final counts, even one an administrator made.', 'workforce-one');
-                    if (!empty($r['truncated'])) $notes[] = __('There are more changes than can be read at once: only the newest are counted. Ask about a shorter period.', 'workforce-one');
                 }
                 foreach ($notes as $n) echo '<p class="wfo-ai-note">' . esc_html($n) . '</p>';
             }
@@ -169,18 +168,20 @@ if (!empty($more['lock'])) $examples[] = __('What changed in this week after it 
                 if (!empty($r['scope']['team'])) $parts[] = (string) $r['scope']['team'];
                 if (!empty($r['scope']['employee'])) $parts[] = (string) $r['scope']['employee'];
                 /* translators: 1: rows shown, 2: rows in all */
-                if ((int) ($r['rows_total'] ?? 0) > count((array) ($r['rows'] ?? []))) $parts[] = sprintf(__('%1$d of %2$d', 'workforce-one'), count((array) $r['rows']), (int) $r['rows_total']);
+                if (in_array($r['kind'] ?? '', ['people', 'groups', 'list', 'trend'], true))
+                    $parts[] = sprintf(__('%1$d of %2$d', 'workforce-one'), count($r['rows']), (int) $r['rows_total']);
                 echo esc_html(implode(' · ', $parts));
-            ?></span><?php if ((string) $c['link'] !== ''): ?><a class="ews-btn" href="<?php echo esc_url((string) $c['link']); ?>"><?php echo esc_html(!$more_report ? __('Open in Reports', 'workforce-one') : ($r['report'] === 'Requests' ? __('Open Requests', 'workforce-one') : __('Open the week in Attendance', 'workforce-one'))); ?> <?php echo Icons::svg('arrow', 14, 2); ?></a><?php endif; ?></div>
+            ?></span>
+            <?php if ((string) $c['link'] !== ''): ?><a class="ews-btn" href="<?php echo esc_url((string) $c['link']); ?>"><?php echo esc_html(!$more_report ? __('Open in Reports', 'workforce-one') : ($r['report'] === 'Requests' ? __('Open Requests', 'workforce-one') : __('Open the week in Attendance', 'workforce-one'))); ?> <?php echo Icons::svg('arrow', 14, 2); ?></a><?php endif; ?></div>
         </div>
         <?php endforeach; ?>
     </div><?php endif; ?>
     <div class="wfo-ai-chips"><?php foreach ($examples as $x): ?><button type="button" class="wfo-ai-chip" data-ai-example><?php echo esc_html($x); ?></button><?php endforeach; ?></div>
-    <form class="wfo-ai-row" method="post" action="<?php echo esc_url($post_url); ?>" data-ai-form data-thinking="<?php esc_attr_e('Gemini is working on it… This can take up to a minute.', 'workforce-one'); ?>" data-failed="<?php esc_attr_e('The question could not be sent. Try again.', 'workforce-one'); ?>">
+    <form class="wfo-ai-row" method="post" action="<?php echo esc_url($post_url); ?>" data-ai-form data-thinking="<?php if (!empty($groq)) esc_attr_e('Groq is working on your question…', 'workforce-one'); else esc_attr_e('Gemini is working on it… This can take up to a minute.', 'workforce-one'); ?>" data-failed="<?php esc_attr_e('The question could not be sent. Try again.', 'workforce-one'); ?>">
         <input type="hidden" name="action" value="ews_ai_ask"><input type="hidden" name="_wpnonce" value="<?php echo esc_attr($nonce); ?>">
         <input type="text" name="text" maxlength="300" required aria-label="<?php esc_attr_e('Your question', 'workforce-one'); ?>" placeholder="<?php esc_attr_e('e.g. Who was absent more than 2 days last week?', 'workforce-one'); ?>"<?php echo $left > 0 ? '' : ' disabled'; ?>>
         <button type="submit" class="ews-btn wfo-ai-go"<?php echo $left > 0 ? '' : ' disabled'; ?>><?php echo Icons::svg('sparkle', 16, 2); ?> <?php esc_html_e('Ask', 'workforce-one'); ?></button>
     </form>
     <p class="wfo-ai-thinking" data-ai-status role="status" hidden></p>
-    <p class="wfo-ai-note"><?php echo esc_html(sprintf(/* translators: %d: questions left today */ _n('%d question left today.', '%d questions left today.', $left, 'workforce-one'), $left)); ?> <?php echo $any_more ? esc_html__('Sent to Google: your question, and the department and employee names in the answer with their numbers only.', 'workforce-one') : esc_html__('Sent to Google: your question, and the department and employee names in the report with their numbers only.', 'workforce-one'); ?></p>
+    <p class="wfo-ai-note"><?php echo esc_html(sprintf(/* translators: %d: questions left today */ _n('%d question left today.', '%d questions left today.', $left, 'workforce-one'), $left)); ?> <?php echo !empty($groq) ? esc_html__('Sent to Groq: your question, report context and a sample of matching rows with names and figures.', 'workforce-one') : ($any_more ? esc_html__('Sent to Google: your question, and the department and employee names in the answer with their numbers only.', 'workforce-one') : esc_html__('Sent to Google: your question, and the department and employee names in the report with their numbers only.', 'workforce-one')); ?></p>
 </section>

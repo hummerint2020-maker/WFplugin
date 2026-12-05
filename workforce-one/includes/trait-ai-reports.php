@@ -23,15 +23,30 @@ trait EWS_Ai_Reports_Trait {
 
     /** The box shows (and a question may be sent) only with the switch on, a key that opens and both permissions. */
     private function air_can(){
-        return $this->ai_reports_on() && $this->can('ews_view_reports') && $this->can('ews_ai_reports_ask') && $this->ai_key()!=='';
+        return $this->ai_reports_on() && $this->can('ews_view_reports') && $this->can('ews_ai_reports_ask') && $this->ai_report_key($this->ai_report_provider())!=='';
     }
 
-    private function air_chat_key(){ return 'ews_ai_chat_'.get_current_user_id(); }
+    private function air_chat_key(){ return 'ews_ai_chat_'.get_current_user_id().($this->ai_report_provider()==='groq'?'_groq':''); }
 
     /** @return list<array<string,mixed>> */
     private function air_chat(){
         $c=get_transient($this->air_chat_key());
-        return is_array($c)?array_values($c):[];
+        if(!is_array($c))return [];
+        // An answer is shown again only while the person's scope and the sub-switches are those it was computed with.
+        foreach($c as $i=>$entry){
+            if(!isset($entry['scope'],$entry['plan'])||$entry['scope']!==$this->air_history_scope((array)$entry['plan']))unset($c[$i]);
+        }
+        return array_values($c);
+    }
+
+    /** @param array<string,mixed> $plan @return list<mixed> */
+    private function air_history_scope(array $plan){
+        $plan+=['family'=>''];
+        $scope=current_user_can('manage_options')?'site':'department:'.(int)$this->current_department_id();
+        $cfg=$this->ai_settings();
+        if(in_array($plan['family'],['schedule','vs','changes'],true))return [$scope,$cfg['schedule'],$plan['family']==='changes'&&$this->week_lock_enabled()];
+        if(in_array($plan['family'],['requests','overdue'],true))return [$scope,$cfg['requests'],$cfg['requests']?$this->air_request_kinds():[]];
+        return [$scope];
     }
 
     /**
@@ -148,8 +163,7 @@ trait EWS_Ai_Reports_Trait {
             $out['compare_period']=null;   // no comparison is computed for a trend (review 3.31.172, 7)
             $out['kind']='trend';$out['columns']=ReportQueries::TREND;
             $list=[];foreach(Trend::daily($rows) as $date=>$t)$list[]=['date'=>(string)$date,'rate'=>$t['rate']===null?null:(int)$t['rate'],'present'=>$t['present'],'late'=>$t['late'],'absent'=>$t['absent']];
-            $out['rows']=array_slice($list,-31);$out['rows_total']=count($list);
-            return $out;
+            return $this->air_list_result($out,$list,$plan);
         }
         $keys=ReportQueries::ATTENDANCE;
         $out['totals']=$pick(EmployeeSummary::totals($rows),$keys);
@@ -157,9 +171,10 @@ trait EWS_Ai_Reports_Trait {
         if($plan['query']==='attendance_people'){
             $list=[];
             foreach(EmployeeSummary::byEmployee($rows) as $id=>$p){
+                if(!empty($plan['all_expected_on_time'])&&$p['present']!==$p['expected_days'])continue;
                 if(!ReportQueries::passes($p[$plan['metric']]??0,$plan['op'],$plan['value']))continue;
                 $x=$byId[(int)$id]??null;
-                $list[]=['name'=>(string)$p['employee'],'department'=>$x?$dname($x):'']+$pick($p,$keys);
+                $list[]=['name'=>(string)$p['employee'],'department'=>$x?$dname($x):'','_employee'=>(int)$id]+$pick($p,$keys);
             }
             $out['kind']='people';$out['columns']=$keys;
             return $this->air_rows($out,$list,$plan);
@@ -178,12 +193,25 @@ trait EWS_Ai_Reports_Trait {
         return $out;
     }
 
-    /** Sorted by the metric, at most the plan's limit (and MAX_ROWS); rows_total keeps the full count. @param array<string,mixed> $out @param list<array<string,mixed>> $rows @param array<string,mixed> $plan @return array<string,mixed> */
+    /** Sort matching rows before applying the user's requested list size. */
     private function air_rows(array $out,array $rows,array $plan){
         $m=$plan['metric'];
-        usort($rows,function($a,$b)use($m,$plan){$c=($a[$m]??0)<=>($b[$m]??0);if(!$c)$c=strcasecmp((string)$a['name'],(string)$b['name']);return $plan['sort']==='asc'?$c:-$c;});
+        usort($rows,function($a,$b)use($m,$plan){
+            $c=($a[$m]??0)<=>($b[$m]??0);
+            if(!$c)$c=strcasecmp((string)$a['name'],(string)$b['name']);
+            if(!$c)$c=($a['_employee']??0)<=>($b['_employee']??0);
+            return $plan['sort']==='asc'?$c:-$c;
+        });
+        foreach($rows as &$row)unset($row['_employee']);
+        unset($row);
+        return $this->air_list_result($out,$rows,$plan);
+    }
+
+    private function air_list_result(array $out,array $rows,array $plan){
+        // The whole list is shown (owner), at most MAX_SHOWN rows; rows_total keeps the full count.
         $out['rows_total']=count($rows);
-        $out['rows']=array_slice($rows,0,min((int)$plan['limit'],ReportQueries::MAX_ROWS));
+        $limit=min((int)($plan['display_limit']??$plan['limit']),ReportQueries::MAX_SHOWN);
+        $out['rows']=$limit>=count($rows)?$rows:array_slice($rows,0,$limit);
         return $out;
     }
 
@@ -194,6 +222,9 @@ trait EWS_Ai_Reports_Trait {
             'early_minutes'=>'Early Leave (min)','missing_sign_out'=>'Missing Sign-out','leave_days'=>'Leave','approved_requests'=>'Leave requests','pending_requests'=>'Leave requests','rate'=>'Attendance rate'];
         $defs=[];foreach(array_unique(array_merge([$res['metric']],(array)$res['columns'])) as $k){$label=$map[$k]??'';if($label!==''&&isset($def[$label]))$defs[$k]=$def[$label];}
         $data=$res;unset($data['kind']);
+        $data['displayed_rows']=count($res['rows']);
+        // The explanation gets 20 rows: the first of a list, the latest days of a trend (review 3.31.176, 5).
+        $data['rows']=($res['kind']??'')==='trend'?array_slice($res['rows'],-ReportQueries::MAX_ROWS):array_slice($res['rows'],0,ReportQueries::MAX_ROWS);
         return ['question'=>(string)$text,'language'=>ReportQueries::language((string)$text),'definitions'=>$defs]+$data;
     }
 
@@ -224,11 +255,12 @@ trait EWS_Ai_Reports_Trait {
             if(function_exists('set_time_limit'))@set_time_limit(240);
             $deadline=time()+100;
             $data=$this->air_pick_data($scope,$ctx,$text);
-            $r1=$this->ai_gemini_ask(function($m)use($data,$ctx){return Gemini::body(ReportQueries::instruction($ctx),$data,ReportQueries::schema($ctx),(string)$m,1024);},45,$deadline);
+            $provider=$this->ai_report_provider();
+            $r1=$this->ai_ask_report($provider,ReportQueries::instruction($ctx),$data,ReportQueries::schema($ctx),$deadline);
             $base=$r1['model'].' | HTTP '.$r1['status'].(count($r1['tries'])>1?' | tried '.implode(', ',$r1['tries']):'');
             if($r1['fail']){$why=Gemini::errorText($r1['body'])?:$r1['err'];$this->audit('ai_report_ask','reports',0,$base.' | '.$r1['fail']['error'].($why!==''?' ('.$why.')':'').' | '.$text);return $r1['fail']['error']==='busy'?'ai_busy503':'ai_'.$r1['fail']['error'];}
-            $pick=Gemini::json($r1['body']);
-            $plan=$pick===null?['ok'=>false,'reason'=>'unclear']:ReportQueries::validate($pick,$ctx);
+            $pick=$r1['json'];
+            $plan=$pick===null?['ok'=>false,'reason'=>'unclear']:ReportQueries::validate($pick,$ctx,$text);
             if(!$plan['ok']){$this->audit('ai_report_ask','reports',0,$base.' | '.$plan['reason'].' | '.$text);return ['unclear'=>'ai_unclear','out_of_scope'=>'ai_scope','future'=>'ai_future','no_working_day'=>'ai_no_working_day','no_lock'=>'ai_no_lock'][$plan['reason']]??'ai_not_report';}
             $res=$this->air_run($plan,$scope);
             $params=wp_json_encode(array_intersect_key($plan,array_flip(['query','start','end','compare','department','team','metric','op','value','group_by','sort','limit','kind','category'])));
@@ -236,10 +268,16 @@ trait EWS_Ai_Reports_Trait {
             // Call 2: the words. If Google cannot answer now, the plugin's table is still shown.
             $sent=$this->air_explain_data($res,$text);
             $explain=ReportAnswer::instruction(in_array($plan['family'],['requests','overdue','schedule','vs','changes'],true));
-            $r2=time()<$deadline-10?$this->ai_gemini_ask(function($m)use($sent,$explain){return Gemini::body($explain,$sent,ReportAnswer::schema(),(string)$m,1024);},45,$deadline):null;
-            $read=$r2&&!$r2['fail']?ReportAnswer::read(Gemini::json($r2['body']),$sent):['text'=>'','status'=>$r2&&$r2['fail']?'failed':'late'];
+            if($plan['query']==='attendance_people'){
+                $explain.=' State rows_total as the number of matching employees. Present, absent and late totals count employee-days.';
+                if(!empty($plan['all_expected_on_time']))$explain.=' Each matching employee arrived on time on every expected workday in the period.';
+            }
+            $r2=time()<$deadline-10?$this->ai_ask_report($provider,$explain,$sent,ReportAnswer::schema(),$deadline):null;
+            $read=$r2&&!$r2['fail']?ReportAnswer::read($r2['json'],$sent):['text'=>'','status'=>$r2&&$r2['fail']?'failed':'late'];
             $chat=$this->air_chat();
-            $chat[]=['q'=>$text,'text'=>$read['text'],'status'=>$read['status'],'plan'=>array_intersect_key($plan,array_flip(['query','start','end','metric','op','value','department','team','employee_name','kind','category'])),'result'=>$res,'at'=>current_time('mysql')];
+            // The result is kept as shown (at most MAX_SHOWN rows), so the page never computes a report again to show it.
+            $chat[]=['q'=>$text,'text'=>$read['text'],'status'=>$read['status'],'plan'=>array_intersect_key($plan,array_flip(['query','family','start','end','metric','op','value','department','team','employee_name','kind','category'])),
+                'scope'=>$this->air_history_scope($plan),'result'=>$res,'at'=>current_time('mysql')];
             set_transient($this->air_chat_key(),array_slice($chat,-AiSettings::MEMORY),2*HOUR_IN_SECONDS);
             $this->audit('ai_report_ask','reports',0,$base.' | '.($read['status']==='ok'?'answered':'table only: '.$read['status']).' | '.$params.' | '.$text);
             return $read['status']==='ok'?'ai_ok':'ai_table';
@@ -294,6 +332,19 @@ trait EWS_Ai_Reports_Trait {
             'ai_nonce'=>['error',__('The page has expired. Reload it and ask again.','workforce-one')],
         ];
         if(!isset($m[$code]))return null;
+        if($this->ai_report_provider()==='groq'){
+            $messages=[
+                'ai_table'=>__('The report table is ready. A verified explanation is unavailable.','workforce-one'),
+                'ai_unclear'=>__('Try naming a report measure and a time period.','workforce-one'),
+                'ai_quota'=>__('Groq reached its API limit. Try again later.','workforce-one'),
+                'ai_key'=>__('Groq refused the API key. Update the key in Feature Configuration.','workforce-one'),
+                'ai_model'=>__('The report model is unavailable for this Groq key.','workforce-one'),
+                'ai_busy503'=>__('Groq is busy. Try again shortly.','workforce-one'),
+                'ai_reach'=>__('Could not reach Groq. Try again shortly.','workforce-one'),
+                'ai_unreadable'=>__('The Groq response could not be read. Try again.','workforce-one'),
+            ];
+            if(isset($messages[$code]))$m[$code][1]=$messages[$code];
+        }
         return ['type'=>$m[$code][0],'text'=>$m[$code][1]];
     }
 
@@ -313,7 +364,7 @@ trait EWS_Ai_Reports_Trait {
         }
         $msg=$code!==null?$this->air_message($code):(isset($_GET['ai_msg'])?$this->air_message(sanitize_key(wp_unslash($_GET['ai_msg']))):null);
         $more=['requests'=>(bool)$cfg['requests'],'schedule'=>(bool)$cfg['schedule'],'lock'=>$cfg['schedule']&&$this->week_lock_enabled()];
-        return $this->render_template('app/report-ask',['chat'=>$chat,'left'=>$left,'nonce'=>wp_create_nonce('ews_ai_ask'),'post_url'=>admin_url('admin-post.php'),'message'=>$msg,'more'=>$more]);
+        return $this->render_template('app/report-ask',['groq'=>$this->ai_report_provider()==='groq','chat'=>$chat,'left'=>$left,'nonce'=>wp_create_nonce('ews_ai_ask'),'post_url'=>admin_url('admin-post.php'),'message'=>$msg,'more'=>$more]);
     }
 
     /** For reports_content(): the box and its assets, or '' (the feature off: nothing read but the switch). */

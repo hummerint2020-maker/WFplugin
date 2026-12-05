@@ -12124,3 +12124,81 @@ msgstr "مسؤول"
 
 msgid "There are more changes than can be read at once: only the newest are counted. Ask about a shorter period."
 msgstr "التغييرات أكثر مما يمكن قراءته مرة واحدة: احتُسبت الأحدث فقط. اسأل عن فترة أقصر."
+
+msgid "Report questions provider"
+msgstr "مزوّد أسئلة التقارير"
+
+msgid "Groq API key"
+msgstr "مفتاح Groq API"
+
+msgid "Get a Groq API key"
+msgstr "إنشاء مفتاح Groq"
+
+msgid "The saved Groq key cannot be read. Enter it again."
+msgstr "تعذّرت قراءة مفتاح Groq المحفوظ. أدخله مرة أخرى."
+
+msgid "Choose which provider interprets report questions and explains the figures calculated by the plugin."
+msgstr "اختر المزوّد الذي يفسّر أسئلة التقارير ويشرح الأرقام التي تحسبها الإضافة."
+
+msgid "Used by the schedule planner, weekly summary and report questions when Gemini is selected."
+msgstr "يستخدمه مخطط الجدول والملخص الأسبوعي وأسئلة التقارير عند اختيار Gemini لها."
+
+msgid "A report question normally uses two API calls to the selected provider."
+msgstr "يرسل سؤال التقرير عادةً طلبين إلى المزوّد المختار."
+
+msgid "Report questions are sent to the selected provider. Weekly summaries use Google Gemini."
+msgstr "تُرسل أسئلة التقارير إلى المزوّد المختار. تستخدم الملخصات الأسبوعية Google Gemini."
+
+msgid "Choose Gemini or Groq for report questions."
+msgstr "اختر Gemini أو Groq لأسئلة التقارير."
+
+msgid "Enter a Groq API key beginning with gsk_. To remove a key, leave the field blank."
+msgstr "أدخل مفتاح Groq الذي يبدأ بـ gsk_. لحذف المفتاح اترك الحقل فارغًا وحدّد خيار الحذف."
+
+msgid "Enable PHP sodium to store the Groq key securely."
+msgstr "فعّل PHP sodium لتخزين مفتاح Groq بأمان."
+
+msgid "Add a Groq API key or choose Gemini for report questions."
+msgstr "أدخل مفتاح Groq أو اختر Gemini لأسئلة التقارير."
+
+msgid "Ask about your reports. Groq explains the figures calculated by the plugin."
+msgstr "اسأل عن تقاريرك. يشرح Groq الأرقام التي تحسبها الإضافة."
+
+msgid "Written by Groq from these numbers. It can be wrong."
+msgstr "كتب Groq هذا الشرح استنادًا إلى أرقام التقرير وقد يخطئ."
+
+msgid "Groq did not return a verified explanation. The table shows the report figures."
+msgstr "تعذّر عرض شرح موثوق من Groq. يعرض الجدول أرقام التقرير."
+
+msgid "Sign-in places and times stay inside the plugin."
+msgstr "تبقى أماكن تسجيل الحضور وأوقاته داخل الإضافة."
+
+msgid "Groq is working on your question…"
+msgstr "جارٍ الإجابة عن سؤالك باستخدام Groq…"
+
+msgid "Sent to Groq: your question, report context and a sample of matching rows with names and figures."
+msgstr "يُرسل إلى Groq سؤالك وسياق التقرير وعينة من الصفوف المطابقة بأسمائها وأرقامها."
+
+msgid "The report table is ready. A verified explanation is unavailable."
+msgstr "جدول التقرير جاهز. تعذّر عرض شرح موثوق."
+
+msgid "Try naming a report measure and a time period."
+msgstr "حدّد المؤشر المطلوب والفترة الزمنية في سؤالك."
+
+msgid "Groq reached its API limit. Try again later."
+msgstr "بلغ Groq حدّ طلبات الواجهة. حاول لاحقًا."
+
+msgid "Groq refused the API key. Update the key in Feature Configuration."
+msgstr "رفض Groq المفتاح. حدّثه في إعدادات الميزات."
+
+msgid "The report model is unavailable for this Groq key."
+msgstr "نموذج التقارير غير متاح لمفتاح Groq الحالي."
+
+msgid "Groq is busy. Try again shortly."
+msgstr "Groq مشغول حاليًا. حاول بعد قليل."
+
+msgid "Could not reach Groq. Try again shortly."
+msgstr "تعذّر الاتصال بـ Groq. حاول بعد قليل."
+
+msgid "The Groq response could not be read. Try again."
+msgstr "تعذّرت قراءة إجابة Groq. حاول مرة أخرى."

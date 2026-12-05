@@ -15430,3 +15430,81 @@ msgstr ""
 #: workforce-one/includes/trait-permissions.php
 msgid "See the AI weekly summary"
 msgstr ""
+
+msgid "Report questions provider"
+msgstr ""
+
+msgid "Groq API key"
+msgstr ""
+
+msgid "Get a Groq API key"
+msgstr ""
+
+msgid "The saved Groq key cannot be read. Enter it again."
+msgstr ""
+
+msgid "Choose which provider interprets report questions and explains the figures calculated by the plugin."
+msgstr ""
+
+msgid "Used by the schedule planner, weekly summary and report questions when Gemini is selected."
+msgstr ""
+
+msgid "A report question normally uses two API calls to the selected provider."
+msgstr ""
+
+msgid "Report questions are sent to the selected provider. Weekly summaries use Google Gemini."
+msgstr ""
+
+msgid "Choose Gemini or Groq for report questions."
+msgstr ""
+
+msgid "Enter a Groq API key beginning with gsk_. To remove a key, leave the field blank."
+msgstr ""
+
+msgid "Enable PHP sodium to store the Groq key securely."
+msgstr ""
+
+msgid "Add a Groq API key or choose Gemini for report questions."
+msgstr ""
+
+msgid "Ask about your reports. Groq explains the figures calculated by the plugin."
+msgstr ""
+
+msgid "Written by Groq from these numbers. It can be wrong."
+msgstr ""
+
+msgid "Groq did not return a verified explanation. The table shows the report figures."
+msgstr ""
+
+msgid "Sign-in places and times stay inside the plugin."
+msgstr ""
+
+msgid "Groq is working on your question…"
+msgstr ""
+
+msgid "Sent to Groq: your question, report context and a sample of matching rows with names and figures."
+msgstr ""
+
+msgid "The report table is ready. A verified explanation is unavailable."
+msgstr ""
+
+msgid "Try naming a report measure and a time period."
+msgstr ""
+
+msgid "Groq reached its API limit. Try again later."
+msgstr ""
+
+msgid "Groq refused the API key. Update the key in Feature Configuration."
+msgstr ""
+
+msgid "The report model is unavailable for this Groq key."
+msgstr ""
+
+msgid "Groq is busy. Try again shortly."
+msgstr ""
+
+msgid "Could not reach Groq. Try again shortly."
+msgstr ""
+
+msgid "The Groq response could not be read. Try again."
+msgstr ""

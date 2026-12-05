@@ -11,5 +11,5 @@ interface AuditReads
      * newest $limit, oldest first; the actions in $except are left out. Each row: id, user_id, action, entity_id, details, created_at.
      * @param list<string> $except @param list<int> $employeeIds @return list<object>
      */
-    public function byActionPrefix(string $prefix, string $since, array $except, array $employeeIds, int $limit): array;
+    public function byActionPrefix(string $prefix, string $since, array $except, array $employeeIds, int $limit, int $beforeId = 0): array;
 }

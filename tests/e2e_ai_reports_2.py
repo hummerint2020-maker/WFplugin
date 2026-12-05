@@ -88,6 +88,12 @@ ids = json.loads(php("""
 """ % {'day': DAY, 'next': NEXT_SUN, 'this': THIS_DAY}).splitlines()[-1])
 php("$d=WPMU_PLUGIN_DIR; if(!is_dir($d)) wp_mkdir_p($d); copy('%s',$d.'/ews-e2e-ai-mu.php');" % os.path.join(HERE, 'e2e_ai_reports_mu.php'))
 atexit.register(lambda: php("@unlink(WPMU_PLUGIN_DIR.'/ews-e2e-ai-mu.php');"))
+# The rows this suite seeded leave nothing behind for the suites after it: open approval levels on the administrator would put a
+# count on their My approvals (e2e_layout.py reads the menu), and the requests would show in other suites' lists.
+atexit.register(lambda: php("""foreach(['ews_approval_requests','ews_approval_steps','ews_leave_requests','ews_overtime_requests','ews_early_leave_requests','ews_schedule_swaps','ews_leave_schedule_snapshots'] as $t)
+    if($wpdb->get_var("SHOW TABLES LIKE '{$p}$t'")) $wpdb->query("DELETE FROM {$p}$t");
+    $wpdb->query("DELETE FROM {$p}ews_audit_log WHERE action LIKE 'schedule\\_locked\\_%'");
+    foreach(['ews_feature_week_lock','ews_feature_overtime','ews_feature_hub_reports'] as $o) delete_option($o);"""))
 
 adm, emp = Session('admin', 'admin'), Session('emp1', 'emp1pass')
 REP = '/app/?ews_view=reports'

@@ -79,7 +79,11 @@ def run(mode_approval):
     check(tag + 'only working days are counted', qs.get('leave_sent') == '2', qs)
     php("update_option('ews_working_days',[0,1,2,3,4,5,6],false);")
     php("$wpdb->query(\"DELETE FROM {$p}ews_leave_requests\"); $wpdb->query(\"UPDATE {$p}ews_leave_balances SET pending=0,used=0\");")
-    _, qs, _ = create(d(3), d(30))
+    # 28 days, more than the 21 of the balance. A leave cannot span two calendar years: in December the same 28 days are asked in January.
+    long_from, long_to = d(3), d(30)
+    if long_from[:4] != long_to[:4]:
+        long_from, long_to = '%d-01-05' % (int(long_from[:4]) + 1), '%d-02-01' % (int(long_from[:4]) + 1)
+    _, qs, _ = create(long_from, long_to)
     check(tag + 'more days than the balance is rejected', qs.get('leave_error') == 'balance', qs)
 
     # create -> pending

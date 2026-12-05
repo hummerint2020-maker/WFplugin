@@ -218,10 +218,18 @@ final class WordPressApprovalRequestStore implements ApprovalRequestStore
         $this->db->query($this->db->prepare("UPDATE {$this->steps} SET pending_since=%s WHERE status='PENDING' AND pending_since IS NULL", $now));
     }
 
-    public function overdueCandidates(string $workflowKey): array
+    public function overdueCandidates(string $workflowKey, ?array $employeeIds = null): array
     {
+        $scope = '';
+        $limit = ' LIMIT 500';
+        if ($employeeIds !== null) {
+            $ids = array_filter(array_map('intval', $employeeIds));
+            if (!$ids) return [];
+            $scope = ' AND r.requester_employee_id IN (' . implode(',', $ids) . ')';
+            $limit = '';
+        }
         return (array) $this->db->get_results($this->db->prepare("SELECT i.*,r.requester_employee_id,r.entity_type,r.entity_id FROM {$this->steps} i JOIN {$this->requests} r ON r.id=i.approval_request_id JOIN {$this->workflows} w ON w.id=r.workflow_id
-                WHERE w.workflow_key=%s AND i.status='PENDING' AND r.status NOT IN ('APPROVED','REJECTED','CANCELLED') ORDER BY i.pending_since ASC LIMIT 500", $workflowKey));
+                WHERE w.workflow_key=%s AND i.status='PENDING' AND r.status NOT IN ('APPROVED','REJECTED','CANCELLED'){$scope} ORDER BY i.pending_since ASC{$limit}", $workflowKey));
     }
 
     public function markReminded(int $stepId, string $now)

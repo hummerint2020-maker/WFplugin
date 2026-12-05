@@ -66,8 +66,7 @@ trait EWS_Ai_Reports_Schedule_Trait {
                 foreach($byId as $eid=>$x)if($this->air_category($planned[$eid][$d]??'',(int)($x->department_id??0))===$plan['category'])$rows[]=['name'=>(string)$x->name,'department'=>$dname($x)];
                 usort($rows,function($a,$b){return strcasecmp($a['name'],$b['name']);});
                 $out['kind']='list';$out['columns']=['name','department'];$out['category']=$plan['category'];
-                $out['rows_total']=count($rows);$out['rows']=array_slice($rows,0,min((int)$plan['limit'],ReportQueries::MAX_ROWS));
-                return $out;
+                return $this->air_list_result($out,$rows,$plan);
             }
             if($plan['group_by']!=='none'){
                 $groups=[];
@@ -123,7 +122,7 @@ trait EWS_Ai_Reports_Schedule_Trait {
         if($list){
             usort($list,function($a,$b){return strcmp($a['date'],$b['date'])?:strcasecmp($a['name'],$b['name']);});
             $out['kind']='list';$out['list_columns']=['name','date','planned'];
-            $out['rows_total']=count($list);$out['rows']=array_slice($list,0,min((int)$plan['limit'],ReportQueries::MAX_ROWS));
+            return $this->air_list_result($out,$list,$plan);
         }
         return $out;
     }
@@ -137,9 +136,7 @@ trait EWS_Ai_Reports_Schedule_Trait {
     private function air_run_changes(array $plan,array $out,array $byId,callable $dname){
         $since=date('Y-m-d',strtotime($plan['start'].' 12:00 -21 days')).' 00:00:00';
         $found=[];$refs=['leave'=>[],'swap'=>[],'schedule_change'=>[]];$users=[];
-        $audit=$this->services()->auditReads()->byActionPrefix(ScheduleFacts::ACTION_PREFIX,$since,['schedule_locked_refused'],array_keys($byId),5000);
-        $out['truncated']=count($audit)>=5000;
-        foreach($audit as $a){
+        foreach($this->air_locked_audit($since,array_keys($byId)) as $a){
             $eid=(int)$a->entity_id;
             if(!isset($byId[$eid]))continue;
             foreach(ScheduleFacts::lockedChange((string)$a->action,(string)$a->details) as $c){
@@ -177,7 +174,17 @@ trait EWS_Ai_Reports_Schedule_Trait {
         usort($rows,function($a,$b){return strcmp($a['date'],$b['date'])?:strcmp($a['at'],$b['at']);});
         $out['kind']='list';$out['columns']=['date','name','from','to','by','at','how'];
         $out['totals']=['changes'=>count($rows),'people'=>count($people),'by_requests'=>$byReq,'by_edits'=>$byEdit];
-        $out['rows_total']=count($rows);$out['rows']=array_slice($rows,0,min((int)$plan['limit'],ReportQueries::MAX_ROWS));
-        return $out;
+        return $this->air_list_result($out,$rows,$plan);
+    }
+
+    private function air_locked_audit($since,array $employees){
+        $reader=$this->services()->auditReads();
+        $before=0;
+        do{
+            $batch=$reader->byActionPrefix(ScheduleFacts::ACTION_PREFIX,$since,['schedule_locked_refused'],$employees,500,$before);
+            foreach($batch as $row)yield $row;
+            if(count($batch)<500)break;
+            $before=(int)$batch[0]->id;
+        }while($before>0);
     }
 }

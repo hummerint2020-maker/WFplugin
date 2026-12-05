@@ -137,10 +137,12 @@ final class Options
         'ews_schedule_planner' => ['group' => 'features', 'label' => 'Schedule planner: office days a week, preferred days, fair rotation', 'kind' => 'grouped', 'default' => [], 'builtin' => '3 office days a week; preferred days and fair rotation on', 'page' => 'ews31-features'],
         'ews_feature_planner_gemini' => ['group' => 'features', 'label' => 'Schedule planner: Gemini assistant (sends the planned week to Google)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_planner_gemini_key' => ['group' => 'features', 'label' => 'Schedule planner: Gemini API key (sealed)', 'kind' => 'secret', 'default' => '', 'page' => 'ews31-features'],
+        'ews_ai_report_provider' => ['group' => 'features', 'label' => 'Report questions provider', 'kind' => 'text', 'default' => 'gemini', 'page' => 'ews31-features'],
+        'ews_ai_groq_key' => ['group' => 'features', 'label' => 'Report questions: Groq API key (sealed)', 'kind' => 'secret', 'default' => '', 'page' => 'ews31-features'],
         'ews_planner_gemini_model' => ['group' => 'features', 'label' => 'Schedule planner: the Gemini model found for the key', 'kind' => 'text', 'default' => '', 'internal' => true],
         'ews_planner_drafts' => ['group' => 'features', 'label' => 'Schedule planner: who has a draft for which week', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],
         // AI on reports (3.31.172, docs/tasks/ai-reports.md): the same Gemini key; who may use it is two permissions.
-        'ews_feature_ai_reports' => ['group' => 'features', 'label' => 'AI on reports: questions in the Report Center (sends report numbers and names to Google)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
+        'ews_feature_ai_reports' => ['group' => 'features', 'label' => 'AI on reports: questions in the Report Center (sends report numbers and names to the selected provider)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_feature_ai_summary' => ['group' => 'features', 'label' => 'AI on reports: last week in brief on the Dashboard (sends weekly totals to Google)', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_ai_reports' => ['group' => 'features', 'label' => 'AI on reports: questions a day per person and for the site, the summary hour', 'kind' => 'grouped', 'default' => [], 'builtin' => '20 a person, 200 for the site, the summary at 07:00', 'page' => 'ews31-features'],
         'ews_ai_usage' => ['group' => 'features', 'label' => 'AI on reports: questions asked today on the site', 'kind' => 'grouped', 'default' => [], 'builtin' => 'empty', 'internal' => true],

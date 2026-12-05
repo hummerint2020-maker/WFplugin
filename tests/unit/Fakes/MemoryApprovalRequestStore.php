@@ -309,12 +309,14 @@ final class MemoryApprovalRequestStore implements ApprovalRequestStore
         foreach ($this->steps as $s) if ($s->status === 'PENDING' && $s->pending_since === null) $s->pending_since = $now;
     }
 
-    public function overdueCandidates(string $workflowKey): array
+    public function overdueCandidates(string $workflowKey, ?array $employeeIds = null): array
     {
         $out = [];
+        $only = $employeeIds === null ? null : array_flip(array_map('intval', $employeeIds));
         foreach ($this->steps as $s) {
             $r = $this->requests[(int) $s->approval_request_id] ?? null;
             $w = $r ? ($this->workflows[(int) $r->workflow_id] ?? null) : null;
+            if ($only !== null && (!$r || !isset($only[(int) $r->requester_employee_id]))) continue;
             if ($s->status === 'PENDING' && $r && $w && $w->workflow_key === $workflowKey && !in_array($r->status, ['APPROVED', 'REJECTED', 'CANCELLED'], true)) {
                 $row = clone $s;
                 $row->requester_employee_id = $r->requester_employee_id;

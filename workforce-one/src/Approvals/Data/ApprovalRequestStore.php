@@ -145,11 +145,11 @@ interface ApprovalRequestStore
     public function backfillPendingSince(string $now): void;
 
     /**
-     * The levels of a workflow still waiting on open requests (up to 500, longest waiting first), with the request's requester,
-     * entity type and entity id.
+     * Pending levels on open requests, longest waiting first. Deadline processing reads 500 at a time.
+     * A report with a supplied employee scope reads all of its matching levels.
      * @return array<int,object>
      */
-    public function overdueCandidates(string $workflowKey): array;
+    public function overdueCandidates(string $workflowKey, ?array $employeeIds = null): array;
 
     /** Marks a PENDING level as reminded. @return int|false 1 = marked */
     public function markReminded(int $stepId, string $now);
