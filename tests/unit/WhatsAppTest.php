@@ -1,6 +1,9 @@
 <?php
 use PHPUnit\Framework\TestCase;
 use WorkforceOne\WhatsApp\Codes;
+use WorkforceOne\WhatsApp\Eligibility;
+use WorkforceOne\WhatsApp\LogFilter;
+use WorkforceOne\WhatsApp\LogRow;
 use WorkforceOne\WhatsApp\MessageText;
 use WorkforceOne\WhatsApp\Pacing;
 use WorkforceOne\WhatsApp\PhoneNumber;
@@ -209,5 +212,79 @@ final class WhatsAppTest extends TestCase
         $this->assertSame(['leave' => 1, 'task' => 0, 'schedule' => 1], WhatsAppSettings::policy(null, $kinds));
         $this->assertSame(['leave' => 0, 'task' => 1, 'schedule' => 1], WhatsAppSettings::policy(['leave' => 0, 'task' => 1], $kinds));
         $this->assertSame(['leave' => 1, 'task' => 0, 'schedule' => 0], WhatsAppSettings::policyFromPost(['leave' => '1', 'evil' => 1], $kinds));
+    }
+
+    public function testEligibility(): void
+    {
+        $now = 1_800_000_000;
+        $s = WhatsAppSettings::get(null);
+        $p = ['leave' => 1, 'task' => 0];
+        $c = (object) ['state' => 'confirmed', 'confirmed_at' => gmdate('Y-m-d H:i:s', $now - 86400), 'prefs' => '["swap"]'];
+        $this->assertSame('', Eligibility::why($c, $p + ['swap' => 1], $s, 'leave', $now));
+        $this->assertSame('kind_off', Eligibility::why($c, $p, $s, 'task', $now));          // the admin's column first
+        $this->assertSame('kind_off', Eligibility::why(null, $p, $s, 'task', $now));
+        $this->assertSame('not_linked', Eligibility::why(null, $p, $s, 'leave', $now));
+        foreach (['pending' => 'not_linked', 'off' => 'not_linked', 'paused' => 'paused', 'stopped' => 'stopped'] as $state => $why)
+            $this->assertSame($why, Eligibility::why((object) ['state' => $state], $p, $s, 'leave', $now), $state);
+        $this->assertSame('person_off', Eligibility::why($c, $p + ['swap' => 1], $s, 'swap', $now));
+        $old = (object) ['state' => 'confirmed', 'confirmed_at' => gmdate('Y-m-d H:i:s', $now - 180 * 86400 - 1), 'prefs' => ''];
+        $this->assertSame('reconfirm', Eligibility::why($old, $p, $s, 'leave', $now));
+        $edge = (object) ['state' => 'confirmed', 'confirmed_at' => gmdate('Y-m-d H:i:s', $now - 180 * 86400 + 1), 'prefs' => 'not json'];
+        $this->assertSame('', Eligibility::why($edge, $p, $s, 'leave', $now));
+        $this->assertSame('', Eligibility::why($old, $p, ['reconfirm_days' => 0] + $s, 'leave', $now));
+    }
+
+    public function testPacingNamesTheLimit(): void
+    {
+        $s = WhatsAppSettings::get(null);
+        $c = ['person_day' => 0, 'person_hour' => 0, 'site_day' => 0, 'site_minute' => 0];
+        $this->assertSame('', Pacing::reason($s, $c, false, false));
+        $this->assertSame('site_minute', Pacing::reason($s, ['site_minute' => 4] + $c, false, true));
+        $this->assertSame('warmup', Pacing::reason($s, ['site_day' => 50] + $c, true, false));
+        $this->assertSame('site_day', Pacing::reason($s, ['site_day' => 200] + $c, true, false));
+        $this->assertSame('person_day', Pacing::reason($s, ['person_day' => 8] + $c, false, false));
+        $this->assertSame('', Pacing::reason($s, ['person_day' => 8] + $c, false, true));   // an answer is never held by the person's limits
+        $this->assertSame('person_hour', Pacing::reason($s, ['person_hour' => 4] + $c, false, false));
+        $this->assertSame(5, $s['alert_failed_daily']);
+        $this->assertSame(0, WhatsAppSettings::get(['alert_failed_daily' => 0])['alert_failed_daily']);
+    }
+
+    public function testLogRows(): void
+    {
+        $now = 1_800_000_000;
+        $ok = ['status' => 'ACTIVE', 'stop_until' => 0];
+        $d = function (array $r, array $h = []) use ($now, $ok) { return LogRow::describe((object) $r, $h ?: $ok, $now); };
+        $this->assertSame(['sent', '', 'ok'], array_values($d(['status' => 'sent', 'gw_status' => 'SENT'])));
+        $this->assertSame(['delivered', 'delivered', 'ok'], array_values($d(['status' => 'sent', 'gw_status' => 'DELIVERED'])));
+        $this->assertSame(['delivered', 'read', 'ok'], array_values($d(['status' => 'sent', 'gw_status' => 'read'])));
+        $this->assertSame(['sent', 'summary', 'ok'], array_values($d(['status' => 'merged'])));
+        $this->assertSame(['waiting', 'quiet', 'wait'], array_values($d(['status' => 'queued', 'reason' => 'quiet'])));
+        $this->assertSame('', $d(['status' => 'queued', 'reason' => ''])['reason']);
+        $this->assertSame('disconnected', $d(['status' => 'queued', 'reason' => ''], ['status' => 'INACTIVE'])['reason']);
+        $this->assertSame('gw_paused', $d(['status' => 'queued', 'reason' => ''], ['status' => 'ACTIVE', 'stop_until' => $now + 60])['reason']);
+        $this->assertSame(['waiting', 'checking', 'wait'], array_values($d(['status' => 'unknown'])));
+        $this->assertSame(['not_sent', 'disconnected', 'bad'], array_values($d(['status' => 'expired', 'reason' => 'disconnected'])));
+        $this->assertSame('ttl', $d(['status' => 'expired', 'reason' => ''])['reason']);
+        $this->assertSame(['failed', 'undeliverable', 'bad'], array_values($d(['status' => 'failed', 'reason' => 'undeliverable'])));
+        $this->assertSame('gw_error', $d(['status' => 'failed'])['reason']);
+        $this->assertSame(['status' => ['sent'], 'gw' => ['DELIVERED', 'READ']], LogRow::filter('delivered'));
+        $this->assertSame(['status' => ['queued', 'sending', 'unknown'], 'gw' => []], LogRow::filter('waiting'));
+        $this->assertSame(['status' => [], 'gw' => []], LogRow::filter('nonsense'));
+    }
+
+    public function testLogFilters(): void
+    {
+        $k = ['leave', 'schedule'];
+        $f = LogFilter::fromQuery([], '2026-12-05', $k);
+        $this->assertSame(['', 0, '', '7', '2026-11-29', '2026-12-05', 0, 0], array_values($f));
+        $f = LogFilter::fromQuery(['outcome' => 'failed', 'user' => '12', 'kind' => 'leave', 'period' => 'today', 'before' => '900'], '2026-12-05', $k);
+        $this->assertSame(['failed', 12, 'leave', 'today', '2026-12-05', '2026-12-05', 900, 0], array_values($f));
+        $f = LogFilter::fromQuery(['outcome' => 'x', 'kind' => 'evil', 'period' => '30', 'user' => '-3'], '2026-12-05', $k);
+        $this->assertSame(['', 0, '', '30', '2026-11-06', '2026-12-05'], array_slice(array_values($f), 0, 6));
+        $f = LogFilter::fromQuery(['period' => 'custom', 'from' => '2026-12-04', 'to' => '2026-10-01'], '2026-12-05', $k);
+        $this->assertSame(['2026-11-06', '2026-12-04'], [$f['from'], $f['to']]);   // swapped, clamped to the 30 days kept
+        $f = LogFilter::fromQuery(['period' => 'custom', 'from' => '2026-02-31', 'to' => '2027-01-01'], '2026-12-05', $k);
+        $this->assertSame(['2026-11-29', '2026-12-05'], [$f['from'], $f['to']]);   // an impossible date and the future
+        $this->assertSame('7', LogFilter::fromQuery(['period' => 'year'], '2026-12-05', $k)['period']);
     }
 }

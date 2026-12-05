@@ -166,3 +166,10 @@ In docs/mockups/whatsapp/:
   - the log and the counters are still deleted after 30 days;
   - the cleanup runs daily even while WhatsApp is off, but only on a site that once had the tables (`ews_whatsapp_tables`), through an
     existing daily job, so no new cron is added.
+
+## Where the code differs from the design
+- **Upgrade path:** the schema is brought up by the minute job (`health['schema'] < 2` runs `ensureSchema(true)` once), not by a step in
+  `upgrade_schema_locked()`. The minute job runs on any site where WhatsApp is on, and the tables exist only there.
+- **Per-employee notifications:** they come through the notifications module's own `notification_inbox()->rows()` (its 50 latest),
+  filtered to 7 days, so the WhatsApp module runs no SQL on the notifications table.
+- **The CSV hook:** registered only while WhatsApp is on. Golden's hook list reads the source statically, so it still names the hook.

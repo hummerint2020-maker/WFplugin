@@ -41,6 +41,27 @@ Approving requests by reply is not part of this release. It comes next, one rele
   - A refused key or account stops all sending for a few minutes.
   - Three undeliverable messages pause a person and tell them in the app.
   - When the number disconnects, administrators are told in the app.
+- **WhatsApp log** (owner, after testing; docs/tasks/whatsapp-log.md, mockups docs/mockups/whatsapp/log*.html):
+  - **The page:** its own admin page for settings managers, only while WhatsApp is on, and loaded only when opened.
+    - Cards for today and the last 7 days: sent, delivered or read, waiting, failed and not sent, each with its reasons.
+    - Filters by outcome, employee, kind and period.
+    - The list pages by id, with no full count.
+  - **"Why didn't Mona get it?":**
+    - whether she would get each kind now;
+    - her notifications of the last 7 days, with their title (never their text) and what happened on WhatsApp;
+    - her number masked, shown in full to site administrators on request and audited.
+  - **CSV:** numbers for site administrators only; every export is audited.
+  - **Alert:** when 5 messages fail in a day (a setting; 0 turns it off), one in-app notification to site administrators. Never on
+    WhatsApp.
+  - **Performance:**
+    - notify() writes nothing more;
+    - a notification that is not sent (not linked, kind off, the person's choice, re-confirm, paused, stopped) is counted in one
+      statement per request, by day, reason and kind, never as a row;
+    - the reason a message waits or fails is stored in the update that already happens;
+    - every list and summary has its index.
+  - **Delivered and read** are now followed for 24 hours.
+  - **Kept 30 days**, and the cleanup also runs while WhatsApp is off.
+  - **Upgrade:** a site on an earlier 3.31.178 test build gets the new column and table from the minute job, once.
 - **Kept:** a log of who was sent what kind of message and when, for 30 days. The text itself is cleared a day after sending.
   Received messages' text is never stored.
 

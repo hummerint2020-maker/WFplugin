@@ -14,6 +14,8 @@ final class WordPressWhatsAppStore implements WhatsAppStore
     private $outbox;
     /** @var string */
     private $inbound;
+    /** @var string */
+    private $daily;
     /** @var bool|null */
     private $exists = null;
 
@@ -23,6 +25,7 @@ final class WordPressWhatsAppStore implements WhatsAppStore
         $this->contacts = $db->prefix . 'ews_wa_contacts';
         $this->outbox = $db->prefix . 'ews_wa_outbox';
         $this->inbound = $db->prefix . 'ews_wa_inbound';
+        $this->daily = $db->prefix . 'ews_wa_daily';
     }
 
     public function exists(): bool
@@ -36,9 +39,9 @@ final class WordPressWhatsAppStore implements WhatsAppStore
         return $this->exists;
     }
 
-    public function ensureSchema(): bool
+    public function ensureSchema(bool $force = false): bool
     {
-        if ($this->exists()) return true;
+        if (!$force && $this->exists()) return true;
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         $c = $this->db->get_charset_collate();
         dbDelta("CREATE TABLE {$this->contacts} (
@@ -78,12 +81,16 @@ sent_at DATETIME NULL,
 provider_id VARCHAR(64) NULL,
 gw_status VARCHAR(14) NULL,
 error VARCHAR(160) NULL,
+reason VARCHAR(16) NOT NULL DEFAULT '',
+nid BIGINT UNSIGNED NOT NULL DEFAULT 0,
 created_at DATETIME NOT NULL,
 PRIMARY KEY  (id),
 KEY status_next (status,next_try_at),
-KEY user_sent (user_id,sent_at),
+KEY user_created (user_id,created_at),
 KEY sent_at (sent_at),
-KEY created_at (created_at)
+KEY created_sum (created_at,kind,status,reason,gw_status),
+KEY status_created (status,created_at),
+KEY nid (nid)
 ) {$c};");
         dbDelta("CREATE TABLE {$this->inbound} (
 id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -98,8 +105,100 @@ UNIQUE KEY dedup_key (dedup_key),
 KEY from_kind (from_hash,kind,created_at),
 KEY created_at (created_at)
 ) {$c};");
+        // The log's counters (docs/tasks/whatsapp-log.md): one row per local day, reason and kind.
+        dbDelta("CREATE TABLE {$this->daily} (
+day DATE NOT NULL,
+reason VARCHAR(16) NOT NULL,
+category VARCHAR(30) NOT NULL DEFAULT '',
+n INT UNSIGNED NOT NULL DEFAULT 0,
+PRIMARY KEY  (day,reason,category)
+) {$c};");
         $this->exists = null;
         return $this->exists();
+    }
+
+    public function contactsOf(array $userIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (!$ids || !$this->exists()) return [];
+        $ph = implode(',', array_fill(0, count($ids), '%d'));
+        $out = [];
+        foreach ((array) $this->db->get_results($this->db->prepare("SELECT * FROM {$this->contacts} WHERE user_id IN ($ph)", $ids)) as $r) $out[(int) $r->user_id] = $r;
+        return $out;
+    }
+
+    public function tally(string $day, array $counts): void
+    {
+        if (!$counts || !$this->exists()) return;
+        $suppress = $this->db->suppress_errors(true);
+        if (defined('DB_ENGINE') && DB_ENGINE === 'sqlite') {
+            foreach ($counts as $key => $n) {
+                [$reason, $category] = array_pad(explode('|', (string) $key, 2), 2, '');
+                $where = ['day' => $day, 'reason' => substr($reason, 0, 16), 'category' => substr($category, 0, 30)];
+                if (!$this->db->query($this->db->prepare("UPDATE {$this->daily} SET n=n+%d WHERE day=%s AND reason=%s AND category=%s", (int) $n, $where['day'], $where['reason'], $where['category'])))
+                    if (!$this->db->insert($this->daily, $where + ['n' => (int) $n]))
+                        $this->db->query($this->db->prepare("UPDATE {$this->daily} SET n=n+%d WHERE day=%s AND reason=%s AND category=%s", (int) $n, $where['day'], $where['reason'], $where['category']));
+            }
+        } else {
+            $values = [];$args = [];
+            foreach ($counts as $key => $n) {
+                [$reason, $category] = array_pad(explode('|', (string) $key, 2), 2, '');
+                $values[] = '(%s,%s,%s,%d)';
+                array_push($args, $day, substr($reason, 0, 16), substr($category, 0, 30), (int) $n);
+            }
+            $this->db->query($this->db->prepare("INSERT INTO {$this->daily} (day,reason,category,n) VALUES " . implode(',', $values) . " ON DUPLICATE KEY UPDATE n=n+VALUES(n)", $args));
+        }
+        $this->db->suppress_errors($suppress);
+    }
+
+    public function summary(string $since, string $todayStart): array
+    {
+        if (!$this->exists()) return [];
+        return array_values((array) $this->db->get_results($this->db->prepare(
+            "SELECT created_at>=%s AS today, status, reason, gw_status, COUNT(*) n FROM {$this->outbox} WHERE created_at>=%s AND kind='notify' GROUP BY today,status,reason,gw_status", $todayStart, $since)));
+    }
+
+    public function dailySums(string $sinceDay, string $today): array
+    {
+        if (!$this->exists()) return [];
+        $suppress = $this->db->suppress_errors(true);
+        $rows = (array) $this->db->get_results($this->db->prepare("SELECT day>=%s AS today, reason, category, SUM(n) n FROM {$this->daily} WHERE day>=%s GROUP BY today,reason,category", $today, $sinceDay));
+        $this->db->suppress_errors($suppress);
+        return array_values($rows);
+    }
+
+    public function page(array $f, int $limit): array
+    {
+        if (!$this->exists()) return [];
+        $where = ['created_at>=%s', 'created_at<%s'];
+        $args = [$f['from_utc'], $f['to_utc']];
+        if (!empty($f['status'])) { $where[] = 'status IN (' . implode(',', array_fill(0, count($f['status']), '%s')) . ')'; array_push($args, ...$f['status']); }
+        if (!empty($f['gw'])) { $where[] = 'gw_status IN (' . implode(',', array_fill(0, count($f['gw']), '%s')) . ')'; array_push($args, ...$f['gw']); }
+        if (!empty($f['user'])) { $where[] = 'user_id=%d'; $args[] = (int) $f['user']; }
+        if (!empty($f['kind'])) { $where[] = 'category=%s'; $args[] = (string) $f['kind']; }
+        $order = 'DESC';
+        if (!empty($f['before'])) { $where[] = 'id<%d'; $args[] = (int) $f['before']; }
+        elseif (!empty($f['after'])) { $where[] = 'id>%d'; $args[] = (int) $f['after']; $order = 'ASC'; }
+        $args[] = max(1, min(501, $limit));
+        $rows = (array) $this->db->get_results($this->db->prepare(
+            "SELECT id,user_id,kind,category,status,reason,gw_status,error,tries,next_try_at,sent_at,created_at,nid FROM {$this->outbox} WHERE " . implode(' AND ', $where) . " ORDER BY id $order LIMIT %d", $args));
+        return $order === 'ASC' ? array_reverse($rows) : array_values($rows);
+    }
+
+    public function countFailedSince(string $since): int
+    {
+        if (!$this->exists()) return 0;
+        return (int) $this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->outbox} WHERE status='failed' AND created_at>=%s", $since));
+    }
+
+    public function byNids(array $nids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $nids))));
+        if (!$ids || !$this->exists()) return [];
+        $ph = implode(',', array_fill(0, count($ids), '%d'));
+        $out = [];
+        foreach ((array) $this->db->get_results($this->db->prepare("SELECT id,user_id,kind,category,status,reason,gw_status,error,next_try_at,created_at,nid FROM {$this->outbox} WHERE nid IN ($ph) ORDER BY id ASC", $ids)) as $r) $out[(int) $r->nid] = $r;
+        return $out;
     }
 
     public function contactByUser(int $userId): ?object
@@ -213,10 +312,10 @@ KEY created_at (created_at)
         return array_values((array) $this->db->get_results($this->db->prepare("SELECT id,user_id,provider_id,gw_status FROM {$this->outbox} WHERE status='sent' AND sent_at>=%s AND provider_id IS NOT NULL ORDER BY id ASC LIMIT 500", $since)));
     }
 
-    public function expire(string $now): int
+    public function expire(string $now, string $whyEmpty = 'ttl'): int
     {
         if (!$this->exists()) return 0;
-        return (int) $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET status='expired', body=NULL WHERE status='queued' AND expires_at<=%s", $now));
+        return (int) $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET status='expired', body=NULL, reason=CASE WHEN reason='' THEN %s ELSE reason END WHERE status='queued' AND expires_at<=%s", $whyEmpty, $now));
     }
 
     public function purge(string $before, string $textBefore): void
@@ -226,6 +325,9 @@ KEY created_at (created_at)
         $this->db->query($this->db->prepare("DELETE FROM {$this->outbox} WHERE status IN ('sent','failed','expired','merged','unknown') AND created_at<%s", $before));
         $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET body=NULL WHERE status IN ('sent','failed','expired','merged') AND body IS NOT NULL AND created_at<%s", $textBefore));
         $this->db->query($this->db->prepare("DELETE FROM {$this->inbound} WHERE created_at<%s", $before));
+        $suppress = $this->db->suppress_errors(true);
+        $this->db->query($this->db->prepare("DELETE FROM {$this->daily} WHERE day<%s", substr($before, 0, 10)));
+        $this->db->suppress_errors($suppress);
     }
 
     public function claimInbound(string $key, array $row): bool

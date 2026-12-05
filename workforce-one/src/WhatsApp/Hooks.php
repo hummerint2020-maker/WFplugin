@@ -19,5 +19,8 @@ final class Hooks
         add_action('admin_post_ews_whatsapp_test_connection', [$plugin, 'whatsapp_test_connection']);
         add_action('admin_post_ews_whatsapp_admin_off', [$plugin, 'whatsapp_admin_off']);
         add_action('deleted_user', [$plugin, 'whatsapp_user_deleted']);
+        add_action('ews_notifications_cleanup', [$plugin, 'whatsapp_cleanup_while_off'], 20);
+        // The log's CSV (3.31.178): registered only while on, so nothing new exists while off.
+        if (method_exists($plugin, 'whatsapp_on') && $plugin->whatsapp_on()) add_action('admin_post_ews_whatsapp_log_export', [$plugin, 'whatsapp_log_export']);   // the log is still deleted after 30 days while off (Q-L9)
     }
 }

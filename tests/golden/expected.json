@@ -15,6 +15,7 @@
  "actions": {},
  "hooks_added": [
   "admin_post_ews_whatsapp_admin_off",
+  "admin_post_ews_whatsapp_log_export",
   "admin_post_ews_whatsapp_number",
   "admin_post_ews_whatsapp_off",
   "admin_post_ews_whatsapp_prefs",

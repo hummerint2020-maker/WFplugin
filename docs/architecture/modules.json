@@ -941,7 +941,8 @@
       ],
       "api": [
         "notify",
-        "notification_policy_categories"
+        "notification_policy_categories",
+        "notification_inbox"
       ]
     },
     "tasks": {
@@ -1151,12 +1152,14 @@
     "whatsapp": {
       "label": "WhatsApp notifications through Unlimited Messaging (3.31.178, docs/tasks/whatsapp.md)",
       "traits": [
-        "whatsapp"
+        "whatsapp",
+        "whatsapp-log"
       ],
       "tables": [
         "wa_contacts",
         "wa_outbox",
-        "wa_inbound"
+        "wa_inbound",
+        "wa_daily"
       ],
       "api": [
         "whatsapp_on",
@@ -1178,7 +1181,11 @@
         "whatsapp_admin_off",
         "whatsapp_policy_save",
         "whatsapp_policy",
-        "whatsapp_people_summary"
+        "whatsapp_people_summary",
+        "whatsapp_log_can",
+        "admin_whatsapp_log",
+        "whatsapp_log_export",
+        "whatsapp_cleanup_while_off"
       ],
       "layered": []
     },

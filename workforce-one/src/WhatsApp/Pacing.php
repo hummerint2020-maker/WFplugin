@@ -34,6 +34,18 @@ final class Pacing
         return self::SEND;
     }
 
+    /** Which limit holds a message ('' when none): site_minute, site_day, warmup, person_day, person_hour (for the log). @param array<string,mixed> $s @param array{person_day:int,person_hour:int,site_day:int,site_minute:int} $counts */
+    public static function reason(array $s, array $counts, bool $warm, bool $reply): string
+    {
+        if ($counts['site_minute'] >= (int) $s['site_per_minute']) return 'site_minute';
+        $siteDay = $warm ? min((int) $s['site_daily'], (int) $s['warmup_daily']) : (int) $s['site_daily'];
+        if ($counts['site_day'] >= $siteDay) return $warm && $counts['site_day'] < (int) $s['site_daily'] ? 'warmup' : 'site_day';
+        if ($reply) return '';
+        if ($counts['person_day'] >= (int) $s['person_daily']) return 'person_day';
+        if ($counts['person_hour'] >= (int) $s['person_hourly']) return 'person_hour';
+        return '';
+    }
+
     /** Minutes since midnight of "HH:MM", or -1. */
     public static function minutes(string $hm): int
     {

@@ -40,7 +40,8 @@ $switch = static function (string $name, int $on) {
         <div class="wfo-health-card"><span class="wfo-health-icon">●</span><div><strong><?php echo (int) ($wac['confirmed'] ?? 0); ?></strong><span><?php esc_html_e('WhatsApp linked', 'workforce-one'); ?></span></div></div>
         <div class="wfo-health-card"><span class="wfo-health-icon">●</span><div><strong><?php echo (int) ($wac['pending'] ?? 0); ?></strong><span><?php esc_html_e('Waiting for START', 'workforce-one'); ?></span></div></div>
         <div class="wfo-health-card"><span class="wfo-health-icon">●</span><div><strong><?php echo (int) ($wac['paused'] ?? 0) + (int) ($wac['stopped'] ?? 0); ?></strong><span><?php esc_html_e('Paused or stopped', 'workforce-one'); ?></span></div></div>
-        <div class="wfo-health-meta"><strong><?php esc_html_e('WhatsApp notifications', 'workforce-one'); ?></strong><span><?php esc_html_e('People who linked their WhatsApp on My Profile. Their numbers are on Feature Configuration.', 'workforce-one'); ?></span></div>
+        <div class="wfo-health-meta"><strong><?php esc_html_e('WhatsApp notifications', 'workforce-one'); ?></strong><span><?php esc_html_e('People who linked their WhatsApp on My Profile. Their numbers are on Feature Configuration.', 'workforce-one'); ?></span>
+            <span><a href="<?php echo esc_url(admin_url('admin.php?page=ews31-whatsapp-log')); ?>"><?php esc_html_e('Open the WhatsApp log: what was sent, and why a notification was not', 'workforce-one'); ?></a></span></div>
     </div>
     <details class="wfo-policy-wa-list"><summary><?php echo esc_html(sprintf(/* translators: %d: people */ __('Who (%d)', 'workforce-one'), count($wa_people['people']))); ?></summary>
         <?php if ($wa_people['people']): ?>

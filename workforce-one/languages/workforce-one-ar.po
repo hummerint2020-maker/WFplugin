@@ -12590,3 +12590,210 @@ msgstr "الموظفون الذين ربطوا واتساب من صفحتهم. �
 
 msgid "Who (%d)"
 msgstr "من هم (%d)"
+
+msgid "The kind is off for WhatsApp in Notification Settings."
+msgstr "هذا النوع مغلق لواتساب في إعدادات الإشعارات."
+
+msgid "The person has not linked WhatsApp."
+msgstr "لم يربط الموظف واتساب."
+
+msgid "Paused: messages were not reaching the number."
+msgstr "متوقف: الرسائل لم تكن تصل إلى الرقم."
+
+msgid "The person sent STOP."
+msgstr "أرسل الموظف STOP."
+
+msgid "The person must confirm their number again (every 180 days)."
+msgstr "على الموظف تأكيد رقمه مجددًا (كل 180 يومًا)."
+
+msgid "The person turned this kind off on My Profile."
+msgstr "أغلق الموظف هذا النوع من صفحته."
+
+msgid "Quiet hours."
+msgstr "ساعات الهدوء."
+
+msgid "The site's limit a minute."
+msgstr "حد الموقع في الدقيقة."
+
+msgid "The site's limit a day."
+msgstr "حد الموقع في اليوم."
+
+msgid "The warm-up limit of a new number."
+msgstr "حد أيام البداية لرقم جديد."
+
+msgid "The person's limit a day."
+msgstr "حد الموظف في اليوم."
+
+msgid "The person's limit an hour."
+msgstr "حد الموظف في الساعة."
+
+msgid "Unlimited Messaging did not answer; it will try again."
+msgstr "لم ترد Unlimited Messaging؛ ستُعاد المحاولة."
+
+msgid "Sending is paused after Unlimited Messaging refused a request."
+msgstr "الإرسال متوقف مؤقتًا بعد أن رفضت Unlimited Messaging طلبًا."
+
+msgid "The company number is disconnected."
+msgstr "رقم الشركة غير متصل."
+
+msgid "It waited too long and was dropped."
+msgstr "انتظرت أكثر من اللازم فأُلغيت."
+
+msgid "Unlimited Messaging refused it."
+msgstr "رفضتها Unlimited Messaging."
+
+msgid "Unlimited Messaging failed five times."
+msgstr "فشلت Unlimited Messaging خمس مرات."
+
+msgid "WhatsApp reported it failed."
+msgstr "أفاد واتساب بفشلها."
+
+msgid "WhatsApp could not deliver it to this number."
+msgstr "تعذّر على واتساب توصيلها لهذا الرقم."
+
+msgid "The person is no longer linked."
+msgstr "الموظف لم يعد مربوطًا."
+
+msgid "The answer was lost and it could not be found."
+msgstr "ضاع الرد ولم يُعثر عليها."
+
+msgid "The answer was lost; it is being looked up so it is never sent twice."
+msgstr "ضاع الرد؛ يجري البحث عنها حتى لا تُرسل مرتين."
+
+msgid "Sent in a summary with others."
+msgstr "أُرسلت ضمن ملخص مع غيرها."
+
+msgid "Sent"
+msgstr "أُرسلت"
+
+msgid "Delivered or read"
+msgstr "وصلت أو قُرئت"
+
+msgid "Not sent"
+msgstr "لم تُرسل"
+
+msgid "Read"
+msgstr "قُرئت"
+
+msgid "Delivered"
+msgstr "وصلت"
+
+msgid "Waiting until %s"
+msgstr "بالانتظار حتى %s"
+
+msgid "Test"
+msgstr "تجربة"
+
+msgid "Answer"
+msgstr "رد"
+
+msgid "Not sent to WhatsApp at the time."
+msgstr "لم تُرسل إلى واتساب وقتها."
+
+msgid "What happened"
+msgstr "ما حدث"
+
+msgid "Not sent, counted per day"
+msgstr "لم تُرسل، معدودة يوميًا"
+
+msgid "← The WhatsApp log"
+msgstr "→ سجل واتساب"
+
+msgid "Why didn't %s get it?"
+msgstr "لماذا لم تصل إلى %s؟"
+
+msgid "Their WhatsApp"
+msgstr "ربط واتساب"
+
+msgid "Linked since"
+msgstr "مربوط منذ"
+
+msgid "Confirm again by"
+msgstr "التأكيد مجددًا قبل"
+
+msgid "Undeliverable"
+msgstr "لم تصل"
+
+msgid "Show (audited)"
+msgstr "عرض (يُسجَّل)"
+
+msgid "Would they get it now?"
+msgstr "هل ستصله الآن؟"
+
+msgid "Their latest notifications (7 days)"
+msgstr "آخر الإشعارات (7 أيام)"
+
+msgid "Kind, time and title only; the notification's text is never shown."
+msgstr "النوع والوقت والعنوان فقط؛ لا يُعرض نص الإشعار أبدًا."
+
+msgid "On WhatsApp"
+msgstr "على واتساب"
+
+msgid "No notification in the last 7 days."
+msgstr "لا توجد إشعارات في آخر 7 أيام."
+
+msgid "WhatsApp log"
+msgstr "سجل واتساب"
+
+msgid "Every WhatsApp message for a linked employee and what happened to it. Notifications not sent because a person is not linked or a kind is off are counted per day, with no row per notification. Kept 30 days."
+msgstr "كل رسالة واتساب لموظف مربوط وما حدث لها. الإشعارات التي لم تُرسل لأن الموظف غير مربوط أو النوع مغلق تُعدّ يوميًا دون سطر لكل إشعار. يُحفظ 30 يومًا."
+
+msgid "%d messages failed today."
+msgstr "فشلت %d رسالة اليوم."
+
+msgid "See which"
+msgstr "اعرضها"
+
+msgid "Last 7 days: %d"
+msgstr "آخر 7 أيام: %d"
+
+msgid "read"
+msgstr "قُرئت"
+
+msgid "Outcome"
+msgstr "النتيجة"
+
+msgid "Last 7 days"
+msgstr "آخر 7 أيام"
+
+msgid "Last 30 days"
+msgstr "آخر 30 يومًا"
+
+msgid "From … to …"
+msgstr "من … إلى …"
+
+msgid "Export CSV (with numbers)"
+msgstr "تصدير CSV (بالأرقام)"
+
+msgid "Not sent because the person is not linked or the kind is off: counted only (above), not listed."
+msgstr "لم تُرسل لأن الموظف غير مربوط أو النوع مغلق: معدودة فقط (بالأعلى)، ولا تظهر في الجدول."
+
+msgid "No message for this filter."
+msgstr "لا توجد رسائل لهذا الفلتر."
+
+msgid "← Newer"
+msgstr "→ الأحدث"
+
+msgid "Older →"
+msgstr "الأقدم ←"
+
+msgid "WhatsApp messages are failing"
+msgstr "رسائل واتساب تفشل"
+
+msgid "Open the WhatsApp log: what was sent, and why a notification was not"
+msgstr "افتح سجل واتساب: ما أُرسل، ولماذا لم يُرسل إشعار"
+
+msgid "Open the WhatsApp log"
+msgstr "افتح سجل واتساب"
+
+msgid "%d WhatsApp message failed today. Open the WhatsApp log to see why."
+msgid_plural "%d WhatsApp messages failed today. Open the WhatsApp log to see why."
+msgstr[0] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[1] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[2] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[3] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[4] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[5] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+
+msgid "Alert when this many fail in a day (0: off)"
+msgstr "تنبيه عند فشل هذا العدد في اليوم (0: بدون)"

@@ -41,6 +41,7 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
     <div class="wfo-wa-health <?php echo $st === 'ACTIVE' ? 'is-ok' : 'is-bad'; ?>"><strong><?php echo $st === 'ACTIVE' ? esc_html(sprintf(/* translators: %s: masked number */ __('Connected: %s', 'workforce-one'), $g['phone'] !== '' ? PhoneNumber::mask($g['phone']) : '—')) : esc_html($state_text[$st] ?? __('Not checked yet.', 'workforce-one')); ?></strong>
         <span><?php echo esc_html(sprintf(/* translators: 1: time ago, 2: sent today, 3: the day's limit, 4: waiting */ __('Replies last read: %1$s · Sent today: %2$d of %3$d · Waiting: %4$d', 'workforce-one'), $ago($poll['last_ok'] ?? 0), (int) $wa['sent_today'], (int) $s['site_daily'], (int) ($wa['waiting'] ?? 0))); ?></span>
         <?php if (empty($h['sync']) && $st === 'ACTIVE' && isset($h['sync'])): ?><span><?php esc_html_e('Received messages are not stored at Unlimited Messaging, so replies cannot be read: turn on "Sync external messages" for this number there.', 'workforce-one'); ?></span><?php endif; ?>
+        <span><a href="<?php echo esc_url(admin_url('admin.php?page=ews31-whatsapp-log')); ?>"><?php esc_html_e('Open the WhatsApp log', 'workforce-one'); ?></a></span>
         <?php if ((int) ($h['stop_until'] ?? 0) > time()): ?><span><?php esc_html_e('Paused for a few minutes after Unlimited Messaging refused a request; it will try again by itself.', 'workforce-one'); ?></span><?php endif; ?>
     </div>
 <?php endif; ?>
@@ -64,7 +65,8 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
         <?php if ($wa['cron_disabled']): ?><p><strong><?php esc_html_e('WP-Cron is turned off on this site (DISABLE_WP_CRON): the server cron above is required.', 'workforce-one'); ?></strong></p><?php endif; ?></div></td></tr>
     <tr><th scope="row"><?php esc_html_e('Sending limits (against bans)', 'workforce-one'); ?></th><td><div class="wfo-wa-grid">
         <?php foreach ([['person_daily', __('Per person a day', 'workforce-one')], ['person_hourly', __('Per person an hour', 'workforce-one')], ['site_daily', __('Whole site a day', 'workforce-one')],
-            ['site_per_minute', __('Whole site a minute', 'workforce-one')], ['warmup_days', __('Warm-up days', 'workforce-one')], ['warmup_daily', __('A day during warm-up', 'workforce-one')]] as [$k, $label]): ?>
+            ['site_per_minute', __('Whole site a minute', 'workforce-one')], ['warmup_days', __('Warm-up days', 'workforce-one')], ['warmup_daily', __('A day during warm-up', 'workforce-one')],
+            ['alert_failed_daily', __('Alert when this many fail in a day (0: off)', 'workforce-one')]] as [$k, $label]): ?>
             <label><?php echo esc_html($label); ?><input type="number" class="small-text" name="wa_<?php echo esc_attr($k); ?>" min="<?php echo (int) \WorkforceOne\WhatsApp\WhatsAppSettings::BOUNDS[$k][0]; ?>" max="<?php echo (int) \WorkforceOne\WhatsApp\WhatsAppSettings::BOUNDS[$k][1]; ?>" value="<?php echo (int) $s[$k]; ?>"></label>
         <?php endforeach; ?></div>
         <p class="description"><?php echo esc_html(sprintf(/* translators: %d: the gateway's current send interval */ __('A random 4–12 seconds between messages. We also advise setting "Send interval" at Unlimited Messaging to 10–15 seconds (now: %d).', 'workforce-one'), (int) ($h['interval'] ?? 5))); ?></p></td></tr>

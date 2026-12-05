@@ -13,12 +13,12 @@ final class WhatsAppSettings
     public const DEFAULTS = [
         'person_daily' => 8, 'person_hourly' => 4, 'site_daily' => 200, 'site_per_minute' => 4, 'warmup_days' => 14, 'warmup_daily' => 50,
         'quiet_from' => '22:00', 'quiet_until' => '07:00', 'include_link' => 1, 'notify_ttl_hours' => 12, 'reconfirm_days' => 180,
-        'retention_days' => 30, 'catchup_hours' => 24,
+        'retention_days' => 30, 'catchup_hours' => 24, 'alert_failed_daily' => 5,
     ];
     /** [min, max] of each number. */
     public const BOUNDS = [
         'person_daily' => [1, 50], 'person_hourly' => [1, 20], 'site_daily' => [1, 2000], 'site_per_minute' => [1, 20], 'warmup_days' => [0, 60],
-        'warmup_daily' => [1, 500], 'notify_ttl_hours' => [1, 72],
+        'warmup_daily' => [1, 500], 'notify_ttl_hours' => [1, 72], 'alert_failed_daily' => [0, 500],
     ];
     /** The notification kinds that go to WhatsApp unless the administrator changes them (owner Q5). */
     public const ON_BY_DEFAULT = ['leave', 'vacation', 'correction', 'swap', 'schedule', 'system'];

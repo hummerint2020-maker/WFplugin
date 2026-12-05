@@ -106,7 +106,7 @@ def contact():
 
 
 def outbox(where='1=1'):
-    return q("SELECT id,kind,category,status,tries,body,provider_id,next_try_at FROM {p}ews_wa_outbox WHERE %s ORDER BY id" % where)
+    return q("SELECT id,kind,category,status,tries,body,provider_id,next_try_at,reason,nid FROM {p}ews_wa_outbox WHERE %s ORDER BY id" % where)
 
 
 def profile_post(action, **data):
@@ -125,6 +125,8 @@ check('off: no WhatsApp card on My Profile', 'id="wfo-wa"' not in pg)
 pg = adm.req('/wp-admin/admin.php?page=ews31-notifications')[1]
 check('off: no WhatsApp column and no WhatsApp people in Notification Settings', 'wa_policy' not in pg and 'wfo-wa-people' not in pg)
 pg = adm.req(FEAT)[1]
+st, body, _ = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log')
+check('off: the WhatsApp log page does not exist, and nothing links to it', ('WhatsApp log' not in body or st != 200) and 'ews31-whatsapp-log' not in adm.req('/wp-admin/admin.php?page=ews31-notifications')[1], st)
 check('off: Feature Configuration shows the card, switched off', 'id="wfo-wa"' in pg and 'name="whatsapp_present"' in pg and not re.search(r'name="whatsapp_enabled" value="1"\s+checked', pg), '')
 st, qs, _ = features(wa_quiet_from='22:00', wa_quiet_until='07:00', wa_person_daily='8', wa_person_hourly='4', wa_site_daily='200', wa_site_per_minute='4', wa_warmup_days='14')
 check('saving the page with it off and its values as they are: nothing written, no table, no request', opt('ews_feature_whatsapp', 'null') == 'null'
@@ -151,7 +153,7 @@ st, qs, _ = features(whatsapp_enabled=1)
 check('on while the number is disconnected: refused', qs.get('features_error') == 'wa_not_active' and tables() == [], qs)
 setopt('ews_e2e_wa_accounts', [ACCOUNT])
 st, qs, _ = features(whatsapp_enabled=1)
-check('on: the tables are made and the minute job is scheduled', qs.get('features_saved') == '1' and len(tables()) == 3
+check('on: the tables (with the log\'s daily counters) are made and the minute job is scheduled', qs.get('features_saved') == '1' and len(tables()) == 4
       and php("echo wp_next_scheduled('ews_whatsapp_tick')?1:0;").strip().endswith('1'), (qs, tables()))
 tick()
 health = json.loads(opt('ews_whatsapp_health', '[]'))
@@ -230,6 +232,14 @@ check('a card form sent in the background answers JSON with the card drawn again
 notify('leave')
 tick()
 check('a kind the person turned off: nothing sent', len(posts()) == n, json.loads(contact().get('prefs') or '[]'))
+ADMIN = int(php("echo get_user_by('login','admin')->ID;").strip().splitlines()[-1])
+notify('leave', uid=ADMIN)
+daily = {(r['reason'], r['category']): int(r['n']) for r in q("SELECT reason,category,n FROM {p}ews_wa_daily")}
+check('not sent: counted per day, reason and kind (the admin\'s kind off, the person\'s choice, not linked), never a row per notification',
+      daily.get(('kind_off', 'task'), 0) >= 1 and daily.get(('person_off', 'leave'), 0) >= 1 and daily.get(('not_linked', 'leave'), 0) >= 1
+      and outbox("category='task'") == [] and outbox("user_id=%d" % ADMIN) == [], daily)
+sent_nid = q("SELECT nid FROM {p}ews_wa_outbox WHERE status='sent' AND kind='notify' ORDER BY id DESC LIMIT 1")
+check('...a sent message keeps its in-app notification id (to match them on the log)', sent_nid and int(sent_nid[0]['nid']) > 0, sent_nid)
 php("$o=new EWS_Manager_V31_1(); $m=new ReflectionMethod($o,'notify'); $m->setAccessible(true); $m->invoke($o,%d,'schedule','a','b',[]); $m->invoke($o,%d,'correction','c','d',[]);" % (UID, UID))
 tick()
 new = sent_texts()[n:]
@@ -245,7 +255,7 @@ n = len(posts())
 notify('schedule')
 tick()
 row = outbox("category='schedule' AND status='queued'")
-check('quiet hours: the notification waits for the morning', len(posts()) == n and len(row) == 1, (qf, qu, row))
+check('quiet hours: the notification waits for the morning, with the reason for the log', len(posts()) == n and len(row) == 1 and row[0]['reason'] == 'quiet', (qf, qu, row))
 php("$wpdb->query(\"UPDATE {$p}ews_wa_outbox SET status='expired' WHERE status='queued'\");")
 features(whatsapp_enabled=1)
 
@@ -255,7 +265,7 @@ n = len(posts())
 notify('schedule')
 tick()
 row = outbox("category='schedule' AND status IN ('queued','sent')")[-1:]
-check('a 500: kept, to try again later', row and row[-1]['status'] == 'queued' and int(row[-1]['tries']) == 1, row)
+check('a 500: kept, to try again later (reason gw_retry)', row and row[-1]['status'] == 'queued' and int(row[-1]['tries']) == 1 and row[-1]['reason'] == 'gw_retry', row)
 php("$wpdb->query(\"UPDATE {$p}ews_wa_outbox SET next_try_at=UTC_TIMESTAMP() WHERE status='queued'\");")
 tick()
 check('...tried again: sent', outbox("id=%s" % row[-1]['id'])[0]['status'] == 'sent', outbox("id=%s" % row[-1]['id']))
@@ -275,8 +285,46 @@ tick()
 health = json.loads(opt('ews_whatsapp_health', '[]'))
 waiting = outbox("status='queued'")
 check('a refused key: sending stops for the whole site; both notifications wait, each with its own text (not merged)', len(posts()) == n + 1 and int(health.get('stop_until', 0)) > 0
-      and len(waiting) == 2 and all(w['body'] for w in waiting) and outbox("status='merged' AND body IS NULL AND id>%d" % int(waiting[0]['id'])) == [], (health, waiting))
+      and len(waiting) == 2 and all(w['body'] for w in waiting) and outbox("status='merged' AND body IS NULL AND id>%d" % int(waiting[0]['id'])) == []
+      and any(w['reason'] == 'gw_paused' for w in waiting), (health, waiting))
 php("$wpdb->query(\"UPDATE {$p}ews_wa_outbox SET status='expired' WHERE status='queued'\"); $h=get_option('ews_whatsapp_health'); $h['stop_until']=0; update_option('ews_whatsapp_health',$h,false);")
+
+# ------------------------------------------------------------------ the WhatsApp log
+features(whatsapp_enabled=1, wa_alert_failed_daily='1')
+setopt('ews_e2e_wa_send_queue', [{'status': 422, 'body': '{"message":"bad"}'}])
+notify('schedule', 'Schedule Updated', 'Your schedule for Monday is now Home.')
+tick()
+failed = outbox("status='failed' AND reason='gw_rejected'")
+check('a refused message: failed, reason gw_rejected', len(failed) == 1, outbox("status='failed'"))
+php("$h=get_option('ews_whatsapp_health'); $h['alert_at']=0; unset($h['fail_alarm_day']); update_option('ews_whatsapp_health',$h,false);")
+tick()
+alarm = q("SELECT user_id FROM {p}ews_notifications WHERE title='WhatsApp messages are failing'")
+check('the daily alert: the administrators get it in the app, never on WhatsApp', len(alarm) >= 1 and outbox("user_id=%d" % ADMIN) == [], alarm)
+php("$h=get_option('ews_whatsapp_health'); $h['alert_at']=0; update_option('ews_whatsapp_health',$h,false);")
+tick()
+check('...once a day', len(q("SELECT user_id FROM {p}ews_notifications WHERE title='WhatsApp messages are failing'")) == len(alarm))
+st, pg, _ = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log')
+check('the WhatsApp log: its own page, the cards, the counted reasons, the list', st == 200 and 'wfo-wl-cards' in pg and 'Failed' in pg and 'Unlimited Messaging refused it.' in pg
+      and 'The person turned this kind off on My Profile.' in pg and 'Secret' not in pg and 'XYZ' not in pg, st)
+pg2 = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log&outcome=failed&period=today')[1]
+check('...filtered to failed today: only failed rows', 'Unlimited Messaging refused it.' in pg2 and 'Read</span>' not in pg2 and 'Sent in a summary' not in pg2, '')
+pg3 = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log&person=%d' % UID)[1]
+check('"why didn\'t they get it?": would they get it now, their notifications with the title, never the text, the number masked',
+      'wfo-wl-matrix' in pg3 and 'Schedule Updated' in pg3 and 'Your schedule for Monday' not in pg3 and 'XYZ' not in pg3 and '+20 ••••' in pg3 and '1234567' not in pg3, '')
+m = re.search(r'href="([^"]*number=1[^"]*)"', pg3)
+pg4 = adm.req(html.unescape(m.group(1)).replace('http://127.0.0.1:8080', ''))[1] if m else ''
+check('...the full number on request for an administrator, audited', '+20 100 123 4567' in pg4 and len(q("SELECT id FROM {p}ews_audit_log WHERE action='whatsapp_numbers_viewed' AND entity_id=%d" % UID)) >= 1, '')
+m = re.search(r'href="([^"]*action=ews_whatsapp_log_export[^"]*)"', pg)
+st, csv, hdr = adm.req(html.unescape(m.group(1)).replace('http://127.0.0.1:8080', '')) if m else (0, '', {})
+check('CSV: with the numbers for an administrator, the counted reasons, audited', 'text/csv' in hdr.get('Content-Type', '') and '+201001234567' in csv and 'Not sent, counted per day' in csv
+      and len(q("SELECT id FROM {p}ews_audit_log WHERE action='whatsapp_log_exported'")) >= 1, (st, csv[:200]))
+st, csv2, _ = adm.req('/wp-admin/admin-post.php?action=ews_whatsapp_log_export')
+check('...without its nonce: refused', 'text/csv' not in str(_.get('Content-Type', '')) and '+201001234567' not in csv2, st)
+php("$wpdb->query(\"ALTER TABLE {$p}ews_wa_outbox DROP COLUMN reason\"); $wpdb->query(\"DROP TABLE {$p}ews_wa_daily\"); $h=get_option('ews_whatsapp_health'); $h['schema']=0; update_option('ews_whatsapp_health',$h,false);")
+tick()
+cols = [r['Field'] for r in q("SHOW COLUMNS FROM {p}ews_wa_outbox")]
+check('upgrade from an earlier 3.31.178 test build: the minute job adds the column and the daily table once, WhatsApp stays on', 'reason' in cols and len(tables()) == 4
+      and php("echo get_option('ews_feature_whatsapp');").strip().endswith('1'), (cols, tables()))
 
 # ------------------------------------------------------------------ administrators, STOP, off
 pg = adm.req(FEAT)[1]

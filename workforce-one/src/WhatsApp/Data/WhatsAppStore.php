@@ -12,7 +12,33 @@ interface WhatsAppStore
 {
     public function exists(): bool;
 
-    public function ensureSchema(): bool;
+    /** Makes the tables; with $force also when they exist (adds new columns, keys and the daily table on an upgrade). */
+    public function ensureSchema(bool $force = false): bool;
+
+    /** Contacts of these users in any state (one query). @param list<int> $userIds @return array<int,object> by user id */
+    public function contactsOf(array $userIds): array;
+
+    /** Adds to the day's counters: "reason|kind" => n, in one statement. @param array<string,int> $counts */
+    public function tally(string $day, array $counts): void;
+
+    /** Notification rows since $since grouped by (today, status, reason, gw_status). @return list<object> */
+    public function summary(string $since, string $todayStart): array;
+
+    /** Counted reasons since a day, grouped by (today, reason, kind). @return list<object> */
+    public function dailySums(string $sinceDay, string $today): array;
+
+    /**
+     * One page of the log, newest first; keyset on id (before / after).
+     * @param array{from_utc:string,to_utc:string,status?:list<string>,gw?:list<string>,user?:int,kind?:string,before?:int,after?:int} $f
+     * @return list<object>
+     */
+    public function page(array $f, int $limit): array;
+
+    /** Failed messages since a time (the daily alert). */
+    public function countFailedSince(string $since): int;
+
+    /** The outbox row of each in-app notification id. @param list<int> $nids @return array<int,object> by nid */
+    public function byNids(array $nids): array;
 
     /** The contact of a WordPress user, or null. */
     public function contactByUser(int $userId): ?object;
@@ -62,8 +88,8 @@ interface WhatsAppStore
     /** Sent messages since $since with the gateway's id (for their delivery status). @return list<object> */
     public function sentSince(string $since): array;
 
-    /** Queued messages past their time become expired. @return int how many */
-    public function expire(string $now): int;
+    /** Queued messages past their time become expired, with $whyEmpty when they had no reason. @return int how many */
+    public function expire(string $now, string $whyEmpty = 'ttl'): int;
 
     /** Deletes sent, failed and expired messages and handled received ones older than $before; clears sent texts older than $textBefore. */
     public function purge(string $before, string $textBefore): void;
