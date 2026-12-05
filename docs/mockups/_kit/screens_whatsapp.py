@@ -216,6 +216,102 @@ def chat():
     return make
 
 
+# ---------------------------------------------------------------- the WhatsApp log (docs/tasks/whatsapp-log.md)
+
+LSUB = SUB[:3] + [('walog', ('سجل واتساب', 'WhatsApp log'))] + SUB[3:]
+
+
+def st(tone, text):
+    return '<span class="wfo-wa-st is-%s">%s</span>' % (tone, esc(text))
+
+
+def log_cards(empty=False):
+    def c(label, today, week, tone, parts):
+        br = '' if empty else '<ul>%s</ul>' % ''.join('<li><span>%s</span><b>%s</b></li>' % (esc(T(*k)), v) for k, v in parts)
+        return ('<a class="wfo-wl-card is-%s" href="#"><span>%s</span><strong>%s</strong><small>%s</small>%s</a>') % (
+            tone, esc(T(*label)), '0' if empty else today, esc(T('آخر 7 أيام: %s', 'Last 7 days: %s') % ('0' if empty else week)), br)
+    return '<div class="wfo-wl-cards">%s</div>' % ''.join([
+        c(('اتبعتت', 'Sent'), '31', '214', 'ok', [(('في ملخص', 'in a summary'), '6')]),
+        c(('وصلت أو اتقرت', 'Delivered or read'), '27', '201', 'ok', [(('اتقرت', 'read'), '19')]),
+        c(('مستنية', 'Waiting'), '4', '4', 'wait', [(('ساعات الهدوء', 'quiet hours'), '3'), (('حد اليوم للشخص', "a person's day limit"), '1')]),
+        c(('فشلت', 'Failed'), '6', '9', 'bad', [(('البوابة رفضت', 'rejected by the gateway'), '1'), (('الرقم مش بيستقبل', 'undeliverable'), '5')]),
+        c(('ماتبعتتش', 'Not sent'), '148', '1,032', 'off', [(('مش مربوطين', 'not linked'), '121'), (('النوع مقفول', 'kind off'), '18'),
+                                                           (('الموظف قافل النوع', 'person turned it off'), '7'), (('محتاج يأكد رقمه', 'must re-confirm'), '2')]),
+    ])
+
+
+def log_filters(sel_outcome='', person=''):
+    def sel(name, opts, cur):
+        return '<label>%s<select>%s</select></label>' % (esc(T(*name)), ''.join('<option%s>%s</option>' % (' selected' if T(*o) == cur else '', esc(T(*o))) for o in opts))
+    return ('<form class="wfo-wl-filters" onsubmit="return false">%s%s%s%s<button class="button">%s</button> <a class="button" href="#">%s CSV</a></form>') % (
+        sel(('النتيجة', 'Outcome'), [('الكل', 'All'), ('اتبعتت', 'Sent'), ('وصلت أو اتقرت', 'Delivered or read'), ('مستنية', 'Waiting'), ('فشلت', 'Failed'), ('ماتبعتتش', 'Not sent')], sel_outcome),
+        sel(('الموظف', 'Employee'), [('الكل', 'All'), ('منى عادل', 'Mona Adel'), ('كريم ناجي', 'Karim Nagi')], person),
+        sel(('النوع', 'Kind'), [('الكل', 'All'), ('الإجازات', 'Leave'), ('الجدول', 'Schedule'), ('محتاج موافقتك', 'Approval needed')], ''),
+        sel(('الفترة', 'Period'), [('النهارده', 'Today'), ('آخر 7 أيام', 'Last 7 days'), ('آخر 30 يوم', 'Last 30 days'), ('من … لـ …', 'From … to …')], T('النهارده', 'Today')),
+        esc(T('اعرض', 'Show')), esc(T('تصدير', 'Export')))
+
+
+ROWS = [
+    ('13:05', ('منى عادل', 'Mona Adel'), ('محتاج موافقتك', 'Approval needed'), 'ok', ('اتقرت', 'Read'), ''),
+    ('12:41', ('كريم ناجي', 'Karim Nagi'), ('الجدول', 'Schedule'), 'ok', ('وصلت', 'Delivered'), ''),
+    ('12:40', ('حسام طارق', 'Hossam Tarek'), ('الجدول', 'Schedule'), 'bad', ('فشلت', 'Failed'), ('الواتساب ماقدرش يوصلها للرقم ده (3 مرات: الشخص اتوقف مؤقتًا).', 'WhatsApp could not deliver it to this number (3 times: the person is paused).')),
+    ('11:58', ('رنا مجدي', 'Rana Magdy'), ('الإجازات', 'Leave'), 'wait', ('مستنية لحد 07:00', 'Waiting until 07:00'), ('ساعات الهدوء.', 'Quiet hours.')),
+    ('11:20', ('منى عادل', 'Mona Adel'), ('الإجازات', 'Leave'), 'ok', ('اتبعتت في ملخص', 'Sent in a summary'), ''),
+    ('10:02', ('عمر خالد', 'Omar Khaled'), ('تصحيح الحضور', 'Attendance correction'), 'bad', ('فشلت', 'Failed'), ('البوابة رفضتها (422).', 'Rejected by the gateway (422).')),
+    ('09:15', ('كريم ناجي', 'Karim Nagi'), ('الإجازات', 'Leave'), 'off', ('ماتبعتتش', 'Not sent'), ('انتظرت أكتر من 12 ساعة والرقم مفصول.', 'Waited more than 12 hours while the number was disconnected.')),
+]
+
+
+def log_table(rows, older=True):
+    body = ''.join('<tr><td>%s</td><td><a href="#">%s</a></td><td>%s</td><td>%s%s</td></tr>' % (
+        esc(t), esc(T(*n)), esc(T(*k)), st(tone, T(*s_)), ('<br><small>%s</small>' % esc(T(*w))) if w else '') for t, n, k, tone, s_, w in rows)
+    return ('<table class="widefat striped wfo-wl-table"><thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>'
+            '<p class="wfo-wl-pager">%s</p>') % (esc(T('الوقت', 'When')), esc(T('الموظف', 'Employee')), esc(T('النوع', 'Kind')), esc(T('اللي حصل', 'What happened')), body,
+                                                ('<a class="button" href="#">%s</a>' % esc(T('الأقدم ←', 'Older →'))) if older else '')
+
+
+def walog(state):
+    def make():
+        head = '<h1>%s %s</h1><p class="description">%s</p>' % (wa(22), esc(T('سجل واتساب', 'WhatsApp log')),
+            esc(T('كل رسالة واتساب لموظف مربوط، واللي حصلها. الإشعارات اللي ماتبعتتش لناس مش مربوطين أو أنواع مقفولة بتتعد كأرقام في اليوم من غير سطر لكل إشعار. بيتحفظ 30 يوم.',
+                  'Every WhatsApp message for a linked employee and what happened to it. Notifications not sent because a person is not linked or a kind is off are counted per day, with no row per notification. Kept 30 days.')))
+        if state == 'empty':
+            body = head + log_cards(True) + '<div class="wfo-wl-empty">%s</div>' % esc(T('لسه مفيش رسايل. أول ما حد يربط رقمه وييجي له إشعار هيظهر هنا.', 'No message yet. As soon as someone links their number and gets a notification, it shows here.'))
+        elif state == 'failed':
+            alert = '<div class="notice notice-error inline"><p><b>%s</b> %s</p></div>' % (esc(T('6 رسايل فشلت النهارده.', '6 messages failed today.')),
+                esc(T('5 منهم لنفس الرقم (حسام طارق): غالبًا الرقم غلط أو مش على واتساب.', '5 of them to the same number (Hossam Tarek): the number is probably wrong or not on WhatsApp.')))
+            body = head + alert + log_cards() + log_filters(T('فشلت', 'Failed')) + log_table([r for r in ROWS if r[3] == 'bad'], older=False)
+        else:
+            body = head + log_cards() + log_filters() + '<p class="description">%s</p>' % esc(T('ماتبعتتش لأنهم مش مربوطين أو النوع مقفول: أرقام بس (فوق)، مش في الجدول.', 'Not sent because the person is not linked or the kind is off: counted only (above), not listed.')) + log_table(ROWS)
+        return admin_page(T('سجل واتساب', 'WhatsApp log'), '<div class="wfo-wl">%s</div>' % body, LSUB, 'walog', feature_css=CSS)
+    return make
+
+
+def walog_person():
+    def make():
+        kinds = [(('الإجازات', 'Leave'), 'yes', ''), (('الجدول', 'Schedule'), 'yes', ''), (('محتاج موافقتك', 'Approval needed'), 'yes', ''),
+                 (('تبديل الورديات', 'Shift swaps'), 'no', ('هي قافلاه من صفحتها', 'she turned it off on My Profile')),
+                 (('المهام', 'Tasks'), 'no', ('مقفول لواتساب في إعدادات الإشعارات', 'off for WhatsApp in Notification Settings'))]
+        matrix = ''.join('<li>%s %s%s</li>' % (st('ok' if ok == 'yes' else 'off', T('أيوه', 'Yes') if ok == 'yes' else T('لأ', 'No')), esc(T(*k)), (' — ' + esc(T(*w))) if w else '') for k, ok, w in kinds)
+        notes = [('13:05', ('محتاج موافقتك', 'Approval needed'), ('طلب إجازة مستنيك', 'A leave request is waiting for you'), 'ok', ('اتقرت', 'Read')),
+                 ('11:20', ('الإجازات', 'Leave'), ('اتخد قرار في طلب الإجازة', 'Your leave request was decided'), 'ok', ('في ملخص', 'In a summary')),
+                 ('10:44', ('تبديل الورديات', 'Shift swap'), ('كريم طلب يبدّل معاكي', 'Karim asked to swap with you'), 'off', ('ماتبعتش: هي قافلة النوع ده', 'Not sent: she turned this kind off')),
+                 ('09:30', ('المهام', 'Tasks'), ('مهمة جديدة', 'A new task'), 'off', ('ماتبعتش: النوع مقفول لواتساب', 'Not sent: the kind is off for WhatsApp'))]
+        rows = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (esc(t), esc(T(*k)), esc(T(*ti)), st(tone, T(*o))) for t, k, ti, tone, o in notes)
+        body = ('<p><a href="#">%s</a></p><h1>%s</h1>'
+                '<div class="wfo-wl-person"><div><h2>%s</h2><dl><dt>%s</dt><dd>%s</dd><dt>%s</dt><dd>2 %s 2026</dd><dt>%s</dt><dd>31 %s 2027</dd><dt>%s</dt><dd>0</dd><dt>%s</dt><dd>+20 ••••••••67 <a href="#">%s</a></dd></dl></div>'
+                '<div><h2>%s</h2><ul class="wfo-wl-matrix">%s</ul></div></div>'
+                '<h2>%s</h2><p class="description">%s</p><table class="widefat striped"><thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>') % (
+            esc(T('→ السجل', '← The log')), esc(T('ليه منى عادل ماوصلهاش؟', "Why didn't Mona Adel get it?")),
+            esc(T('ربط واتساب', 'Her WhatsApp')), esc(T('الحالة', 'State')), st('ok', T('مربوطة', 'Linked')), esc(T('ربطت من', 'Linked since')), esc(T('ديسمبر', 'Dec')),
+            esc(T('تأكيد الرقم تاني', 'Confirm again by')), esc(T('مايو', 'May')), esc(T('رسايل ماوصلتش', 'Undeliverable')), esc(T('الرقم', 'Number')), esc(T('اعرض (بيتسجل)', 'Show (audited)')),
+            esc(T('هيوصلها دلوقتي؟', 'Would she get it now?')), matrix,
+            esc(T('آخر إشعاراتها (7 أيام)', 'Her latest notifications (7 days)')), esc(T('النوع والوقت والعنوان بس، عمره ما بيظهر نص الإشعار.', 'Kind, time and title only; the notification\'s text is never shown.')),
+            esc(T('الوقت', 'When')), esc(T('النوع', 'Kind')), esc(T('العنوان', 'Title')), esc(T('على واتساب', 'On WhatsApp')), rows)
+        return admin_page(T('سجل واتساب', 'WhatsApp log'), '<div class="wfo-wl">%s</div>' % body, LSUB, 'walog', feature_css=CSS)
+    return make
+
+
 def ltr_numbers(make):
     """Phone numbers stay left-to-right inside Arabic text (an isolated span, as the plugin would print them)."""
     import re
@@ -229,7 +325,8 @@ def build():
     for slug, make in [('features', features('off')), ('features-on', features('on')), ('features-down', features('down')),
                        ('notification-settings', notif_settings()),
                        ('profile-none', card('none')), ('profile-waiting', card('waiting')), ('profile-linked', card('linked')),
-                       ('profile-reconfirm', card('reconfirm')), ('chat', chat())]:
+                       ('profile-reconfirm', card('reconfirm')), ('chat', chat()),
+                       ('log', walog('list')), ('log-failed', walog('failed')), ('log-empty', walog('empty')), ('log-person', walog_person())]:
         write(F, slug, ltr_numbers(make))
     D, P = 'desk', 'phone'
     gallery(F, 'WhatsApp W1: notifications — mockups', (
@@ -244,4 +341,7 @@ def build():
         ('My Profile', '', [('profile-none', 'Not linked: type the number and agree', P), ('profile-waiting', 'Waiting for the START message', P),
                             ('profile-linked', 'Linked: choose what comes on WhatsApp', P), ('profile-reconfirm', 'Every 180 days: confirm again', P)]),
         ('In WhatsApp', '', [('chat', 'What the employee sees (illustration)', P)]),
+        ('WhatsApp log (docs/tasks/whatsapp-log.md)', 'Loaded only when opened; settings managers; numbers for site administrators (audited); CSV; an alert at 5 failures a day.',
+         [('log', 'The log: today and 7 days, filters, the list', D), ('log-failed', 'Filtered to failed today, with the alert', D),
+          ('log-person', '&quot;Why didn&#x27;t Mona get it?&quot;', D), ('log-empty', 'Just switched on', D)]),
     ])
