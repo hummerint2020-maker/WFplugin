@@ -783,3 +783,16 @@ New:
 - **N9:** Opt-in: the person types their number and sends START (proposal), or sends START only?
 - **N10:** Messages from unknown numbers: silence (proposal), or a single reply?
 - **N11:** Is it acceptable that a hidden number (LID) cannot link?
+
+## Owner's answers to §13 (cards, 2026-12-05) — binding
+- **N1:** a dedicated company number.
+- **N2:** "both". Polling works with visits alone, and the owner will also add a server cron. The card shows the cron note and
+  "Last read".
+- **N9:** the person types their number on My Profile and sends `START code` from it; both must match.
+- **N8:** the Free plan's watermark line and the gateway's 30-day EU retention are acceptable. The privacy text names them.
+- **N3:** the proposed limits: 8 a day and 4 an hour per person; 200 a day and 4 a minute site-wide; 50 a day for the first
+  14 days; 4–12 s between sends.
+- **N5:** include the link, with a setting to turn it off.
+- **N6:** notifications wait 12 hours while disconnected, then one summary per person on reconnect.
+- **N10:** unknown numbers are ignored silently; only a count is kept.
+- Still open for later releases: Q5, Q7, Q8, Q9, Q11–Q16, N4, N7, N11.
