@@ -95,6 +95,7 @@ final class InboxMemoryStore implements InboxStore
         return count(array_filter($this->records, static function ($r) use ($userId) { return $r->user_id === $userId && !$r->is_read; }));
     }
     public function rows(int $userId, int $limit, bool $unreadOnly): array { $this->lastList = [$userId, $limit, $unreadOnly]; return []; }
+    public function since(int $userId, string $since, int $limit): array { return []; }
     public function findForUser(int $id, int $userId): ?object { $r = $this->records[$id] ?? null; return $r && $r->user_id === $userId ? $r : null; }
     public function markRead(int $id, int $userId, string $at, bool $unreadOnly): bool {
         $r = $this->findForUser($id, $userId);

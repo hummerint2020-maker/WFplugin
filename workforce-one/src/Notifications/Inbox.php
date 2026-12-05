@@ -42,6 +42,13 @@ final class Inbox
         return $this->store->rows($userId, max(1, min(100, abs($limit))), $unreadOnly);
     }
 
+    /** @return object[] newest first */
+    public function since(int $userId, string $since, int $limit = 50): array
+    {
+        if ($userId <= 0) return [];
+        return $this->store->since($userId, $since, max(1, min(100, abs($limit))));
+    }
+
     public function findForUser(int $id, int $userId): ?object
     {
         return $id > 0 && $userId > 0 ? $this->store->findForUser($id, $userId) : null;

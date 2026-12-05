@@ -1,0 +1,15 @@
+/* The WhatsApp log (3.31.178, docs/mockups/whatsapp/log*.html). Logical properties: the -rtl copy is identical. */
+.wfo-wl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.wfo-wl-card{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid #e2e4e7;border-radius:12px;padding:14px 16px;text-decoration:none;color:#1d2327;border-block-start:4px solid #c3c4c7}
+.wfo-wl-card:hover,.wfo-wl-card:focus{border-color:#2271b1;color:#1d2327}
+.wfo-wl-card.is-ok{border-block-start-color:#1f9d55}.wfo-wl-card.is-wait{border-block-start-color:#e0a100}.wfo-wl-card.is-bad{border-block-start-color:#d63638}.wfo-wl-card.is-off{border-block-start-color:#8c8f94}
+.wfo-wl-card strong{font-size:26px;line-height:1.1}.wfo-wl-card small{color:#646970}
+.wfo-wl-card ul{margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:#50575e}.wfo-wl-card li{display:flex;justify-content:space-between;gap:8px;margin:0}
+.wfo-wl-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#fff;border:1px solid #e2e4e7;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.wfo-wl-filters label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.wfo-wa-st{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.wfo-wa-st.is-ok{background:#e3f6ec;color:#17784a}.wfo-wa-st.is-wait{background:#fff4d6;color:#8a5a00}.wfo-wa-st.is-bad{background:#fdecec;color:#b42318}.wfo-wa-st.is-off{background:#eef0f4;color:#5c6475}
+.wfo-wl-table small{color:#646970}.wfo-wl-pager{display:flex;justify-content:flex-end;gap:8px}
+.wfo-wl-person{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.wfo-wl-person>div{background:#fff;border:1px solid #e2e4e7;border-radius:12px;padding:6px 18px 14px}
+.wfo-wl-person dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}.wfo-wl-person dt{color:#646970}.wfo-wl-person dd{margin:0}
+.wfo-wl-matrix{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.wfo-wl-matrix small{color:#646970}

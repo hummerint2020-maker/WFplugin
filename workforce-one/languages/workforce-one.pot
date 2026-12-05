@@ -15508,3 +15508,787 @@ msgstr ""
 
 msgid "The Groq response could not be read. Try again."
 msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Sign-out reminder"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "your schedule has an update."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "there is an update to your schedule."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "there is an update on a leave request."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "a leave request has news for you."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "there is an update on a shift swap."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "a shift swap has news for you."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "there is an update on an attendance correction."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "an attendance correction has news for you."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "a request is waiting for you."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "something needs your decision."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "you have a new notification."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "there is something new for you."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Open:"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp is disconnected"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "The company WhatsApp number stopped working at Unlimited Messaging. Nothing is sent until it is linked again; open Feature Configuration."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "your number is linked. You will get the notifications you chose. Send STOP at any time to turn them off."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp messages are off. You can turn them back on from My Profile."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "this number sends you Workforce One notifications. Send STOP to turn them off; manage them from My Profile."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp paused"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Our WhatsApp messages are not reaching your number, so they are paused. Check your number on My Profile and link it again."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "this is a test message. WhatsApp notifications work."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Connected"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Disconnected: open the Unlimited Messaging dashboard and scan the QR code again from the company phone."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Not linked yet: finish linking the number at Unlimited Messaging."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Restricted by WhatsApp for now. Nothing is sent until it is lifted."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Linked twice at Unlimited Messaging: remove the duplicate there."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Unlimited Messaging refused the API key."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "The API key cannot read the number (give it read and write access)."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "The chosen number is no longer at Unlimited Messaging: test the connection and choose it again."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "not yet"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Linked"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Waiting for START"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Paused: not receiving"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Sent STOP"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp notifications"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "The notifications you choose in Notification Settings also go to WhatsApp, from the company number through Unlimited Messaging. Each employee links their own number on My Profile. Off by default."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Only site administrators can change WhatsApp notifications."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Connected: %s"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Not checked yet."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Replies last read: %1$s · Sent today: %2$d of %3$d · Waiting: %4$d"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Received messages are not stored at Unlimited Messaging, so replies cannot be read: turn on \"Sync external messages\" for this number there."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Paused for a few minutes after Unlimited Messaging refused a request; it will try again by itself."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "API key from Unlimited Messaging"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "A key is saved · leave blank to keep it"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "The saved key cannot be read (the site's security keys changed). Enter it again."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Stored sealed and never shown again. Create it in the Unlimited Messaging dashboard → API keys. Save it, then test the connection."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp number"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "— choose —"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Test the connection to choose it."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Test connection"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Use a dedicated company number. Every message it receives can be read through the API; the plugin reads only messages from linked employees and stores no text."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Replies"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Replies are read every minute by WP-Cron, which runs only when someone opens the site. For replies within a minute even at night, add a server cron (cPanel → Cron Jobs):"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WP-Cron is turned off on this site (DISABLE_WP_CRON): the server cron above is required."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Sending limits (against bans)"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Per person a day"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Per person an hour"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Whole site a day"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Whole site a minute"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Warm-up days"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "A day during warm-up"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "A random 4–12 seconds between messages. We also advise setting \"Send interval\" at Unlimited Messaging to 10–15 seconds (now: %d)."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Quiet hours"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Notifications wait until morning. Answers to what an employee sent (linking, STOP) go at any time. The same times turn quiet hours off."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "In the message"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Include the link to open it in the app"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "It helps people, but links from a new number can look like spam to WhatsApp."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "If the number disconnects, notifications wait"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "hours"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "What is sent and kept"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "A neutral line for the kind of notification, the person's first name, and the link if it is on. Never the notification's own text (a reason, a sick-leave type, pay, a place)."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "On the Free plan every message ends with \"Sent with UnlimitedMessaging.app\". Unlimited Messaging (EU) keeps messages for 30 days."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "The plugin keeps a log (to whom and when, no text after a day) for 30 days. Numbers are stored sealed. Messages from numbers that are not linked are ignored, with no reply."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Each person confirms their number again every 180 days."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Linked people"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Linked: %1$d · Waiting: %2$d · Paused: %3$d"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Show the numbers"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "(written to the Audit Log)"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Number"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "State"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Linked on"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Nobody has linked a number yet."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Not linked"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Waiting for your message"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Paused"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Confirm your number"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "That is not a mobile number we can use. Type it as 01xxxxxxxxx, or with the country code (+…)."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Tick the line to agree first."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "This number cannot be used. Use your own WhatsApp number."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Too many codes in an hour. Try again later."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp cannot be set up on this server yet. Tell your administrator."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "A test message is on its way."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "At most 3 tests an hour."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Link your number first."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp is off. Your number was removed."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp notifications are not available."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Get the notifications you choose on WhatsApp, from the company number."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Our messages stopped reaching your number, so they are paused. Check the number and link it again."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Your WhatsApp number"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "I agree that Workforce One sends me notifications on this number through Unlimited Messaging (they keep messages 30 days in the EU, and each message ends with a line from them). I can stop at any time by sending STOP."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "It has been a while since you linked your number. Send this code again from the same number to keep getting notifications. Until then nothing is sent to you."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Open WhatsApp on %s"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Send this message to the company number %s:"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Open WhatsApp with the message ready"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "The code is valid for 30 minutes. Send it from the number you typed."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Waiting for your message… this page updates by itself (it can take a minute or two)."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Change the number"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Linked to %s"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Send me on WhatsApp:"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Your administrator has not chosen any kind for WhatsApp yet."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "From %1$s to %2$s notifications wait until morning."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "At most %d messages a day; the rest come in one summary."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Send me a test"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "Turn off WhatsApp"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "WhatsApp"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "you have %1$d new notification (%2$s)."
+msgid_plural "you have %1$d new notifications (%2$s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgctxt "the word sent from WhatsApp to link a number"
+msgid "START"
+msgstr ""
+
+#: workforce-one/templates/admin/features-whatsapp.php
+msgid "Save the key first."
+msgstr ""
+
+#: workforce-one/templates/app/whatsapp-card.php
+msgid "WhatsApp notifications are not available right now. Try again later or tell your administrator."
+msgstr ""
+
+#: workforce-one/templates/app/whatsapp-card.php
+msgid "Something went wrong. Try again."
+msgstr ""
+
+#: workforce-one/templates/app/whatsapp-card.php
+msgid "Waiting for your message… this card updates by itself (it can take a minute or two)."
+msgstr ""
+
+#: workforce-one/templates/admin/features-whatsapp.php
+msgid "A neutral line for the kind of notification, the person's first name, and the link if it is on. Never the notification's own text (a reason, a sick-leave type, pay, a place), except a schedule change, which is sent as it is."
+msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "WhatsApp linked"
+msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "Paused or stopped"
+msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "People who linked their WhatsApp on My Profile. Their numbers are on Feature Configuration."
+msgstr ""
+
+#: workforce-one/templates/admin/notifications.php
+msgid "Who (%d)"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The kind is off for WhatsApp in Notification Settings."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The person has not linked WhatsApp."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Paused: messages were not reaching the number."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The person sent STOP."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The person must confirm their number again (every 180 days)."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The person turned this kind off on My Profile."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Quiet hours."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The site's limit a minute."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The site's limit a day."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The warm-up limit of a new number."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The person's limit a day."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The person's limit an hour."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Unlimited Messaging did not answer; it will try again."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Sending is paused after Unlimited Messaging refused a request."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The company number is disconnected."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "It waited too long and was dropped."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Unlimited Messaging refused it."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Unlimited Messaging failed five times."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "WhatsApp reported it failed."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "WhatsApp could not deliver it to this number."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The person is no longer linked."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The answer was lost and it could not be found."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "The answer was lost; it is being looked up so it is never sent twice."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Sent in a summary with others."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Sent"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Delivered or read"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Not sent"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Read"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Delivered"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Waiting until %s"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Test"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Answer"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Not sent to WhatsApp at the time (the kind was off, or the person was not linked or had turned it off)."
+msgstr ""
+
+msgid "WhatsApp was switched off."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "What happened"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Not sent, counted per day"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "← The WhatsApp log"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Why didn't %s get it?"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Their WhatsApp"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Linked since"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Confirm again by"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Undeliverable"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Show (audited)"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Would they get it now?"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Their latest notifications (7 days)"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Kind, time and title only; the notification's text is never shown."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "On WhatsApp"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "No notification in the last 7 days."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "WhatsApp log"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Every WhatsApp message for a linked employee and what happened to it. Notifications not sent because a person is not linked or a kind is off are counted per day, with no row per notification. Kept 30 days."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "%d messages failed today."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "See which"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Last 7 days: %d"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "read"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Outcome"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Last 7 days"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Last 30 days"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "From … to …"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Export CSV (with numbers)"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Not sent because the person is not linked or the kind is off: counted only (above), not listed."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "No message for this filter."
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "← Newer"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Older →"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "WhatsApp messages are failing"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Open the WhatsApp log: what was sent, and why a notification was not"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp-log.php
+msgid "Open the WhatsApp log"
+msgstr ""
+
+#: workforce-one/includes/trait-whatsapp.php
+msgid "%d WhatsApp message failed today. Open the WhatsApp log to see why."
+msgid_plural "%d WhatsApp messages failed today. Open the WhatsApp log to see why."
+msgstr[0] ""
+msgstr[1] ""
+
+#: workforce-one/templates/admin/features-whatsapp.php
+msgid "Alert when this many fail in a day (0: off)"
+msgstr ""

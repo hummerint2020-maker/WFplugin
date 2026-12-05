@@ -315,6 +315,7 @@ trait EWS_Frontend_Trait {
             wp_register_script('workforce-one-tasks', $root.'assets/js/tasks.js', [], $ver, true);
             wp_register_script('workforce-one-employees', $root.'assets/js/employees.js', [], $ver, true);
             wp_register_script('workforce-one-my-profile', $root.'assets/js/my-profile.js', [], $ver, true);
+            wp_register_script('workforce-one-app-whatsapp', $root.'assets/js/app-whatsapp.js', [], $ver, true);   // WhatsApp (3.31.178): enqueued only by its card
             wp_register_script('workforce-one-people', $root.'assets/js/people.js', [], $ver, true);
             wp_register_script('workforce-one-reports', $root.'assets/js/reports.js', [], $ver, true);
             wp_register_script('workforce-one-presence-scan', $root.'assets/js/presence-scan.js', ['workforce-one-jsqr'], $ver, true);
@@ -347,6 +348,8 @@ trait EWS_Frontend_Trait {
             wp_style_add_data('workforce-one-polls-page', 'rtl', 'replace');
             wp_register_style('workforce-one-profile-page', $root.'assets/css/app-profile.css', ['workforce-one'], $ver);
             wp_style_add_data('workforce-one-profile-page', 'rtl', 'replace');
+            wp_register_style('workforce-one-app-whatsapp', $root.'assets/css/app-whatsapp.css', ['workforce-one'], $ver);   // WhatsApp (3.31.178): enqueued only by its card
+            wp_style_add_data('workforce-one-app-whatsapp', 'rtl', 'replace');
             wp_register_style('workforce-one-people-page', $root.'assets/css/app-people.css', ['workforce-one'], $ver);
             wp_style_add_data('workforce-one-people-page', 'rtl', 'replace');
             wp_register_style('workforce-one-team-page', $root.'assets/css/app-team.css', ['workforce-one'], $ver);

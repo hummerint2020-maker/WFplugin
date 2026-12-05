@@ -13,7 +13,7 @@ final class Routes
     public const CRON_HOOKS = [
         'ews_auto_attendance_tick', 'ews_smart_nudges_tick', 'ews_tasks_tick', 'ews_corrections_tick', 'ews_approvals_tick',
         'ews_office_minimum_tick', 'ews_privacy_cleanup', 'ews_notifications_cleanup', 'ews_push_deliver',
-        'ews_break_duration_reminder', 'ews_break_manager_escalation', 'ews_health_rollup', 'ews_ai_summary_tick',
+        'ews_break_duration_reminder', 'ews_break_manager_escalation', 'ews_health_rollup', 'ews_ai_summary_tick', 'ews_whatsapp_tick', 'ews_whatsapp_send',
     ];
 
     /** Heavy operations always sampled for query detail (they run rarely). */
@@ -24,7 +24,7 @@ final class Routes
     ];
 
     /** Jobs scheduled one by one with arguments (a break's reminder, a push batch): no event waiting is normal. */
-    public const QUEUE_HOOKS = ['ews_break_duration_reminder', 'ews_break_manager_escalation', 'ews_push_deliver'];
+    public const QUEUE_HOOKS = ['ews_break_duration_reminder', 'ews_break_manager_escalation', 'ews_push_deliver', 'ews_whatsapp_send'];
 
     private const AREAS = ['admin' => 'wp-admin', 'app' => 'App', 'post' => 'Actions', 'rest' => 'API', 'cron' => 'Jobs', 'other' => 'Other'];
 

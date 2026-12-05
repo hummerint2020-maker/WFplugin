@@ -12,6 +12,8 @@ interface InboxStore
     public function unreadCount(int $userId): int;
     /** @return object[] */
     public function rows(int $userId, int $limit, bool $unreadOnly): array;
+    /** A person's notifications created at or after a local time, newest first (read or not). @return object[] */
+    public function since(int $userId, string $since, int $limit): array;
     public function findForUser(int $id, int $userId): ?object;
     public function markRead(int $id, int $userId, string $at, bool $unreadOnly): bool;
     public function markAllRead(int $userId, string $at): void;

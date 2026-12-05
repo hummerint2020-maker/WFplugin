@@ -5,6 +5,7 @@
  * and the .ews-avatar-filter / .ews-avatar-choice classes below).
  *
  * @var object $emp
+ * @var string $wa_card               WhatsApp notifications (3.31.178): the rendered card, '' while off
  * @var array{name_ar:string,gender:string,gender_label:string,since:string} $details  HR letters HL2, read only
  * @var string $planned                today's schedule (General Leave on a company holiday)
  * @var string $today_result
@@ -106,6 +107,7 @@ $filters = ['all' => __('All', 'workforce-one'), 'Men' => __('Men', 'workforce-o
                 <div class="wfo-profile-security-text"><h3 id="wfo-sec-title"><?php esc_html_e('Security', 'workforce-one'); ?></h3><p><?php esc_html_e('Keep your Workforce One account secure.', 'workforce-one'); ?></p></div>
                 <button type="button" class="ews-profile-security-btn wfo-profile-btn is-ghost" id="ews-open-password"><?php echo Icons::svg('key', 16); ?><?php esc_html_e('Reset Password', 'workforce-one'); ?></button>
             </section>
+<?php if (!empty($wa_card)) echo $wa_card; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered template (WhatsApp, 3.31.178) ?>
 
             <?php if ($achievements !== null): ?>
             <section class="wfo-profile-card" aria-labelledby="wfo-ach-title">

@@ -39,6 +39,12 @@ final class WordPressInboxStore implements InboxStore
         return (array) $this->db->get_results($this->db->prepare("SELECT * FROM {$this->table} WHERE {$where} ORDER BY is_read ASC, created_at DESC LIMIT %d", $userId, $limit));
     }
 
+    public function since(int $userId, string $since, int $limit): array
+    {
+        // user_read_date(user_id,...) narrows to one person; their rows are few (deleteBefore keeps them short-lived).
+        return (array) $this->db->get_results($this->db->prepare("SELECT id,user_id,type,title,created_at FROM {$this->table} WHERE user_id=%d AND created_at>=%s ORDER BY created_at DESC, id DESC LIMIT %d", $userId, $since, $limit));
+    }
+
     public function findForUser(int $id, int $userId): ?object
     {
         return $this->db->get_row($this->db->prepare("SELECT * FROM {$this->table} WHERE id=%d AND user_id=%d LIMIT 1", $id, $userId)) ?: null;
