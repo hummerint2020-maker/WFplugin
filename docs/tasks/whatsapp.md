@@ -796,3 +796,15 @@ New:
 - **N6:** notifications wait 12 hours while disconnected, then one summary per person on reconnect.
 - **N10:** unknown numbers are ignored silently; only a count is kept.
 - Still open for later releases: Q5, Q7, Q8, Q9, Q11–Q16, N4, N7, N11.
+- **Q5:** a new "WhatsApp" column on Notification Settings, with the proposed defaults.
+  - On: leave, vacation, correction, swap, schedule, and system/approval-needed.
+  - Everything else off.
+- **Q14:** quiet hours from 10 pm to 7 am, configurable. Notifications wait until morning; approval prompts go at any time.
+- **Q13:** consent is enough; HR does not approve linking. The consent line and privacy text name the gateway, its 30-day EU
+  retention, and the watermark.
+- **Q16:** the mobile app API is not part of W1.
+- **Q8:** one person per number. `wa_taken` gives a generic message.
+- **Q9:** **administrators see full numbers.** The list is shown to settings managers only, and each view of it is written to the
+  Audit Log. Numbers stay sealed at rest.
+- **Q12:** the outbox and the inbound log are kept 30 days. No message text is stored.
+- **Q15:** people re-confirm every 180 days by sending START again.
