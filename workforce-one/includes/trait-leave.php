@@ -175,12 +175,22 @@ trait EWS_Leave_Trait {
     /** Run $fn inside a transaction; any non-true result rolls back and redirects with that leave_error code. */
     /** @param array<string,string>|null $codes From My requests (3.31.158): leave_cancel_error with these codes (others: save) instead of leave_error. */
     private function leave_transaction(callable $fn,$codes=null){
+            $result=$this->leave_transaction_result($fn);
+            if($result===true)return;
+            $this->leave_redirect($codes===null?['leave_error'=>$result]:['leave_cancel_error'=>$codes[$result]??'save']);
+        }
+
+    /**
+     * leave_transaction() that returns instead of redirecting (3.31.177, the decision cores): true, or the error code (save when the
+     * transaction itself failed). The same statements in the same order. @return true|string
+     */
+    private function leave_transaction_result(callable $fn){
             global $wpdb;
-            $back=function($code)use($codes){return $codes===null?['leave_error'=>$code]:['leave_cancel_error'=>$codes[$code]??'save'];};
-            if($wpdb->query('START TRANSACTION')===false)$this->leave_redirect($back('save'));
+            if($wpdb->query('START TRANSACTION')===false)return 'save';
             $result=$fn();
-            if($result!==true){$wpdb->query('ROLLBACK');$this->leave_redirect($back(is_string($result)?$result:'save'));}
-            if($wpdb->query('COMMIT')===false){$wpdb->query('ROLLBACK');$this->leave_redirect($back('save'));}
+            if($result!==true){$wpdb->query('ROLLBACK');return is_string($result)?$result:'save';}
+            if($wpdb->query('COMMIT')===false){$wpdb->query('ROLLBACK');return 'save';}
+            return true;
         }
 
     /* ------------------------------------------------------------------ state changes (caller owns the transaction) */
@@ -311,12 +321,14 @@ trait EWS_Leave_Trait {
      * The round a decision form showed is still the current one (Leave return): the form posts the round's id; a form without it
      * (an older page, a round asked before 3.31.161) is not checked.
      */
-    private function leave_round_matches($leave_id){
-            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the handler checked its own nonce
+    /** @param int|null|false $round the round the decider saw: null = the form showed none; false = read it from the form (3.31.177) */
+    private function leave_round_matches($leave_id,$round=false){
             $c=$this->leave_change_current($leave_id);
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the handler checked its own nonce
+            if($round===false)$round=isset($_POST['round'])?absint($_POST['round']):null;
             // A form that shows no round (an older page) may decide only a change asked before 3.31.161 (no round row waiting).
-            if(!isset($_POST['round']))return !$c || (string)$c->status!=='Pending';
-            return (int)($c->id??0)===absint($_POST['round']);
+            if($round===null)return !$c || (string)$c->status!=='Pending';
+            return (int)($c->id??0)===(int)$round;
         }
 
     /** The change a decision form shows (Leave return on): its round row's id; 0 when off or when there is none. */
@@ -506,32 +518,47 @@ trait EWS_Leave_Trait {
             $id=absint($_POST['request_id']??0);
             $decision=sanitize_key($_POST['decision']??'');
             if(!$id||!in_array($decision,['approve','reject'],true))wp_die('Invalid decision.');
-            $this->ensure_leave_schema();
+            $done=$this->leave_decide($id,$decision,$this->approval_posted_note(),$this->approval_posted_step());
+            if($done['code']==='access')wp_die('Access denied');
+            $this->leave_redirect($done['code']==='done'?['leave_done'=>1]:($done['code']==='rejected'?['leave_rejected'=>1]:['leave_error'=>$done['code']]));
+        }
 
-            $ar=null;$posted=$this->approval_posted_step();   // the level the page showed (3.31.122)
+    /**
+     * The decision on a leave request (3.31.177, docs/tasks/whatsapp.md W0): the body of leave_request_respond(), which now only reads
+     * the form and turns the result into its redirect. Called as the deciding user. $note: the reason typed with the decision; $posted:
+     * the approval level the decider saw (LevelGuard::posted()).
+     * @return array{code:string,outcome:string} code: done | rejected (a workflow's rejection) | invalid | access | moved | employee | self |
+     *         balance | save | an approval error code; outcome: APPROVED, REJECTED, the request's status while it waits for the next
+     *         level, or '' when nothing was decided
+     */
+    public function leave_decide($id,$decision,$note,$posted){
+            $stop=function($code){return ['code'=>$code,'outcome'=>''];};
+            if(!$id||!in_array($decision,['approve','reject'],true))return $stop('invalid');   // the form checks it first (review W0, 1)
+            $this->ensure_leave_schema();
+            $ar=null;
             if($this->leave_approval_active() && !$this->leave_without_levels('leave',$id)){
                 $ar=$this->approval_find_request('vacation','leave',$id);
-                if(!$ar||!\WorkforceOne\Approvals\StateMachine::isWaitingForLevel((string)$ar->status))$this->leave_redirect(['leave_done'=>1]);
-                if($this->approval_level_moved((int)$ar->id,$posted))$this->leave_redirect(['leave_error'=>'moved']);
-                if(!$this->approval_can_act((int)$ar->id))wp_die('Access denied');
-            }elseif($this->approval_level_moved_for('vacation','leave',$id,$posted))$this->leave_redirect(['leave_error'=>'moved']);
-            elseif(!$this->can('ews_manage_settings'))wp_die('Access denied');
+                if(!$ar||!\WorkforceOne\Approvals\StateMachine::isWaitingForLevel((string)$ar->status))return $stop('done');
+                if($this->approval_level_moved((int)$ar->id,$posted))return $stop('moved');
+                if(!$this->approval_can_act((int)$ar->id))return $stop('access');
+            }elseif($this->approval_level_moved_for('vacation','leave',$id,$posted))return $stop('moved');
+            elseif(!$this->can('ews_manage_settings'))return $stop('access');
 
             $r=$this->leave_request_row($id);
-            if(!$r||$r->status!=='Pending')$this->leave_redirect(['leave_done'=>1]);
+            if(!$r||$r->status!=='Pending')return $stop('done');
             $emp=$this->leave_active_employee($r->employee_id);
-            if(!$emp)$this->leave_redirect(['leave_error'=>'employee']);
-            if(!$ar && !$this->approval_self_gate((int)($emp->wp_user_id??0),$this->approval_self_rule('vacation')==='allow','vacation #'.(int)$id))$this->leave_redirect(['leave_error'=>'self']);
+            if(!$emp)return $stop('employee');
+            if(!$ar && !$this->approval_self_gate((int)($emp->wp_user_id??0),$this->approval_self_rule('vacation')==='allow','vacation #'.(int)$id))return $stop('self');
             $bal=$this->leave_request_balance($r);
-            if(!$bal)$this->leave_redirect(['leave_error'=>'balance']);
+            if(!$bal)return $stop('balance');
             $now=current_time('mysql');
 
             // Outcome: 'APPROVED', 'REJECTED' or (multi-level) still waiting for the next level.
             $outcome=$decision==='approve'?'APPROVED':'REJECTED';
-            $this->leave_transaction(function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted){
+            $tx=$this->leave_transaction_result(function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted,$note){
                 if($ar){
                     // The reason typed with the decision (3.31.103), needed to reject when the workflow asks for one.
-                    $acted=$this->approval_act((int)$ar->id,$decision,$this->approval_posted_note(),false,false,$posted);
+                    $acted=$this->approval_act((int)$ar->id,$decision,(string)$note,false,false,$posted);
                     if(is_wp_error($acted))return $this->approval_error_code($acted);
                     $fresh=$this->approval_find_request('vacation','leave',$id);
                     if(!$fresh)return 'approval';
@@ -541,6 +568,7 @@ trait EWS_Leave_Trait {
                 if($outcome==='APPROVED'&&is_wp_error($this->leave_apply_final_approval($r,$emp,$bal,get_current_user_id(),$now)))return 'save';
                 return true;
             });
+            if($tx!==true)return $stop($tx);
 
             $workflow=(bool)$ar;
             if($outcome==='APPROVED'||$outcome==='REJECTED'){
@@ -560,8 +588,9 @@ trait EWS_Leave_Trait {
                     sprintf(__('%1$s %2$s request from %3$s to %4$s is waiting for your approval.','workforce-one'),$emp->name,$r->type_name,$r->start_date,$r->end_date),'vacation',$id);
             }
             $this->audit($decision==='approve'?'leave_approved':'leave_rejected','leave_request',$id,ucfirst($decision).' by '.wp_get_current_user()->display_name);
-            $this->leave_redirect($workflow&&$outcome==='REJECTED'?['leave_rejected'=>1]:['leave_done'=>1]);
+            return ['code'=>$workflow&&$outcome==='REJECTED'?'rejected':'done','outcome'=>(string)$outcome];
         }
+
 
     public function leave_cancellation_allowed($r){
             if(!$r)return false;
@@ -678,39 +707,59 @@ trait EWS_Leave_Trait {
 
     public function leave_cancel_respond(){
             check_admin_referer('ews_leave_cancel_respond');
-            $this->ensure_leave_schema();
             $id=absint($_POST['request_id']??0);
             $decision=sanitize_key($_POST['decision']??'');
+            $done=$this->leave_cancel_decide($id,$decision,$this->approval_posted_note(),$this->approval_posted_step(),isset($_POST['round'])?absint($_POST['round']):null);
+            switch($done['code']){
+                case 'done': $this->leave_redirect(['leave_done'=>1]);
+                case 'die_access': wp_die('Access denied');
+                case 'die_invalid': wp_die('Invalid cancellation.');
+                case 'die_employee': wp_die('Employee not found.');
+                case 'die_self': wp_die(esc_html__('You cannot decide your own request. Another approver must.','workforce-one'),'',['response'=>403]);
+                case 'die_balance': wp_die('Leave balance unavailable.');
+            }
+            $this->leave_redirect(['leave_error'=>$done['code']]);
+        }
 
-            $ar=null;$posted=$this->approval_posted_step();   // the level the page showed (3.31.122)
+    /**
+     * The decision on a leave cancellation (3.31.177, docs/tasks/whatsapp.md W0): the body of leave_cancel_respond(), which now only
+     * reads the form and turns the result into its redirect or stop. Called as the deciding user. $round: the change round the decider
+     * saw (Leave return), null when none was shown.
+     * @return array{code:string,outcome:string} code: done | moved | decided | die_access | die_invalid | die_employee | die_self |
+     *         die_balance | a transaction error code; outcome as leave_decide()
+     */
+    public function leave_cancel_decide($id,$decision,$note,$posted,$round){
+            $this->ensure_leave_schema();
+            $stop=function($code){return ['code'=>$code,'outcome'=>''];};
+            $ar=null;
             if($this->leave_approval_active() && !$this->leave_without_levels('leave_cancellation',$id)){
                 $ar=$this->approval_find_request('vacation','leave_cancellation',$id);
-                if(!$ar||!\WorkforceOne\Approvals\StateMachine::isWaitingForLevel((string)$ar->status))$this->leave_redirect(['leave_done'=>1]);
-                if($this->approval_level_moved((int)$ar->id,$posted))$this->leave_redirect(['leave_error'=>'moved']);
-                if(!$this->approval_can_act((int)$ar->id))wp_die('Access denied');
-            }elseif($this->approval_level_moved_for('vacation','leave_cancellation',$id,$posted))$this->leave_redirect(['leave_error'=>'moved']);
-            elseif(!$this->can('ews_manage_settings'))wp_die('Access denied');
+                if(!$ar||!\WorkforceOne\Approvals\StateMachine::isWaitingForLevel((string)$ar->status))return $stop('done');
+                if($this->approval_level_moved((int)$ar->id,$posted))return $stop('moved');
+                if(!$this->approval_can_act((int)$ar->id))return $stop('die_access');
+            }elseif($this->approval_level_moved_for('vacation','leave_cancellation',$id,$posted))return $stop('moved');
+            elseif(!$this->can('ews_manage_settings'))return $stop('die_access');
 
-            if(!in_array($decision,['approve','reject'],true))wp_die('Invalid cancellation.');
+            if(!in_array($decision,['approve','reject'],true))return $stop('die_invalid');
             $r=$this->leave_request_row($id,"AND r.status='Approved' AND r.cancellation_status='Pending'");
-            if(!$r)$this->leave_redirect(['leave_error'=>'decided']);   // decided meanwhile (QA 6, Q9): back with "already decided", not a bare page
+            if(!$r)return $stop('decided');   // decided meanwhile (QA 6, Q9): back with "already decided", not a bare page
             $emp=$this->leave_active_employee($r->employee_id);
-            if(!$emp)wp_die('Employee not found.');
-            if(!$ar && !$this->approval_self_gate((int)($emp->wp_user_id??0),$this->approval_self_rule('vacation')==='allow','vacation cancellation #'.(int)$id))wp_die(esc_html__('You cannot decide your own request. Another approver must.','workforce-one'),'',['response'=>403]);
+            if(!$emp)return $stop('die_employee');
+            if(!$ar && !$this->approval_self_gate((int)($emp->wp_user_id??0),$this->approval_self_rule('vacation')==='allow','vacation cancellation #'.(int)$id))return $stop('die_self');
             $bal=$this->leave_request_balance($r);
-            if(!$bal)wp_die('Leave balance unavailable.');
+            if(!$bal)return $stop('die_balance');
             $now=current_time('mysql');
 
             $outcome=$decision==='approve'?'APPROVED':'REJECTED';$this->leave_cancel_outcome='';
-            $this->leave_transaction(function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted){
+            $tx=$this->leave_transaction_result(function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted,$note,$round){
                 // Leave return (3.31.161): the leave first, then its levels (the engine's lock order); a round changed meanwhile is "moved".
                 if($this->leave_return_on()){
                     $locked=$this->leave_lock_row($id);
                     if(!$locked || (string)$locked->status!=='Approved' || (string)$locked->cancellation_status!=='Pending')return 'decided';
-                    if(!$this->leave_round_matches($id))return 'moved';
+                    if(!$this->leave_round_matches($id,$round))return 'moved';
                 }
                 if($ar){
-                    $acted=$this->approval_act((int)$ar->id,$decision,$this->approval_posted_note(),false,false,$posted);
+                    $acted=$this->approval_act((int)$ar->id,$decision,(string)$note,false,false,$posted);
                     if(is_wp_error($acted))return $this->approval_error_code($acted);
                     $fresh=$this->approval_find_request('vacation','leave_cancellation',$id);
                     if(!$fresh)return 'approval';
@@ -720,6 +769,7 @@ trait EWS_Leave_Trait {
                 if($outcome==='REJECTED')return $this->leave_reject_cancellation($id);
                 return true;
             });
+            if($tx!==true)return $stop($tx);
 
             if($outcome==='APPROVED'||$outcome==='REJECTED'){
                 $msg=$outcome==='APPROVED'
@@ -741,8 +791,9 @@ trait EWS_Leave_Trait {
             }
             if($ar)$this->audit($decision==='approve'?'leave_cancel_approved':'leave_cancel_rejected','leave_request',$id,ucfirst($decision).' cancellation approval by '.wp_get_current_user()->display_name);
             else $this->audit($decision==='approve'?'leave_cancelled':'leave_cancel_rejected','leave_request',$id,ucfirst($decision).' cancellation by '.wp_get_current_user()->display_name);
-            $this->leave_redirect(['leave_done'=>1]);
+            return ['code'=>'done','outcome'=>(string)$outcome];
         }
+
 
     /**
      * Decision from the wp-admin Requests Hub (administrator override). Uses the same operations

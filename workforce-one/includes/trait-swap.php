@@ -238,21 +238,32 @@ trait EWS_Swap_Trait {
             if(!is_user_logged_in())wp_die('You must be logged in.');
             $id=absint($_POST['swap_id']??0);$decision=sanitize_key($_POST['decision']??'');
             check_admin_referer('ews_swap_respond_'.$id);
-            $emp=$this->current_employee();if(!$emp||!in_array($decision,['accept','reject'],true))wp_die('Invalid swap request.');
+            $out=$this->swap_peer_answer($id,$decision);
+            if($out==='die_invalid')wp_die('Invalid swap request.');
+            $this->swap_redirect(in_array($out,['rejected','awaiting','approved','accepted'],true)?['swap_done'=>$out]:['swap_error'=>$out]);
+        }
+
+    /**
+     * The colleague's answer to a swap asked of them (3.31.177, docs/tasks/whatsapp.md W0): the body of swap_request_respond(), which
+     * now only reads the form and redirects with the result. Called as the answering user.
+     * @return string rejected | awaiting | approved | accepted | die_invalid | not_found | save | expired | busy | a rule or apply error code
+     */
+    public function swap_peer_answer($id,$decision){
+            $emp=$this->current_employee();if(!$emp||!in_array($decision,['accept','reject'],true))return 'die_invalid';
             $r=$this->swap_pending_row($id,'AND target_employee_id=%d',(int)$emp->id);
-            if(!$r)$this->swap_redirect(['swap_error'=>'not_found']);
+            if(!$r)return 'not_found';
             $req_uid=$this->swap_employee_user_id($r->requester_employee_id);
             if($decision==='reject'){
                 $ok=$this->swap_close($id,'Rejected');
-                if($ok!==1)$this->swap_redirect(['swap_error'=>$ok===false?'save':'expired']);
+                if($ok!==1)return $ok===false?'save':'expired';
                 $this->swap_audit('SCHEDULE_SWAP_REJECTED',$r,'Swap rejected by '.$emp->name);
                 $this->swap_notify($req_uid,__('Schedule Swap Rejected','workforce-one'),
                     /* translators: 1: colleague, 2: day */
                     sprintf(__('%1$s rejected your schedule swap for %2$s.','workforce-one'),$emp->name,date_i18n('l, d M',strtotime($r->work_date))),'warning',$id,true,$this->swap_requester_url());
-                $this->swap_redirect(['swap_done'=>'rejected']);
+                return 'rejected';
             }
             $past=SwapRules::checkNotPast((string)$r->work_date,current_time('Y-m-d'));
-            if($past)$this->swap_redirect(['swap_error'=>$past]);
+            if($past)return $past;
             // One commitment per person and day (3.31.156, SW-b): accepting is refused while this employee has another swap that day
             // (one they asked for, or one they accepted that waits for the approvers); checked and saved under their lock.
             $out=$this->ews_with_lock('swap_emp_'.(int)$emp->id,function()use($r,$emp){
@@ -268,15 +279,15 @@ trait EWS_Swap_Trait {
                 $applied=$this->swap_apply($r);
                 return $applied===true?true:['error'=>$applied];
             },'busy');
-            if($out==='awaiting'||$out==='approved')$this->swap_redirect(['swap_done'=>$out]);
-            if($out!==true)$this->swap_redirect(['swap_error'=>is_array($out)?$out['error']:$out]);
+            if($out==='awaiting'||$out==='approved')return $out;
+            if($out!==true)return is_array($out)?(string)$out['error']:(string)$out;
             $this->achievement_evaluate_swap_acceptance((int)$r->target_employee_id,(int)$r->requester_employee_id,(int)$id);
             $this->audit('SCHEDULE_SWAP_ACCEPTED','schedule_swap',$id,sprintf('Swap accepted by %s for %s: requester %s %s -> %s; target %s %s -> %s', $emp->name,date_i18n('l, d M Y',strtotime($r->work_date)),$r->requester_employee_id,$r->requester_status,$r->target_status,$r->target_employee_id,$r->target_status,$r->requester_status));
             $this->swap_notify($req_uid,__('Schedule Swap Completed','workforce-one'),
                 /* translators: 1: day, 2: colleague, 3: your day before, 4: your day now */
                 sprintf(__('Your schedule swap for %1$s with %2$s is complete: %3$s ↔ %4$s.','workforce-one'),date_i18n('l, d M',strtotime($r->work_date)),$emp->name,$this->swap_status_word((string)$r->requester_status),$this->swap_status_word((string)$r->target_status)),'success',$id,true,$this->swap_requester_url());
             $this->swap_notify(get_current_user_id(),__('Schedule Swap Completed','workforce-one'),__('Your schedule has been updated after the swap.','workforce-one'),'success',$id);
-            $this->swap_redirect(['swap_done'=>'accepted']);
+            return 'accepted';
         }
 
     public function swap_request_cancel(){
@@ -442,21 +453,30 @@ trait EWS_Swap_Trait {
             if(!is_user_logged_in())wp_die('You must be logged in.');
             $id=absint($_POST['swap_id']??0);$decision=sanitize_key($_POST['decision']??'');
             check_admin_referer('ews_swap_decide_'.$id);
-            if(!in_array($decision,['approve','reject'],true))$this->swap_redirect(['swap_error'=>'invalid']);
+            $out=$this->swap_approver_decide($id,$decision,$this->approval_posted_note(),$this->approval_posted_step());
+            $this->swap_redirect(in_array($out,['approved','rejected','advanced'],true)?['swap_done'=>$out]:['swap_error'=>$out]);
+        }
+
+    /**
+     * An approver's decision on a swap the colleague accepted (3.31.177, docs/tasks/whatsapp.md W0): the body of swap_manager_decide(),
+     * which now only reads the form and redirects with the result. Called as the deciding user; $posted: the level the decider saw.
+     * @return string approved | rejected | advanced | invalid | not_found | moved | access | a past-day code | an approval error code
+     */
+    public function swap_approver_decide($id,$decision,$note,$posted){
+            if(!in_array($decision,['approve','reject'],true))return 'invalid';
             global $wpdb;$table=$this->ensure_swap_schema();
             $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id=%d AND status='Awaiting' LIMIT 1",$id));
-            if(!$r)$this->swap_redirect(['swap_error'=>'not_found']);
+            if(!$r)return 'not_found';
             $ar=$this->approval_find_request('shift_swap','schedule_swap',$id);
-            $posted=$this->approval_posted_step();   // the level the page showed (3.31.122)
-            if($ar && $this->approval_level_moved(Hub::isOpenApproval((string)$ar->status)?(int)$ar->id:0,$posted))$this->swap_redirect(['swap_error'=>'moved']);
-            if(!$ar||!$this->approval_can_act((int)$ar->id))$this->swap_redirect(['swap_error'=>'access']);
-            if($decision==='approve'){$past=SwapRules::checkNotPast((string)$r->work_date,current_time('Y-m-d'));if($past)$this->swap_redirect(['swap_error'=>$past]);}
-            $out=$this->swap_manager_decision($r,$ar,$decision,$this->approval_posted_note(),$posted);
-            if($out==='approved'){$this->swap_approved_after($r);$this->swap_redirect(['swap_done'=>'approved']);}
-            if($out==='rejected'){$this->swap_rejected_after($r);$this->swap_redirect(['swap_done'=>'rejected']);}
-            if($out!=='advanced')$this->swap_redirect(['swap_error'=>$out]);
+            if($ar && $this->approval_level_moved(Hub::isOpenApproval((string)$ar->status)?(int)$ar->id:0,$posted))return 'moved';
+            if(!$ar||!$this->approval_can_act((int)$ar->id))return 'access';
+            if($decision==='approve'){$past=SwapRules::checkNotPast((string)$r->work_date,current_time('Y-m-d'));if($past)return $past;}
+            $out=$this->swap_manager_decision($r,$ar,$decision,(string)$note,$posted);
+            if($out==='approved'){$this->swap_approved_after($r);return 'approved';}
+            if($out==='rejected'){$this->swap_rejected_after($r);return 'rejected';}
+            if($out!=='advanced')return $out;
             $this->swap_notify_approver($this->approval_find_request('shift_swap','schedule_swap',$id),$r);
-            $this->swap_redirect(['swap_done'=>'advanced']);
+            return 'advanced';
         }
 
     /**

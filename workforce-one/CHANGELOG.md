@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.31.177
+### Approval decisions in their own functions (no behaviour change; docs/tasks/whatsapp.md, W0)
+Groundwork for answering requests from WhatsApp: the decision on a leave request, a leave cancellation, a swap (the approver's
+decision and the colleague's answer) now runs in its own function that returns a result, and the page handlers only read the form
+and turn the result into the same redirect or message as before. Nothing changes for anyone: same checks in the same order, same
+notifications, Audit Log entries and messages.
+- `leave_decide()`, `leave_cancel_decide()`, `swap_approver_decide()`, `swap_peer_answer()`; corrections already had `cx_decide()`. Each checks the decision itself, so a caller outside the form cannot pass
+  anything else.
+
 ## 3.31.176
 ### AI on reports: Groq as a second provider, and better reading of questions (owner's build 3.31.175.3; docs/tasks/ai-groq.md)
 - **Groq** (Feature Configuration → AI on reports → "Report questions provider"). Gemini stays the default. Choosing Groq needs a

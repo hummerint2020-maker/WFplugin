@@ -347,7 +347,9 @@
         "sp_profile_view",
         "sp_features_view",
         "sp_features_validate",
-        "sp_features_save"
+        "sp_features_save",
+        "swap_approver_decide",
+        "swap_peer_answer"
       ],
       "layered": [
         {
@@ -640,7 +642,9 @@
         "leave_files_features_save",
         "leave_files_purge",
         "leave_files_message",
-        "leave_file_rule"
+        "leave_file_rule",
+        "leave_decide",
+        "leave_cancel_decide"
       ],
       "layered": [
         {
