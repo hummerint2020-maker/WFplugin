@@ -14,6 +14,15 @@
 ## Open (waiting for the owner)
 - The gateway's name and API documentation: how to send, whether it has buttons, and whether its webhook calls are signed or carry a shared secret. Without a way to know a reply came from the gateway, approving from WhatsApp is weak; the design must say what protects it then.
 
+## Owner's answers to the design's questions (cards, 2026-12-05) — binding
+| Design Q | Answer |
+|---|---|
+| Q1 | **W0 first, as its own release**: the decision cores are extracted (no behaviour change), then WhatsApp on top. (The owner asked why at all; explained: three of the four paths are form handlers that redirect and exit, so a WhatsApp reply cannot call them; simulating a form post in production is fragile; calling the engine directly would skip the module's side effects. Corrections already has `cx_decide()`.) |
+| Q3/Q4 | Only the level's approver **or their substitute** decides from WhatsApp. Administrator-only levels and the manager away: in the app only. |
+| Q6 | The approval message includes the requester's name, the kind, the dates/days **and the leave type**. |
+| Q10 | Leave of **up to 3 days**, **20 decisions a day** per approver, code valid **24 hours**, approve and reject both allowed (all settings). |
+| Q2 | Still open: the gateway's name and API. |
+
 ## Design (read-only architect, 2026-12-05)
 Binding: the owner's decisions above. Product questions are in §11, not settled here.
 
