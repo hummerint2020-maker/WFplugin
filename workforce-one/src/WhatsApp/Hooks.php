@@ -15,6 +15,7 @@ final class Hooks
         add_action('admin_post_ews_whatsapp_prefs', [$plugin, 'whatsapp_prefs_save']);
         add_action('admin_post_ews_whatsapp_test_send', [$plugin, 'whatsapp_test_send']);
         add_action('admin_post_ews_whatsapp_off', [$plugin, 'whatsapp_off']);
+        add_action('admin_post_ews_whatsapp_status', [$plugin, 'whatsapp_status']);
         add_action('admin_post_ews_whatsapp_test_connection', [$plugin, 'whatsapp_test_connection']);
         add_action('admin_post_ews_whatsapp_admin_off', [$plugin, 'whatsapp_admin_off']);
         add_action('deleted_user', [$plugin, 'whatsapp_user_deleted']);

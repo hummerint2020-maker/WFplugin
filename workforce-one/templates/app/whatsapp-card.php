@@ -13,6 +13,7 @@
  * @var array<string,mixed> $settings
  * @var string $post_url
  * @var string $notice
+ * @var string $status_url where the page asks for the card while it waits for START (assets/js/app-whatsapp.js)
  */
 if (!defined('ABSPATH')) exit;
 use WorkforceOne\Ui\Icons;
@@ -35,7 +36,7 @@ $notices = [
 $wa_icon = '<svg class="wfo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/></svg>';
 $ltr = static function ($s) { return '<bdi dir="ltr">' . esc_html($s) . '</bdi>'; };
 ?>
-<section class="wfo-profile-card wfo-wa-card" id="wfo-wa" aria-labelledby="wfo-wa-title">
+<section class="wfo-profile-card wfo-wa-card" id="wfo-wa" aria-labelledby="wfo-wa-title" aria-live="polite"<?php if (($state === 'pending' || $state === 'reconfirm') && $code !== ''): ?> data-wfo-wa-status="<?php echo esc_url($status_url); ?>"<?php endif; ?> data-wfo-wa-error="<?php esc_attr_e('Something went wrong. Try again.', 'workforce-one'); ?>">
     <div class="wfo-wa-card-head"><span class="wfo-wa-logo"><?php echo $wa_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed icon ?></span>
         <div><h3 id="wfo-wa-title"><?php esc_html_e('WhatsApp notifications', 'workforce-one'); ?></h3><p><?php esc_html_e('Get the notifications you choose on WhatsApp, from the company number.', 'workforce-one'); ?></p></div>
         <span class="wfo-wa-pill <?php echo esc_attr($pill[0]); ?>"><?php echo esc_html($pill[1]); ?></span></div>
@@ -59,8 +60,7 @@ $ltr = static function ($s) { return '<bdi dir="ltr">' . esc_html($s) . '</bdi>'
             </ol>
             <?php if ($wa_link !== ''): ?><a class="ews-btn wfo-wa-open" href="<?php echo esc_url($wa_link); ?>" target="_blank" rel="noopener"><?php echo $wa_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed icon ?><?php esc_html_e('Open WhatsApp with the message ready', 'workforce-one'); ?></a><?php endif; ?>
             <p class="wfo-wa-hint"><?php esc_html_e('The code is valid for 30 minutes. Send it from the number you typed.', 'workforce-one'); ?></p>
-            <p class="wfo-wa-wait" data-wfo-wa-wait><span class="wfo-wa-dot" aria-hidden="true"></span><?php esc_html_e('Waiting for your message… this page updates by itself (it can take a minute or two).', 'workforce-one'); ?></p>
-            <script>setTimeout(function(){if(!document.hidden)location.reload();},20000);</script>
+            <p class="wfo-wa-wait" data-wfo-wa-wait><span class="wfo-wa-dot" aria-hidden="true"></span><?php esc_html_e('Waiting for your message… this card updates by itself (it can take a minute or two).', 'workforce-one'); ?></p>
         <?php endif; ?>
         <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_whatsapp_off'); ?><input type="hidden" name="action" value="ews_whatsapp_off"><button type="submit" class="ews-btn ews-btn-ghost wfo-wa-ghost"><?php esc_html_e('Change the number', 'workforce-one'); ?></button></form>
     <?php else: ?>

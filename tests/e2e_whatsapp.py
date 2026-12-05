@@ -171,6 +171,13 @@ check('a number and the agreement: waiting for START, the number sealed', code =
 CODE = php("echo get_transient('ews_wa_code_%d');" % UID).strip().splitlines()[-1]
 pg = emp.req(PROFILE)[1]
 check('...the page shows the code and a WhatsApp link to the company number with the message ready', CODE in pg and 'https://wa.me/201009998887?text=' in pg and urllib.parse.quote(CODE) in pg, CODE)
+m = re.search(r'data-wfo-wa-status="([^"]+)"', pg)
+st, body, _ = emp.req(html.unescape(m.group(1)).replace('http://127.0.0.1:8080', '') if m else '/x')
+try:
+    sj = json.loads(body)
+except ValueError:
+    sj = {}
+check('the waiting card asks for itself in the background (JSON with the card, still pending)', sj.get('ok') is True and sj.get('state') == 'pending' and CODE in sj.get('html', ''), (st, body[:200]))
 before = len(posts())
 inbound('in_1', OTHER, 'START ' + CODE)
 inbound('in_2', MINE, 'START ' + ('A' if CODE[0] != 'A' else 'B') + CODE[1:])
@@ -204,7 +211,13 @@ n = len(posts())
 notify('task')
 tick()
 check('a kind the administrator did not choose (tasks): nothing sent', len(posts()) == n and outbox("category='task'") == [])
-profile_post('ews_whatsapp_prefs', **{'kinds[]': ['schedule', 'correction', 'swap', 'system', 'vacation']})
+pg = emp.req(PROFILE)[1]
+st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_whatsapp_prefs', '_wpnonce': form_nonce(pg, 'ews_whatsapp_prefs') or 'x', 'ajax': '1', 'kinds[]': ['schedule', 'correction', 'swap', 'system', 'vacation']})
+try:
+    pj = json.loads(body)
+except ValueError:
+    pj = {}
+check('a card form sent in the background answers JSON with the card drawn again (no page load)', pj.get('ok') is True and pj.get('wa') == 'saved' and 'id="wfo-wa"' in pj.get('html', ''), (st, body[:200]))
 notify('leave')
 tick()
 check('a kind the person turned off: nothing sent', len(posts()) == n, json.loads(contact().get('prefs') or '[]'))

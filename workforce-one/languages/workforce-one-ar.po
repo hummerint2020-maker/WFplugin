@@ -12566,3 +12566,12 @@ msgstr "ابدأ"
 
 msgid "Save the key first."
 msgstr "احفظ المفتاح أولًا."
+
+msgid "WhatsApp notifications are not available right now. Try again later or tell your administrator."
+msgstr "إشعارات واتساب غير متاحة الآن. حاول لاحقًا أو أبلغ المسؤول."
+
+msgid "Something went wrong. Try again."
+msgstr "حدث خطأ. حاول مرة أخرى."
+
+msgid "Waiting for your message… this card updates by itself (it can take a minute or two)."
+msgstr "بانتظار رسالتك… يتحدّث هذا الجزء تلقائيًا (قد يستغرق ذلك دقيقة أو دقيقتين)."

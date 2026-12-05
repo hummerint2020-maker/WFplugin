@@ -15987,3 +15987,15 @@ msgstr ""
 #: workforce-one/templates/admin/features-whatsapp.php
 msgid "Save the key first."
 msgstr ""
+
+#: workforce-one/templates/app/whatsapp-card.php
+msgid "WhatsApp notifications are not available right now. Try again later or tell your administrator."
+msgstr ""
+
+#: workforce-one/templates/app/whatsapp-card.php
+msgid "Something went wrong. Try again."
+msgstr ""
+
+#: workforce-one/templates/app/whatsapp-card.php
+msgid "Waiting for your message… this card updates by itself (it can take a minute or two)."
+msgstr ""

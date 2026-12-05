@@ -506,9 +506,21 @@ trait EWS_WhatsApp_Trait {
 
     // ------------------------------------------------------------------ My Profile
 
-    /** The My Profile card, '' while off. */
-    private function whatsapp_profile_card(){
+    /**
+     * The My Profile card, '' while off. A failure while drawing it never blanks the page: the card says WhatsApp is unavailable
+     * and the error goes to the PHP error log (owner, 3.31.178 test: a white page after saving a number).
+     */
+    private function whatsapp_profile_card($notice=null){
         if(!$this->whatsapp_on())return '';
+        try{
+            return $this->whatsapp_profile_card_html($notice===null?sanitize_key($_GET['wa']??''):(string)$notice); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- message after saving
+        }catch(\Throwable $e){
+            error_log('Workforce One WhatsApp card: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());   // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            return '<section class="wfo-profile-card wfo-wa-card" id="wfo-wa"><p class="wfo-wa-msg is-bad">'.esc_html__('WhatsApp notifications are not available right now. Try again later or tell your administrator.','workforce-one').'</p></section>';
+        }
+    }
+
+    private function whatsapp_profile_card_html($notice){
         $uid=get_current_user_id();
         $store=$this->whatsapp_store();
         $c=$store->contactByUser($uid);
@@ -530,11 +542,13 @@ trait EWS_WhatsApp_Trait {
         $kinds=[];
         foreach($this->notification_policy_categories() as $k=>$cat)if(!empty($policy[$k]))$kinds[$k]=['label'=>$this->whatsapp_kind_label($k),'on'=>!(is_array($off)&&in_array($k,$off,true))];
         wp_enqueue_style('workforce-one-app-whatsapp');
+        wp_enqueue_script('workforce-one-app-whatsapp');
         return $this->render_template('app/whatsapp-card',[
             'state'=>$state,'number'=>$number!==''?PhoneNumber::pretty($number):'','code'=>$code,'company'=>$company!==''?PhoneNumber::pretty($company):'',
             'wa_link'=>$company!==''&&$code!==''?'https://wa.me/'.PhoneNumber::digits($company).'?text='.rawurlencode($words['start'].' '.$code):'',
             'start_word'=>$words['start'],'kinds'=>$kinds,'settings'=>$s,'post_url'=>admin_url('admin-post.php'),
-            'notice'=>sanitize_key($_GET['wa']??''), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- message after saving
+            'notice'=>sanitize_key((string)$notice),
+            'status_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_whatsapp_status'),'ews_whatsapp_status'),
         ]);
     }
 
@@ -551,9 +565,23 @@ trait EWS_WhatsApp_Trait {
         return $code;
     }
 
+    /** After a card action: the card itself as JSON for the page's script (ajax=1), else back to My Profile with the message. */
     private function whatsapp_profile_redirect($code){
+        if(!empty($_POST['ajax'])||!empty($_GET['ajax'])){   // phpcs:ignore WordPress.Security.NonceVerification -- each handler checked its nonce first
+            $ok=in_array($code,['waiting','saved','test','turned_off'],true);
+            wp_send_json(['ok'=>$ok,'wa'=>(string)$code,'html'=>$this->whatsapp_profile_card((string)$code)]);
+        }
         wp_safe_redirect(add_query_arg('wa',$code,$this->app_view_url('profile')).'#wfo-wa');
         exit;
+    }
+
+    /** The card as it is now (the page asks while it waits for the START message). */
+    public function whatsapp_status(){
+        if(!is_user_logged_in())wp_send_json(['ok'=>false,'wa'=>'login'],401);
+        check_admin_referer('ews_whatsapp_status');
+        if(!$this->whatsapp_on())wp_send_json(['ok'=>false,'wa'=>'off','html'=>'']);
+        $c=$this->whatsapp_store()->contactByUser(get_current_user_id());
+        wp_send_json(['ok'=>true,'state'=>$c?(string)$c->state:'none','html'=>$this->whatsapp_profile_card('')]);
     }
 
     /** The person types their number and agrees; they then send START from it. */
