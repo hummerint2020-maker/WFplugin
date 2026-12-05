@@ -440,3 +440,34 @@ Run `check_modules.py`; the baseline may only go down, and no new crossings appe
 - workforce-one/src/Approvals/ApprovalEngine.php
 - workforce-one/src/Settings/Options.php
 - docs/architecture/modules.json
+
+## 12. The gateway: Unlimited Messaging (owner, 2026-12-05)
+
+The owner chose https://unlimitedmessaging.app/. Read from its site and its published OpenAPI spec
+(github.com/UnlimitedMessaging/unlimited-messaging-sdk, `openapi.yaml`) on 2026-12-05:
+
+- **What it is:** an unofficial WhatsApp link. A number is linked by QR code, like WhatsApp Web (a Baileys-style multi-device
+  session). It is not Meta's Business API. EU-hosted. Plans: Free (a "Sent with UnlimitedMessaging.app" line is added to every
+  text), Medium €13/month (no watermark), Max €19/month (webhooks). Messages are unlimited on every plan.
+- **API:** `https://api.unlimitedmessaging.app`, `Authorization: Bearer um_live_…`.
+- **Send:** `POST /message`, JSON `{"recipient":"+20…","text":"…"}` (E.164). The response is `{"id":"msg_…","status":"PENDING",…}`.
+  - WhatsApp text is limited to 1,600 characters.
+  - With more than one WhatsApp account, send `accountId`.
+  - `replyToMessageId` answers in the same chat.
+- **Incoming replies (webhook):** `POST /webhooks` with `url` and `eventTypes`. The secret `whsec_…` is returned once. **Webhooks
+  need the Max plan.**
+  - Events: `message.received`, `message.status`, `account.status_changed`.
+  - Signed per Standard Webhooks, with headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. The signature is
+    `v1,base64(HMAC-SHA256(base64decode(secret without "whsec_"), "id.timestamp.rawBody"))`. Timestamps more than 5 minutes off are
+    rejected.
+  - The handler answers 2xx within 10 s. Delivery is at least once: 8 attempts over about 3 days, deduplicated on `eventId`.
+  - Payload fields: `data.message.{id, direction:"IN", content, sender:"+E164", sentAt, replyTo{externalId}}` and
+    `data.channel.{type:"WHATSAPP", account{id}, conversation{id, isGroup, address}}`.
+- **Without Max:** `GET /message?direction=IN&channel=WHATSAPP&after=…` lists received messages on every plan, so replies could be
+  read by polling on a schedule instead of a webhook. This is slower (up to the poll interval) but needs no public endpoint.
+- **Ban risk (the gateway's own advice):** let the person write first (click-to-chat, "START"). Avoid cold messages, identical
+  texts sent in bulk, and a sudden volume on a new number. WhatsApp can cut the session at any time. This matches the design's
+  opt-in (the employee sends the code first), its per-person daily limits, and showing the connection status
+  (`account.status_changed`).
+
+Open question for the owner: Max (webhook, instant) or Free/Medium (polling every minute)?
