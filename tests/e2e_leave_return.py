@@ -253,15 +253,16 @@ qs = ask(N, d(24))
 decide(N, 'approve')
 check('an old leave without leave days can still be changed (its working days)', qs.get('leave_cancel_sent') == '1' and row(N)['end_date'] == d(23) and used() == base - 1, (qs, row(N), used()))
 
-# A payroll month closed meanwhile: its days stay leave.
-P, _ = make(25, 27)
+# A payroll month closed meanwhile: its days stay leave (three days in one year: in December 25..27 days on can cross into January).
+p0 = in_year(25, 3)
+P, _ = make(p0, p0 + 2)
 base = used()
-months = sorted({d(25)[:7], d(26)[:7], d(27)[:7]})
-php("$wpdb->insert($p.'ews_payroll_runs',['month'=>'%s','employees'=>1,'total_net'=>0,'currency'=>'EGP','closed_by'=>1,'closed_at'=>current_time('mysql')]);" % d(25)[:7])
+months = sorted({d(p0)[:7], d(p0 + 1)[:7], d(p0 + 2)[:7]})
+php("$wpdb->insert($p.'ews_payroll_runs',['month'=>'%s','employees'=>1,'total_net'=>0,'currency'=>'EGP','closed_by'=>1,'closed_at'=>current_time('mysql')]);" % d(p0)[:7])
 ask(P)
 f = form(P) or {}
 decide(P, 'approve', f)
-left = [x for x in (d(25), d(26), d(27)) if x[:7] == d(25)[:7]]
+left = [x for x in (d(p0), d(p0 + 1), d(p0 + 2)) if x[:7] == d(p0)[:7]]
 if len(months) == 1:
     check('closed payroll month (all of it): nothing returns, the round ends, the leave stands', row(P)['status'] == 'Approved' and row(P)['cancellation_status'] == 'Ended' and used() == base and len(snaps(P)) == 3, (row(P), used(), changes(P)))
     qs = ask(P)
