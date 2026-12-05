@@ -262,6 +262,9 @@ final class WhatsAppTest extends TestCase
         $this->assertSame('', $d(['status' => 'queued', 'reason' => ''])['reason']);
         $this->assertSame('disconnected', $d(['status' => 'queued', 'reason' => ''], ['status' => 'INACTIVE'])['reason']);
         $this->assertSame('gw_paused', $d(['status' => 'queued', 'reason' => ''], ['status' => 'ACTIVE', 'stop_until' => $now + 60])['reason']);
+        // The number's state now wins over an older hold (review 12).
+        $this->assertSame('disconnected', $d(['status' => 'queued', 'reason' => 'quiet'], ['status' => 'INACTIVE'])['reason']);
+        $this->assertSame('gw_paused', $d(['status' => 'sending', 'reason' => 'person_hour'], ['status' => 'ACTIVE', 'stop_until' => $now + 60])['reason']);
         $this->assertSame(['waiting', 'checking', 'wait'], array_values($d(['status' => 'unknown'])));
         $this->assertSame(['not_sent', 'disconnected', 'bad'], array_values($d(['status' => 'expired', 'reason' => 'disconnected'])));
         $this->assertSame('ttl', $d(['status' => 'expired', 'reason' => ''])['reason']);

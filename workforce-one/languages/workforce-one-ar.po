@@ -12687,8 +12687,11 @@ msgstr "تجربة"
 msgid "Answer"
 msgstr "رد"
 
-msgid "Not sent to WhatsApp at the time."
-msgstr "لم تُرسل إلى واتساب وقتها."
+msgid "Not sent to WhatsApp at the time (the kind was off, or the person was not linked or had turned it off)."
+msgstr "لم تُرسل إلى واتساب وقتها (كان النوع مُطفأً، أو لم يكن الشخص مربوطًا أو أطفأه)."
+
+msgid "WhatsApp was switched off."
+msgstr "أُطفئ واتساب."
 
 msgid "What happened"
 msgstr "ما حدث"

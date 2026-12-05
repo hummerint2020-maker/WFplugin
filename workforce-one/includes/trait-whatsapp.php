@@ -119,6 +119,7 @@ trait EWS_WhatsApp_Trait {
         $batch=self::$ews_wa_queue;
         self::$ews_wa_queue=[];
         if(!$batch||!$this->whatsapp_on())return;
+        $this->whatsapp_schema_ready();
         global $wpdb;
         $suppress=$wpdb->suppress_errors(true);
         try{
@@ -215,9 +216,8 @@ trait EWS_WhatsApp_Trait {
         if(!(bool)get_option('ews_feature_whatsapp')){wp_clear_scheduled_hook('ews_whatsapp_tick');return;}
         if(!$this->whatsapp_on())return;
         $deadline=time()+25;
+        $this->whatsapp_schema_ready();
         $state=$this->whatsapp_health();
-        // A site that turned it on before the log (3.31.178 test builds): the new columns and the daily table, once.
-        if((int)($state['schema']??0)<2){$this->whatsapp_store()->ensureSchema(true);$this->whatsapp_health_set(['schema'=>2]);}
         $now=time();
         if($now-(int)($state['checked_at']??0)>=300 || !empty($state['recheck']))$this->whatsapp_health_check();
         if($this->whatsapp_can_talk())$this->whatsapp_poll($deadline);
@@ -230,7 +230,19 @@ trait EWS_WhatsApp_Trait {
 
     /** The single event after a notification: sends what is due. */
     public function whatsapp_send_event(){
-        if($this->whatsapp_on())$this->whatsapp_send_due(time()+20);
+        if(!$this->whatsapp_on())return;
+        $this->whatsapp_schema_ready();
+        $this->whatsapp_send_due(time()+20);
+    }
+
+    /**
+     * A site that turned it on before the log (3.31.178 test builds): the new columns and the daily table, once, before anything
+     * writes them (the tick, the send event, and the queue of a request; review 13). One option read when already done.
+     */
+    private function whatsapp_schema_ready(){
+        if((int)($this->whatsapp_health()['schema']??0)>=2)return;
+        $this->whatsapp_store()->ensureSchema(true);
+        $this->whatsapp_health_set(['schema'=>2]);
     }
 
     /** A key, a chosen number that works, and no stop in force (a refused key, a missing account, the gateway's rate limit). */
@@ -382,7 +394,10 @@ trait EWS_WhatsApp_Trait {
         $store=$this->whatsapp_store();
         $nowUtc=$this->whatsapp_utc();
         // Rows that waited past their time: why, for the log (docs/tasks/whatsapp-log.md §1, D).
-        $store->expire($nowUtc,($this->whatsapp_health()['status']??'')==='ACTIVE'&&(int)($this->whatsapp_health()['stop_until']??0)<=time()?'ttl':'disconnected');
+        // The number's state wins over an older hold (review 12): disconnected, or paused after a refusal; else the row's own reason.
+        $h=$this->whatsapp_health();
+        $down=(int)($h['stop_until']??0)>time()?'gw_paused':(($h['status']??'')!=='ACTIVE'?'disconnected':'');
+        $store->expire($nowUtc,$down!==''?$down:'ttl',$down!=='');
         if(!$this->whatsapp_can_talk())return;
         $this->ews_with_lock('wa_send',function()use($deadline,$store){
             $s=$this->whatsapp_settings();$g=$this->whatsapp_gateway();$key=$this->whatsapp_key();
@@ -519,7 +534,14 @@ trait EWS_WhatsApp_Trait {
         if($limit<1||($this->whatsapp_health()['fail_alarm_day']??'')===$today)return;
         $n=$this->whatsapp_store()->countFailedSince($this->whatsapp_day_start_utc());
         if($n<$limit)return;
-        $this->whatsapp_health_set(['fail_alarm_day'=>$today]);
+        // Two ticks at once (server cron and a page's spawn) must not both send it (review 14): checked again under a lock.
+        $mine=$this->ews_with_lock('wa_alert',function()use($today){
+            wp_cache_delete('ews_whatsapp_health','options');
+            if(($this->whatsapp_health()['fail_alarm_day']??'')===$today)return false;
+            $this->whatsapp_health_set(['fail_alarm_day'=>$today]);
+            return true;
+        },false,0);
+        if(!$mine)return;
         $this->audit('whatsapp_failures_alarm','settings',0,$n.' WhatsApp messages failed today');
         $url=add_query_arg(['page'=>'ews31-whatsapp-log','outcome'=>'failed','period'=>'today'],admin_url('admin.php'));
         foreach(get_users(['capability'=>'manage_options','fields'=>'ID']) as $uid){
@@ -535,7 +557,12 @@ trait EWS_WhatsApp_Trait {
      */
     public function whatsapp_cleanup_while_off(){
         if(!get_option('ews_whatsapp_tables')||(bool)get_option('ews_feature_whatsapp'))return;
-        if($this->whatsapp_store()->exists())$this->whatsapp_cleanup();
+        $store=$this->whatsapp_store();
+        if(!$store->exists())return;
+        // Nothing is sent while off: what waited past its time is dropped, and a send that never finished is set aside (review 7).
+        $store->expire($this->whatsapp_utc(),'wa_off',true);
+        $store->abandon($this->whatsapp_utc(time()-3600));
+        $this->whatsapp_cleanup();
     }
 
     /** Hourly: old messages and received-message records go after 30 days; a sent text is cleared after a day (owner Q12). */
@@ -701,7 +728,7 @@ trait EWS_WhatsApp_Trait {
         $store=$this->whatsapp_store();
         if(!$store->exists()||!$store->contactByUser((int)$uid))return;
         $store->saveContact((int)$uid,['state'=>'off','number_sealed'=>null,'number_hash'=>null,'code_hash'=>null,'code_expires'=>null,'confirmed_at'=>null]);
-        foreach($store->queuedFor((int)$uid) as $r)$store->update((int)$r->id,['status'=>'expired','body'=>null]);
+        foreach($store->queuedFor((int)$uid) as $r)$store->update((int)$r->id,['status'=>'expired','body'=>null,'reason'=>'no_contact']);
         delete_transient('ews_wa_code_'.(int)$uid);
         $this->audit('whatsapp_off','whatsapp',(int)$uid,$why);
     }

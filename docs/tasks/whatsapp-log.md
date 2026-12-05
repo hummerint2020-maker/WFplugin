@@ -173,3 +173,24 @@ In docs/mockups/whatsapp/:
 - **Per-employee notifications:** they come through the notifications module's own `notification_inbox()->rows()` (its 50 latest),
   filtered to 7 days, so the WhatsApp module runs no SQL on the notifications table.
 - **The CSV hook:** registered only while WhatsApp is on. Golden's hook list reads the source statically, so it still names the hook.
+
+## Review of the log (Opus, read-only) and what was done
+
+Fixed:
+1. e2e: the counted reason is shown without its full stop; the check no longer expects it.
+2. e2e: the "failed only" check reads the list, not the cards drawn above it.
+3. e2e: the reset also drops `ews_wa_daily`.
+4. The per-person view reads the person's notifications of the last 7 days, newest first (`Inbox::since`), not the inbox's unread-first 50. No new index: `user_read_date` narrows to one person, whose rows are short-lived.
+5. The per-person view takes the kind from the outbox row (`category`). The notification's `type` is only its style. A notification with no outbox row gets no guessed reason; the page says the possible causes.
+6. The cards now count every kind of message, like the list and the daily alert.
+7. While WhatsApp is off, the daily cleanup drops queued messages past their time (reason `wa_off`) and marks sends that never finished as unknown, so the retention purge removes them.
+8. CSV: the counted reasons stay within the chosen period (`dailySums(..., $toDay)`), one line per reason and kind.
+9. CSV: the formula guard leaves only plain numbers as they are; anything starting with `= + - @`, tab or CR gets a leading quote.
+10. Names in the list and the employee dropdown take two reads (`people_names_by_user` and `get_users`), not two per person. The dropdown is built only on the list view.
+11. Status sync follows the newest 500 sent messages (it used to take the oldest).
+12. The number's state (disconnected, or paused after a refusal) overrides an older hold, both in the log's view and in the reason a row is expired with.
+13. The schema step also runs before the queue of a request and before the send event. The first test builds' `user_sent` and `created_at` keys are dropped.
+14. The daily alert is decided under a lock, so two ticks cannot both send it.
+15. e2e upgrade path: the test drops `created_sum` together with `reason`, so dbDelta rebuilds it.
+
+Low findings: `whatsapp_forget` now expires with `no_contact`, and the unused `totalPages` line is gone. Not changed: the purge of the daily counters compares a UTC date to the local day, so counters stay 29 to 31 days. That is harmless.

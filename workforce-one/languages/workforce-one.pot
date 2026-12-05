@@ -16149,7 +16149,10 @@ msgid "Answer"
 msgstr ""
 
 #: workforce-one/includes/trait-whatsapp-log.php
-msgid "Not sent to WhatsApp at the time."
+msgid "Not sent to WhatsApp at the time (the kind was off, or the person was not linked or had turned it off)."
+msgstr ""
+
+msgid "WhatsApp was switched off."
 msgstr ""
 
 #: workforce-one/includes/trait-whatsapp-log.php

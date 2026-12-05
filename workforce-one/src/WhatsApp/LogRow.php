@@ -5,8 +5,8 @@ if (!defined('ABSPATH')) exit;
 
 /**
  * What happened to one outbox row, as a bucket and a reason code (docs/tasks/whatsapp-log.md §3). The words are the trait's.
- * Buckets: sent, delivered, waiting, failed, not_sent. A queued row with no reason waits because the number is not working
- * (disconnected) or the site is paused after a refusal (gw_paused), read from the health option at view time.
+ * Buckets: sent, delivered, waiting, failed, not_sent. A queued row waits because the number is not working (disconnected) or the
+ * site is paused after a refusal (gw_paused), read from the health option at view time; otherwise for its own reason.
  *
  * Pure: no WordPress calls.
  */
@@ -32,10 +32,9 @@ final class LogRow
                 return ['bucket' => 'sent', 'reason' => 'summary', 'tone' => 'ok'];
             case 'queued':
             case 'sending':
-                if ($reason === '') {
-                    if ((int) ($health['stop_until'] ?? 0) > $now) $reason = 'gw_paused';
-                    elseif (($health['status'] ?? '') !== 'ACTIVE') $reason = 'disconnected';
-                }
+                // The number's state now wins over an older hold (quiet hours, a limit) written when it was held (review 12).
+                if ((int) ($health['stop_until'] ?? 0) > $now) $reason = 'gw_paused';
+                elseif (($health['status'] ?? '') !== 'ACTIVE') $reason = 'disconnected';
                 return ['bucket' => 'waiting', 'reason' => $reason, 'tone' => 'wait'];
             case 'unknown':
                 return ['bucket' => 'waiting', 'reason' => 'checking', 'tone' => 'wait'];

@@ -113,6 +113,14 @@ category VARCHAR(30) NOT NULL DEFAULT '',
 n INT UNSIGNED NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,reason,category)
 ) {$c};");
+        // Keys of the first 3.31.178 test builds that the log's keys replace; dbDelta never drops a key (review 13).
+        if ($force) {
+            $suppress = $this->db->suppress_errors(true);
+            foreach ((array) $this->db->get_col("SHOW INDEX FROM {$this->outbox} WHERE Key_name IN ('user_sent','created_at')", 2) as $k) {
+                if (in_array($k, ['user_sent', 'created_at'], true)) $this->db->query("ALTER TABLE {$this->outbox} DROP INDEX `$k`");
+            }
+            $this->db->suppress_errors($suppress);
+        }
         $this->exists = null;
         return $this->exists();
     }
@@ -155,14 +163,14 @@ PRIMARY KEY  (day,reason,category)
     {
         if (!$this->exists()) return [];
         return array_values((array) $this->db->get_results($this->db->prepare(
-            "SELECT created_at>=%s AS today, status, reason, gw_status, COUNT(*) n FROM {$this->outbox} WHERE created_at>=%s AND kind='notify' GROUP BY today,status,reason,gw_status", $todayStart, $since)));
+            "SELECT created_at>=%s AS today, status, reason, gw_status, COUNT(*) n FROM {$this->outbox} WHERE created_at>=%s GROUP BY today,status,reason,gw_status", $todayStart, $since)));
     }
 
-    public function dailySums(string $sinceDay, string $today): array
+    public function dailySums(string $sinceDay, string $today, string $toDay = ''): array
     {
         if (!$this->exists()) return [];
         $suppress = $this->db->suppress_errors(true);
-        $rows = (array) $this->db->get_results($this->db->prepare("SELECT day>=%s AS today, reason, category, SUM(n) n FROM {$this->daily} WHERE day>=%s GROUP BY today,reason,category", $today, $sinceDay));
+        $rows = (array) $this->db->get_results($this->db->prepare("SELECT day>=%s AS today, reason, category, SUM(n) n FROM {$this->daily} WHERE day>=%s AND day<=%s GROUP BY today,reason,category", $today, $sinceDay, $toDay !== '' ? $toDay : '9999-12-31'));
         $this->db->suppress_errors($suppress);
         return array_values($rows);
     }
@@ -309,13 +317,18 @@ PRIMARY KEY  (day,reason,category)
     public function sentSince(string $since): array
     {
         if (!$this->exists()) return [];
-        return array_values((array) $this->db->get_results($this->db->prepare("SELECT id,user_id,provider_id,gw_status FROM {$this->outbox} WHERE status='sent' AND sent_at>=%s AND provider_id IS NOT NULL ORDER BY id ASC LIMIT 500", $since)));
+        return array_values((array) $this->db->get_results($this->db->prepare("SELECT id,user_id,provider_id,gw_status FROM {$this->outbox} WHERE status='sent' AND sent_at>=%s AND provider_id IS NOT NULL ORDER BY id DESC LIMIT 500", $since)));
     }
 
-    public function expire(string $now, string $whyEmpty = 'ttl'): int
+    public function expire(string $now, string $whyEmpty = 'ttl', bool $override = false): int
     {
         if (!$this->exists()) return 0;
-        return (int) $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET status='expired', body=NULL, reason=CASE WHEN reason='' THEN %s ELSE reason END WHERE status='queued' AND expires_at<=%s", $whyEmpty, $now));
+        return (int) $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET status='expired', body=NULL, reason=CASE WHEN reason='' OR %d=1 THEN %s ELSE reason END WHERE status='queued' AND expires_at<=%s", $override ? 1 : 0, $whyEmpty, $now));
+    }
+
+    public function abandon(string $staleBefore): void
+    {
+        if ($this->exists()) $this->db->query($this->db->prepare("UPDATE {$this->outbox} SET status='unknown', body=NULL WHERE status='sending' AND claimed_at<%s", $staleBefore));
     }
 
     public function purge(string $before, string $textBefore): void

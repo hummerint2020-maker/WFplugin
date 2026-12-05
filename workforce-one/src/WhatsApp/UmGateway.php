@@ -106,7 +106,6 @@ final class UmGateway
     {
         $j = json_decode($body, true);
         if (!is_array($j) || !is_array($j['data'] ?? null)) return null;
-        if (!isset($j['totalPages'])) $j['totalPages'] = 1;
         $out = [];
         foreach ($j['data'] as $m) {
             if (!is_array($m) || !is_string($m['id'] ?? null) || ($m['direction'] ?? '') !== 'OUT') continue;

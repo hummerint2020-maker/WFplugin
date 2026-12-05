@@ -27,7 +27,7 @@ MINE = '+201001234567'
 OTHER = '+201117654321'
 
 RESET = """
-    foreach(['ews_wa_contacts','ews_wa_outbox','ews_wa_inbound'] as $t) $wpdb->query("DROP TABLE IF EXISTS {$p}$t");
+    foreach(['ews_wa_contacts','ews_wa_outbox','ews_wa_inbound','ews_wa_daily'] as $t) $wpdb->query("DROP TABLE IF EXISTS {$p}$t");
     foreach(['ews_feature_whatsapp','ews_whatsapp_key','ews_whatsapp_gateway','ews_whatsapp_settings','ews_whatsapp_policy','ews_whatsapp_tables','ews_whatsapp_poll','ews_whatsapp_health',
              'ews_e2e_wa_log','ews_e2e_wa_accounts','ews_e2e_wa_in','ews_e2e_wa_out','ews_e2e_wa_send_queue','ews_e2e_wa_status'] as $o) delete_option($o);
     $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\\\_transient%%ews\\\\_wa\\\\_%%'");
@@ -305,8 +305,9 @@ tick()
 check('...once a day', len(q("SELECT user_id FROM {p}ews_notifications WHERE title='WhatsApp messages are failing'")) == len(alarm))
 st, pg, _ = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log')
 check('the WhatsApp log: its own page, the cards, the counted reasons, the list', st == 200 and 'wfo-wl-cards' in pg and 'Failed' in pg and 'Unlimited Messaging refused it.' in pg
-      and 'The person turned this kind off on My Profile.' in pg and 'Secret' not in pg and 'XYZ' not in pg, st)
+      and 'The person turned this kind off on My Profile' in pg and 'Secret' not in pg and 'XYZ' not in pg, st)
 pg2 = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log&outcome=failed&period=today')[1]
+pg2 = pg2[pg2.find('wfo-wl-table'):]  # the list only; the cards are drawn on every view
 check('...filtered to failed today: only failed rows', 'Unlimited Messaging refused it.' in pg2 and 'Read</span>' not in pg2 and 'Sent in a summary' not in pg2, '')
 pg3 = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log&person=%d' % UID)[1]
 check('"why didn\'t they get it?": would they get it now, their notifications with the title, never the text, the number masked',
@@ -320,7 +321,7 @@ check('CSV: with the numbers for an administrator, the counted reasons, audited'
       and len(q("SELECT id FROM {p}ews_audit_log WHERE action='whatsapp_log_exported'")) >= 1, (st, csv[:200]))
 st, csv2, _ = adm.req('/wp-admin/admin-post.php?action=ews_whatsapp_log_export')
 check('...without its nonce: refused', 'text/csv' not in str(_.get('Content-Type', '')) and '+201001234567' not in csv2, st)
-php("$wpdb->query(\"ALTER TABLE {$p}ews_wa_outbox DROP COLUMN reason\"); $wpdb->query(\"DROP TABLE {$p}ews_wa_daily\"); $h=get_option('ews_whatsapp_health'); $h['schema']=0; update_option('ews_whatsapp_health',$h,false);")
+php("$wpdb->query(\"ALTER TABLE {$p}ews_wa_outbox DROP INDEX created_sum, DROP COLUMN reason\"); $wpdb->query(\"DROP TABLE {$p}ews_wa_daily\"); $h=get_option('ews_whatsapp_health'); $h['schema']=0; update_option('ews_whatsapp_health',$h,false);")
 tick()
 cols = [r['Field'] for r in q("SHOW COLUMNS FROM {p}ews_wa_outbox")]
 check('upgrade from an earlier 3.31.178 test build: the minute job adds the column and the daily table once, WhatsApp stays on', 'reason' in cols and len(tables()) == 4

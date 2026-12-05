@@ -25,7 +25,7 @@ interface WhatsAppStore
     public function summary(string $since, string $todayStart): array;
 
     /** Counted reasons since a day, grouped by (today, reason, kind). @return list<object> */
-    public function dailySums(string $sinceDay, string $today): array;
+    public function dailySums(string $sinceDay, string $today, string $toDay = ''): array;
 
     /**
      * One page of the log, newest first; keyset on id (before / after).
@@ -88,8 +88,11 @@ interface WhatsAppStore
     /** Sent messages since $since with the gateway's id (for their delivery status). @return list<object> */
     public function sentSince(string $since): array;
 
-    /** Queued messages past their time become expired, with $whyEmpty when they had no reason. @return int how many */
-    public function expire(string $now, string $whyEmpty = 'ttl'): int;
+    /** Queued messages past their time become expired, with $whyEmpty when they had no reason (or always, with $override). @return int how many */
+    public function expire(string $now, string $whyEmpty = 'ttl', bool $override = false): int;
+
+    /** While WhatsApp is off: a send that never finished is marked unknown (and purged after the retention), its text cleared. */
+    public function abandon(string $staleBefore): void;
 
     /** Deletes sent, failed and expired messages and handled received ones older than $before; clears sent texts older than $textBefore. */
     public function purge(string $before, string $textBefore): void;

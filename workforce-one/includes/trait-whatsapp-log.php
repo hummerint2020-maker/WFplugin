@@ -36,6 +36,7 @@ trait EWS_WhatsApp_Log_Trait {
             'gw_retry'=>__('Unlimited Messaging did not answer; it will try again.','workforce-one'),
             'gw_paused'=>__('Sending is paused after Unlimited Messaging refused a request.','workforce-one'),
             'disconnected'=>__('The company number is disconnected.','workforce-one'),
+            'wa_off'=>__('WhatsApp was switched off.','workforce-one'),
             'ttl'=>__('It waited too long and was dropped.','workforce-one'),
             'gw_rejected'=>__('Unlimited Messaging refused it.','workforce-one'),
             'gw_error'=>__('Unlimited Messaging failed five times.','workforce-one'),
@@ -93,10 +94,9 @@ trait EWS_WhatsApp_Log_Trait {
         $more=count($rows)>$limit;
         if($more){if($f['after'])array_shift($rows);else array_pop($rows);}
         $health=$this->whatsapp_health();$now=time();$reasons=$this->whatsapp_log_reasons();$buckets=$this->whatsapp_log_buckets();
-        $names=[];$out=[];
+        $names=$this->whatsapp_log_names(array_map(function($r){return (int)$r->user_id;},$rows));$out=[];
         foreach($rows as $r){
             $uid=(int)$r->user_id;
-            if(!isset($names[$uid]))$names[$uid]=$this->whatsapp_person_name($uid);
             $d=LogRow::describe($r,$health,$now);
             $word=$d['reason']==='read'?__('Read','workforce-one'):($d['reason']==='delivered'?__('Delivered','workforce-one'):$buckets[$d['bucket']]);
             if($d['bucket']==='waiting'&&in_array((string)$r->status,['queued','sending'],true)&&strtotime((string)$r->next_try_at.' UTC')>$now+60)
@@ -108,6 +108,17 @@ trait EWS_WhatsApp_Log_Trait {
         }
         $first=$rows?(int)$rows[0]->id:0;$last=$rows?(int)$rows[count($rows)-1]->id:0;
         return ['rows'=>$out,'older'=>($more||$f['after'])&&$last?$last:0,'newer'=>($f['before']||($f['after']&&$more))&&$first?$first:0];
+    }
+
+    /** Names of many people at once (employee name, else the WordPress name): two reads, not two per person (review 10). @return array<int,string> */
+    private function whatsapp_log_names(array $uids){
+        $uids=array_values(array_unique(array_filter(array_map('intval',$uids))));
+        if(!$uids)return [];
+        $names=$this->people_names_by_user($uids);
+        $rest=array_values(array_diff($uids,array_keys($names)));
+        if($rest)foreach(get_users(['include'=>$rest,'fields'=>['ID','display_name']]) as $u)$names[(int)$u->ID]=(string)$u->display_name;
+        $out=[];foreach($uids as $u)$out[$u]=$names[$u]??'';
+        return $out;
     }
 
     /** The page: the log, or one person ("why didn't Mona get it?"). */
@@ -125,12 +136,12 @@ trait EWS_WhatsApp_Log_Trait {
             'csv_url'=>wp_nonce_url(add_query_arg(array_filter(['action'=>'ews_whatsapp_log_export','outcome'=>$f['bucket'],'user'=>$f['user']?:null,'kind'=>$f['kind'],'period'=>$f['period'],
                 'from'=>$f['period']==='custom'?$f['from']:null,'to'=>$f['period']==='custom'?$f['to']:null]),admin_url('admin-post.php')),'ews_whatsapp_log_export'),
             'alert'=>($this->whatsapp_health()['fail_alarm_day']??'')===current_time('Y-m-d')];
-        foreach($this->whatsapp_store()->contacts(500) as $c)$data['people'][(int)$c->user_id]=$this->whatsapp_person_name((int)$c->user_id);
-        asort($data['people']);
         if($person){
             if($show_number)check_admin_referer('ews_whatsapp_log_number_'.$person);
             $data['person']=$this->whatsapp_log_person($person,$show_number);
         }else{
+            $data['people']=$this->whatsapp_log_names(array_map(function($c){return (int)$c->user_id;},$this->whatsapp_store()->contacts(500)));
+            asort($data['people']);
             $data['summary']=$this->whatsapp_log_summary();
             $data['page']=$this->whatsapp_log_page($f);
         }
@@ -154,21 +165,18 @@ trait EWS_WhatsApp_Log_Trait {
             $why=Eligibility::why($c,$policy,$s,$k,$now);
             $matrix[]=['kind'=>$this->whatsapp_kind_label($k),'yes'=>$why==='','why'=>$why!==''?$reasons[$why]:''];
         }
-        $notes=$this->notification_inbox()->rows((int)$uid,50);
-        usort($notes,function($a,$b){return strcmp((string)$b->created_at,(string)$a->created_at);});
-        $weekAgo=wp_date('Y-m-d H:i:s',$now-7*86400);
-        $notes=array_values(array_filter($notes,function($n)use($weekAgo){return (string)$n->created_at>=$weekAgo;}));
+        // The newest 50 of the week, read or not (review 4); created_at is local time, like the inbox writes it.
+        $notes=$this->notification_inbox()->since((int)$uid,wp_date('Y-m-d H:i:s',$now-7*86400),50);
         $sent=$store->byNids(array_map(function($n){return (int)$n->id;},$notes));
         $health=$this->whatsapp_health();$buckets=$this->whatsapp_log_buckets();$rows=[];
         foreach($notes as $n){
             $o=$sent[(int)$n->id]??null;
-            if($o){$d=LogRow::describe($o,$health,$now);$word=$d['reason']==='read'?__('Read','workforce-one'):($d['reason']==='delivered'?__('Delivered','workforce-one'):$buckets[$d['bucket']]);$tone=$d['tone'];$why=$reasons[$d['reason']]??'';}
-            else{
-                $why=Eligibility::why($c,$policy,$s,(string)$n->type,$now);
-                $word=__('Not sent','workforce-one');$tone='off';
-                $why=$why!==''?$reasons[$why]:__('Not sent to WhatsApp at the time.','workforce-one');
-            }
-            $rows[]=['at'=>mysql2date('j M, H:i',(string)$n->created_at),'kind'=>$this->whatsapp_kind_label((string)$n->type),'title'=>(string)$n->title,'word'=>$word,'tone'=>$tone,'why'=>$why];
+            // The kind is the outbox row's category; the notification's own "type" is only its style (review 5). Without a row there
+            // is no kind to judge by, so no reason is guessed: the kind is shown as the notification's, and the counted reasons say why.
+            if($o){$d=LogRow::describe($o,$health,$now);$word=$d['reason']==='read'?__('Read','workforce-one'):($d['reason']==='delivered'?__('Delivered','workforce-one'):$buckets[$d['bucket']]);$tone=$d['tone'];$why=$reasons[$d['reason']]??'';
+                $kind=(string)$o->category!==''?$this->whatsapp_kind_label((string)$o->category):'—';}
+            else{$word=__('Not sent','workforce-one');$tone='off';$why=__('Not sent to WhatsApp at the time (the kind was off, or the person was not linked or had turned it off).','workforce-one');$kind='—';}
+            $rows[]=['at'=>mysql2date('j M, H:i',(string)$n->created_at),'kind'=>$kind,'title'=>(string)$n->title,'word'=>$word,'tone'=>$tone,'why'=>$why];
         }
         $states=['confirmed'=>__('Linked','workforce-one'),'pending'=>__('Waiting for START','workforce-one'),'paused'=>__('Paused: not receiving','workforce-one'),'stopped'=>__('Sent STOP','workforce-one'),'off'=>__('Not linked','workforce-one')];
         $days=(int)$s['reconfirm_days'];
@@ -214,7 +222,9 @@ trait EWS_WhatsApp_Log_Trait {
         fputcsv($out,[]);
         fputcsv($out,[__('Not sent, counted per day','workforce-one'),__('Kind','workforce-one'),__('Why','workforce-one'),__('Notifications','workforce-one')]);
         $reasons=$this->whatsapp_log_reasons();
-        foreach($store->dailySums($f['from'],$f['to']) as $r)fputcsv($out,array_map([$this,'whatsapp_csv_cell'],[$f['from'].' – '.$f['to'],$this->whatsapp_kind_label((string)$r->category),$reasons[(string)$r->reason]??(string)$r->reason,(string)$r->n]));
+        $sums=[];
+        foreach($store->dailySums($f['from'],$f['to'],$f['to']) as $r){$k=(string)$r->reason."\n".(string)$r->category;$sums[$k]=($sums[$k]??0)+(int)$r->n;}
+        foreach($sums as $k=>$n){[$reason,$cat]=explode("\n",$k,2);fputcsv($out,array_map([$this,'whatsapp_csv_cell'],[$f['from'].' – '.$f['to'],$this->whatsapp_kind_label($cat),$reasons[$reason]??$reason,(string)$n]));}
         fclose($out);
         $this->audit('whatsapp_log_exported','settings',0,'WhatsApp log CSV: '.$count.' rows, '.$f['from'].' to '.$f['to'].($numbers?', with numbers':', no numbers'));
         exit;
@@ -223,6 +233,7 @@ trait EWS_WhatsApp_Log_Trait {
     /** A CSV cell that a spreadsheet will not run as a formula. */
     private function whatsapp_csv_cell($v){
         $v=(string)$v;
-        return $v!==''&&strpos('=+-@',$v[0])!==false&&!preg_match('/^[+-]?\d/',$v)?"'".$v:$v;
+        if($v===''||preg_match('/^\+?\d+$/',$v))return $v;   // a number, the phone numbers included
+        return strpos("=+-@\t\r",$v[0])!==false?"'".$v:$v;
     }
 }
