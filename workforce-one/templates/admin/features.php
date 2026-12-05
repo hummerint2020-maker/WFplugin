@@ -12,6 +12,7 @@
  * @var array<string,array> $face_fields        key => [label, min, max, step]
  * @var int[] $detector_sizes
  * @var array{attempts:int,attempt_days:int,alert:int,photo:int,photo_days:int,photo_viewers:string} $evidence  Settings\SignInEvidence (3.31.92)
+ * @var array<string,mixed> $whatsapp  WhatsApp notifications (3.31.178): whatsapp_features_view()
  * @var array<string,mixed> $leave_files  leave attachments (3.31.174): on, months, choices, can, exposed, leaves_url, roles_url
  * @var array<string,mixed> $planner      schedule planner (3.31.170): on, gemini, settings, key (none|set|unreadable), can, sodium, types_ok
  * @var array<string,mixed> $ai           AI on reports (3.31.172): reports, summary, settings, key, can, roles_url
@@ -410,6 +411,8 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
     <tr><th scope="row"><?php esc_html_e('Who sees the files', 'workforce-one'); ?></th><td><p><?php esc_html_e('The employee who sent it, the approvers on its path (and their substitutes), site administrators, and whoever has "See leave attachments" (the EWS Administrator role by default). A leave decided without approval levels: administrators and "See leave attachments" only.', 'workforce-one'); ?> <a href="<?php echo esc_url($lfv['roles_url']); ?>"><?php esc_html_e('Roles & Permissions', 'workforce-one'); ?></a></p></td></tr>
 </table></fieldset></div>
 
+<?php $wa = $whatsapp; include __DIR__ . '/features-whatsapp.php'; /* WhatsApp notifications (3.31.178) */ ?>
+
 <div class="wfo-feature-section" id="ews-schedule-planner"><div class="wfo-feature-head">
     <div><div class="wfo-feature-title"><?php esc_html_e('Schedule planner', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('A "Plan the week" button on the Attendance page for administrators: fills the empty days with Office or WFH and shows a draft before saving. It runs on your own server: free, and no data leaves the site.', 'workforce-one'); ?></div></div>
     <?php if ($planner['can']) { ?><input type="hidden" name="schedule_planner_present" value="1"><?php $switch('schedule_planner_enabled', $planner['on']); } else { ?><span class="wfo-feature-status"><?php echo $planner['on'] ? esc_html__('Enabled', 'workforce-one') : esc_html__('Disabled', 'workforce-one'); ?></span><?php } ?>
@@ -686,5 +689,9 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 
 <div class="wfo-savebar"><span style="color:#667085;font-size:13px">Changes apply after saving this configuration.</span><button class="button button-primary">Save Feature Configuration</button></div>
 </form>
+<?php if ($whatsapp['can']): /* WhatsApp (3.31.178): its own small forms, outside the main one */ ?>
+<form id="wfo-wa-test" method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_whatsapp_test_connection'); ?><input type="hidden" name="action" value="ews_whatsapp_test_connection"></form>
+<?php foreach ((array) $whatsapp['people'] as $p): ?><form id="wfo-wa-off-<?php echo (int) $p['user_id']; ?>" method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_whatsapp_admin_off_' . (int) $p['user_id']); ?><input type="hidden" name="action" value="ews_whatsapp_admin_off"><input type="hidden" name="user_id" value="<?php echo (int) $p['user_id']; ?>"></form><?php endforeach; ?>
+<?php endif; ?>
 </div>
 </div>

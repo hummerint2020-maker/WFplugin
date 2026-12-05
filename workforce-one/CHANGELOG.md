@@ -1,5 +1,48 @@
 # Changelog
 
+## 3.31.178
+### WhatsApp notifications, W1 (owner, 2026-12-05; docs/tasks/whatsapp.md §12–13, mockups docs/mockups/whatsapp/)
+Notifications can also go to WhatsApp, from the company's number through Unlimited Messaging (Free plan; replies are read every
+minute, no webhook). **Off by default.** While off, nothing changes: no table, no request to the gateway, no card on My Profile and
+no column in Notification Settings. The switch is read from the options WordPress already loads, so it costs no query. The only
+change while off is the new card on Feature Configuration.
+
+Approving requests by reply is not part of this release. It comes next, one release per approval type: leave, corrections, swaps.
+
+- **Feature Configuration → WhatsApp notifications** (site administrators):
+  - the Unlimited Messaging API key, stored sealed and never shown again;
+  - "Test connection", which finds the linked WhatsApp number;
+  - the number's state, when replies were last read, and how many messages went today;
+  - a note about adding a server cron so replies are read within a minute;
+  - sending limits against bans: 8 a person a day and 4 an hour; 200 a site a day and 4 a minute; 50 a day for the first 14 days;
+    a random 4–12 seconds between messages;
+  - quiet hours from 22:00 to 07:00;
+  - the link in the message, on by default;
+  - how long notifications wait while the number is disconnected: 12 hours, then one summary per person;
+  - the linked people. Their full numbers are shown only on request, and each showing is written to the Audit Log.
+- **Notification Settings:** a WhatsApp column, shown only while it is on. On by default: leave, correction, swap, schedule and
+  approval needed.
+- **My Profile → WhatsApp notifications:**
+  1. The employee types their number and agrees.
+  2. They send "START code" from that number; a button opens WhatsApp with the message ready.
+  3. They choose which kinds come on WhatsApp, can send themselves a test, and can turn it off. Their number is then forgotten.
+
+  Numbers are confirmed again every 180 days. One person per number.
+- **Messages:**
+  - A neutral line, the person's first name, and the link (with `ews_nid`). Never a notification's own text.
+  - Several waiting notifications go as one summary.
+  - Sending STOP turns WhatsApp off for that person.
+  - Messages from unknown numbers, groups and hidden numbers get no answer. Only a count is kept.
+- **Reliability:**
+  - Every received message is handled once.
+  - A failed send is tried again.
+  - A send whose answer was lost is looked up among the sent messages, so it is never sent twice.
+  - A refused key or account stops all sending for a few minutes.
+  - Three undeliverable messages pause a person and tell them in the app.
+  - When the number disconnects, administrators are told in the app.
+- **Kept:** a log of who was sent what kind of message and when, for 30 days. The text itself is cleared a day after sending.
+  Received messages' text is never stored.
+
 ## 3.31.177
 ### Approval decisions in their own functions (no behaviour change; docs/tasks/whatsapp.md, W0)
 Groundwork for answering requests from WhatsApp: the decision on a leave request, a leave cancellation, a swap (the approver's

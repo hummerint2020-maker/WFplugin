@@ -88,6 +88,7 @@ trait EWS_My_Profile_Trait {
         wp_enqueue_script('workforce-one-my-profile');
         wp_enqueue_style('workforce-one-profile-page');
         return $this->render_template('app/my-profile',[
+            'wa_card'=>$this->whatsapp_profile_card(),   // WhatsApp (3.31.178): '' while off
             'sp_prefs'=>$this->sp_my_prefs_view($emp),   // schedule planner (3.31.170): null when off
             // HR letters HL2: the details HR keeps for letters, read only here; "Employee since" is the hiring date, else the day the employee was added.
             'details'=>['name_ar'=>(string)($emp->name_ar??''),'gender'=>(string)($emp->gender??''),'gender_label'=>$this->employee_gender_label((string)($emp->gender??'')),

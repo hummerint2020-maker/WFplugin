@@ -15,6 +15,7 @@
  * @var string $vapid_subject
  * @var string|null $notice
  * @var string $post_url
+ * @var array<string,int>|null $wa_policy  the WhatsApp column (3.31.178): null while WhatsApp is off
  * @var array{at?:string,sent?:int,failed?:int,errors?:string[]} $last_delivery the last batch of notification pushes (sent after the response)
  */
 if (!defined('ABSPATH')) exit;
@@ -37,14 +38,15 @@ $switch = static function (string $name, int $on) {
     <?php wp_nonce_field('ews_notification_policy_save'); ?>
     <input type="hidden" name="action" value="ews_notification_policy_save">
     <input type="hidden" name="opens_present" value="1">
+    <?php if ($wa_policy !== null): ?><input type="hidden" name="wa_policy_present" value="1"><?php endif; ?>
     <?php if ($refused): ?><div class="notice notice-error"><p><?php echo esc_html('A link must be on this site; these were left on Recommended: ' . implode(', ', array_map(static function ($k) use ($categories) { return $categories[$k]['label'] ?? $k; }, $refused)) . '.'); ?></p></div><?php endif; ?>
-    <div class="wfo-policy-panel">
+    <div class="wfo-policy-panel<?php echo $wa_policy !== null ? ' has-wa' : ''; ?>">
         <div class="wfo-policy-panel-head"><div><h2>Notification Policy</h2><p>In-App notifications are retained as part of the notification history. Push controls device delivery.</p></div><span class="wfo-policy-admin">Admin controlled</span></div>
-        <div class="wfo-policy-table-head"><span>Category</span><span>In-App</span><span>Push</span><span>Mandatory Push</span><span>Opens</span></div>
+        <div class="wfo-policy-table-head"><span>Category</span><span>In-App</span><span>Push</span><span>Mandatory Push</span><?php if ($wa_policy !== null): ?><span><?php esc_html_e('WhatsApp', 'workforce-one'); ?></span><?php endif; ?><span>Opens</span></div>
         <?php foreach ($categories as $key => $cat): $row = $policy[$key]; ?>
             <div class="wfo-policy-row">
                 <div class="wfo-policy-category"><strong><?php echo esc_html($cat['label']); ?></strong><span><?php echo esc_html($cat['description']); ?></span></div>
-                <?php $switch('policy[' . $key . '][in_app]', (int) $row['in_app']); $switch('policy[' . $key . '][push]', (int) $row['push']); $switch('policy[' . $key . '][mandatory]', (int) $row['mandatory']); ?>
+                <?php $switch('policy[' . $key . '][in_app]', (int) $row['in_app']); $switch('policy[' . $key . '][push]', (int) $row['push']); $switch('policy[' . $key . '][mandatory]', (int) $row['mandatory']); if ($wa_policy !== null) $switch('wa_policy[' . $key . ']', (int) ($wa_policy[$key] ?? 0)); ?>
                 <div class="wfo-policy-opens">
                 <?php if (in_array($key, $not_chosen, true)): ?><span class="wfo-policy-opens-fixed"><?php echo esc_html($recommended[$key] ?? ''); ?></span>
                 <?php else: $to = $destinations[$key]['to'] ?? 'recommended'; ?>

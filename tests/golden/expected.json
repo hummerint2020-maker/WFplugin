@@ -1,7 +1,26 @@
 {
  "_about": "What this release changes on purpose (tests/golden/run.py; owner decision 2026-10-27): the pages (by their pages.json url and options) that may differ from the base, the action traces (by key, with the reason) whose SQL, return or rows may differ, and the hook / admin-post / shortcode / REST names it adds. Everything else must stay the same. Empty for a move-only release; emptied again by the next release.",
- "release": "3.31.177",
- "pages": [],
+ "release": "3.31.178",
+ "pages": [
+  {
+   "url": "/wp-admin/admin.php?page=ews31-features"
+  },
+  {
+   "url": "/wp-admin/admin.php?page=ews31-features",
+   "options": {
+    "ews_feature_week_lock": 1
+   }
+  }
+ ],
  "actions": {},
- "hooks_added": []
+ "hooks_added": [
+  "admin_post_ews_whatsapp_admin_off",
+  "admin_post_ews_whatsapp_number",
+  "admin_post_ews_whatsapp_off",
+  "admin_post_ews_whatsapp_prefs",
+  "admin_post_ews_whatsapp_test_connection",
+  "admin_post_ews_whatsapp_test_send",
+  "ews_whatsapp_send",
+  "ews_whatsapp_tick"
+ ]
 }

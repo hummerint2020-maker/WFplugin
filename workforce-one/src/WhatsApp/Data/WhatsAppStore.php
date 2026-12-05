@@ -1,0 +1,82 @@
+<?php
+namespace WorkforceOne\WhatsApp\Data;
+
+if (!defined('ABSPATH')) exit;
+
+/**
+ * WhatsApp's tables (3.31.178, docs/tasks/whatsapp.md §13.7): who linked which number (sealed, with a keyed hash to find it), the
+ * messages waiting or sent (the text is kept only until it is sent), and the received messages already handled (no text at all).
+ * Made only when the feature is first turned on; before that every read is empty. Times are UTC.
+ */
+interface WhatsAppStore
+{
+    public function exists(): bool;
+
+    public function ensureSchema(): bool;
+
+    /** The contact of a WordPress user, or null. */
+    public function contactByUser(int $userId): ?object;
+
+    /** The contact with this number hash, or null. */
+    public function contactByHash(string $hash): ?object;
+
+    /** Confirmed contacts of these users. @param list<int> $userIds @return array<int,object> by user id */
+    public function confirmed(array $userIds): array;
+
+    /** Inserts or updates the user's contact. @param array<string,mixed> $fields */
+    public function saveContact(int $userId, array $fields): bool;
+
+    /** Clears this number hash from any other user's contact that is not confirmed (they typed it but never sent START). */
+    public function releaseHash(string $hash, int $exceptUser): void;
+
+    /** Every contact, newest first. @return list<object> */
+    public function contacts(int $limit): array;
+
+    /** @return array<string,int> state => contacts */
+    public function contactCounts(): array;
+
+    /** @param array<string,mixed> $row @return int the new id, 0 on failure */
+    public function queue(array $row): int;
+
+    /** Queued messages due by $now, oldest first. @return list<object> */
+    public function due(string $now, int $limit): array;
+
+    /** Queued messages of one user (for a summary). @return list<object> */
+    public function queuedFor(int $userId): array;
+
+    /** queued → sending; false when another run took it. */
+    public function claim(int $id, string $now): bool;
+
+    /** @param array<string,mixed> $fields */
+    public function update(int $id, array $fields): bool;
+
+    /** @param list<int> $ids @param array<string,mixed> $fields */
+    public function updateMany(array $ids, array $fields): void;
+
+    /** Sent since these times: [person_day, person_hour, site_day, site_minute]. @return array<string,int> */
+    public function sentCounts(int $userId, string $day, string $hour, string $minute): array;
+
+    /** Messages whose send may or may not have gone (a timeout), or left "sending" by a run that died. @return list<object> */
+    public function unsure(string $staleBefore): array;
+
+    /** Sent messages since $since with the gateway's id (for their delivery status). @return list<object> */
+    public function sentSince(string $since): array;
+
+    /** Queued messages past their time become expired. @return int how many */
+    public function expire(string $now): int;
+
+    /** Deletes sent, failed and expired messages and handled received ones older than $before; clears sent texts older than $textBefore. */
+    public function purge(string $before, string $textBefore): void;
+
+    /** Claims a received message: true the first time its key is seen. @param array<string,mixed> $row */
+    public function claimInbound(string $key, array $row): bool;
+
+    /** @param array<string,mixed> $fields */
+    public function updateInbound(string $key, array $fields): void;
+
+    /** Received messages of a kind from a number since $since. */
+    public function inboundCount(string $fromHash, string $kind, string $since): int;
+
+    /** @return array<string,int> status => messages since $since */
+    public function outboxCounts(string $since): array;
+}

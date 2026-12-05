@@ -1,0 +1,765 @@
+<?php
+if (!defined('ABSPATH')) exit;
+
+use WorkforceOne\Support\SecretBox;
+use WorkforceOne\WhatsApp\Codes;
+use WorkforceOne\WhatsApp\MessageText;
+use WorkforceOne\WhatsApp\Pacing;
+use WorkforceOne\WhatsApp\PhoneNumber;
+use WorkforceOne\WhatsApp\PollWindow;
+use WorkforceOne\WhatsApp\ReplyParser;
+use WorkforceOne\WhatsApp\UmGateway;
+use WorkforceOne\WhatsApp\WhatsAppSettings;
+
+/**
+ * WhatsApp notifications, W1 (3.31.178, docs/tasks/whatsapp.md §12–13 and the owner's answers). Off by default: while off, the
+ * switch is read from the options WordPress already loaded (no query), no table exists, nothing is queued and no request leaves.
+ *
+ * Unlimited Messaging (Free plan) sends from the company's linked WhatsApp number; received messages are read every minute
+ * (no webhook). An employee links their own number: they type it on My Profile and send "START code" from it. Messages carry a
+ * neutral line, never a notification's own text. Approvals by reply come in later releases, one per approval type.
+ */
+trait EWS_WhatsApp_Trait {
+
+    /** @var list<array{0:int,1:string,2:string}> notifications waiting for the end of the request (user, kind, link) */
+    private static $ews_wa_queue=[];
+    /** @var bool|null */
+    private $ews_wa_on=null;
+
+    private function whatsapp_store(){ return $this->services()->whatsApp(); }
+
+    /** On: the switch (read from the autoloaded options, so a site that never turned it on runs no query) and the tables. */
+    public function whatsapp_on(){
+        if($this->ews_wa_on===null){
+            $all=wp_load_alloptions();
+            $this->ews_wa_on=!empty($all['ews_feature_whatsapp']) && $this->whatsapp_store()->exists();
+        }
+        return $this->ews_wa_on;
+    }
+
+    /** Keys from the wp-config salts (never stored): gateway (the API key), number (sealing numbers), hash (number and code hashes). */
+    private function whatsapp_secret($purpose){
+        $salt=defined('AUTH_SALT') && AUTH_SALT ? AUTH_SALT : wp_salt('auth');
+        return hash_hmac('sha256','whatsapp-'.$purpose.'-v1',hash('sha256',$salt.'|workforce-one|whatsapp-v1',true),true);
+    }
+
+    private function whatsapp_key(){
+        $sealed=(string)get_option('ews_whatsapp_key','');
+        return $sealed===''?'':(string)(SecretBox::open($sealed,$this->whatsapp_secret('gateway'))??'');
+    }
+
+    /** 'none' | 'set' | 'nosodium' | 'unreadable' */
+    private function whatsapp_key_state(){
+        $sealed=(string)get_option('ews_whatsapp_key','');
+        if($sealed==='')return 'none';
+        if(!SecretBox::available())return 'nosodium';
+        return SecretBox::open($sealed,$this->whatsapp_secret('gateway'))===null?'unreadable':'set';
+    }
+
+    private function whatsapp_settings(){ return WhatsAppSettings::get($this->option('ews_whatsapp_settings')); }
+
+    /** @return array{account_id:string,phone:string,name:string} */
+    private function whatsapp_gateway(){
+        $g=$this->option('ews_whatsapp_gateway');
+        $g=is_array($g)?$g:[];
+        return ['account_id'=>(string)($g['account_id']??''),'phone'=>(string)($g['phone']??''),'name'=>(string)($g['name']??'')];
+    }
+
+    /** @return array<string,mixed> */
+    private function whatsapp_health(){
+        $h=$this->option('ews_whatsapp_health');
+        return is_array($h)?$h:[];
+    }
+
+    private function whatsapp_health_set(array $changes){
+        update_option('ews_whatsapp_health',array_merge($this->whatsapp_health(),$changes),false);
+    }
+
+    private function whatsapp_number_hash($e164){ return hash_hmac('sha256','number|'.$e164,$this->whatsapp_secret('hash')); }
+
+    private function whatsapp_number_open($contact){
+        $s=(string)($contact->number_sealed??'');
+        return $s===''?'':(string)(SecretBox::open($s,$this->whatsapp_secret('number'))??'');
+    }
+
+    private function whatsapp_utc($ts=null){ return gmdate('Y-m-d H:i:s',$ts===null?time():(int)$ts); }
+
+    /** The start of the site's day (local midnight) as UTC. */
+    private function whatsapp_day_start_utc(){
+        $local=new \DateTime('today',wp_timezone());
+        return gmdate('Y-m-d H:i:s',$local->getTimestamp());
+    }
+
+    /**
+     * One request to the gateway. @param array<string,mixed> $req UmGateway's
+     * @return array{0:int,1:string,2:string,3:string} status (0: not reached), body, Retry-After, why it was not reached (never the key)
+     */
+    private function whatsapp_http(array $req,$deadline=0){
+        $timeout=(int)$req['timeout'];
+        if($deadline)$timeout=max(2,min($timeout,$deadline-time()));
+        $args=['method'=>$req['method'],'timeout'=>$timeout,'redirection'=>0,'sslverify'=>true,'headers'=>$req['headers'],'limit_response_size'=>$req['method']==='GET'?1048576:65536];
+        if($req['body']!=='')$args['body']=$req['body'];
+        $res=wp_remote_request($req['url'],$args);
+        if(is_wp_error($res))return [0,'','',UmGateway::errorText((string)$res->get_error_message(),$this->whatsapp_key())];
+        return [(int)wp_remote_retrieve_response_code($res),(string)wp_remote_retrieve_body($res),implode(',',(array)wp_remote_retrieve_header($res,'retry-after')),''];
+    }
+
+    // ------------------------------------------------------------------ notifications into the outbox
+
+    /** Called at the end of notify(): remembers it for the end of the request (nothing is written inside the caller's work). */
+    private function whatsapp_queue_notify($user_id,$category,$link){
+        if(!self::$ews_wa_queue)add_action('shutdown',[$this,'whatsapp_flush'],2);
+        self::$ews_wa_queue[]=[(int)$user_id,(string)$category,(string)$link];
+    }
+
+    /** Shutdown: the request's notifications become WhatsApp messages for the people who linked their number and want that kind. */
+    public function whatsapp_flush(){
+        $batch=self::$ews_wa_queue;
+        self::$ews_wa_queue=[];
+        if(!$batch||!$this->whatsapp_on())return;
+        global $wpdb;
+        $suppress=$wpdb->suppress_errors(true);
+        try{
+            $policy=$this->whatsapp_policy();
+            $s=$this->whatsapp_settings();
+            $contacts=$this->whatsapp_store()->confirmed(array_map(function($x){return $x[0];},$batch));
+            $queued=0;
+            foreach($batch as [$uid,$category,$link]){
+                $c=$contacts[$uid]??null;
+                if(!$c||empty($policy[$category])||$this->whatsapp_needs_reconfirm($c,$s))continue;
+                $off=json_decode((string)($c->prefs??''),true);
+                if(is_array($off)&&in_array($category,$off,true))continue;
+                $text=$this->whatsapp_notify_text($uid,$category,$s['include_link']?$link:'');
+                if($this->whatsapp_queue_row($uid,'notify',$category,$text,$this->whatsapp_utc(time()+(int)$s['notify_ttl_hours']*3600)))$queued++;
+            }
+            if($queued)$this->whatsapp_kick();
+        }catch(\Throwable $e){
+            update_option('ews_whatsapp_health',array_merge($this->whatsapp_health(),['last_error'=>'flush: '.substr($e->getMessage(),0,120)]),false);
+        }finally{
+            $wpdb->suppress_errors($suppress);
+        }
+    }
+
+    /** The administrator's WhatsApp column (Notification Settings). @return array<string,int> */
+    private function whatsapp_policy(){
+        return WhatsAppSettings::policy($this->option('ews_whatsapp_policy'),array_keys($this->notification_policy_categories()));
+    }
+
+    private function whatsapp_queue_row($uid,$kind,$category,$text,$expires){
+        $id=$this->whatsapp_store()->queue(['user_id'=>(int)$uid,'kind'=>$kind,'category'=>substr((string)$category,0,30),'body'=>$text,
+            'body_hash'=>hash('sha256',$text),'expires_at'=>$expires,'next_try_at'=>$this->whatsapp_utc()]);
+        return $id>0;
+    }
+
+    /** Sends now from a cron job; otherwise a single event right away. */
+    private function whatsapp_kick(){
+        if(wp_doing_cron()){$this->whatsapp_send_due(time()+20);return;}
+        if(!wp_next_scheduled('ews_whatsapp_send'))wp_schedule_single_event(time(),'ews_whatsapp_send');
+        if(!(defined('DISABLE_WP_CRON') && DISABLE_WP_CRON) && function_exists('spawn_cron'))spawn_cron();
+    }
+
+    /** The short label of a notification kind, in the reader's language. */
+    private function whatsapp_kind_label($category){
+        $l=['schedule'=>__('Schedule','workforce-one'),'leave'=>__('Leave','workforce-one'),'vacation'=>__('Leave','workforce-one'),
+            'early_leave'=>__('Early leave','workforce-one'),'overtime'=>__('Overtime','workforce-one'),'swap'=>__('Shift swap','workforce-one'),
+            'correction'=>__('Attendance correction','workforce-one'),'system'=>__('Approval needed','workforce-one'),'task'=>__('Tasks','workforce-one'),
+            'payroll'=>__('Payroll','workforce-one'),'signout_reminder'=>__('Sign-out reminder','workforce-one'),'attendance'=>__('Attendance','workforce-one')];
+        return $l[$category]??__('Workforce One','workforce-one');
+    }
+
+    /** A neutral line for a kind: what happened, never the details (owner: never the notification's own text). */
+    private function whatsapp_neutral_line($category,$seed){
+        $lines=[
+            'schedule'=>[__('your schedule has an update.','workforce-one'),__('there is an update to your schedule.','workforce-one')],
+            'leave'=>[__('there is an update on a leave request.','workforce-one'),__('a leave request has news for you.','workforce-one')],
+            'swap'=>[__('there is an update on a shift swap.','workforce-one'),__('a shift swap has news for you.','workforce-one')],
+            'correction'=>[__('there is an update on an attendance correction.','workforce-one'),__('an attendance correction has news for you.','workforce-one')],
+            'system'=>[__('a request is waiting for you.','workforce-one'),__('something needs your decision.','workforce-one')],
+        ];
+        $lines['vacation']=$lines['leave'];
+        $list=$lines[$category]??[__('you have a new notification.','workforce-one'),__('there is something new for you.','workforce-one')];
+        return MessageText::variant($list,$seed);
+    }
+
+    private function whatsapp_notify_text($uid,$category,$link){
+        $switched=switch_to_locale(get_user_locale((int)$uid));
+        $first=MessageText::firstName($this->whatsapp_person_name($uid));
+        $line=$this->whatsapp_neutral_line($category,(int)$uid+(int)gmdate('z'));
+        $text=MessageText::compose($this->whatsapp_kind_label($category),$first,$link!==''?$line.' '.__('Open:','workforce-one'):$line,$link);
+        if($switched)restore_previous_locale();
+        return $text;
+    }
+
+    private function whatsapp_person_name($uid){
+        $emp=$this->services()->people()->employeeByUser((int)$uid);
+        if($emp&&!empty($emp->name))return (string)$emp->name;
+        $u=get_userdata((int)$uid);
+        return $u?(string)$u->display_name:'';
+    }
+
+    /** Whether a confirmed contact must send START again before anything else is sent to them (owner Q15: every 180 days). */
+    private function whatsapp_needs_reconfirm($c,array $s){
+        $days=(int)$s['reconfirm_days'];
+        return $days>0 && !empty($c->confirmed_at) && strtotime((string)$c->confirmed_at.' UTC')<time()-$days*86400;
+    }
+
+    // ------------------------------------------------------------------ the minute job
+
+    /** WP-Cron, every minute while on: the number's state, received messages, sending, delivery states, cleanup. */
+    public function whatsapp_tick(){
+        if(!(bool)get_option('ews_feature_whatsapp')){wp_clear_scheduled_hook('ews_whatsapp_tick');return;}
+        if(!$this->whatsapp_on())return;
+        $deadline=time()+25;
+        $state=$this->whatsapp_health();
+        $now=time();
+        if($now-(int)($state['checked_at']??0)>=300 || !empty($state['recheck']))$this->whatsapp_health_check();
+        if($this->whatsapp_can_talk())$this->whatsapp_poll($deadline);
+        if($this->whatsapp_can_talk())$this->whatsapp_reconcile($deadline);
+        $this->whatsapp_send_due($deadline);
+        if($this->whatsapp_can_talk() && $now-(int)($state['synced_at']??0)>=300)$this->whatsapp_status_sync($deadline);
+        if($now-(int)($state['cleaned_at']??0)>=3600)$this->whatsapp_cleanup();
+    }
+
+    /** The single event after a notification: sends what is due. */
+    public function whatsapp_send_event(){
+        if($this->whatsapp_on())$this->whatsapp_send_due(time()+20);
+    }
+
+    /** A key, a chosen number that works, and no stop in force (a refused key, a missing account, the gateway's rate limit). */
+    private function whatsapp_can_talk(){
+        $h=$this->whatsapp_health();
+        if((int)($h['stop_until']??0)>time())return false;
+        return $this->whatsapp_gateway()['account_id']!=='' && $this->whatsapp_key()!=='' && ($h['status']??'')==='ACTIVE';
+    }
+
+    /** Reads the chosen number's state; tells the administrators when it stops or starts working. */
+    private function whatsapp_health_check(){
+        $g=$this->whatsapp_gateway();$key=$this->whatsapp_key();
+        $before=$this->whatsapp_health();
+        $was=(string)($before['status']??'');
+        $now=time();
+        $set=['checked_at'=>$now,'recheck'=>0];
+        if($key===''||$g['account_id']===''){$set['status']='NOT_SET';$this->whatsapp_health_set($set);return;}
+        [$code,$body,,$err]=$this->whatsapp_http(UmGateway::accountRequest($key,$g['account_id']));
+        if($code===401)$set+=['status'=>'KEY','last_error'=>'auth'];
+        elseif($code===403)$set+=['status'=>'SCOPE','last_error'=>'scope'];
+        elseif($code===404)$set+=['status'=>'MISSING','last_error'=>'account'];
+        elseif($code>=200&&$code<300&&($a=UmGateway::parseAccount($body))){
+            $set+=['status'=>$a['status'],'phone'=>$a['phone'],'blocked_until'=>$a['blocked_until'],'sync'=>$a['sync']?1:0,'interval'=>$a['interval']];
+            if($a['status']==='ACTIVE'&&empty($before['first_active']))$set['first_active']=$now;
+            if($a['status']==='ACTIVE')$set['stop_until']=0;
+        }else{
+            $set['last_error']=$code?'http_'.$code:($err!==''?$err:'unreachable');
+            $this->whatsapp_health_set($set);
+            return;   // not reached: the state stays as it was
+        }
+        $this->whatsapp_health_set($set);
+        $is=(string)$set['status'];
+        if($was!==''&&$was!==$is&&($was==='ACTIVE'||$is==='ACTIVE')){
+            $this->audit($is==='ACTIVE'?'whatsapp_reconnected':'whatsapp_disconnected','settings',0,'WhatsApp number '.$is);
+            if($is!=='ACTIVE'&&$now-(int)($before['alarm_at']??0)>=6*3600){
+                $this->whatsapp_health_set(['alarm_at'=>$now]);
+                foreach(get_users(['capability'=>'manage_options','fields'=>'ID']) as $uid){
+                    $this->notify((int)$uid,'system',__('WhatsApp is disconnected','workforce-one'),
+                        __('The company WhatsApp number stopped working at Unlimited Messaging. Nothing is sent until it is linked again; open Feature Configuration.','workforce-one'),
+                        ['url'=>admin_url('admin.php?page=ews31-features#wfo-wa'),'push'=>false,'whatsapp'=>false]);
+                }
+            }
+        }
+    }
+
+    /** Received messages since the cursor, oldest first; each handled once (the inbound table's unique key is the claim). */
+    private function whatsapp_poll($deadline){
+        $this->ews_with_lock('wa_poll',function()use($deadline){
+            $g=$this->whatsapp_gateway();$key=$this->whatsapp_key();$s=$this->whatsapp_settings();
+            $poll=$this->option('ews_whatsapp_poll');$poll=is_array($poll)?$poll:[];
+            $now=time();
+            $cursor=(int)($poll['cursor']??0);
+            $after=PollWindow::after($cursor,(int)($poll['start']??$now),$now,(int)$s['catchup_hours']);
+            $handled=0;
+            for($page=1;$page<=3&&time()<$deadline;$page++){
+                [$code,$body,$retry,$err]=$this->whatsapp_http(UmGateway::inboundRequest($key,$g['account_id'],PollWindow::iso($after),$page),$deadline);
+                $list=$code>=200&&$code<300?UmGateway::parseInbound($body,$g['account_id']):null;
+                if($list===null){
+                    $poll['last_error']=$code?'http_'.$code:($err!==''?$err:'unreachable');$poll['last_try']=$now;
+                    if(in_array($code,[401,403,404,429],true))$this->whatsapp_stop(UmGateway::sendResult($code,'',$retry));
+                    update_option('ews_whatsapp_poll',$poll,false);
+                    return;
+                }
+                foreach($list['items'] as $m){
+                    if(time()>=$deadline||$handled>=30)break 2;
+                    $at=PollWindow::time($m['at']);
+                    $this->whatsapp_handle_inbound($m,$at,$now,$s,$g['account_id']);
+                    $cursor=PollWindow::advance($cursor,$at);
+                    $handled++;
+                }
+                if($page>=$list['pages'])break;
+            }
+            $poll['cursor']=$cursor;$poll['last_ok']=$now;$poll['last_try']=$now;$poll['last_error']='';
+            if(empty($poll['start']))$poll['start']=$now;
+            update_option('ews_whatsapp_poll',$poll,false);
+        },null,0);
+    }
+
+    /**
+     * One received message. Unknown and hidden numbers get no answer; only a count is kept (owner N10). The text is never stored.
+     * @param array{id:string,from:?string,text:string,at:string} $m @param array<string,mixed> $s
+     */
+    private function whatsapp_handle_inbound(array $m,$at,$now,array $s,$account){
+        $store=$this->whatsapp_store();
+        $key=hash('sha256','um|'.$account.'|'.$m['id']);
+        $from=$m['from'];
+        $hash=$from!==null?$this->whatsapp_number_hash($from):'';
+        $row=['from_hash'=>$hash,'kind'=>'new','sent_at'=>$at?$this->whatsapp_utc($at):null];
+        if(!$store->claimInbound($key,$row))return;   // handled already
+        if(PollWindow::tooOld($at,$now,(int)$s['catchup_hours'])){$store->updateInbound($key,['kind'=>'old']);return;}
+        if($from===null){$store->updateInbound($key,['kind'=>'hidden']);return;}
+        $c=$store->contactByHash($hash);
+        if(!$c||$c->state==='off'){$store->updateInbound($key,['kind'=>'unknown']);return;}
+        $uid=(int)$c->user_id;
+        [$kind,$code]=ReplyParser::parse($m['text']);
+        $store->updateInbound($key,['kind'=>$kind,'user_id'=>$uid]);
+        $late=PollWindow::late($at,$now);
+        if($kind===ReplyParser::START){
+            if($store->inboundCount($hash,'bad',$this->whatsapp_utc($now-3600))>=Codes::BAD_PER_HOUR){$store->updateInbound($key,['kind'=>'locked']);return;}
+            $ok=!empty($c->code_hash) && !empty($c->code_expires) && strtotime((string)$c->code_expires.' UTC')>=($at?:$now)-60
+                && hash_equals((string)$c->code_hash,Codes::hash($code,$this->whatsapp_secret('hash')));
+            if(!$ok){$store->updateInbound($key,['kind'=>'bad']);return;}
+            $store->saveContact($uid,['state'=>'confirmed','code_hash'=>null,'code_expires'=>null,'confirmed_at'=>$this->whatsapp_utc($now),'last_in_at'=>$this->whatsapp_utc($now),'undeliverable'=>0]);
+            $this->whatsapp_audit_as($uid,'whatsapp_confirmed','Linked WhatsApp '.PhoneNumber::mask($from));
+            $this->whatsapp_reply($uid,'confirm',$late);
+            return;
+        }
+        $store->saveContact($uid,['last_in_at'=>$this->whatsapp_utc($now)]);
+        if($kind===ReplyParser::STOP && $c->state==='confirmed'){
+            $store->saveContact($uid,['state'=>'stopped']);
+            $this->whatsapp_audit_as($uid,'whatsapp_stopped','STOP from WhatsApp');
+            $this->whatsapp_reply($uid,'stop',$late,true);
+            return;
+        }
+        if($kind===ReplyParser::HELP && $c->state==='confirmed')$this->whatsapp_reply($uid,'help',$late);
+    }
+
+    /** An answer to what the person sent (never held by quiet hours or the per-person limits); skipped when it was read late. */
+    private function whatsapp_reply($uid,$what,$late,$force=false){
+        if($late)return;
+        $switched=switch_to_locale(get_user_locale((int)$uid));
+        $first=MessageText::firstName($this->whatsapp_person_name($uid));
+        $line=$what==='confirm'?__('your number is linked. You will get the notifications you chose. Send STOP at any time to turn them off.','workforce-one')
+            :($what==='stop'?__('WhatsApp messages are off. You can turn them back on from My Profile.','workforce-one')
+            :__('this number sends you Workforce One notifications. Send STOP to turn them off; manage them from My Profile.','workforce-one'));
+        $text=MessageText::compose('',$first,$line,'');
+        if($switched)restore_previous_locale();
+        $this->whatsapp_queue_row($uid,$force?'final':'reply','',$text,$this->whatsapp_utc(time()+1800));
+    }
+
+    /** An Audit Log row in the name of the person who sent the message (the job runs as nobody). */
+    private function whatsapp_audit_as($uid,$action,$details){
+        $prev=get_current_user_id();
+        wp_set_current_user((int)$uid);
+        $this->audit($action,'whatsapp',(int)$uid,$details);
+        wp_set_current_user($prev);
+    }
+
+    /** A site-wide stop after the gateway refused the key, the scope or the account, or asked us to slow down. @param array<string,mixed> $r */
+    private function whatsapp_stop(array $r){
+        $wait=$r['code']==='rate'?(int)$r['retry_after']:600;
+        $this->whatsapp_health_set(['stop_until'=>time()+$wait,'last_error'=>(string)$r['code'],'recheck'=>1]);
+    }
+
+    /** Sends what is due within the time left: limits, quiet hours, a gap between sends; a person's waiting notifications as one summary. */
+    private function whatsapp_send_due($deadline){
+        $store=$this->whatsapp_store();
+        $nowUtc=$this->whatsapp_utc();
+        $store->expire($nowUtc);
+        if(!$this->whatsapp_can_talk())return;
+        $this->ews_with_lock('wa_send',function()use($deadline,$store){
+            $s=$this->whatsapp_settings();$g=$this->whatsapp_gateway();$key=$this->whatsapp_key();
+            $warm=Pacing::warm((int)($this->whatsapp_health()['first_active']??0),time(),(int)$s['warmup_days']);
+            $sent=0;
+            foreach($store->due($this->whatsapp_utc(),20) as $row){
+                if(time()>=$deadline-2)break;
+                $reply=in_array($row->kind,['confirm','reply','final','test'],true);
+                $local=(int)current_time('G')*60+(int)current_time('i');
+                if(!$reply&&Pacing::quiet($local,Pacing::minutes($s['quiet_from']),Pacing::minutes($s['quiet_until']))){
+                    $store->update((int)$row->id,['next_try_at'=>$this->whatsapp_utc(time()+Pacing::untilOpen($local,Pacing::minutes($s['quiet_from']),Pacing::minutes($s['quiet_until']))*60)]);
+                    continue;
+                }
+                $counts=$store->sentCounts((int)$row->user_id,$this->whatsapp_day_start_utc(),$this->whatsapp_utc(time()-3600),$this->whatsapp_utc(time()-60));
+                $go=Pacing::decide($s,$counts,$warm,$reply);
+                if($go===Pacing::LATER){$store->update((int)$row->id,['next_try_at'=>$this->whatsapp_utc(time()+60)]);continue;}
+                if($go===Pacing::WAIT){$store->update((int)$row->id,['next_try_at'=>$this->whatsapp_utc(strtotime($this->whatsapp_day_start_utc().' UTC')+86400+60)]);continue;}
+                $contact=$store->contactByUser((int)$row->user_id);
+                $okState=$contact&&($contact->state==='confirmed'||$row->kind==='final');
+                $to=$okState?$this->whatsapp_number_open($contact):'';
+                if($to===''){$store->update((int)$row->id,['status'=>'failed','error'=>'no_contact','body'=>null]);continue;}
+                $text=(string)$row->body;$merged=[];
+                if($row->kind==='notify'){
+                    $others=array_values(array_filter($store->queuedFor((int)$row->user_id),function($x)use($row){return $x->kind==='notify'&&(int)$x->id!==(int)$row->id&&strtotime((string)$x->next_try_at.' UTC')<=time();}));
+                    if($others){$merged=array_map(function($x){return (int)$x->id;},$others);$text=$this->whatsapp_digest_text((int)$row->user_id,array_merge([$row],$others),$s);}
+                }
+                if(!$store->claim((int)$row->id,$this->whatsapp_utc()))continue;
+                if($merged)$store->updateMany($merged,['status'=>'merged','body'=>null]);
+                if($sent>0){$gap=(int)apply_filters('ews_whatsapp_gap',Pacing::gap(random_int(0,1000)));if($gap>0&&time()+$gap<$deadline-2)sleep($gap);}
+                [$code,$body,$retry,$err]=$this->whatsapp_http(UmGateway::sendRequest($key,$g['account_id'],$to,$text,$reply),$deadline);
+                $r=$code?UmGateway::sendResult($code,$body,$retry):['result'=>'unknown','code'=>$err!==''?'net':'net','id'=>'','status'=>'','retry_after'=>0];
+                $done=['body_hash'=>hash('sha256',$text)];
+                if($r['result']==='ok'){$store->update((int)$row->id,$done+['status'=>'sent','sent_at'=>$this->whatsapp_utc(),'provider_id'=>substr($r['id'],0,64),'gw_status'=>substr($r['status'],0,14),'body'=>null,'error'=>null]);$sent++;}
+                elseif($r['result']==='unknown'){$store->update((int)$row->id,$done+['status'=>'unknown','sent_at'=>$this->whatsapp_utc(),'body'=>$text,'error'=>substr((string)$r['code'],0,160)]);$sent++;}
+                elseif($r['result']==='final'){$store->update((int)$row->id,['status'=>'failed','error'=>UmGateway::errorText($r['code'].' '.$body,$key),'body'=>null]);}
+                elseif($r['result']==='stop'){
+                    $store->update((int)$row->id,['status'=>'queued','tries'=>max(0,(int)$row->tries),'next_try_at'=>$this->whatsapp_utc(time()+60)]);
+                    if($merged)$store->updateMany($merged,['status'=>'queued','body'=>null]);
+                    $this->whatsapp_stop($r);
+                    break;
+                }else{
+                    $tries=(int)$row->tries+1;
+                    $store->update((int)$row->id,$tries>=5?['status'=>'failed','error'=>$r['code'],'body'=>null]:['status'=>'queued','next_try_at'=>$this->whatsapp_utc(time()+min(1800,60*(2**$tries))),'error'=>$r['code']]);
+                }
+                if($r['result']!=='stop')$this->whatsapp_health_set(['last_send'=>time()]);
+            }
+        },null,0);
+    }
+
+    /** One message for several waiting notifications: how many, of which kinds, and the app. @param list<object> $rows @param array<string,mixed> $s */
+    private function whatsapp_digest_text($uid,array $rows,array $s){
+        $switched=switch_to_locale(get_user_locale((int)$uid));
+        $kinds=array_values(array_unique(array_map(function($r){return $this->whatsapp_kind_label((string)$r->category);},$rows)));
+        $first=MessageText::firstName($this->whatsapp_person_name($uid));
+        /* translators: 1: how many, 2: their kinds */
+        $line=sprintf(_n('you have %1$d new notification (%2$s).','you have %1$d new notifications (%2$s).',count($rows),'workforce-one'),count($rows),implode('، ',$kinds));
+        $link=$s['include_link']?(string)$this->app_home_url():'';
+        $text=MessageText::compose('',$first,$link!==''?$line.' '.__('Open:','workforce-one'):$line,$link);
+        if($switched)restore_previous_locale();
+        return $text;
+    }
+
+    /** A send that timed out: looked for among our sent messages, so it is never sent twice; not found twice, it is sent again. */
+    private function whatsapp_reconcile($deadline){
+        $store=$this->whatsapp_store();$g=$this->whatsapp_gateway();$key=$this->whatsapp_key();
+        foreach($store->unsure($this->whatsapp_utc(time()-300)) as $row){
+            if(time()>=$deadline-5)return;
+            $c=$store->contactByUser((int)$row->user_id);
+            $to=$c?$this->whatsapp_number_open($c):'';
+            if($to===''){$store->update((int)$row->id,['status'=>'failed','error'=>'no_contact','body'=>null]);continue;}
+            $since=strtotime((string)($row->claimed_at?:$row->created_at).' UTC')-60;
+            [$code,$body]=$this->whatsapp_http(UmGateway::outboundRequest($key,$g['account_id'],PollWindow::iso($since),$to),$deadline);
+            $list=$code>=200&&$code<300?UmGateway::parseOutbound($body):null;
+            if($list===null)continue;
+            $found=null;foreach($list as $o)if($o['hash']===(string)$row->body_hash){$found=$o;break;}
+            if($found){$store->update((int)$row->id,['status'=>'sent','provider_id'=>substr($found['id'],0,64),'gw_status'=>substr($found['status'],0,14),'body'=>null,'error'=>null]);continue;}
+            if((string)$row->gw_status==='CHECKED')$store->update((int)$row->id,['status'=>$row->body!==null?'queued':'failed','gw_status'=>null,'sent_at'=>null,'next_try_at'=>$this->whatsapp_utc()]);
+            else $store->update((int)$row->id,['gw_status'=>'CHECKED']);
+        }
+    }
+
+    /** The gateway's delivery states for the last two hours; three undeliverable messages pause a contact (and tell the person in the app). */
+    private function whatsapp_status_sync($deadline){
+        $this->whatsapp_health_set(['synced_at'=>time()]);
+        $store=$this->whatsapp_store();$g=$this->whatsapp_gateway();
+        $mine=[];foreach($store->sentSince($this->whatsapp_utc(time()-7200)) as $r)$mine[(string)$r->provider_id]=$r;
+        if(!$mine)return;
+        [$code,$body]=$this->whatsapp_http(UmGateway::outboundRequest($this->whatsapp_key(),$g['account_id'],PollWindow::iso(time()-7200)),$deadline);
+        $list=$code>=200&&$code<300?UmGateway::parseOutbound($body):null;
+        foreach((array)$list as $o){
+            $r=$mine[$o['id']]??null;
+            if(!$r||$o['status']===''||$o['status']===(string)$r->gw_status)continue;
+            $bad=in_array($o['status'],['FAILED','UNDELIVERABLE'],true);
+            $store->update((int)$r->id,['gw_status'=>substr($o['status'],0,14)]+($bad?['status'=>'failed','error'=>strtolower($o['status'])]:[]));
+            if($o['status']!=='UNDELIVERABLE')continue;
+            $c=$store->contactByUser((int)$r->user_id);
+            if(!$c||$c->state!=='confirmed')continue;
+            $n=(int)$c->undeliverable+1;
+            $store->saveContact((int)$r->user_id,['undeliverable'=>$n]+($n>=3?['state'=>'paused']:[]));
+            if($n>=3)$this->notify((int)$r->user_id,'system',__('WhatsApp paused','workforce-one'),
+                __('Our WhatsApp messages are not reaching your number, so they are paused. Check your number on My Profile and link it again.','workforce-one'),
+                ['url'=>$this->app_view_url('profile'),'push'=>false,'whatsapp'=>false]);
+        }
+    }
+
+    /** Hourly: old messages and received-message records go after 30 days; a sent text is cleared after a day (owner Q12). */
+    private function whatsapp_cleanup(){
+        $s=$this->whatsapp_settings();
+        $this->whatsapp_store()->purge($this->whatsapp_utc(time()-(int)$s['retention_days']*86400),$this->whatsapp_utc(time()-86400));
+        $this->whatsapp_health_set(['cleaned_at'=>time()]);
+    }
+
+    /** Keeps the minute job while on (cheap: the autoloaded switch); never schedules it while off. */
+    public function whatsapp_schedule(){
+        if(!$this->whatsapp_on())return;
+        if(wp_next_scheduled('ews_whatsapp_tick')===false)wp_schedule_event(time()+30,'ews_wa_minute','ews_whatsapp_tick');
+    }
+
+    // ------------------------------------------------------------------ My Profile
+
+    /** The My Profile card, '' while off. */
+    private function whatsapp_profile_card(){
+        if(!$this->whatsapp_on())return '';
+        $uid=get_current_user_id();
+        $store=$this->whatsapp_store();
+        $c=$store->contactByUser($uid);
+        $s=$this->whatsapp_settings();
+        $state=!$c||in_array($c->state,['off','stopped'],true)?'none':(string)$c->state;
+        if($state==='confirmed'&&$this->whatsapp_needs_reconfirm($c,$s))$state='reconfirm';
+        $code='';
+        if(in_array($state,['pending','reconfirm'],true)){
+            $code=(string)get_transient('ews_wa_code_'.$uid);
+            $valid=$c&&!empty($c->code_expires)&&strtotime((string)$c->code_expires.' UTC')>time();
+            if($code===''||!$valid)$code=$this->whatsapp_new_code($uid,$c)?:'';
+        }
+        $number=$c?$this->whatsapp_number_open($c):'';
+        $health=$this->whatsapp_health();
+        $company=(string)($health['phone']??$this->whatsapp_gateway()['phone']);
+        $words=['start'=>_x('START','the word sent from WhatsApp to link a number','workforce-one')];
+        $policy=$this->whatsapp_policy();
+        $off=$c?json_decode((string)($c->prefs??''),true):[];
+        $kinds=[];
+        foreach($this->notification_policy_categories() as $k=>$cat)if(!empty($policy[$k]))$kinds[$k]=['label'=>$this->whatsapp_kind_label($k),'on'=>!(is_array($off)&&in_array($k,$off,true))];
+        wp_enqueue_style('workforce-one-app-whatsapp');
+        return $this->render_template('app/whatsapp-card',[
+            'state'=>$state,'number'=>$number!==''?PhoneNumber::pretty($number):'','code'=>$code,'company'=>$company!==''?PhoneNumber::pretty($company):'',
+            'wa_link'=>$company!==''&&$code!==''?'https://wa.me/'.PhoneNumber::digits($company).'?text='.rawurlencode($words['start'].' '.$code):'',
+            'start_word'=>$words['start'],'kinds'=>$kinds,'settings'=>$s,'post_url'=>admin_url('admin-post.php'),
+            'notice'=>sanitize_key($_GET['wa']??''), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- message after saving
+        ]);
+    }
+
+    /** A new code for the person (at most 3 an hour); its hash and expiry are stored. @return string|false */
+    private function whatsapp_new_code($uid,$c){
+        $now=time();
+        $since=$c&&!empty($c->codes_since)?strtotime((string)$c->codes_since.' UTC'):0;
+        $made=$c&&$since>$now-3600?(int)$c->codes_made:0;
+        if($made>=Codes::MADE_PER_HOUR)return false;
+        $code=Codes::make(random_bytes(Codes::LENGTH));
+        $this->whatsapp_store()->saveContact((int)$uid,['code_hash'=>Codes::hash($code,$this->whatsapp_secret('hash')),'code_expires'=>$this->whatsapp_utc($now+Codes::MINUTES*60),
+            'codes_made'=>$made+1,'codes_since'=>$made?$c->codes_since:$this->whatsapp_utc($now)]);
+        set_transient('ews_wa_code_'.(int)$uid,$code,Codes::MINUTES*60);
+        return $code;
+    }
+
+    private function whatsapp_profile_redirect($code){
+        wp_safe_redirect(add_query_arg('wa',$code,$this->app_view_url('profile')).'#wfo-wa');
+        exit;
+    }
+
+    /** The person types their number and agrees; they then send START from it. */
+    public function whatsapp_number_save(){
+        if(!is_user_logged_in())wp_die('You must be logged in.');
+        check_admin_referer('ews_whatsapp_number');
+        if(!$this->whatsapp_on())$this->whatsapp_profile_redirect('off');
+        if(!SecretBox::available())$this->whatsapp_profile_redirect('storage');
+        if(empty($_POST['consent']))$this->whatsapp_profile_redirect('consent');
+        $number=PhoneNumber::normalise(sanitize_text_field(wp_unslash($_POST['number']??'')));
+        if($number===null)$this->whatsapp_profile_redirect('number');
+        $uid=get_current_user_id();
+        $store=$this->whatsapp_store();
+        $hash=$this->whatsapp_number_hash($number);
+        $other=$store->contactByHash($hash);
+        if($other&&(int)$other->user_id!==$uid&&$other->state!=='off'&&$other->state!=='pending')$this->whatsapp_profile_redirect('taken');   // owner Q8: one person per number
+        $mine=$store->contactByUser($uid);
+        $store->releaseHash($hash,$uid);
+        $store->saveContact($uid,['number_sealed'=>SecretBox::seal($number,$this->whatsapp_secret('number')),'number_hash'=>$hash,'state'=>'pending','confirmed_at'=>null,'undeliverable'=>0]);
+        delete_transient('ews_wa_code_'.$uid);
+        if($this->whatsapp_new_code($uid,$mine?$store->contactByUser($uid):null)===false)$this->whatsapp_profile_redirect('codes');
+        $this->audit('whatsapp_number_set','whatsapp',$uid,'WhatsApp number typed '.PhoneNumber::mask($number).', waiting for START');
+        $this->whatsapp_profile_redirect('waiting');
+    }
+
+    /** Which kinds come on WhatsApp, among those the administrator turned on. */
+    public function whatsapp_prefs_save(){
+        if(!is_user_logged_in())wp_die('You must be logged in.');
+        check_admin_referer('ews_whatsapp_prefs');
+        if(!$this->whatsapp_on())$this->whatsapp_profile_redirect('off');
+        $want=array_map('sanitize_key',(array)wp_unslash($_POST['kinds']??[]));
+        $off=[];foreach(array_keys(array_filter($this->whatsapp_policy())) as $k)if(!in_array($k,$want,true))$off[]=$k;
+        $this->whatsapp_store()->saveContact(get_current_user_id(),['prefs'=>wp_json_encode($off)]);
+        $this->whatsapp_profile_redirect('saved');
+    }
+
+    /** A test message to the person's own number (at most 3 an hour). */
+    public function whatsapp_test_send(){
+        if(!is_user_logged_in())wp_die('You must be logged in.');
+        check_admin_referer('ews_whatsapp_test_send');
+        if(!$this->whatsapp_on())$this->whatsapp_profile_redirect('off');
+        $uid=get_current_user_id();
+        $c=$this->whatsapp_store()->contactByUser($uid);
+        if(!$c||$c->state!=='confirmed')$this->whatsapp_profile_redirect('not_linked');
+        $n=(int)get_transient('ews_wa_tests_'.$uid);
+        if($n>=3)$this->whatsapp_profile_redirect('tests');
+        set_transient('ews_wa_tests_'.$uid,$n+1,HOUR_IN_SECONDS);
+        $switched=switch_to_locale(get_user_locale($uid));
+        $text=MessageText::compose('',MessageText::firstName($this->whatsapp_person_name($uid)),__('this is a test message. WhatsApp notifications work.','workforce-one'),'');
+        if($switched)restore_previous_locale();
+        $this->whatsapp_queue_row($uid,'test','',$text,$this->whatsapp_utc(time()+1800));
+        $this->whatsapp_kick();
+        $this->whatsapp_profile_redirect('test');
+    }
+
+    /** The person turns WhatsApp off: their number is forgotten. */
+    public function whatsapp_off(){
+        if(!is_user_logged_in())wp_die('You must be logged in.');
+        check_admin_referer('ews_whatsapp_off');
+        if(!$this->whatsapp_on())$this->whatsapp_profile_redirect('off');
+        $this->whatsapp_forget(get_current_user_id(),'Turned off WhatsApp');
+        $this->whatsapp_profile_redirect('turned_off');
+    }
+
+    private function whatsapp_forget($uid,$why){
+        $store=$this->whatsapp_store();
+        if(!$store->exists()||!$store->contactByUser((int)$uid))return;
+        $store->saveContact((int)$uid,['state'=>'off','number_sealed'=>null,'number_hash'=>null,'code_hash'=>null,'code_expires'=>null,'confirmed_at'=>null]);
+        foreach($store->queuedFor((int)$uid) as $r)$store->update((int)$r->id,['status'=>'expired','body'=>null]);
+        delete_transient('ews_wa_code_'.(int)$uid);
+        $this->audit('whatsapp_off','whatsapp',(int)$uid,$why);
+    }
+
+    /** A deleted WordPress user: their contact goes too. */
+    public function whatsapp_user_deleted($uid){
+        if((bool)get_option('ews_feature_whatsapp')||get_option('ews_whatsapp_tables'))$this->whatsapp_forget((int)$uid,'WordPress user deleted');
+    }
+
+    // ------------------------------------------------------------------ Feature Configuration
+
+    /** The card's data. Full numbers are shown only on request, and each showing is written to the Audit Log (owner Q9). */
+    private function whatsapp_features_view(){
+        $on=(bool)get_option('ews_feature_whatsapp');
+        $view=['on'=>$on,'key_state'=>$this->whatsapp_key_state(),'sodium'=>SecretBox::available(),'gateway'=>$this->whatsapp_gateway(),'settings'=>$this->whatsapp_settings(),
+            'health'=>$this->whatsapp_health(),'poll'=>is_array($this->option('ews_whatsapp_poll'))?$this->option('ews_whatsapp_poll'):[],
+            'accounts'=>is_array($a=get_transient('ews_wa_accounts'))?$a:[],'counts'=>[],'sent_today'=>0,'people'=>null,
+            'people_url'=>add_query_arg('wa_people',1,admin_url('admin.php?page=ews31-features')).'#wfo-wa','cron_disabled'=>defined('DISABLE_WP_CRON')&&DISABLE_WP_CRON,
+            'wp_cron_url'=>site_url('wp-cron.php'),'can'=>current_user_can('manage_options')];
+        if($on&&$this->whatsapp_store()->exists()){
+            $store=$this->whatsapp_store();
+            $view['counts']=$store->contactCounts();
+            $view['sent_today']=(int)($store->outboxCounts($this->whatsapp_day_start_utc())['sent']??0);
+            $view['waiting']=(int)($store->outboxCounts($this->whatsapp_day_start_utc())['queued']??0);
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read; it is audited
+            if(!empty($_GET['wa_people'])&&$view['can']){
+                $people=[];
+                foreach($store->contacts(500) as $c){
+                    $n=$this->whatsapp_number_open($c);
+                    $people[]=['user_id'=>(int)$c->user_id,'name'=>$this->whatsapp_person_name((int)$c->user_id),'number'=>$n!==''?PhoneNumber::pretty($n):'—','state'=>(string)$c->state,
+                        'since'=>$c->confirmed_at?get_date_from_gmt((string)$c->confirmed_at,'j M Y'):'—'];
+                }
+                $view['people']=$people;
+                $this->audit('whatsapp_numbers_viewed','settings',0,'Viewed '.count($people).' WhatsApp numbers');
+            }
+        }
+        return $view;
+    }
+
+    /**
+     * The WhatsApp part of the Features form, checked before anything is saved. Only site administrators change it.
+     * @param array<string,mixed> $post unslashed @return array<string,mixed>|null
+     */
+    private function whatsapp_features_validate(array $post){
+        if(!isset($post['whatsapp_present'])||!current_user_can('manage_options'))return null;
+        $was=(bool)get_option('ews_feature_whatsapp');
+        $on=!empty($post['whatsapp_enabled']);
+        [$settings,$error]=WhatsAppSettings::fromPost($post);
+        if($error!==''&&($on||$was))$this->features_redirect(['features_error'=>$error]);
+        $key=trim((string)($post['wa_key']??''));
+        $remove=!empty($post['wa_key_remove']);
+        if($key!==''&&!preg_match('/^[\x21-\x7E]{20,512}$/',$key))$this->features_redirect(['features_error'=>'wa_key']);
+        if($key!==''&&!SecretBox::available())$this->features_redirect(['features_error'=>'wa_storage']);
+        $account=sanitize_text_field((string)($post['wa_account']??$this->whatsapp_gateway()['account_id']));
+        if($on&&!$was){
+            if(!SecretBox::available())$this->features_redirect(['features_error'=>'wa_storage']);
+            $useKey=$key!==''?$key:($remove?'':$this->whatsapp_key());
+            if($useKey==='')$this->features_redirect(['features_error'=>'wa_required']);
+            if($account==='')$this->features_redirect(['features_error'=>'wa_account']);
+            [$code,$body]=$this->whatsapp_http(UmGateway::accountRequest($useKey,$account));
+            $a=$code>=200&&$code<300?UmGateway::parseAccount($body):null;
+            if($code===401)$this->features_redirect(['features_error'=>'wa_key_refused']);
+            if(!$a||$a['status']!=='ACTIVE')$this->features_redirect(['features_error'=>'wa_not_active']);
+            if(!$this->whatsapp_store()->ensureSchema())$this->features_redirect(['features_error'=>'wa_table']);
+        }
+        return ['on'=>$on,'key'=>$key,'remove'=>$remove,'account'=>$account,'settings'=>$settings];
+    }
+
+    /** Saves what whatsapp_features_validate() returned, each part only when it changed. */
+    private function whatsapp_features_save($v){
+        if(!$v)return;
+        $was=(bool)get_option('ews_feature_whatsapp');
+        if($v['key']!==''){
+            update_option('ews_whatsapp_key',SecretBox::seal($v['key'],$this->whatsapp_secret('gateway')),false);
+            $this->audit('whatsapp_key_saved','settings',0,'Unlimited Messaging key saved');
+        }elseif($v['remove']&&get_option('ews_whatsapp_key','')!==''){
+            delete_option('ews_whatsapp_key');
+            $this->audit('whatsapp_key_removed','settings',0,'Unlimited Messaging key removed');
+        }
+        $g=$this->whatsapp_gateway();
+        if($v['account']!==$g['account_id']){
+            $acc=null;foreach((array)get_transient('ews_wa_accounts') as $a)if(is_array($a)&&($a['id']??'')===$v['account'])$acc=$a;
+            update_option('ews_whatsapp_gateway',['account_id'=>$v['account'],'phone'=>(string)($acc['phone']??''),'name'=>(string)($acc['name']??'')],false);
+            $this->audit('whatsapp_account_update','settings',0,'WhatsApp number chosen: '.($acc?PhoneNumber::mask((string)$acc['phone']):$v['account']));
+            $this->whatsapp_health_set(['recheck'=>1,'status'=>'']);
+        }
+        if($v['settings']!==null){
+            $stored=WhatsAppSettings::stored($v['settings']);
+            if(WhatsAppSettings::get($stored)!==$this->whatsapp_settings()){
+                if($stored)update_option('ews_whatsapp_settings',$stored,false);else delete_option('ews_whatsapp_settings');
+                $this->audit('whatsapp_settings_update','settings',0,$stored?wp_json_encode($stored):'defaults');
+            }
+        }
+        if($was===$v['on'])return;
+        if($v['on']){
+            if(!get_option('ews_whatsapp_tables'))update_option('ews_whatsapp_tables',1,false);
+            // Autoloaded, so notify() reads the switch without a query on every request.
+            if(get_option('ews_feature_whatsapp',null)===null)add_option('ews_feature_whatsapp',1,'','yes');else update_option('ews_feature_whatsapp',1);
+            $poll=$this->option('ews_whatsapp_poll');$poll=is_array($poll)?$poll:[];
+            $poll['start']=time();$poll['cursor']=0;
+            update_option('ews_whatsapp_poll',$poll,false);
+            $this->whatsapp_health_set(['recheck'=>1,'stop_until'=>0]);
+            $this->ews_wa_on=null;
+            if(wp_next_scheduled('ews_whatsapp_tick')===false)wp_schedule_event(time()+30,'ews_wa_minute','ews_whatsapp_tick');
+        }else{
+            update_option('ews_feature_whatsapp',0);
+            wp_clear_scheduled_hook('ews_whatsapp_tick');
+            wp_clear_scheduled_hook('ews_whatsapp_send');
+            $this->ews_wa_on=false;
+        }
+        $this->audit('whatsapp_feature_update','settings',0,$v['on']?'enabled':'disabled');
+    }
+
+    /** "Test connection": lists the WhatsApp numbers the saved key can use; with exactly one, it is chosen. */
+    public function whatsapp_test_connection(){
+        if(!current_user_can('manage_options'))wp_die('Access denied');
+        check_admin_referer('ews_whatsapp_test_connection');
+        $key=$this->whatsapp_key();
+        if($key==='')$this->features_redirect(['features_error'=>'wa_required']);
+        [$code,$body,,$err]=$this->whatsapp_http(UmGateway::accountsRequest($key));
+        if($code===401)$this->features_redirect(['features_error'=>'wa_key_refused']);
+        if($code===403)$this->features_redirect(['features_error'=>'wa_scope']);
+        $list=$code>=200&&$code<300?UmGateway::parseAccounts($body):null;
+        if($list===null)$this->features_redirect(['features_error'=>'wa_unreachable']);
+        if(!$list)$this->features_redirect(['features_error'=>'wa_no_number']);
+        set_transient('ews_wa_accounts',$list,DAY_IN_SECONDS);
+        if(count($list)===1&&$this->whatsapp_gateway()['account_id']!==$list[0]['id']){
+            update_option('ews_whatsapp_gateway',['account_id'=>$list[0]['id'],'phone'=>$list[0]['phone'],'name'=>$list[0]['name']],false);
+            $this->audit('whatsapp_account_update','settings',0,'WhatsApp number chosen: '.PhoneNumber::mask($list[0]['phone']));
+        }
+        $this->whatsapp_health_set(['recheck'=>1]);
+        if($this->whatsapp_on())$this->whatsapp_health_check();
+        $this->features_redirect(['features_saved'=>1,'wa_tested'=>count($list)]);
+    }
+
+    /** An administrator turns a person's WhatsApp off (Feature Configuration → the linked people). */
+    public function whatsapp_admin_off(){
+        if(!current_user_can('manage_options'))wp_die('Access denied');
+        $uid=absint($_POST['user_id']??0);
+        check_admin_referer('ews_whatsapp_admin_off_'.$uid);
+        $this->whatsapp_forget($uid,'Turned off by an administrator');
+        $this->features_redirect(['features_saved'=>1,'wa_people'=>1]);
+    }
+
+    /** The Notification Settings column, saved only while on (a form without it keeps the saved choices). */
+    private function whatsapp_policy_save(array $post){
+        if(!$this->whatsapp_on()||!isset($post['wa_policy_present']))return;
+        $kinds=array_keys($this->notification_policy_categories());
+        $new=WhatsAppSettings::policyFromPost($post['wa_policy']??[],$kinds);
+        if($new===$this->whatsapp_policy())return;
+        update_option('ews_whatsapp_policy',$new,false);
+        $this->audit('whatsapp_policy_update','settings',0,'WhatsApp: '.implode(', ',array_keys(array_filter($new))));
+    }
+}

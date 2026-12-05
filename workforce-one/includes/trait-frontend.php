@@ -347,6 +347,8 @@ trait EWS_Frontend_Trait {
             wp_style_add_data('workforce-one-polls-page', 'rtl', 'replace');
             wp_register_style('workforce-one-profile-page', $root.'assets/css/app-profile.css', ['workforce-one'], $ver);
             wp_style_add_data('workforce-one-profile-page', 'rtl', 'replace');
+            wp_register_style('workforce-one-app-whatsapp', $root.'assets/css/app-whatsapp.css', ['workforce-one'], $ver);   // WhatsApp (3.31.178): enqueued only by its card
+            wp_style_add_data('workforce-one-app-whatsapp', 'rtl', 'replace');
             wp_register_style('workforce-one-people-page', $root.'assets/css/app-people.css', ['workforce-one'], $ver);
             wp_style_add_data('workforce-one-people-page', 'rtl', 'replace');
             wp_register_style('workforce-one-team-page', $root.'assets/css/app-team.css', ['workforce-one'], $ver);

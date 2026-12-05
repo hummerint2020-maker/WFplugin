@@ -108,6 +108,7 @@ trait EWS_Settings_Pages_Trait {
             'retention_choices'=>NotificationSettings::RETENTION_DAYS,
             'vapid_subject'=>(string)get_option('ews_vapid_subject','mailto:'.get_option('admin_email','admin@example.com')),
             'notice'=>$notice,'post_url'=>admin_url('admin-post.php'),
+            'wa_policy'=>$this->whatsapp_on()?$this->whatsapp_policy():null,   // WhatsApp (3.31.178): the column only while on
             'last_delivery'=>is_array($this->option('ews_push_last_delivery'))?$this->option('ews_push_last_delivery'):[],
         ]);
     }
@@ -125,6 +126,7 @@ trait EWS_Settings_Pages_Trait {
             update_option('ews_notification_links',$dest,false);
             if($dest!==$before)$this->audit('notification_links_update','settings',0,$dest?implode('; ',array_map(function($k,$d){return $k.'='.($d['to']==='link'?$d['link']:$d['to']);},array_keys($dest),$dest)):'all recommended');
         }
+        $this->whatsapp_policy_save(wp_unslash($_POST));   // WhatsApp (3.31.178): only while on
         update_option('ews_notification_policy_updated_at',current_time('mysql'),false);
         update_option('ews_notification_policy_updated_by',get_current_user_id(),false);
         $this->audit('notification_policy_update','settings',0,'Notification policy updated');

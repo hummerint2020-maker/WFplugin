@@ -24,7 +24,7 @@ final class LifecycleTest extends TestCase
             if (preg_match_all('/wp_schedule_(?:single_)?event\\s*\\(([^;]*)\\)\\s*;/', $src, $calls)) foreach ($calls[1] as $args)
                 if (preg_match_all("/'(ews_[a-z0-9_]+)'/", $args, $m)) foreach ($m[1] as $hook) $found[$hook] = true;
         }
-        unset($found['ews_auto_five_minutes']);   // a schedule interval, not a hook
+        unset($found['ews_auto_five_minutes'], $found['ews_wa_minute']);   // schedule intervals, not hooks
         foreach (['ews_auto_attendance_tick', 'ews_smart_nudges_tick', 'ews_tasks_tick', 'ews_corrections_tick', 'ews_office_minimum_tick'] as $five)
             $this->assertArrayHasKey($five, $found, 'the scan finds the hooks scheduled after an interval name');
         $this->assertNotEmpty($found);
