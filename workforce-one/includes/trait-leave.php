@@ -527,14 +527,15 @@ trait EWS_Leave_Trait {
      * The decision on a leave request (3.31.177, docs/tasks/whatsapp.md W0): the body of leave_request_respond(), which now only reads
      * the form and turns the result into its redirect. Called as the deciding user. $note: the reason typed with the decision; $posted:
      * the approval level the decider saw (LevelGuard::posted()).
-     * @return array{code:string,outcome:string} code: done | rejected (a workflow's rejection) | access | moved | employee | self |
+     * @return array{code:string,outcome:string} code: done | rejected (a workflow's rejection) | invalid | access | moved | employee | self |
      *         balance | save | an approval error code; outcome: APPROVED, REJECTED, the request's status while it waits for the next
      *         level, or '' when nothing was decided
      */
     public function leave_decide($id,$decision,$note,$posted){
+            $stop=function($code){return ['code'=>$code,'outcome'=>''];};
+            if(!$id||!in_array($decision,['approve','reject'],true))return $stop('invalid');   // the form checks it first (review W0, 1)
             $this->ensure_leave_schema();
             $ar=null;
-            $stop=function($code){return ['code'=>$code,'outcome'=>''];};
             if($this->leave_approval_active() && !$this->leave_without_levels('leave',$id)){
                 $ar=$this->approval_find_request('vacation','leave',$id);
                 if(!$ar||!\WorkforceOne\Approvals\StateMachine::isWaitingForLevel((string)$ar->status))return $stop('done');
