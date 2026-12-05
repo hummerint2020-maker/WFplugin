@@ -200,7 +200,8 @@ check('a message read twice is handled once; a group message and an unknown numb
 pg = emp.req(PROFILE)[1]
 check('My Profile: linked, with the kinds to choose', 'name="kinds[]"' in pg and '+20 100 123 4567' in pg)
 pg = adm.req('/wp-admin/admin.php?page=ews31-notifications')[1]
-check('Notification Policy Center: how many linked WhatsApp and who (names, never numbers)', 'id="wfo-wa-people"' in pg and 'Emp One' in pg and '1234567' not in pg, '')
+NAME = q("SELECT name FROM {p}ews_employees WHERE wp_user_id=%d LIMIT 1" % UID)[0]['name']
+check('Notification Policy Center: how many linked WhatsApp and who (names, never numbers)', 'id="wfo-wa-people"' in pg and html.escape(NAME) in pg and '1234567' not in pg, NAME)
 
 # ------------------------------------------------------------------ notifications
 n = len(posts())
