@@ -470,4 +470,6 @@ The owner chose https://unlimitedmessaging.app/. Read from its site and its publ
   opt-in (the employee sends the code first), its per-person daily limits, and showing the connection status
   (`account.status_changed`).
 
-Open question for the owner: Max (webhook, instant) or Free/Medium (polling every minute)?
+**Owner's answer (2026-12-05): Free + polling.** Replies are read with `GET /message` on a schedule, with no webhook. Every text
+ends with the gateway's "Sent with UnlimitedMessaging.app" line (the Free plan's watermark), and messages are kept 30 days on
+their side.
