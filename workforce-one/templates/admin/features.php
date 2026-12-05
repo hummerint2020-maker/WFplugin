@@ -68,10 +68,6 @@ $switch = static function (string $name, bool $checked, string $label = 'Enabled
 <?php if ($error): ?><div class="notice notice-error is-dismissible"><p><?php echo esc_html($error); ?></p></div><?php endif; ?>
 <div class="wfo-features-shell" style="margin-top:18px">
 <div class="wfo-features-intro"><p>Enable or disable optional Workforce One features. Disabling a feature hides it from users and blocks direct access to its functionality.</p></div>
-<?php if ($whatsapp['can']): /* WhatsApp (3.31.178): its own small forms, before and outside the main one */ ?>
-<form id="wfo-wa-test" method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_whatsapp_test_connection'); ?><input type="hidden" name="action" value="ews_whatsapp_test_connection"></form>
-<?php foreach ((array) $whatsapp['people'] as $p): ?><form id="wfo-wa-off-<?php echo (int) $p['user_id']; ?>" method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_whatsapp_admin_off_' . (int) $p['user_id']); ?><input type="hidden" name="action" value="ews_whatsapp_admin_off"><input type="hidden" name="user_id" value="<?php echo (int) $p['user_id']; ?>"></form><?php endforeach; ?>
-<?php endif; ?>
 <form method="post" action="<?php echo esc_url($post_url); ?>">
 <?php wp_nonce_field('ews_features_save'); ?>
 <input type="hidden" name="action" value="ews31_features_save">

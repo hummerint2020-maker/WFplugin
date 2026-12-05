@@ -1,7 +1,7 @@
 <?php
 /**
  * Feature Configuration: WhatsApp notifications (3.31.178, docs/tasks/whatsapp.md, mockups docs/mockups/whatsapp/).
- * Included inside the Features form; the "Test connection" button submits its own form (#wfo-wa-test, after the main form).
+ * Included inside the Features form. "Test connection" and "Turn off" are links with their own nonce (no second form on the page).
  *
  * @var array<string,mixed> $wa whatsapp_features_view()
  * @var callable $switch
@@ -57,7 +57,7 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
         <?php else: ?>
             <span><?php echo $g['account_id'] !== '' ? esc_html($g['phone'] !== '' ? PhoneNumber::mask($g['phone']) : $g['account_id']) : esc_html__('Test the connection to choose it.', 'workforce-one'); ?></span>
         <?php endif; ?>
-        <button type="submit" class="button" form="wfo-wa-test"<?php echo $wa['key_state'] === 'set' ? '' : ' disabled'; ?>><?php esc_html_e('Test connection', 'workforce-one'); ?></button>
+        <?php if ($wa['key_state'] === 'set'): ?><a class="button" href="<?php echo esc_url($wa['test_url']); ?>"><?php esc_html_e('Test connection', 'workforce-one'); ?></a><?php else: ?><span class="description"><?php esc_html_e('Save the key first.', 'workforce-one'); ?></span><?php endif; ?>
         <p class="description"><?php esc_html_e('Use a dedicated company number. Every message it receives can be read through the API; the plugin reads only messages from linked employees and stores no text.', 'workforce-one'); ?></p></td></tr>
     <tr><th scope="row"><?php esc_html_e('Replies', 'workforce-one'); ?></th><td><div class="wfo-wa-note"><p><?php esc_html_e('Replies are read every minute by WP-Cron, which runs only when someone opens the site. For replies within a minute even at night, add a server cron (cPanel → Cron Jobs):', 'workforce-one'); ?></p>
         <code dir="ltr">* * * * * curl -fsS <?php echo esc_html($wa['wp_cron_url']); ?>?doing_wp_cron &gt;/dev/null</code>
@@ -88,7 +88,7 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
         <?php if (is_array($wa['people'])): ?>
             <table class="widefat striped wfo-wa-people"><thead><tr><th><?php esc_html_e('Employee', 'workforce-one'); ?></th><th><?php esc_html_e('Number', 'workforce-one'); ?></th><th><?php esc_html_e('State', 'workforce-one'); ?></th><th><?php esc_html_e('Linked on', 'workforce-one'); ?></th><th></th></tr></thead><tbody>
             <?php foreach ($wa['people'] as $p): ?><tr><td><?php echo esc_html($p['name']); ?></td><td dir="ltr"><?php echo esc_html($p['number']); ?></td><td><?php echo esc_html($people_states[$p['state']] ?? $p['state']); ?></td><td><?php echo esc_html($p['since']); ?></td>
-                <td><button type="submit" class="button-link" form="wfo-wa-off-<?php echo (int) $p['user_id']; ?>"><?php esc_html_e('Turn off', 'workforce-one'); ?></button></td></tr><?php endforeach; ?>
+                <td><a href="<?php echo esc_url($p['off_url']); ?>"><?php esc_html_e('Turn off', 'workforce-one'); ?></a></td></tr><?php endforeach; ?>
             <?php if (!$wa['people']): ?><tr><td colspan="5"><?php esc_html_e('Nobody has linked a number yet.', 'workforce-one'); ?></td></tr><?php endif; ?>
             </tbody></table>
         <?php endif; ?></td></tr>

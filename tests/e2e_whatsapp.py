@@ -15,7 +15,7 @@ Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_whatsapp.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin, emp1/emp1pass) at http://127.0.0.1:8080.
 Wipes Workforce One test data; never run against a real site.
 """
-import atexit, base64, datetime, json, os, re, sys, urllib.parse
+import atexit, base64, datetime, html, json, os, re, sys, urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import Session, check, php, q, results, wp, HERE  # noqa: E402
@@ -140,7 +140,10 @@ sealed = json.loads(opt('ews_whatsapp_key'))
 check('the key saved sealed, never in plain text', sealed != '' and KEY not in sealed and 'TEST' not in sealed and log() == [], qs)
 setopt('ews_e2e_wa_accounts', [dict(ACCOUNT, status='INACTIVE'), {'id': 'mail_1', 'channel': 'EMAIL', 'status': 'ACTIVE'}])
 pg = adm.req(FEAT)[1]
-st, qs, _ = adm.post('ews_whatsapp_test_connection', _wpnonce=form_nonce(pg, 'ews_whatsapp_test_connection', 'wfo-wa-test') or 'x')
+check('Feature Configuration has a single form for the page (Test connection is a link with its own nonce)', 'action=ews_whatsapp_test_connection' in pg and 'id="wfo-wa-test"' not in pg)
+m = re.search(r'href="([^"]*action=ews_whatsapp_test_connection[^"]*)"', pg)
+st, _, hdr = adm.req(html.unescape(m.group(1)).replace('http://127.0.0.1:8080', '') if m else '/wp-admin/admin-post.php?action=ews_whatsapp_test_connection')
+qs = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(hdr.get('Location', '')).query).items()}
 gw = json.loads(opt('ews_whatsapp_gateway', '[]'))
 check('Test connection: the one WhatsApp number is chosen (an email account is not one)', qs.get('wa_tested') == '1' and gw.get('account_id') == 'acc_1', (qs, gw))
 check('...the key only in the Authorization header', all(r['headers'].get('Authorization') == 'Bearer ' + KEY and KEY not in r['url'] + r['body'] for r in log()), '')

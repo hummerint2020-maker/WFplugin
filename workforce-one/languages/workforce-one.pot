@@ -15983,3 +15983,7 @@ msgstr[1] ""
 msgctxt "the word sent from WhatsApp to link a number"
 msgid "START"
 msgstr ""
+
+#: workforce-one/templates/admin/features-whatsapp.php
+msgid "Save the key first."
+msgstr ""

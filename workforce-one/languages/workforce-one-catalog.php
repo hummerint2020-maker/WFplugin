@@ -2279,6 +2279,7 @@ return [
 'Save before switching tabs: a tab shows its saved settings.'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Save correction'=>['m'=>'attendance','r'=>['templates/admin/corrections.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Save the day'=>['m'=>'daily_workers','r'=>['templates/admin/daily-workers.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'Save the key first.'=>['m'=>'platform','r'=>['templates/admin/features-whatsapp.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Save these changes'=>['m'=>'people','r'=>['templates/admin/org-chart.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Save this report as a view'=>['m'=>'reports','r'=>['templates/app/reports.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Save today\'s day sheet first: paying locks the period, today included.'=>['m'=>'daily_workers','r'=>['includes/trait-daily-workers.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],

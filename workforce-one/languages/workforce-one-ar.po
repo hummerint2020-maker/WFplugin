@@ -12563,3 +12563,6 @@ msgstr[5] "لديك %1$d إشعارات جديدة (%2$s)."
 msgctxt "the word sent from WhatsApp to link a number"
 msgid "START"
 msgstr "ابدأ"
+
+msgid "Save the key first."
+msgstr "احفظ المفتاح أولًا."

@@ -645,7 +645,8 @@ trait EWS_WhatsApp_Trait {
             'health'=>$this->whatsapp_health(),'poll'=>is_array($this->option('ews_whatsapp_poll'))?$this->option('ews_whatsapp_poll'):[],
             'accounts'=>is_array($a=get_transient('ews_wa_accounts'))?$a:[],'counts'=>[],'sent_today'=>0,'people'=>null,
             'people_url'=>add_query_arg('wa_people',1,admin_url('admin.php?page=ews31-features')).'#wfo-wa','cron_disabled'=>defined('DISABLE_WP_CRON')&&DISABLE_WP_CRON,
-            'wp_cron_url'=>site_url('wp-cron.php'),'can'=>current_user_can('manage_options')];
+            'wp_cron_url'=>site_url('wp-cron.php'),'can'=>current_user_can('manage_options'),
+            'test_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_whatsapp_test_connection'),'ews_whatsapp_test_connection')];
         if($on&&$this->whatsapp_store()->exists()){
             $store=$this->whatsapp_store();
             $view['counts']=$store->contactCounts();
@@ -656,7 +657,7 @@ trait EWS_WhatsApp_Trait {
                 $people=[];
                 foreach($store->contacts(500) as $c){
                     $n=$this->whatsapp_number_open($c);
-                    $people[]=['user_id'=>(int)$c->user_id,'name'=>$this->whatsapp_person_name((int)$c->user_id),'number'=>$n!==''?PhoneNumber::pretty($n):'—','state'=>(string)$c->state,
+                    $people[]=['off_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_whatsapp_admin_off&user_id='.(int)$c->user_id),'ews_whatsapp_admin_off_'.(int)$c->user_id),'user_id'=>(int)$c->user_id,'name'=>$this->whatsapp_person_name((int)$c->user_id),'number'=>$n!==''?PhoneNumber::pretty($n):'—','state'=>(string)$c->state,
                         'since'=>$c->confirmed_at?get_date_from_gmt((string)$c->confirmed_at,'j M Y'):'—'];
                 }
                 $view['people']=$people;
@@ -765,7 +766,7 @@ trait EWS_WhatsApp_Trait {
     /** An administrator turns a person's WhatsApp off (Feature Configuration → the linked people). */
     public function whatsapp_admin_off(){
         if(!current_user_can('manage_options'))wp_die('Access denied');
-        $uid=absint($_POST['user_id']??0);
+        $uid=absint($_REQUEST['user_id']??0);   // a link with its own nonce (no second form on the Features page)
         check_admin_referer('ews_whatsapp_admin_off_'.$uid);
         $this->whatsapp_forget($uid,'Turned off by an administrator');
         $this->features_redirect(['features_saved'=>1,'wa_people'=>1]);
