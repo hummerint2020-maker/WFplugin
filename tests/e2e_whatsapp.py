@@ -96,7 +96,7 @@ def notify(category, title='Secret title', message='Sick leave: XYZ reason', uid
 def inbound(mid, sender, text, group=False):
     msgs = json.loads(opt('ews_e2e_wa_in', '[]'))
     msgs.append({'id': mid, 'direction': 'IN', 'fromMe': False, 'sentViaUm': False, 'isGroup': group, 'channel': 'WHATSAPP', 'messagingAccountId': 'acc_1',
-                 'interlocutor': sender, 'content': text, 'sentAt': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.000Z'), 'deletedAt': None, 'attachments': []})
+                 'interlocutor': sender, 'content': text, 'sentAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z'), 'deletedAt': None, 'attachments': []})
     setopt('ews_e2e_wa_in', msgs)
 
 
