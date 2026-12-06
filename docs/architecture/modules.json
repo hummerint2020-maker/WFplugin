@@ -1163,6 +1163,7 @@
       ],
       "api": [
         "whatsapp_on",
+        "whatsapp_nudge",
         "whatsapp_queue_notify",
         "whatsapp_flush",
         "whatsapp_tick",

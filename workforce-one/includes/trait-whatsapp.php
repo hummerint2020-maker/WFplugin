@@ -110,6 +110,18 @@ trait EWS_WhatsApp_Trait {
 
     // ------------------------------------------------------------------ notifications into the outbox
 
+    /**
+     * The Sign In reminder of Smart Nudges (a phone push, not an in-app notification) on WhatsApp too (owner, 2026-12-06), for a
+     * person who linked their number and wants it, when the administrator turned the kind on. @return bool whether it will be sent
+     */
+    public function whatsapp_nudge($uid,$message,$url){
+        if(!$this->whatsapp_on())return false;
+        $c=$this->whatsapp_store()->contactsOf([(int)$uid])[(int)$uid]??null;
+        if(Eligibility::why($c,$this->whatsapp_policy(),$this->whatsapp_settings(),'smart_nudge',time())!=='')return false;
+        $this->whatsapp_queue_notify((int)$uid,'smart_nudge',(string)$url,(string)$message,0);
+        return true;
+    }
+
     /** Called at the end of notify(): remembers it for the end of the request (nothing is written inside the caller's work). */
     private function whatsapp_queue_notify($user_id,$category,$link,$message='',$nid=0){
         if(!self::$ews_wa_queue)add_action('shutdown',[$this,'whatsapp_flush'],2);
@@ -135,7 +147,8 @@ trait EWS_WhatsApp_Trait {
                 $why=Eligibility::why($contacts[$uid]??null,$policy,$s,(string)$category,time());
                 if($why!==''){$tally[$why.'|'.$category]=($tally[$why.'|'.$category]??0)+1;continue;}
                 $text=$this->whatsapp_notify_text($uid,$category,$s['include_link']?$link:'',$message);
-                if($this->whatsapp_queue_row($uid,'notify',$category,$text,$this->whatsapp_utc(time()+(int)$s['notify_ttl_hours']*3600),(int)$nid))$queued++;
+                $expires=WhatsAppSettings::expiry((string)$category,time(),(new \DateTimeImmutable('tomorrow',wp_timezone()))->getTimestamp(),(int)$s['notify_ttl_hours']);
+                if($this->whatsapp_queue_row($uid,'notify',$category,$text,$this->whatsapp_utc($expires),(int)$nid))$queued++;
             }
             if($tally)$this->whatsapp_store()->tally(current_time('Y-m-d'),$tally);   // one statement for the whole request
             if($queued)$this->whatsapp_kick();
@@ -169,7 +182,7 @@ trait EWS_WhatsApp_Trait {
         $l=['schedule'=>__('Schedule','workforce-one'),'leave'=>__('Leave','workforce-one'),'vacation'=>__('Vacation','workforce-one'),
             'early_leave'=>__('Early leave','workforce-one'),'overtime'=>__('Overtime','workforce-one'),'swap'=>__('Shift swap','workforce-one'),
             'correction'=>__('Attendance correction','workforce-one'),'system'=>__('Approval needed','workforce-one'),'task'=>__('Tasks','workforce-one'),
-            'payroll'=>__('Payroll','workforce-one'),'signout_reminder'=>__('Sign-out reminder','workforce-one'),'attendance'=>__('Attendance','workforce-one')];
+            'payroll'=>__('Payroll','workforce-one'),'signout_reminder'=>__('Sign-out reminder','workforce-one'),'smart_nudge'=>__('Sign-in reminder','workforce-one'),'attendance'=>__('Attendance','workforce-one')];
         return $l[$category]??__('Workforce One','workforce-one');
     }
 
@@ -409,14 +422,16 @@ trait EWS_WhatsApp_Trait {
             foreach($store->due($this->whatsapp_utc(),20) as $row){
                 if(time()>=$deadline-2)break;
                 $reply=in_array($row->kind,['confirm','reply','final','test'],true);
+                $timely=$row->kind==='notify'&&WhatsAppSettings::timely((string)$row->category);   // a Sign In / Out reminder: now or never
                 $local=(int)current_time('G')*60+(int)current_time('i');
-                if(!$reply&&Pacing::quiet($local,Pacing::minutes($s['quiet_from']),Pacing::minutes($s['quiet_until']))){
+                if(!$reply&&!$timely&&Pacing::quiet($local,Pacing::minutes($s['quiet_from']),Pacing::minutes($s['quiet_until']))){
                     $store->update((int)$row->id,['reason'=>'quiet','next_try_at'=>$this->whatsapp_utc(time()+Pacing::untilOpen($local,Pacing::minutes($s['quiet_from']),Pacing::minutes($s['quiet_until']))*60)]);
                     continue;
                 }
                 $counts=$store->sentCounts((int)$row->user_id,$this->whatsapp_day_start_utc(),$this->whatsapp_utc(time()-3600),$this->whatsapp_utc(time()-60));
                 $go=Pacing::decide($s,$counts,$warm,$reply);
                 $limit=substr(Pacing::reason($s,$counts,$warm,$reply),0,16);   // which limit, for the log
+                if($go===Pacing::WAIT&&$timely)$go=Pacing::LATER;   // never moved to tomorrow: it tries again and expires on its own time
                 if($go===Pacing::LATER){$store->update((int)$row->id,['reason'=>$limit,'next_try_at'=>$this->whatsapp_utc(time()+60)]);continue;}
                 if($go===Pacing::WAIT){
                     // Over the day's limit: tomorrow, kept alive until then, and sent with the others as one summary (review 4).
@@ -429,8 +444,9 @@ trait EWS_WhatsApp_Trait {
                 $to=$okState?$this->whatsapp_number_open($contact):'';
                 if($to===''){$store->update((int)$row->id,['status'=>'failed','error'=>'no_contact','reason'=>'no_contact','body'=>null]);continue;}
                 $text=(string)$row->body;$merged=[];
-                if($row->kind==='notify'){
-                    $others=array_values(array_filter($store->queuedFor((int)$row->user_id),function($x)use($row){return $x->kind==='notify'&&(int)$x->id!==(int)$row->id&&strtotime((string)$x->next_try_at.' UTC')<=time();}));
+                if($row->kind==='notify'&&!$timely){
+                    // A reminder goes alone, never inside a summary.
+                    $others=array_values(array_filter($store->queuedFor((int)$row->user_id),function($x)use($row){return $x->kind==='notify'&&!WhatsAppSettings::timely((string)$x->category)&&(int)$x->id!==(int)$row->id&&strtotime((string)$x->next_try_at.' UTC')<=time();}));
                     if($others){$merged=array_map(function($x){return (int)$x->id;},$others);$text=$this->whatsapp_digest_text((int)$row->user_id,array_merge([$row],$others),$s);}
                 }
                 if(!$store->claim((int)$row->id,$this->whatsapp_utc()))continue;

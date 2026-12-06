@@ -16295,3 +16295,9 @@ msgstr ""
 
 msgid "Vacation"
 msgstr ""
+
+msgid "Sign-in reminder"
+msgstr ""
+
+msgid "On WhatsApp: the Sign In reminder only (the first one, within the hour)."
+msgstr ""

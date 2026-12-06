@@ -64,7 +64,7 @@ $switch = static function (string $name, int $on) {
         <div class="wfo-policy-table-head"><span>Category</span><span>In-App</span><span>Push</span><span>Mandatory Push</span><?php if ($wa_policy !== null): ?><span><?php esc_html_e('WhatsApp', 'workforce-one'); ?></span><?php endif; ?><span>Opens</span></div>
         <?php foreach ($categories as $key => $cat): $row = $policy[$key]; ?>
             <div class="wfo-policy-row">
-                <div class="wfo-policy-category"><strong><?php echo esc_html($cat['label']); ?></strong><span><?php echo esc_html($cat['description']); ?></span></div>
+                <div class="wfo-policy-category"><strong><?php echo esc_html($cat['label']); ?></strong><span><?php echo esc_html($cat['description']); ?></span><?php if ($wa_policy !== null && $key === 'smart_nudge'): ?><span class="wfo-wa-note"><?php esc_html_e('On WhatsApp: the Sign In reminder only (the first one, within the hour).', 'workforce-one'); ?></span><?php endif; ?></div>
                 <?php $switch('policy[' . $key . '][in_app]', (int) $row['in_app']); $switch('policy[' . $key . '][push]', (int) $row['push']); $switch('policy[' . $key . '][mandatory]', (int) $row['mandatory']); if ($wa_policy !== null) $switch('wa_policy[' . $key . ']', (int) ($wa_policy[$key] ?? 0)); ?>
                 <div class="wfo-policy-opens">
                 <?php if (in_array($key, $not_chosen, true)): ?><span class="wfo-policy-opens-fixed"><?php echo esc_html($recommended[$key] ?? ''); ?></span>

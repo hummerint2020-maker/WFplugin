@@ -23,7 +23,27 @@ final class WhatsAppSettings
     /** The notification kinds that go to WhatsApp unless the administrator changes them (owner Q5). */
     public const ON_BY_DEFAULT = ['leave', 'vacation', 'correction', 'swap', 'schedule', 'system'];
     /** The kinds whose message goes as it is, not as a neutral line (owner, 2026-12-05: the schedule change itself; nothing private). */
-    public const FULL_TEXT = ['schedule'];
+    public const FULL_TEXT = ['schedule', 'signout_reminder', 'smart_nudge'];
+    /**
+     * Reminders that matter only now (owner, 2026-12-06): never held by quiet hours, never put in a summary, never moved to
+     * tomorrow. The Sign In reminder goes within the hour or not at all; the Sign Out reminder the same day or not at all.
+     */
+    public const TIMELY = ['smart_nudge' => 'hour', 'signout_reminder' => 'day'];
+
+    /** When a message of this kind stops being worth sending (UTC timestamp). $endOfDay: the next local midnight. */
+    public static function expiry(string $category, int $now, int $endOfDay, int $ttlHours): int
+    {
+        $ttl = $now + max(1, $ttlHours) * 3600;
+        $timely = self::TIMELY[$category] ?? '';
+        if ($timely === 'hour') return min($ttl, $now + 3600);
+        if ($timely === 'day') return max($now + 60, min($ttl, $endOfDay));
+        return $ttl;
+    }
+
+    public static function timely(string $category): bool
+    {
+        return isset(self::TIMELY[$category]);
+    }
 
     /** @param mixed $saved @return array<string,mixed> */
     public static function get($saved): array

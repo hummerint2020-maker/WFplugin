@@ -12803,3 +12803,9 @@ msgstr "تنبيه عند فشل هذا العدد في اليوم (0: بدون)
 
 msgid "Vacation"
 msgstr "طلبات الإجازة"
+
+msgid "Sign-in reminder"
+msgstr "تذكير الحضور"
+
+msgid "On WhatsApp: the Sign In reminder only (the first one, within the hour)."
+msgstr "على واتساب: تذكير تسجيل الحضور فقط (الأول، خلال ساعة)."

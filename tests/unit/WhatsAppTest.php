@@ -207,7 +207,7 @@ final class WhatsAppTest extends TestCase
         $this->assertSame('wa_limits', WhatsAppSettings::fromPost(['wa_person_daily' => '3', 'wa_person_hourly' => '4'])[1]);
         $this->assertSame('wa_quiet', WhatsAppSettings::fromPost(['wa_quiet_from' => '25:00'])[1]);
         $this->assertSame(0, WhatsAppSettings::fromPost([])[0]['include_link']);
-        $this->assertSame(['schedule'], WhatsAppSettings::FULL_TEXT);   // only the schedule's message goes as it is
+        $this->assertSame(['schedule', 'signout_reminder', 'smart_nudge'], WhatsAppSettings::FULL_TEXT);   // the schedule's change and the Sign In / Out reminders go as they are (owner, 2026-12-06)
         $kinds = ['leave', 'task', 'schedule'];
         $this->assertSame(['leave' => 1, 'task' => 0, 'schedule' => 1], WhatsAppSettings::policy(null, $kinds));
         $this->assertSame(['leave' => 0, 'task' => 1, 'schedule' => 1], WhatsAppSettings::policy(['leave' => 0, 'task' => 1], $kinds));
@@ -247,6 +247,24 @@ final class WhatsAppTest extends TestCase
         $this->assertSame('person_hour', Pacing::reason($s, ['person_hour' => 4] + $c, false, false));
         $this->assertSame(5, $s['alert_failed_daily']);
         $this->assertSame(0, WhatsAppSettings::get(['alert_failed_daily' => 0])['alert_failed_daily']);
+    }
+
+    public function testTimelyReminders(): void
+    {
+        $now = 1_800_000_000;
+        $mid = $now + 5 * 3600;   // local midnight in 5 hours
+        $this->assertSame($now + 12 * 3600, WhatsAppSettings::expiry('schedule', $now, $mid, 12));
+        $this->assertSame($now + 3600, WhatsAppSettings::expiry('smart_nudge', $now, $mid, 12), 'the Sign In reminder: an hour at most');
+        $this->assertSame($now + 1800, WhatsAppSettings::expiry('smart_nudge', $now, $mid, 0) - 1800, 'a TTL under an hour is not shortened further');
+        $this->assertSame($mid, WhatsAppSettings::expiry('signout_reminder', $now, $mid, 12), 'the Sign Out reminder: by midnight');
+        $this->assertSame($now + 2 * 3600, WhatsAppSettings::expiry('signout_reminder', $now, $now + 9 * 3600, 2), '...or the TTL, if sooner');
+        $this->assertSame($now + 60, WhatsAppSettings::expiry('signout_reminder', $now, $now + 10, 12), '...never already expired');
+        $this->assertTrue(WhatsAppSettings::timely('smart_nudge'));
+        $this->assertTrue(WhatsAppSettings::timely('signout_reminder'));
+        $this->assertFalse(WhatsAppSettings::timely('schedule'));
+        $this->assertContains('signout_reminder', WhatsAppSettings::FULL_TEXT);
+        $this->assertNotContains('smart_nudge', WhatsAppSettings::ON_BY_DEFAULT, 'off until the administrator turns it on');
+        $this->assertNotContains('signout_reminder', WhatsAppSettings::ON_BY_DEFAULT);
     }
 
     public function testLogRows(): void

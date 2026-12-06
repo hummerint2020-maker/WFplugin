@@ -581,7 +581,9 @@ trait EWS_Frontend_Trait {
                     $should_send=($count===0)||($repeat && $count<$max && $last>0 && $now >= $last+$interval);
                     if(!$should_send){$result['skipped']++;continue;}
                     $sent=$this->push_custom_notification($uid,'Workforce One · '.$n['title'],$n['message'],'smart_nudge',0,$n['url']);
-                    if($sent>0){$pushed[$id]=['count'=>$count+1,'last_sent'=>$now];$result['sent']++;}else{$result['skipped']++;}
+                    // The first reminder also on WhatsApp, when the person linked it (off by default: nothing changes while off).
+                    $wa=$count===0&&$this->whatsapp_nudge($uid,$n['message'],$n['url']);
+                    if($sent>0||$wa){$pushed[$id]=['count'=>$count+1,'last_sent'=>$now];$result['sent']++;}else{$result['skipped']++;}
                     continue;
                 }
                 if(isset($pushed[$id])){$result['skipped']++;continue;}

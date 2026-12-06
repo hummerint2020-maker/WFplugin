@@ -813,3 +813,28 @@ New:
   Office"), not the neutral line. The schedule holds nothing private. Every other kind keeps the neutral line
   (`WhatsAppSettings::FULL_TEXT = ['schedule']`).
 - **Owner, after testing W1:** the My Profile card works in place (AJAX), with no page load.
+
+## 14. Sign In and Sign Out reminders on WhatsApp (owner, 2026-12-06)
+
+What was there:
+- **Sign In reminder:** a Smart Nudge ("Your workday started at 9:00 AM. You are not signed in yet."). It went as a phone push only, never through `notify()`, so it never reached WhatsApp, even when "Smart Nudges" was ticked.
+- **Sign Out reminder:** "You did not sign out today", category `signout_reminder`. It went through `notify()`, so WhatsApp could send it. But it went as the neutral line "you have a new notification", and quiet hours held it until the next morning.
+
+Owner's answers:
+- **Sign In:** send it on WhatsApp when the administrator ticks it: the reminder's own text, within minutes, dropped if not sent within an hour, never held by quiet hours.
+- **Sign Out:** send the reminder's own text (the signed-in time, nothing private). Quiet hours do not hold it, and it is dropped at midnight if it could not go the same day.
+
+How:
+- **Text and timing:**
+  - `WhatsAppSettings::FULL_TEXT` gains `signout_reminder` and `smart_nudge`.
+  - `TIMELY = ['smart_nudge' => 'hour', 'signout_reminder' => 'day']`.
+  - `expiry()` gives at most an hour for the Sign In reminder, and local midnight (or the TTL, if sooner) for the Sign Out reminder.
+- **Sending (`send_due`):** a timely row skips quiet hours. It is never merged into a summary, and other rows never merge it in. A daily limit retries it each minute, never tomorrow, until it expires. The site's per-minute and daily limits and the person's limits still apply.
+- **The Sign In reminder:** `whatsapp_nudge($uid, $message, $url)` (whatsapp api) is called by the Smart Nudges cron for the **first** Sign In reminder of the day only (the repeats stay push only). It queues only for a person who is eligible (`Eligibility::why`, kind `smart_nudge`).
+  - When it queues, the nudge counts as sent, so a person with WhatsApp and no push subscription is not sent it again every run.
+  - Off: `whatsapp_on()` is false, nothing is read, nothing changes.
+- **Labels and defaults:**
+  - On WhatsApp the kind `smart_nudge` is labelled "Sign-in reminder".
+  - The Notification Settings row says "On WhatsApp: the Sign In reminder only".
+  - Neither kind is on by default.
+- **Known gap:** the Smart Nudges reminder text is English in the plugin, so it goes in English, as the push does.

@@ -257,6 +257,20 @@ notify('schedule')
 tick()
 row = outbox("category='schedule' AND status='queued'")
 check('quiet hours: the notification waits for the morning, with the reason for the log', len(posts()) == n and len(row) == 1 and row[0]['reason'] == 'quiet', (qf, qu, row))
+# The Sign In / Out reminders (owner, 2026-12-06): when turned on, they go now, as they are, each alone; quiet hours do not hold them.
+php("$o=new EWS_Manager_V31_1(); $m=new ReflectionMethod($o,'whatsapp_policy'); $m->setAccessible(true); $pol=$m->invoke($o); $pol['signout_reminder']=1; $pol['smart_nudge']=1; update_option('ews_whatsapp_policy',$pol,false);")
+notify('signout_reminder', 'You did not sign out today', 'You signed in at 08:55. If you have left, request a correction with the time you left.')
+nudged = php("$o=new EWS_Manager_V31_1(); echo $o->whatsapp_nudge(%d,'Your workday started at 9:00 AM. You are not signed in yet.',home_url('/app/?ews_view=time'))?'yes':'no';" % UID).strip().splitlines()[-1]
+tick()
+new = [t['text'] for t in sent_texts()[n:]]
+check('Sign Out and Sign In reminders: sent during quiet hours, each alone, with their own text (the signed-in time)', nudged == 'yes' and len(new) == 2
+      and any('You signed in at 08:55' in t and 'Sign-out reminder' in t for t in new) and any('You are not signed in yet' in t and 'Sign-in reminder' in t for t in new)
+      and len(outbox("category='schedule' AND status='queued' AND reason='quiet'")) == 1, (nudged, new))
+ttl = q("SELECT TIMESTAMPDIFF(MINUTE,created_at,expires_at) m FROM {p}ews_wa_outbox WHERE category='smart_nudge'")
+check('...the Sign In reminder is dropped after an hour if it could not go; the Sign Out reminder by midnight', ttl and int(ttl[0]['m']) <= 60
+      and int(q("SELECT expires_at<=DATE_ADD(created_at,INTERVAL 1 DAY) ok FROM {p}ews_wa_outbox WHERE category='signout_reminder'")[0]['ok']) == 1, ttl)
+nobody = php("$o=new EWS_Manager_V31_1(); echo $o->whatsapp_nudge(get_user_by('login','admin')->ID,'x','')?'yes':'no';").strip().splitlines()[-1]
+check('...a person who did not link WhatsApp: the Sign In reminder stays a phone push only', nobody == 'no', nobody)
 php("$wpdb->query(\"UPDATE {$p}ews_wa_outbox SET status='expired' WHERE status='queued'\");")
 features(whatsapp_enabled=1)
 
