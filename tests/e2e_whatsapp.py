@@ -350,7 +350,7 @@ pid = q("SELECT provider_id FROM {p}ews_wa_outbox WHERE provider_id IS NOT NULL 
 inbound('in_probe_1', MINE, 'ok', replyToMessageId=pid, replyToExternalId='wamid.1')
 inbound('in_probe_2', MINE, 'hello')
 tick()
-probe = json.loads(opt('ews_whatsapp_poll', '{}')).get('probe', [])
+probe = json.loads(opt('ews_whatsapp_poll', '[]')).get('probe', [])
 check('swipe-reply check: an hour of recording from the card; a swiped reply names one of our messages, a plain one does not; no text kept',
       m is not None and len(probe) == 2 and probe[0]['to'] and probe[0]['ext'] and probe[0]['kind'] != '' and not probe[1]['to'] and probe[1]['kind'] == ''
       and 'hello' not in json.dumps(probe), probe)

@@ -89,7 +89,7 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
         <li><?php esc_html_e('On the Free plan every message ends with "Sent with UnlimitedMessaging.app". Unlimited Messaging (EU) keeps messages for 30 days.', 'workforce-one'); ?></li>
         <li><?php esc_html_e('The plugin keeps a log (to whom and when, no text after a day) for 30 days. Numbers are stored sealed. Messages from numbers that are not linked are ignored, with no reply.', 'workforce-one'); ?></li>
         <li><?php esc_html_e('Each person confirms their number again every 180 days.', 'workforce-one'); ?></li></ul></td></tr>
-    <?php if ($wa['on'] && is_array($wa['approvals'] ?? null)): $ap = $wa['approvals']; $as = $ap['s']; ?>
+<?php if ($wa['on'] && is_array($wa['approvals'] ?? null)): $ap = $wa['approvals']; $as = $ap['s']; /* at column 0: nothing printed while off */ ?>
     <tr><th scope="row"><?php esc_html_e('Approve leave from WhatsApp', 'workforce-one'); ?></th><td><div class="wfo-wa-approve-admin">
         <?php if ($wa['can']): ?><input type="hidden" name="wa_approve_present" value="1"><?php endif; ?>
         <label><input type="checkbox" name="wa_approve_leave" value="1" <?php checked((int) $as['leave'], 1); ?>> <b><?php esc_html_e('Turn on approving leave requests by replying on WhatsApp', 'workforce-one'); ?></b></label>

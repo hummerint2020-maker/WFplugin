@@ -186,7 +186,7 @@ check('...Feature Configuration shows the approvals block, off', 'name="wa_appro
 st, qs, _ = features(wa_approve_leave=1, wa_approve_daily='500')
 check('bad limits: refused, nothing saved', qs.get('features_error') == 'wa_approve_limits' and opt('ews_whatsapp_approvals', 'null') == 'null', qs)
 st, qs, _ = features(wa_approve_leave=1)
-check('on: saved, its table made', qs.get('features_saved') == '1' and json.loads(opt('ews_whatsapp_approvals', '{}')).get('leave') == 1 and any('ews_wa_tokens' in t for t in wa_tables()), (qs, wa_tables()))
+check('on: saved, its table made', qs.get('features_saved') == '1' and (json.loads(opt('ews_whatsapp_approvals', '[]')) or {}).get('leave') == 1 and any('ews_wa_tokens' in t for t in wa_tables()), (qs, wa_tables()))
 pg = emp.req(PROFILE)[1]
 check('My Profile: no approvals line for someone who never approved', 'name="approve"' not in pg)
 pg = mona.req(PROFILE)[1]
