@@ -665,3 +665,16 @@ In `docs/mockups/whatsapp/`, each screen in `.en` and `.ar` (RTL):
 - **A mistaken "1":** no undo, as in the app. The in-app notice shows what was decided.
 - **Check swipe-reply first:** done before building W2. The WhatsApp card on Feature Configuration has a link, "Check swipe-reply (records for 1 hour, no text kept)". For that hour, the poll records for each received message whether `replyToMessageId` / `replyToExternalId` are present and whether either one is one of our sent messages (`kindByProvider`). It keeps at most 10 entries in `ews_whatsapp_poll['probe']`, with no text and no number. The results show on the card. `UmGateway::parseInbound` now returns `reply_to` and `reply_ext`.
 - **Server cron:** the owner is not sure. W2 shows a warning on the card when replies were last read more than 10 minutes ago. "Replies last read" already shows on the card.
+
+## 13. Swipe-reply check result (owner's test site, 2026-12-06 22:27–22:29)
+
+There were five received messages:
+- **Swiped replies (2 of them, "2" and "1"):** `replyToMessageId` and `replyToExternalId` were both present, and both matched our sent message (kind `test`).
+- **Messages sent without a swipe (3 of them):** neither field was present.
+
+Swipe-reply therefore works through the gateway's API on the Free plan. Our stored `provider_id` is the gateway's id (`replyToMessageId`).
+
+What changes in the design:
+- The prompt no longer shows a code ("Swipe-reply to this message: 1 to approve, 2 and the reason to reject").
+- The token is found by `outbox.provider_id = replyToMessageId` alone. Codes are not generated; `code_hash` stays in the table only as NULL.
+- A bare "1" with no swipe gets the HINT answer and never decides.
