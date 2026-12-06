@@ -368,6 +368,14 @@ PRIMARY KEY  (day,reason,category)
         return (int) $this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->inbound} WHERE from_hash=%s AND kind=%s AND created_at>=%s", $fromHash, $kind, $since));
     }
 
+    public function kindByProvider(array $ids): string
+    {
+        $ids = array_values(array_filter(array_map('strval', $ids), 'strlen'));
+        if (!$ids || !$this->exists()) return '';
+        $ph = implode(',', array_fill(0, count($ids), '%s'));
+        return (string) $this->db->get_var($this->db->prepare("SELECT kind FROM {$this->outbox} WHERE provider_id IN ($ph) ORDER BY id DESC LIMIT 1", $ids));
+    }
+
     public function outboxCounts(string $since): array
     {
         if (!$this->exists()) return [];

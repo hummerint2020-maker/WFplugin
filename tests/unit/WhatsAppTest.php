@@ -256,6 +256,17 @@ final class WhatsAppTest extends TestCase
         $this->assertSame(0, WhatsAppSettings::get(['alert_failed_daily' => 0])['alert_failed_daily']);
     }
 
+    public function testInboundNamesTheMessageItAnswers(): void
+    {
+        $body = json_encode(['data' => [
+            ['id' => 'in_1', 'direction' => 'IN', 'interlocutor' => '+201001234567', 'content' => '1', 'sentAt' => '2026-12-06T10:00:00.000Z', 'replyToMessageId' => 'msg_abc', 'replyToExternalId' => 'wamid.X'],
+            ['id' => 'in_2', 'direction' => 'IN', 'interlocutor' => '+201001234567', 'content' => 'hi', 'sentAt' => '2026-12-06T10:01:00.000Z', 'replyToMessageId' => null],
+        ], 'totalPages' => 1]);
+        $items = UmGateway::parseInbound($body, '')['items'];
+        $this->assertSame(['msg_abc', 'wamid.X'], [$items[0]['reply_to'], $items[0]['reply_ext']]);
+        $this->assertSame(['', ''], [$items[1]['reply_to'], $items[1]['reply_ext']], 'no swipe: empty');
+    }
+
     public function testTimelyReminders(): void
     {
         $now = 1_800_000_000;

@@ -93,10 +93,10 @@ def notify(category, title='Secret title', message='Sick leave: XYZ reason', uid
     php("$o=new EWS_Manager_V31_1(); $m=new ReflectionMethod($o,'notify'); $m->setAccessible(true); $m->invoke($o,%d,'%s','%s','%s',[]);" % (uid or UID, category, title, message))
 
 
-def inbound(mid, sender, text, group=False):
+def inbound(mid, sender, text, group=False, **extra):
     msgs = json.loads(opt('ews_e2e_wa_in', '[]'))
-    msgs.append({'id': mid, 'direction': 'IN', 'fromMe': False, 'sentViaUm': False, 'isGroup': group, 'channel': 'WHATSAPP', 'messagingAccountId': 'acc_1',
-                 'interlocutor': sender, 'content': text, 'sentAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z'), 'deletedAt': None, 'attachments': []})
+    msgs.append(dict(extra, **{'id': mid, 'direction': 'IN', 'fromMe': False, 'sentViaUm': False, 'isGroup': group, 'channel': 'WHATSAPP', 'messagingAccountId': 'acc_1',
+                 'interlocutor': sender, 'content': text, 'sentAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z'), 'deletedAt': None, 'attachments': []}))
     setopt('ews_e2e_wa_in', msgs)
 
 
@@ -341,6 +341,21 @@ tick()
 cols = [r['Field'] for r in q("SHOW COLUMNS FROM {p}ews_wa_outbox")]
 check('upgrade from an earlier 3.31.178 test build: the minute job adds the column and the daily table once, WhatsApp stays on', 'reason' in cols and len(tables()) == 4
       and php("echo get_option('ews_feature_whatsapp');").strip().endswith('1'), (cols, tables()))
+
+# ------------------------------------------------------------------ the swipe-reply check (W2, owner 2026-12-06)
+pg = adm.req(FEAT)[1]
+m = re.search(r'href="([^"]*ews_whatsapp_test_connection[^"]*probe=1[^"]*)"', pg)
+adm.req(html.unescape(m.group(1)).replace('http://127.0.0.1:8080', '')) if m else None
+pid = q("SELECT provider_id FROM {p}ews_wa_outbox WHERE provider_id IS NOT NULL ORDER BY id DESC LIMIT 1")[0]['provider_id']
+inbound('in_probe_1', MINE, 'ok', replyToMessageId=pid, replyToExternalId='wamid.1')
+inbound('in_probe_2', MINE, 'hello')
+tick()
+probe = json.loads(opt('ews_whatsapp_poll', '{}')).get('probe', [])
+check('swipe-reply check: an hour of recording from the card; a swiped reply names one of our messages, a plain one does not; no text kept',
+      m is not None and len(probe) == 2 and probe[0]['to'] and probe[0]['ext'] and probe[0]['kind'] != '' and not probe[1]['to'] and probe[1]['kind'] == ''
+      and 'hello' not in json.dumps(probe), probe)
+pg = adm.req(FEAT)[1]
+check('...the results on the card', 'one of ours: Yes' in pg and 'Checking swipe-reply' in pg, '')
 
 # ------------------------------------------------------------------ administrators, STOP, off
 pg = adm.req(FEAT)[1]

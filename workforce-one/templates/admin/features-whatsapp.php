@@ -42,6 +42,11 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
         <span><?php echo esc_html(sprintf(/* translators: 1: time ago, 2: sent today, 3: the day's limit, 4: waiting */ __('Replies last read: %1$s · Sent today: %2$d of %3$d · Waiting: %4$d', 'workforce-one'), $ago($poll['last_ok'] ?? 0), (int) $wa['sent_today'], (int) $s['site_daily'], (int) ($wa['waiting'] ?? 0))); ?></span>
         <?php if (empty($h['sync']) && $st === 'ACTIVE' && isset($h['sync'])): ?><span><?php esc_html_e('Received messages are not stored at Unlimited Messaging, so replies cannot be read: turn on "Sync external messages" for this number there.', 'workforce-one'); ?></span><?php endif; ?>
         <span><a href="<?php echo esc_url(admin_url('admin.php?page=ews31-whatsapp-log')); ?>"><?php esc_html_e('Open the WhatsApp log', 'workforce-one'); ?></a></span>
+        <?php if ($wa['can']): $probing = (int) ($poll['probe_until'] ?? 0) > time(); ?>
+            <span><?php if ($probing): esc_html_e('Checking swipe-reply: in WhatsApp, swipe any message from the company number and reply with anything. Results appear here within a minute or two.', 'workforce-one'); else: ?><a href="<?php echo esc_url($wa['probe_url']); ?>"><?php esc_html_e('Check swipe-reply (records for 1 hour, no text kept)', 'workforce-one'); ?></a><?php endif; ?></span>
+            <?php foreach ((array) ($poll['probe'] ?? []) as $p): ?><span><?php echo esc_html(sprintf(/* translators: 1: time, 2: yes/no, 3: yes/no, 4: yes (kind)/no */ __('%1$s · names the message it answers: %2$s · external id: %3$s · one of ours: %4$s', 'workforce-one'),
+                wp_date('H:i', (int) $p['at']), $p['to'] ? __('Yes', 'workforce-one') : __('No', 'workforce-one'), $p['ext'] ? __('Yes', 'workforce-one') : __('No', 'workforce-one'), $p['kind'] !== '' ? __('Yes', 'workforce-one') . ' (' . $p['kind'] . ')' : __('No', 'workforce-one'))); ?></span><?php endforeach; ?>
+        <?php endif; ?>
         <?php if ((int) ($h['stop_until'] ?? 0) > time()): ?><span><?php esc_html_e('Paused for a few minutes after Unlimited Messaging refused a request; it will try again by itself.', 'workforce-one'); ?></span><?php endif; ?>
     </div>
 <?php endif; ?>

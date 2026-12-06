@@ -658,3 +658,10 @@ In `docs/mockups/whatsapp/`, each screen in `.en` and `.ar` (RTL):
 - **To verify in e2e and on the owner's test site:**
   - The field: whether `replyToMessageId` holds the gateway id we store or WhatsApp's external id. The parser reads both `replyToMessageId` and `replyToExternalId`, and the outbox match accepts either.
   - The fake gateway (`tests/e2e_whatsapp_mu.php`) gains `replyToMessageId` on IN items.
+
+## 12. Owner's answers, second round (2026-12-06)
+
+- **Requests already waiting when a manager opts in, or when W2 is turned on:** no prompts. Only levels that reach the manager after they turn it on get one, so there is no burst. The scan issues tokens only for steps created after the later of `contacts.approve_at` and the switch-on time.
+- **A mistaken "1":** no undo, as in the app. The in-app notice shows what was decided.
+- **Check swipe-reply first:** done before building W2. The WhatsApp card on Feature Configuration has a link, "Check swipe-reply (records for 1 hour, no text kept)". For that hour, the poll records for each received message whether `replyToMessageId` / `replyToExternalId` are present and whether either one is one of our sent messages (`kindByProvider`). It keeps at most 10 entries in `ews_whatsapp_poll['probe']`, with no text and no number. The results show on the card. `UmGateway::parseInbound` now returns `reply_to` and `reply_ext`.
+- **Server cron:** the owner is not sure. W2 shows a warning on the card when replies were last read more than 10 minutes ago. "Replies last read" already shows on the card.

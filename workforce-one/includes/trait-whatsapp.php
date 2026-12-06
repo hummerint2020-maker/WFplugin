@@ -322,9 +322,14 @@ trait EWS_WhatsApp_Trait {
                     update_option('ews_whatsapp_poll',$poll,false);
                     return;
                 }
+                $probe=(int)($poll['probe_until']??0)>$now;
                 foreach($list['items'] as $m){
                     if(time()>=$deadline||$handled>=30)break 2;
                     $at=PollWindow::time($m['at']);
+                    // The swipe-reply check (W2, owner 2026-12-06): for an hour, whether a received message names the one it answers,
+                    // and whether that is one of ours. No text, no number: a time and three answers, at most 10.
+                    if($probe&&count($poll['probe']??[])<10&&!in_array($m['id'],array_column((array)($poll['probe']??[]),'id'),true))
+                        $poll['probe'][]=['id'=>$m['id'],'at'=>$now,'to'=>$m['reply_to']!=='','ext'=>$m['reply_ext']!=='','kind'=>$this->whatsapp_store()->kindByProvider([$m['reply_to'],$m['reply_ext']])];
                     // Only messages handled now count against the run's 30 (review 1: re-read ones never block new ones).
                     if($this->whatsapp_handle_inbound($m,$at,$now,$s,$g['account_id']))$handled++;
                     $cursor=PollWindow::advance($cursor,$at);
@@ -779,7 +784,8 @@ trait EWS_WhatsApp_Trait {
             'accounts'=>is_array($a=get_transient('ews_wa_accounts'))?$a:[],'counts'=>[],'sent_today'=>0,'people'=>null,
             'people_url'=>add_query_arg('wa_people',1,admin_url('admin.php?page=ews31-features')).'#wfo-wa','cron_disabled'=>defined('DISABLE_WP_CRON')&&DISABLE_WP_CRON,
             'wp_cron_url'=>site_url('wp-cron.php'),'can'=>current_user_can('manage_options'),
-            'test_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_whatsapp_test_connection'),'ews_whatsapp_test_connection')];
+            'test_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_whatsapp_test_connection'),'ews_whatsapp_test_connection'),
+            'probe_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_whatsapp_test_connection&probe=1'),'ews_whatsapp_test_connection')];
         if($on&&$this->whatsapp_store()->exists()){
             $store=$this->whatsapp_store();
             $view['counts']=$store->contactCounts();
@@ -878,6 +884,14 @@ trait EWS_WhatsApp_Trait {
     public function whatsapp_test_connection(){
         if(!current_user_can('manage_options'))wp_die('Access denied');
         check_admin_referer('ews_whatsapp_test_connection');
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked above
+        if(!empty($_REQUEST['probe'])){   // the swipe-reply check: an hour of recording (W2)
+            $poll=$this->option('ews_whatsapp_poll');$poll=is_array($poll)?$poll:[];
+            $poll['probe_until']=time()+3600;$poll['probe']=[];
+            update_option('ews_whatsapp_poll',$poll,false);
+            $this->audit('whatsapp_probe','settings',0,'WhatsApp swipe-reply check started (1 hour)');
+            $this->features_redirect(['features_saved'=>1]);
+        }
         $key=$this->whatsapp_key();
         if($key==='')$this->features_redirect(['features_error'=>'wa_required']);
         [$code,$body,,$err]=$this->whatsapp_http(UmGateway::accountsRequest($key));

@@ -16301,3 +16301,13 @@ msgstr ""
 
 msgid "On WhatsApp: the Sign In reminder only (the first one, within the hour)."
 msgstr ""
+
+msgid "Checking swipe-reply: in WhatsApp, swipe any message from the company number and reply with anything. Results appear here within a minute or two."
+msgstr ""
+
+msgid "Check swipe-reply (records for 1 hour, no text kept)"
+msgstr ""
+
+#, php-format
+msgid "%1$s · names the message it answers: %2$s · external id: %3$s · one of ours: %4$s"
+msgstr ""

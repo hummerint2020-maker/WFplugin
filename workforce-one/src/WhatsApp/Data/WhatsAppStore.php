@@ -89,6 +89,9 @@ interface WhatsAppStore
     public function sentSince(string $since): array;
 
     /** Queued messages past their time become expired, with $whyEmpty when they had no reason (or always, with $override). @return int how many */
+    /** The kind of our sent message with one of these gateway ids ('' when none): the swipe-reply check (W2). */
+    public function kindByProvider(array $ids): string;
+
     public function expire(string $now, string $whyEmpty = 'ttl', bool $override = false): int;
 
     /** While WhatsApp is off: a send that never finished is marked unknown (and purged after the retention), its text cleared. */
