@@ -30,7 +30,7 @@
         if (c) c.setAttribute('aria-busy', 'true');
         var data = new FormData(f);
         data.append('ajax', '1');
-        fetch(f.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        fetch(f.getAttribute('action') || window.location.href, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.json().catch(function () { throw new Error('HTTP ' + r.status); }); })
             .then(function (j) { if (j && j.html) swap(j.html); else fail((c && c.getAttribute('data-wfo-wa-error')) || 'Something went wrong. Try again.'); })
             .catch(function (err) { fail(((c && c.getAttribute('data-wfo-wa-error')) || 'Something went wrong. Try again.') + ' (' + err.message + ')'); })
