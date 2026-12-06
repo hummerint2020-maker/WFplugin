@@ -301,8 +301,10 @@ PRIMARY KEY  (day,reason,category)
     {
         $z = ['person_day' => 0, 'person_hour' => 0, 'site_day' => 0, 'site_minute' => 0];
         if (!$this->exists()) return $z;
+        // The Sign In / Out reminders are outside the daily limits both ways: never held by them, never counted in them (owner, 2026-12-06).
+        $timely = "(kind='notify' AND category IN ('" . implode("','", array_map('esc_sql', array_keys(\WorkforceOne\WhatsApp\WhatsAppSettings::TIMELY))) . "'))";
         $r = $this->db->get_row($this->db->prepare(
-            "SELECT SUM(user_id=%d AND sent_at>=%s) pd, SUM(user_id=%d AND sent_at>=%s) ph, SUM(sent_at>=%s) sd, SUM(sent_at>=%s) sm FROM {$this->outbox} WHERE sent_at>=%s AND status IN ('sent','unknown')",
+            "SELECT SUM(user_id=%d AND sent_at>=%s AND NOT $timely) pd, SUM(user_id=%d AND sent_at>=%s) ph, SUM(sent_at>=%s AND NOT $timely) sd, SUM(sent_at>=%s) sm FROM {$this->outbox} WHERE sent_at>=%s AND status IN ('sent','unknown')",
             $userId, $day, $userId, $hour, $day, $minute, min($day, $hour, $minute)));
         if (!$r) return $z;
         return ['person_day' => (int) $r->pd, 'person_hour' => (int) $r->ph, 'site_day' => (int) $r->sd, 'site_minute' => (int) $r->sm];

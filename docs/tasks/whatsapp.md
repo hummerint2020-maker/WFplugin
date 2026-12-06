@@ -840,8 +840,12 @@ How:
   - Both kinds are on in the administrator's WhatsApp column by default (inside a feature that is itself off by default), so they appear on My Profile and each person can untick them.
   - A column saved before them gets them on once (`WhatsAppSettings::ADDED_LATER`). A column saved since carries the `_reminders` mark and keeps the administrator's choice.
 
+- **Outside the daily limits (owner, 2026-12-06: "no relation to the daily quota"):**
+  - Neither the person's daily limit nor the site's (with the slow start) holds a Sign In / Out reminder (`Pacing::decide(..., $timely)`), and the reminders are not counted in those limits for other messages (`sentCounts`).
+  - The site's per-minute limit and the person's per-hour limit still apply, to protect the number.
+
 Review (Opus, read-only), fixed:
-- A reminder over a daily limit (the person's or the site's) is dropped at once, with the limit as its reason. Those counts reset only at midnight, so it could never go in time, and retrying it every minute held the 20 rows of each run.
+- (Before the owner took the reminders out of the daily limits; kept as a safety net.) A reminder over a daily limit is dropped at once, with the limit as its reason. Those counts reset only at midnight, so it could never go in time, and retrying it every minute held the 20 rows of each run.
 - One Sign In reminder a day on WhatsApp (the `wa-<day>` mark in the nudge state), even when a schedule edit changes the reminder's identity.
 - A misleading unit-test message.
 

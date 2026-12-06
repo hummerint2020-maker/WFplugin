@@ -158,6 +158,13 @@ final class WhatsAppTest extends TestCase
         $this->assertSame(Pacing::WAIT, Pacing::decide($s, ['site_day' => 50] + $c, true, false));     // the slow start: 50 a day
         $this->assertSame(Pacing::SEND, Pacing::decide($s, ['site_day' => 50] + $c, false, false));
         $this->assertSame(Pacing::WAIT, Pacing::decide($s, ['site_day' => 200] + $c, false, false));
+        // The Sign In / Out reminders: no daily limit (owner, 2026-12-06); the minute and the hour still hold.
+        $this->assertSame(Pacing::SEND, Pacing::decide($s, ['person_day' => 8, 'site_day' => 200] + $c, false, false, true));
+        $this->assertSame(Pacing::SEND, Pacing::decide($s, ['site_day' => 50] + $c, true, false, true));
+        $this->assertSame(Pacing::LATER, Pacing::decide($s, ['person_hour' => 4] + $c, false, false, true));
+        $this->assertSame(Pacing::LATER, Pacing::decide($s, ['site_minute' => 4] + $c, false, false, true));
+        $this->assertSame('', Pacing::reason($s, ['person_day' => 8, 'site_day' => 200] + $c, false, false, true));
+        $this->assertSame('person_hour', Pacing::reason($s, ['person_hour' => 4] + $c, false, false, true));
         $this->assertTrue(Pacing::quiet(23 * 60, 22 * 60, 7 * 60));
         $this->assertTrue(Pacing::quiet(3 * 60, 22 * 60, 7 * 60));
         $this->assertFalse(Pacing::quiet(7 * 60, 22 * 60, 7 * 60));

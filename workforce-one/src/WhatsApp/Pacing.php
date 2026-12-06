@@ -23,8 +23,14 @@ final class Pacing
      * @param bool $warm still in the slow start
      * @param bool $reply an answer to the person (never held by quiet hours or the per-person limits)
      */
-    public static function decide(array $s, array $counts, bool $warm, bool $reply): string
+    public static function decide(array $s, array $counts, bool $warm, bool $reply, bool $timely = false): string
     {
+        // A Sign In / Out reminder (owner, 2026-12-06): no daily limit, the person's or the site's; the minute and hour limits stay.
+        if ($timely && !$reply) {
+            if ($counts['site_minute'] >= (int) $s['site_per_minute']) return self::LATER;
+            if ($counts['person_hour'] >= (int) $s['person_hourly']) return self::LATER;
+            return self::SEND;
+        }
         $siteDay = $warm ? min((int) $s['site_daily'], (int) $s['warmup_daily']) : (int) $s['site_daily'];
         if ($counts['site_minute'] >= (int) $s['site_per_minute']) return self::LATER;
         if ($counts['site_day'] >= $siteDay) return $reply ? self::LATER : self::WAIT;
@@ -35,8 +41,13 @@ final class Pacing
     }
 
     /** Which limit holds a message ('' when none): site_minute, site_day, warmup, person_day, person_hour (for the log). @param array<string,mixed> $s @param array{person_day:int,person_hour:int,site_day:int,site_minute:int} $counts */
-    public static function reason(array $s, array $counts, bool $warm, bool $reply): string
+    public static function reason(array $s, array $counts, bool $warm, bool $reply, bool $timely = false): string
     {
+        if ($timely && !$reply) {
+            if ($counts['site_minute'] >= (int) $s['site_per_minute']) return 'site_minute';
+            if ($counts['person_hour'] >= (int) $s['person_hourly']) return 'person_hour';
+            return '';
+        }
         if ($counts['site_minute'] >= (int) $s['site_per_minute']) return 'site_minute';
         $siteDay = $warm ? min((int) $s['site_daily'], (int) $s['warmup_daily']) : (int) $s['site_daily'];
         if ($counts['site_day'] >= $siteDay) return $warm && $counts['site_day'] < (int) $s['site_daily'] ? 'warmup' : 'site_day';
