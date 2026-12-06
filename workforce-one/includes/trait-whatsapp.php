@@ -431,7 +431,9 @@ trait EWS_WhatsApp_Trait {
                 $counts=$store->sentCounts((int)$row->user_id,$this->whatsapp_day_start_utc(),$this->whatsapp_utc(time()-3600),$this->whatsapp_utc(time()-60));
                 $go=Pacing::decide($s,$counts,$warm,$reply);
                 $limit=substr(Pacing::reason($s,$counts,$warm,$reply),0,16);   // which limit, for the log
-                if($go===Pacing::WAIT&&$timely)$go=Pacing::LATER;   // never moved to tomorrow: it tries again and expires on its own time
+                // A reminder over a daily limit cannot go before it is no longer worth sending (the day's counts reset at midnight):
+                // dropped at once with the limit as its reason, never moved to tomorrow, never retried every minute (review).
+                if($go===Pacing::WAIT&&$timely){$store->update((int)$row->id,['status'=>'expired','reason'=>$limit,'body'=>null]);continue;}
                 if($go===Pacing::LATER){$store->update((int)$row->id,['reason'=>$limit,'next_try_at'=>$this->whatsapp_utc(time()+60)]);continue;}
                 if($go===Pacing::WAIT){
                     // Over the day's limit: tomorrow, kept alive until then, and sent with the others as one summary (review 4).

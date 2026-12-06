@@ -582,7 +582,10 @@ trait EWS_Frontend_Trait {
                     if(!$should_send){$result['skipped']++;continue;}
                     $sent=$this->push_custom_notification($uid,'Workforce One · '.$n['title'],$n['message'],'smart_nudge',0,$n['url']);
                     // The first reminder also on WhatsApp, when the person linked it (off by default: nothing changes while off).
-                    $wa=$count===0&&$this->whatsapp_nudge($uid,$n['message'],$n['url']);
+                    // One a day on WhatsApp, even if the day's schedule changes the reminder's identity (review).
+                    $waDay='wa-'.current_time('Y-m-d');
+                    $wa=$count===0&&!isset($pushed[$waDay])&&$this->whatsapp_nudge($uid,$n['message'],$n['url']);
+                    if($wa)$pushed[$waDay]=$now;
                     if($sent>0||$wa){$pushed[$id]=['count'=>$count+1,'last_sent'=>$now];$result['sent']++;}else{$result['skipped']++;}
                     continue;
                 }

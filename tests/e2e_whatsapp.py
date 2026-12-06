@@ -224,7 +224,7 @@ notify('task')
 tick()
 check('a kind the administrator did not choose (tasks): nothing sent', len(posts()) == n and outbox("category='task'") == [])
 pg = emp.req(PROFILE)[1]
-st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_whatsapp_prefs', '_wpnonce': form_nonce(pg, 'ews_whatsapp_prefs') or 'x', 'ajax': '1', 'kinds[]': ['schedule', 'correction', 'swap', 'system', 'vacation']})
+st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_whatsapp_prefs', '_wpnonce': form_nonce(pg, 'ews_whatsapp_prefs') or 'x', 'ajax': '1', 'kinds[]': ['schedule', 'correction', 'swap', 'system', 'vacation', 'signout_reminder', 'smart_nudge']})
 try:
     pj = json.loads(body)
 except ValueError:

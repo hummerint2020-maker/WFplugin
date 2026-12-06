@@ -21,7 +21,12 @@ final class WhatsAppSettings
         'warmup_daily' => [1, 500], 'notify_ttl_hours' => [1, 72], 'alert_failed_daily' => [0, 500],
     ];
     /** The notification kinds that go to WhatsApp unless the administrator changes them (owner Q5). */
-    public const ON_BY_DEFAULT = ['leave', 'vacation', 'correction', 'swap', 'schedule', 'system'];
+    public const ON_BY_DEFAULT = ['leave', 'vacation', 'correction', 'swap', 'schedule', 'system', 'signout_reminder', 'smart_nudge'];
+    /**
+     * Kinds added to the defaults after a site may have saved its WhatsApp column (owner, 2026-12-06: the Sign In / Out reminders,
+     * for the employee to choose on My Profile). A column saved before them gets them on once; a column saved since keeps its choice.
+     */
+    public const ADDED_LATER = ['signout_reminder' => 'reminders', 'smart_nudge' => 'reminders'];
     /** The kinds whose message goes as it is, not as a neutral line (owner, 2026-12-05: the schedule change itself; nothing private). */
     public const FULL_TEXT = ['schedule', 'signout_reminder', 'smart_nudge'];
     /**
@@ -95,7 +100,11 @@ final class WhatsAppSettings
     public static function policy($saved, array $kinds): array
     {
         $out = [];
-        foreach ($kinds as $k) $out[$k] = is_array($saved) && array_key_exists($k, $saved) ? ($saved[$k] ? 1 : 0) : (in_array($k, self::ON_BY_DEFAULT, true) ? 1 : 0);
+        foreach ($kinds as $k) {
+            $mark = self::ADDED_LATER[$k] ?? '';
+            $chosen = is_array($saved) && array_key_exists($k, $saved) && ($mark === '' || !empty($saved['_' . $mark]));
+            $out[$k] = $chosen ? ($saved[$k] ? 1 : 0) : (in_array($k, self::ON_BY_DEFAULT, true) ? 1 : 0);
+        }
         return $out;
     }
 
@@ -104,6 +113,7 @@ final class WhatsAppSettings
     {
         $out = [];
         foreach ($kinds as $k) $out[$k] = is_array($posted) && !empty($posted[$k]) ? 1 : 0;
+        foreach (array_unique(self::ADDED_LATER) as $mark) $out['_' . $mark] = 1;   // the administrator has seen these kinds
         return $out;
     }
 }

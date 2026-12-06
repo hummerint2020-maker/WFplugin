@@ -836,5 +836,16 @@ How:
 - **Labels and defaults:**
   - On WhatsApp the kind `smart_nudge` is labelled "Sign-in reminder".
   - The Notification Settings row says "On WhatsApp: the Sign In reminder only".
-  - Neither kind is on by default.
+- **On for the employee to choose (owner, 2026-12-06):**
+  - Both kinds are on in the administrator's WhatsApp column by default (inside a feature that is itself off by default), so they appear on My Profile and each person can untick them.
+  - A column saved before them gets them on once (`WhatsAppSettings::ADDED_LATER`). A column saved since carries the `_reminders` mark and keeps the administrator's choice.
+
+Review (Opus, read-only), fixed:
+- A reminder over a daily limit (the person's or the site's) is dropped at once, with the limit as its reason. Those counts reset only at midnight, so it could never go in time, and retrying it every minute held the 20 rows of each run.
+- One Sign In reminder a day on WhatsApp (the `wa-<day>` mark in the nudge state), even when a schedule edit changes the reminder's identity.
+- A misleading unit-test message.
+
+Not changed:
+- Two Smart Nudges runs at once could both send. This race already existed for push; the cron has no lock, and adding one would add a query while WhatsApp is off.
+- A Sign In reminder not sent (kind off, not linked) is not counted in the log. Counting it would count every person who has not linked WhatsApp, every day.
 - **Known gap:** the Smart Nudges reminder text is English in the plugin, so it goes in English, as the push does.
