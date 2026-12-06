@@ -88,7 +88,6 @@ interface WhatsAppStore
     /** Sent messages since $since with the gateway's id (for their delivery status). @return list<object> */
     public function sentSince(string $since): array;
 
-    /** Queued messages past their time become expired, with $whyEmpty when they had no reason (or always, with $override). @return int how many */
     // W2 (3.31.179): approval prompts and the decisions made by swipe-reply. Every one is empty or false while the table is missing.
     public function tokensReady(): bool;
     /** The W1 tables again (with approve, approve_at, token_id) and the tokens table; when W2 is first switched on. */
@@ -120,6 +119,7 @@ interface WhatsAppStore
     /** The kind of our sent message with one of these gateway ids ('' when none): the swipe-reply check (W2). */
     public function kindByProvider(array $ids): string;
 
+    /** Queued messages past their time become expired, with $whyEmpty when they had no reason (or always, with $override). @return int how many */
     public function expire(string $now, string $whyEmpty = 'ttl', bool $override = false): int;
 
     /** While WhatsApp is off: a send that never finished is marked unknown (and purged after the retention), its text cleared. */

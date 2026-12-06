@@ -209,12 +209,12 @@ final class WordPressApprovalRequestStore implements ApprovalRequestStore
         if (!$users || !$types) return [];
         $u = implode(',', array_fill(0, count($users), '%d'));
         $t = implode(',', array_fill(0, count($types), '%s'));
-        return (array) $this->db->get_results($this->db->prepare("SELECT i.id step_id,i.approval_request_id,i.approver_wp_user_id,i.for_employee_id,i.step_order,
+        return (array) $this->db->get_results($this->db->prepare("SELECT i.id step_id,i.approval_request_id,i.approver_wp_user_id,i.for_employee_id,i.step_order,i.pending_since,
             (SELECT COUNT(*) FROM {$this->steps} x WHERE x.approval_request_id=i.approval_request_id AND x.status<>'SKIPPED') levels,
             r.entity_type,r.entity_id,r.requester_employee_id FROM {$this->steps} i
             JOIN {$this->requests} r ON r.id=i.approval_request_id JOIN {$this->workflows} w ON w.id=r.workflow_id
             WHERE i.status='PENDING' AND i.rerouted=0 AND i.approver_wp_user_id IN ($u) AND r.status LIKE 'WAITING%%' AND w.workflow_key=%s AND r.entity_type IN ($t)
-            ORDER BY i.id ASC LIMIT 500", array_merge($users, [$workflowKey], $types)));
+            ORDER BY i.id DESC LIMIT 500", array_merge($users, [$workflowKey], $types)));
     }
 
     public function hasAnyStep(int $userId): bool

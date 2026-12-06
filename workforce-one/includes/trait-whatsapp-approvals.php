@@ -52,16 +52,19 @@ trait EWS_WhatsApp_Approvals_Trait {
         $uids=array_keys($contacts);
         $rows=$this->services()->approvalReads()->waitingForUsers('vacation',['leave'],$uids);
         $pairs=$store->stepPairs($uids);
-        $live=[];$facts=[];$out=[];
+        $facts=[];$out=[];
         foreach($rows as $r){
             $uid=(int)$r->approver_wp_user_id;$key=(int)$r->step_id.':'.$uid;
-            $live[$key]=true;
             if(isset($pairs[$key]))continue;
             $c=$contacts[$uid]??null;
             if(!$c)continue;
             $base=['user_id'=>$uid,'number_hash'=>(string)$c->number_hash,'entity_type'=>(string)$r->entity_type,'entity_id'=>(int)$r->entity_id,
                 'approval_request_id'=>(int)$r->approval_request_id,'step_id'=>(int)$r->step_id,'expires_at'=>$this->whatsapp_utc($now+(int)$s['hours']*3600)];
-            if($baseline){$store->issueToken($base+['state'=>'void','outcome'=>'before']);continue;}
+            // Only levels that reached the approver after they opted in and after it was switched on (owner, 2026-12-06): pending_since
+            // is the site's local time; a level moved up starts again. The "before" records keep this when the old records are purged.
+            $since=$r->pending_since?(int)strtotime(get_gmt_from_date((string)$r->pending_since).' UTC'):0;
+            $from=max((int)$s['on_at'],!empty($c->approve_at)?(int)strtotime((string)$c->approve_at.' UTC'):0);
+            if($baseline||$since<$from){$store->issueToken($base+['state'=>'void','outcome'=>'before']);continue;}
             $eid=(int)$r->entity_id;
             if(!array_key_exists($eid,$facts))$facts[$eid]=$this->leave_prompt_facts($eid);
             $why=ApprovalEligibility::why($c,$s,$uid,$facts[$eid],$this->whatsapp_needs_reconfirm($c,$ws),$this->whatsapp_account_ok($uid),
@@ -72,18 +75,35 @@ trait EWS_WhatsApp_Approvals_Trait {
             if(!$tid)continue;   // another run issued it
             $text=$this->whatsapp_prompt_text($uid,$facts[$eid],$r,$now+(int)$s['hours']*3600);
             // The message stops being worth sending half an hour before its prompt does.
-            $oid=$this->whatsapp_store()->queue(['user_id'=>$uid,'kind'=>'approval','category'=>'leave_approval','body'=>$text,'body_hash'=>hash('sha256',$text),
+            $oid=$store->queue(['user_id'=>$uid,'kind'=>'approval','category'=>'leave_approval','body'=>$text,'body_hash'=>hash('sha256',$text),
                 'expires_at'=>$this->whatsapp_utc($now+max(1800,(int)$s['hours']*3600-1800)),'next_try_at'=>$this->whatsapp_utc($now),'token_id'=>$tid]);
-            if($oid)$store->updateToken($tid,['outbox_id'=>$oid]);
-            else $store->updateToken($tid,['state'=>'void','outcome'=>'failed']);
+            if(!$oid){$store->updateToken($tid,['state'=>'void','outcome'=>'failed']);continue;}
+            $store->updateToken($tid,['outbox_id'=>$oid]);
+            // Issued now: the short line about the same request in this batch is replaced by it (owner OQ12); a later reminder is not.
+            $out[$uid]['leave'][(int)$r->entity_id]=$oid;
+            $out[$uid]['req'][(int)$r->approval_request_id]=$oid;
         }
-        // The open prompts: for the flush (one message, not two) and to close those whose level moved on.
-        foreach($store->openTokensFor($uids) as $t){
-            if(!isset($live[(int)$t->step_id.':'.(int)$t->user_id])){$store->updateToken((int)$t->id,['state'=>'void','outcome'=>'moved']);continue;}
-            $out[(int)$t->user_id]['leave'][(int)$t->entity_id]=(int)$t->outbox_id;
-            $out[(int)$t->user_id]['req'][(int)$t->approval_request_id]=(int)$t->outbox_id;
-        }
+        $this->whatsapp_close_stale($store->openTokensFor($uids));
         return $out;
+    }
+
+    /**
+     * Open prompts whose level is no longer this approver's: "decided" when the request waits for nobody, "moved" when another level
+     * or person has it (review W2, 6 and 8: judged from the level itself, never from a list that may be cut). One read. @param list<object> $open
+     */
+    private function whatsapp_close_stale(array $open){
+        if(!$open)return;
+        $cur=$this->services()->approvalReads()->currentSteps(array_map(function($t){return (int)$t->approval_request_id;},$open));
+        foreach($open as $t){
+            $why=$this->whatsapp_token_stale($t,$cur[(int)$t->approval_request_id]??null);
+            if($why!=='')$this->whatsapp_store()->updateToken((int)$t->id,['state'=>'void','outcome'=>$why]);
+        }
+    }
+
+    /** '' while the prompt's level is still this approver's (by name), else decided | moved. @param object|null $step the request's open level */
+    private function whatsapp_token_stale($t,$step){
+        if(!$step)return 'decided';
+        return (int)$step->id===(int)$t->step_id&&(int)$step->approver_wp_user_id===(int)$t->user_id&&empty($step->rerouted)?'':'moved';
     }
 
     /** "Workforce One · Leave approval: Sara Ali asks for Annual leave · 3 days · 12–14 Dec (level 1 of 2, for Hesham). …" */
@@ -125,27 +145,28 @@ trait EWS_WhatsApp_Approvals_Trait {
      */
     private function whatsapp_command($c,array $m,$kind,$reason,$at,$now,$key){
         $store=$this->whatsapp_store();$uid=(int)$c->user_id;
-        $store->updateInbound($key,['kind'=>$kind===ReplyParser::APPROVE?'approve':'reject']);
+        // Someone who never turned it on: any other message, as in W1 (no how-to for an employee's "ok"; review W2, 3).
+        if(empty($c->approve)){$store->updateInbound($key,['kind'=>'other']);return;}
+        $store->updateInbound($key,['kind'=>$kind===ReplyParser::APPROVE?'approve':($kind===ReplyParser::REJECT?'reject':'unclear')]);
         if($c->state!=='confirmed')return;   // paused, stopped or waiting for START: nothing is sent to them
-        if($this->whatsapp_needs_reconfirm($c,$this->whatsapp_settings())){$this->whatsapp_decision_reply($uid,'app');return;}
-        $t=$m['reply_to']!==''||$m['reply_ext']!==''?$store->tokenByReply($uid,[$m['reply_to'],$m['reply_ext']]):null;
-        if(!$t){
-            // Not a swipe on a prompt: how to do it, at most once an hour (never a decision).
+        $once=function($what)use($store,$c,$key,$now,$uid){   // an answer that is not a decision: at most once an hour
             $store->updateInbound($key,['kind'=>'hint']);
-            if($store->inboundCount((string)$c->number_hash,'hint',$this->whatsapp_utc($now-3600))<=1)$this->whatsapp_decision_reply($uid,'hint');
-            return;
-        }
-        if($t->state!=='open'){$this->whatsapp_decision_reply($uid,$t->state==='used'?'already':($t->outcome==='moved'?'moved':($t->outcome==='decided'?'decided':'expired')));return;}
+            if($store->inboundCount((string)$c->number_hash,'hint',$this->whatsapp_utc($now-3600))<=1)$this->whatsapp_decision_reply($uid,$what);
+        };
+        if($this->whatsapp_needs_reconfirm($c,$this->whatsapp_settings())){$once('app');return;}
+        $t=$m['reply_to']!==''||$m['reply_ext']!==''?$store->tokenByReply($uid,[$m['reply_to'],$m['reply_ext']]):null;
+        if(!$t){if($kind!==ReplyParser::OTHER)$once('hint');return;}   // not a swipe on a prompt: how to do it, never a decision
+        // A swipe on a prompt that is neither 1 nor 2 (such as "لا مانع"): what to send; never a guess (review W2, 1).
+        if($kind===ReplyParser::OTHER){if($t->state==='open')$once('hint');return;}
+        if($t->state!=='open'){$this->whatsapp_decision_reply($uid,in_array($t->state,['used','claimed'],true)?'already':($t->outcome==='moved'?'moved':($t->outcome==='decided'?'decided':'expired')));return;}
         $sent=$at?min($at,$now):$now;
         if(!hash_equals((string)$t->number_hash,(string)$c->number_hash)){$store->updateToken((int)$t->id,['state'=>'void','outcome'=>'number']);$this->whatsapp_decision_reply($uid,'expired');return;}
         if(strtotime((string)$t->expires_at.' UTC')<=$sent){$store->updateToken((int)$t->id,['state'=>'expired','outcome'=>'expired']);$this->whatsapp_decision_reply($uid,'expired');return;}
         if(!$this->whatsapp_w2_on()||empty($c->approve)){$this->whatsapp_decision_reply($uid,'off');return;}
         if(!$this->whatsapp_account_ok($uid)){$store->updateToken((int)$t->id,['state'=>'void','outcome'=>'access']);$this->whatsapp_decision_reply($uid,'access');return;}
         // The level must still be this approver's, by name (owner Q3/Q4: never the manager away, never an administrators' level).
-        $step=$this->approval_current_step((int)$t->approval_request_id);
-        if(!$step||(int)$step->id!==(int)$t->step_id||(int)$step->approver_wp_user_id!==$uid||!empty($step->rerouted)){
-            $store->updateToken((int)$t->id,['state'=>'void','outcome'=>$step?'moved':'decided']);$this->whatsapp_decision_reply($uid,$step?'moved':'decided');return;
-        }
+        $stale=$this->whatsapp_token_stale($t,$this->approval_current_step((int)$t->approval_request_id));
+        if($stale!==''){$store->updateToken((int)$t->id,['state'=>'void','outcome'=>$stale]);$this->whatsapp_decision_reply($uid,$stale);return;}
         if($store->decisionsSince($uid,$this->whatsapp_day_start_utc())>=(int)$this->whatsapp_approvals()['daily']){$this->whatsapp_decision_reply($uid,'cap');return;}
         if(!$store->claimToken((int)$t->id,$this->whatsapp_utc($now))){$this->whatsapp_decision_reply($uid,'already');return;}
         $decision=$kind===ReplyParser::APPROVE?'approve':'reject';
@@ -178,6 +199,8 @@ trait EWS_WhatsApp_Approvals_Trait {
         try{
             return $this->leave_decide((int)$leave_id,$decision,$reason,(int)$step_id);
         }catch(\Throwable $e){
+            // A failure inside the leave's transaction must not leave it open for the rest of the minute job (review W2, 5).
+            global $wpdb;$wpdb->query('ROLLBACK');
             error_log('Workforce One WhatsApp decision: '.$e->getMessage());   // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             return ['code'=>'save','outcome'=>''];
         }finally{

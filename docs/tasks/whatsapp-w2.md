@@ -678,3 +678,18 @@ What changes in the design:
 - The prompt no longer shows a code ("Swipe-reply to this message: 1 to approve, 2 and the reason to reject").
 - The token is found by `outbox.provider_id = replyToMessageId` alone. Codes are not generated; `code_hash` stays in the table only as NULL.
 - A bare "1" with no swipe gets the HINT answer and never decides.
+
+## 14. Review of the release (Opus, read-only) and what was done
+
+Fixed:
+1. **Reject grammar.** "no" and "لا" count only as the whole message. A reason follows "2" or "reject" only after a space or a colon. So "لا مانع", "لا بأس", "no problem" and "2-3 days is fine" are never a reject; a swipe with them gets the how-to. There are unit and e2e cases for this.
+2. **Only new levels.** A level whose `pending_since` (local time) is earlier than the later of the switch-on (`on_at`) and the person's opt-in (`approve_at`) gets a "before" record and no prompt. Deleting old records therefore never brings a second prompt.
+3. **How-to answers.** They go only to people who turned approving on. An employee's "ok" is any other message, as in W1.
+4. **Workflow reminder.** It is no longer swallowed. Only a prompt issued in the same batch replaces the short line about that request.
+5. **Exception during a decision.** It rolls back the leave's transaction before the minute job goes on.
+6. **Closing stale prompts.** They are closed from the request's open level (one read through `currentSteps`), never from a list that may be cut. A request waiting for nobody is "decided"; another level or person is "moved". The scan reads the newest 500 levels.
+7. **Swipe-reply check.** It records only messages received since it started (each newly claimed one).
+8. **Before sending.** `send_due` checks that the level is still the approver's, so a prompt held by quiet hours never goes after the level was decided in the app.
+9. **Small items.** A claimed token answers "already decided". The re-confirm answer is limited to once an hour. The tick sets `scanned_at` even while W2 is off, so the approvals option is read once every 5 minutes. The `expire()` docblock is back in place.
+
+Not changed: two Smart Nudges and similar cron races are unrelated to W2.

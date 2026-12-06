@@ -255,7 +255,7 @@ trait EWS_WhatsApp_Trait {
         if($this->whatsapp_can_talk() && $now-(int)($state['synced_at']??0)>=300)$this->whatsapp_status_sync($deadline);
         if($now-(int)($state['alert_at']??0)>=300)$this->whatsapp_failure_alert();
         // W2: levels that reached an opted-in approver without a notify() naming them (an organisation move, a failed flush): every 5 minutes.
-        if($now-(int)($state['scanned_at']??0)>=300&&$this->whatsapp_w2_on()){$this->whatsapp_health_set(['scanned_at'=>$now]);$this->whatsapp_approval_scan($this->whatsapp_store()->approvers());}
+        if($now-(int)($state['scanned_at']??0)>=300){$this->whatsapp_health_set(['scanned_at'=>$now]);if($this->whatsapp_w2_on())$this->whatsapp_approval_scan($this->whatsapp_store()->approvers());}
         if($now-(int)($state['cleaned_at']??0)>=3600)$this->whatsapp_cleanup();
     }
 
@@ -343,10 +343,11 @@ trait EWS_WhatsApp_Trait {
                     $at=PollWindow::time($m['at']);
                     // The swipe-reply check (W2, owner 2026-12-06): for an hour, whether a received message names the one it answers,
                     // and whether that is one of ours. No text, no number: a time and three answers, at most 10.
-                    if($probe&&count($poll['probe']??[])<10&&!in_array($m['id'],array_column((array)($poll['probe']??[]),'id'),true))
-                        $poll['probe'][]=['id'=>$m['id'],'at'=>$now,'to'=>$m['reply_to']!=='','ext'=>$m['reply_ext']!=='','kind'=>$this->whatsapp_store()->kindByProvider([$m['reply_to'],$m['reply_ext']])];
                     // Only messages handled now count against the run's 30 (review 1: re-read ones never block new ones).
-                    if($this->whatsapp_handle_inbound($m,$at,$now,$s,$g['account_id']))$handled++;
+                    $new=$this->whatsapp_handle_inbound($m,$at,$now,$s,$g['account_id']);
+                    if($new)$handled++;
+                    if($new&&$probe&&count($poll['probe']??[])<10)   // received since the check started, each once (review W2, 7)
+                        $poll['probe'][]=['id'=>$m['id'],'at'=>$now,'to'=>$m['reply_to']!=='','ext'=>$m['reply_ext']!=='','kind'=>$this->whatsapp_store()->kindByProvider([$m['reply_to'],$m['reply_ext']])];
                     $cursor=PollWindow::advance($cursor,$at);
                 }
                 if($page>=$list['pages'])break;
@@ -375,9 +376,10 @@ trait EWS_WhatsApp_Trait {
         $uid=(int)$c->user_id;
         [$kind,$code,$reason]=ReplyParser::parse($m['text']);
         // 1 or 2 decide a leave only while W2 is on; otherwise they are any other message, as in W1.
-        if(($kind===ReplyParser::APPROVE||$kind===ReplyParser::REJECT)&&!$this->whatsapp_w2_on())$kind=ReplyParser::OTHER;
+        $w2=($kind===ReplyParser::APPROVE||$kind===ReplyParser::REJECT||($kind===ReplyParser::OTHER&&($m['reply_to']??'')!==''))&&$this->whatsapp_w2_on();
+        if(($kind===ReplyParser::APPROVE||$kind===ReplyParser::REJECT)&&!$w2)$kind=ReplyParser::OTHER;
         $store->updateInbound($key,['kind'=>$kind,'user_id'=>$uid]);
-        if($kind===ReplyParser::APPROVE||$kind===ReplyParser::REJECT){
+        if($w2){
             $store->saveContact($uid,['last_in_at'=>$this->whatsapp_utc($now)]);
             $this->whatsapp_command($c,$m+['reply_to'=>'','reply_ext'=>''],$kind,$reason,$at,$now,$key);
             return true;
@@ -454,7 +456,11 @@ trait EWS_WhatsApp_Trait {
                 // A leave prompt (W2): held by quiet hours (owner OQ5) but outside the daily limits (OQ4), and only while it can still be
                 // decided: a level decided or moved meanwhile drops it ("decided" in the log).
                 $prompt=$row->kind==='approval';
-                if($prompt){$tok=$store->tokenById((int)($row->token_id??0));if(!$tok||$tok->state!=='open'){$store->update((int)$row->id,['status'=>'expired','reason'=>'decided','body'=>null]);continue;}}
+                if($prompt){
+                    $tok=$store->tokenById((int)($row->token_id??0));
+                    $stale=$tok&&$tok->state==='open'?$this->whatsapp_token_stale($tok,$this->approval_current_step((int)$tok->approval_request_id)):'decided';
+                    if($stale!==''){$store->update((int)$row->id,['status'=>'expired','reason'=>'decided','body'=>null]);if($tok&&$tok->state==='open')$store->updateToken((int)$tok->id,['state'=>'void','outcome'=>$stale]);continue;}
+                }
                 $local=(int)current_time('G')*60+(int)current_time('i');
                 if(!$reply&&!$timely&&Pacing::quiet($local,Pacing::minutes($s['quiet_from']),Pacing::minutes($s['quiet_until']))){
                     $store->update((int)$row->id,['reason'=>'quiet','next_try_at'=>$this->whatsapp_utc(time()+Pacing::untilOpen($local,Pacing::minutes($s['quiet_from']),Pacing::minutes($s['quiet_until']))*60)]);

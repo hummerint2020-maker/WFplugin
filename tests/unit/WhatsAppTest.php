@@ -69,6 +69,9 @@ final class WhatsAppTest extends TestCase
         $this->assertSame(ReplyParser::OTHER, ReplyParser::parse('12')[0]);
         $this->assertSame(ReplyParser::OTHER, ReplyParser::parse('1 more thing')[0], 'approve is the whole message');
         $this->assertSame(ReplyParser::OTHER, ReplyParser::parse('notice')[0], '"no" only as a word');
+        foreach (['لا مانع', 'لا بأس', 'no problem', '2-3 days is fine', '2.5 days ok', 'no, go ahead'] as $w) $this->assertSame(ReplyParser::OTHER, ReplyParser::parse($w)[0], $w . ': never a reject');
+        $this->assertSame([ReplyParser::REJECT, '', ''], ReplyParser::parse('لا'));
+        $this->assertSame([ReplyParser::REJECT, '', 'busy week'], ReplyParser::parse('reject: busy week'));
         $this->assertSame(ReplyParser::ECHO, ReplyParser::parse("1\nWorkforce One · Leave approval: Sara")[0], 'a pasted prompt is never a decision');
         // A pasted copy of our own message is never a command.
         $this->assertSame([ReplyParser::ECHO, ''], array_slice(ReplyParser::parse("Workforce One · Mona, START K7Q2MX\nSent with UnlimitedMessaging.app"), 0, 2));

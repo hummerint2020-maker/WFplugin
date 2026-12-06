@@ -28,7 +28,10 @@ final class ReplyParser
         $text = strtr($text, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
         $t = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
         if (preg_match('/^(?:1|approve|approved|ok|okay|yes|موافق|موافقة|اوافق|أوافق|نعم|تمام)[.!]?$/iu', $t)) return [self::APPROVE, '', ''];
-        if (preg_match('/^(?:2|reject|no|رفض|ارفض|أرفض|لا)(?:[\s:،,.\-]+(.*))?$/isu', trim($text), $m)) {
+        // "No" and "لا" alone only: "لا مانع", "لا بأس" or "no problem" mean yes, and a reject cannot be undone (review W2, 1). A reason
+        // follows "2" or "reject" after a space or a colon only ("2-3 days is fine" is not a reject).
+        if (preg_match('/^(?:no|لا)[.!]?$/iu', $t)) return [self::REJECT, '', ''];
+        if (preg_match('/^(?:2|reject|رفض|ارفض|أرفض)(?:(?:\s*[:،,]\s*|\s+)(.*))?$/isu', trim($text), $m)) {
             $reason = trim((string) ($m[1] ?? ''));
             if (function_exists('mb_substr')) $reason = mb_substr($reason, 0, 500, 'UTF-8');
             return [self::REJECT, '', $reason];

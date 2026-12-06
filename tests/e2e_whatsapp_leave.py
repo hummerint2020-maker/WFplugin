@@ -233,6 +233,17 @@ comment = q("SELECT s.comment FROM {p}ews_approval_steps s JOIN {p}ews_approval_
 check('swipe-reply "2 reason": rejected, with the reason kept on the level', q("SELECT status FROM {p}ews_leave_requests WHERE id=%d" % L2)[0]['status'] == 'Rejected'
       and 'we need you' in (comment[0]['comment'] or '') and token(L2) == ('used', 'rejected'), (lst, comment))
 
+# ------------------------------------------------------------------ a polite yes is never a reject; an employee's "ok" gets nothing
+L2b = new_leave(day(16))
+tick()
+n = len(sent())
+inbound('in_p1', 'wlmona', 'لا مانع', replyToMessageId=prompt_id(L2b))
+inbound('in_p2', 'emp1', 'ok')
+tick()
+check('"لا مانع" on a prompt: nothing decided, the how-to instead (review W2, 1)', steps(L2b)[1] == [(1, 'PENDING'), (2, 'WAITING')] and token(L2b) == ('open', '')
+      and any('swipe-reply to the request message' in t for t in to('wlmona', n)), (steps(L2b), token(L2b)))
+check('...an employee who never turned it on writes "ok": no answer, as in W1', to('emp1', n) == [], to('emp1', n))
+
 # ------------------------------------------------------------------ no swipe; decided in the app first
 L3 = new_leave(day(17))
 tick()

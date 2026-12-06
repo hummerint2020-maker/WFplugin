@@ -135,8 +135,8 @@ interface ApprovalRequestStore
 
     /**
      * The levels now waiting for these users by name (never an administrators' level, rerouted=0), in one workflow and its entity
-     * types (WhatsApp approvals, 3.31.179): step_id, approval_request_id, approver_wp_user_id, for_employee_id, step_order, levels
-     * (the request's steps that are not skipped), entity_type, entity_id, requester_employee_id. At most 500.
+     * types (WhatsApp approvals, 3.31.179): step_id, approval_request_id, approver_wp_user_id, for_employee_id, step_order, pending_since, levels
+     * (the request's steps that are not skipped), entity_type, entity_id, requester_employee_id. The newest 500.
      * @param list<string> $entityTypes @param list<int> $userIds @return array<int,object>
      */
     public function waitingForUsers(string $workflowKey, array $entityTypes, array $userIds): array;
