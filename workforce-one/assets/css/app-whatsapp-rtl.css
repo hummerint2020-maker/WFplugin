@@ -12,7 +12,7 @@
 .wfo-wa-steps{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:8px}
 .wfo-wa-code{margin-block-start:8px;font:600 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;background:#f3f1fd;color:#37319A;border-radius:12px;padding:10px 14px;text-align:center;user-select:all}
 .wfo-app .ews-btn.wfo-wa-open{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#1f9d55;border-color:#1f9d55;color:#fff;text-decoration:none}
-.wfo-app .ews-btn.wfo-wa-ghost{background:#fff;color:#3c2a9e;border:1px solid #cfc6f5;box-shadow:none}.wfo-app .ews-btn.wfo-wa-ghost.is-danger{color:#b42318;border-color:#f1c4c0}
+.wfo-app .ews-btn.wfo-wa-ghost,.wfo-app .ews-btn.wfo-wa-ghost:not(.secondary):not(.danger),.wfo-app .ews-btn.wfo-wa-ghost:not(.secondary):not(.danger):hover{background:#fff;color:#3c2a9e;border:1px solid #cfc6f5;box-shadow:none}.wfo-app .ews-btn.wfo-wa-ghost:not(.secondary):not(.danger):hover{background:#f6f3ff}.wfo-app .ews-btn.wfo-wa-ghost.is-danger:not(.secondary):not(.danger){color:#b42318;border-color:#f1c4c0}.wfo-app .ews-btn.wfo-wa-ghost.is-danger:not(.secondary):not(.danger):hover{background:#fff5f4}
 .wfo-wa-hint{margin:0;color:#6b7285;font-size:13px}
 .wfo-wa-wait{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:#8a5a00}
 .wfo-wa-dot{width:8px;height:8px;border-radius:50%;background:#e0a100;animation:wfo-wa-pulse 1.2s infinite}

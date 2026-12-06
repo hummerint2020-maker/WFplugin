@@ -200,7 +200,8 @@ tick()
 check('a message read twice is handled once; a group message and an unknown number get no answer', len(posts()) == n and contact().get('state') == 'confirmed'
       and [r['kind'] for r in q("SELECT kind FROM {p}ews_wa_inbound WHERE kind='unknown'")] != [], q("SELECT kind FROM {p}ews_wa_inbound ORDER BY id"))
 pg = emp.req(PROFILE)[1]
-check('My Profile: linked, with the kinds to choose', 'name="kinds[]"' in pg and '+20 100 123 4567' in pg)
+check('My Profile: linked, with the kinds to choose, vacation and leave as one "Leave" line', 'name="kinds[]"' in pg and '+20 100 123 4567' in pg
+      and 'value="vacation"' not in pg and 'value="leave"' in pg)
 pg = adm.req('/wp-admin/admin.php?page=ews31-notifications')[1]
 NAME = q("SELECT name FROM {p}ews_employees WHERE wp_user_id=%d LIMIT 1" % UID)[0]['name']
 check('Notification Policy Center: how many linked WhatsApp and who (names, never numbers)', 'id="wfo-wa-people"' in pg and html.escape(NAME) in pg and '1234567' not in pg, NAME)

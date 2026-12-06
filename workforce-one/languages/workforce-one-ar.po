@@ -12800,3 +12800,6 @@ msgstr[5] "فشلت %d رسالة واتساب اليوم. افتح سجل وا�
 
 msgid "Alert when this many fail in a day (0: off)"
 msgstr "تنبيه عند فشل هذا العدد في اليوم (0: بدون)"
+
+msgid "Vacation"
+msgstr "طلبات الإجازة"

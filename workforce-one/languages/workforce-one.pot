@@ -16292,3 +16292,6 @@ msgstr[1] ""
 #: workforce-one/templates/admin/features-whatsapp.php
 msgid "Alert when this many fail in a day (0: off)"
 msgstr ""
+
+msgid "Vacation"
+msgstr ""

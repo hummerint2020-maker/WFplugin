@@ -22,6 +22,9 @@ use WorkforceOne\WhatsApp\WhatsAppSettings;
  */
 trait EWS_WhatsApp_Trait {
 
+    /** Kinds shown on My Profile as one line with another (kind => the line's kind). @return array<string,string> */
+    private function whatsapp_kind_alias(){ return ['vacation'=>'leave']; }
+
     /** @var list<array{0:int,1:string,2:string,3:string}> notifications waiting for the end of the request (user, kind, link, message) */
     private static $ews_wa_queue=[];
     /** @var bool|null */
@@ -163,7 +166,7 @@ trait EWS_WhatsApp_Trait {
 
     /** The short label of a notification kind, in the reader's language. */
     private function whatsapp_kind_label($category){
-        $l=['schedule'=>__('Schedule','workforce-one'),'leave'=>__('Leave','workforce-one'),'vacation'=>__('Leave','workforce-one'),
+        $l=['schedule'=>__('Schedule','workforce-one'),'leave'=>__('Leave','workforce-one'),'vacation'=>__('Vacation','workforce-one'),
             'early_leave'=>__('Early leave','workforce-one'),'overtime'=>__('Overtime','workforce-one'),'swap'=>__('Shift swap','workforce-one'),
             'correction'=>__('Attendance correction','workforce-one'),'system'=>__('Approval needed','workforce-one'),'task'=>__('Tasks','workforce-one'),
             'payroll'=>__('Payroll','workforce-one'),'signout_reminder'=>__('Sign-out reminder','workforce-one'),'attendance'=>__('Attendance','workforce-one')];
@@ -614,7 +617,12 @@ trait EWS_WhatsApp_Trait {
         $policy=$this->whatsapp_policy();
         $off=$c?json_decode((string)($c->prefs??''),true):[];
         $kinds=[];
-        foreach($this->notification_policy_categories() as $k=>$cat)if(!empty($policy[$k]))$kinds[$k]=['label'=>$this->whatsapp_kind_label($k),'on'=>!(is_array($off)&&in_array($k,$off,true))];
+        // Vacation and leave are both "Leave" to an employee: one line, which also sets vacation (owner's test, two "Leave" lines).
+        $alias=$this->whatsapp_kind_alias();
+        foreach($this->notification_policy_categories() as $k=>$cat){
+            if(empty($policy[$k])||(isset($alias[$k])&&!empty($policy[$alias[$k]])))continue;
+            $kinds[$k]=['label'=>isset($alias[$k])?$this->whatsapp_kind_label($alias[$k]):$this->whatsapp_kind_label($k),'on'=>!(is_array($off)&&in_array($k,$off,true))];
+        }
         wp_enqueue_style('workforce-one-app-whatsapp');
         wp_enqueue_script('workforce-one-app-whatsapp');
         return $this->render_template('app/whatsapp-card',[
@@ -691,7 +699,12 @@ trait EWS_WhatsApp_Trait {
         check_admin_referer('ews_whatsapp_prefs');
         if(!$this->whatsapp_on())$this->whatsapp_profile_redirect('off');
         $want=array_map('sanitize_key',(array)wp_unslash($_POST['kinds']??[]));
-        $off=[];foreach(array_keys(array_filter($this->whatsapp_policy())) as $k)if(!in_array($k,$want,true))$off[]=$k;
+        $policy=array_filter($this->whatsapp_policy());$alias=$this->whatsapp_kind_alias();
+        $off=[];
+        foreach(array_keys($policy) as $k){
+            $line=isset($alias[$k])&&!empty($policy[$alias[$k]])?$alias[$k]:$k;   // shown as one line with its alias
+            if(!in_array($line,$want,true))$off[]=$k;
+        }
         $this->whatsapp_store()->saveContact(get_current_user_id(),['prefs'=>wp_json_encode($off)]);
         $this->whatsapp_profile_redirect('saved');
     }
