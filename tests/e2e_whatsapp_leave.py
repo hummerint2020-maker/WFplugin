@@ -109,6 +109,8 @@ def features(**extra):
     data = {'_wpnonce': form_nonce(pg, 'ews31_features_save'), 'whatsapp_present': 1, 'wa_quiet_from': '00:00', 'wa_quiet_until': '00:00',
             'wa_person_daily': '50', 'wa_person_hourly': '20', 'wa_site_daily': '500', 'wa_site_per_minute': '20', 'wa_warmup_days': '0', 'wa_warmup_daily': '50',
             'wa_notify_ttl_hours': '12', 'wa_include_link': 1}
+    if re.search(r'name="whatsapp_enabled" value="1"\s+checked', pg):   # the page keeps what is on, as a person saving it would
+        data['whatsapp_enabled'] = 1
     if 'name="wa_approve_present"' in pg:
         data.update({'wa_approve_present': 1, 'wa_approve_max_days': '3', 'wa_approve_daily': '20', 'wa_approve_hours': '24'})
         if re.search(r'name="wa_approve_leave" value="1"\s+checked', pg):
