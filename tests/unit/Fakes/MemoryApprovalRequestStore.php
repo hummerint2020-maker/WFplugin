@@ -291,6 +291,11 @@ final class MemoryApprovalRequestStore implements ApprovalRequestStore
         return [];
     }
 
+    public function waitingForUsers(string $workflowKey, array $entityTypes, array $userIds): array
+    {
+        return [];
+    }
+
     public function hasAnyStep(int $userId): bool
     {
         foreach ($this->steps as $s) if ((int) $s->approver_wp_user_id === $userId || (int) ($s->acted_by_wp_user_id ?? 0) === $userId) return true;

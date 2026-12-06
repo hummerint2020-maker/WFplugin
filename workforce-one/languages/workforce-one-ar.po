@@ -12819,3 +12819,196 @@ msgstr "افحص الرد بالسحب (يسجّل لمدة ساعة، دون ح
 #, php-format
 msgid "%1$s · names the message it answers: %2$s · external id: %3$s · one of ours: %4$s"
 msgstr "%1$s · يحدد الرسالة التي يرد عليها: %2$s · معرّف خارجي: %3$s · من رسائلنا: %4$s"
+
+#, php-format
+msgid "%1$s asks for %2$s · %3$s · %4$s"
+msgstr "%1$s يطلب %2$s · %3$s · %4$s"
+
+#, php-format
+msgid "level %1$d of %2$d"
+msgstr "المستوى %1$d من %2$d"
+
+#, php-format
+msgid "for %s"
+msgstr "نيابةً عن %s"
+
+msgid "the office minimum would not be met"
+msgstr "لن يتحقق الحد الأدنى للمكتب"
+
+#, php-format
+msgid "(%s: open the app to see.)"
+msgstr "(%s: افتح التطبيق للاطلاع.)"
+
+#, php-format
+msgid "Swipe-reply to this message: 1 to approve, or 2 and the reason to reject. Valid until %s."
+msgstr "اسحب هذه الرسالة للرد عليها: 1 للموافقة، أو 2 مع السبب للرفض. صالحة حتى %s."
+
+msgid "Leave approval"
+msgstr "موافقة إجازة"
+
+msgid "You approved a leave from WhatsApp"
+msgstr "وافقت على إجازة من واتساب"
+
+msgid "You rejected a leave from WhatsApp"
+msgstr "رفضت إجازة من واتساب"
+
+#, php-format
+msgid "%1$s · %2$s. If this was not you, turn off approving from WhatsApp on My Profile and tell your administrator."
+msgstr "%1$s · %2$s. إن لم تكن أنت، أوقف الموافقة من واتساب من صفحتي وأبلغ المسؤول."
+
+#, php-format
+msgid "Done: %1$s's leave (%2$s) is approved."
+msgstr "تم: وُوفق على إجازة %1$s (%2$s)."
+
+msgid "Done: approved."
+msgstr "تم: وُوفق عليها."
+
+#, php-format
+msgid "Done: rejected. %s is told."
+msgstr "تم: رُفضت، وسيُبلَّغ %s."
+
+msgid "Done: rejected."
+msgstr "تم: رُفضت."
+
+msgid "Approved. It moved to the next level."
+msgstr "تمت الموافقة، وانتقل الطلب إلى المستوى التالي."
+
+msgid "This request is no longer waiting for a decision."
+msgstr "لم يعد هذا الطلب بانتظار قرار."
+
+msgid "This request moved to another level or person; nothing was changed."
+msgstr "انتقل هذا الطلب إلى مستوى أو شخص آخر؛ لم يتغير شيء."
+
+msgid "This approval message is no longer valid. Decide it in the app:"
+msgstr "لم تعد رسالة الموافقة هذه صالحة. قرّر من التطبيق:"
+
+msgid "You can no longer decide this one here. Open the app:"
+msgstr "لم يعد بإمكانك البت في هذا الطلب هنا. افتح التطبيق:"
+
+msgid "A reason is needed to reject: swipe-reply to the request message again with 2 and the reason."
+msgstr "الرفض يتطلب سببًا: اسحب رسالة الطلب مرة أخرى وأرسل 2 مع السبب."
+
+msgid "Not saved. Open the app to see why:"
+msgstr "لم يُحفظ. افتح التطبيق لمعرفة السبب:"
+
+msgid "You reached today's limit for decisions from WhatsApp. Decide it in the app:"
+msgstr "بلغت الحد اليومي للقرارات من واتساب. قرّر من التطبيق:"
+
+msgid "To decide a leave, swipe-reply to the request message itself and send 1 to approve, or 2 and the reason to reject."
+msgstr "للبت في إجازة، اسحب رسالة الطلب نفسها للرد عليها وأرسل 1 للموافقة، أو 2 مع السبب للرفض."
+
+msgid "Approving from WhatsApp is off. Open the app:"
+msgstr "الموافقة من واتساب متوقفة. افتح التطبيق:"
+
+msgid "Confirm your number again on My Profile, then decide in the app:"
+msgstr "أكّد رقمك مرة أخرى من صفحتي، ثم قرّر من التطبيق:"
+
+msgid "Decided or moved on before it could be sent."
+msgstr "بُتّ فيه أو انتقل قبل أن تُرسل."
+
+msgid "Sent as an approval message the manager answers."
+msgstr "أُرسل كرسالة موافقة يرد عليها المدير."
+
+msgid "Approved; moved to the next level"
+msgstr "وُوفق عليه؛ انتقل إلى المستوى التالي"
+
+msgid "Decided in the app"
+msgstr "بُتّ فيه من التطبيق"
+
+msgid "Moved to another level or person"
+msgstr "انتقل إلى مستوى أو شخص آخر"
+
+msgid "Not answered (expired)"
+msgstr "لم يُرد عليها (انتهت صلاحيتها)"
+
+msgid "Not answered yet"
+msgstr "لم يُرد عليها بعد"
+
+msgid "Replies were not read for more than 10 minutes: WP-Cron runs only when someone opens the site. Add the server cron below."
+msgstr "لم تُقرأ الردود منذ أكثر من 10 دقائق: يعمل WP-Cron فقط عند فتح أحدهم للموقع. أضف مهمة Cron على الخادم كما بالأسفل."
+
+msgid "Approve leave from WhatsApp"
+msgstr "الموافقة على الإجازات من واتساب"
+
+msgid "Turn on approving leave requests by replying on WhatsApp"
+msgstr "تفعيل الموافقة على طلبات الإجازة بالرد على واتساب"
+
+msgid "Off by default. Each manager turns it on for themselves on My Profile."
+msgstr "متوقفة افتراضيًا. يفعّلها كل مدير لنفسه من صفحتي."
+
+msgid "Longest leave (days)"
+msgstr "أطول إجازة (أيام)"
+
+msgid "Decisions per manager a day"
+msgstr "القرارات لكل مدير في اليوم"
+
+msgid "Message valid (hours)"
+msgstr "صلاحية الرسالة (ساعات)"
+
+msgid "The manager swipe-replies to the request message: 1 to approve, 2 and the reason to reject."
+msgstr "يسحب المدير رسالة الطلب للرد عليها: 1 للموافقة، و2 مع السبب للرفض."
+
+msgid "Only the level's approver or their substitute. Administrator levels and a manager while away: in the app."
+msgstr "صاحب المستوى أو بديله فقط. مستويات المسؤولين والمدير أثناء غيابه: من التطبيق."
+
+msgid "Longer leave, a manager's own request, and leave cancellations: in the app. Requests already waiting when a manager turns it on stay in the app."
+msgstr "الإجازات الأطول، وطلبات المدير لنفسه، وإلغاء الإجازات: من التطبيق. والطلبات المنتظرة قبل أن يفعّلها المدير تبقى في التطبيق."
+
+msgid "The messages wait for quiet hours, and go outside the daily message limits (up to the decisions a day per manager)."
+msgstr "تنتظر الرسائل انتهاء ساعات الهدوء، وتُرسل خارج حدود الرسائل اليومية (حتى عدد القرارات اليومي لكل مدير)."
+
+msgid "Anyone holding a manager's phone can decide within these limits. Every decision is in the Audit Log, and the manager gets an in-app notice of each one."
+msgstr "يستطيع أي شخص يحمل هاتف المدير البت ضمن هذه الحدود. كل قرار مسجّل في سجل التدقيق، ويتلقى المدير إشعارًا في التطبيق بكل قرار."
+
+msgid "Approval messages in the log"
+msgstr "رسائل الموافقة في السجل"
+
+msgid "Approve leave requests from WhatsApp"
+msgstr "الموافقة على طلبات الإجازة من واتساب"
+
+msgid "You get a message for each leave request waiting for you. Swipe-reply to it: 1 to approve, 2 and the reason to reject."
+msgstr "ستصلك رسالة لكل طلب إجازة بانتظارك. اسحبها للرد: 1 للموافقة، و2 مع السبب للرفض."
+
+#, php-format
+msgid "Leave of up to %1$s days, up to %2$d decisions a day. Each message is valid %3$d hours."
+msgstr "إجازة حتى %1$s أيام، وحتى %2$d قرارًا في اليوم. كل رسالة صالحة %3$d ساعة."
+
+msgid "Longer leave, your own requests, and cancellations: in the app."
+msgstr "الإجازات الأطول وطلباتك أنت وإلغاء الإجازات: من التطبيق."
+
+msgid "You get an in-app notice of each decision you make from WhatsApp."
+msgstr "ستتلقى إشعارًا في التطبيق بكل قرار تتخذه من واتساب."
+
+#, php-format
+msgid "Reply: %s"
+msgstr "الرد: %s"
+
+#, php-format
+msgid "%d file attached"
+msgid_plural "%d files attached"
+msgstr[0] "%d ملفات مرفقة"
+msgstr[1] "%d ملف مرفق"
+msgstr[2] "%d ملف مرفق"
+msgstr[3] "%d ملفات مرفقة"
+msgstr[4] "%d ملفًا مرفقًا"
+msgstr[5] "%d ملف مرفق"
+
+#, php-format
+msgid "%d other in the department away"
+msgid_plural "%d others in the department away"
+msgstr[0] "%d غائبين في القسم"
+msgstr[1] "%d شخص آخر غائب في القسم"
+msgstr[2] "%d شخص آخر غائب في القسم"
+msgstr[3] "%d أشخاص آخرين غائبين في القسم"
+msgstr[4] "%d شخصًا آخر غائبًا في القسم"
+msgstr[5] "%d شخص آخر غائب في القسم"
+
+#, php-format
+msgid "Turned on by %d manager"
+msgid_plural "Turned on by %d managers"
+msgstr[0] "فعّلها %d مدير"
+msgstr[1] "فعّلها %d مدير"
+msgstr[2] "فعّلها %d مدير"
+msgstr[3] "فعّلها %d مديرين"
+msgstr[4] "فعّلها %d مديرًا"
+msgstr[5] "فعّلها %d مدير"

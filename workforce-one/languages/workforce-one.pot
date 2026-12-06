@@ -16311,3 +16311,184 @@ msgstr ""
 #, php-format
 msgid "%1$s · names the message it answers: %2$s · external id: %3$s · one of ours: %4$s"
 msgstr ""
+
+#, php-format
+msgid "%1$s asks for %2$s · %3$s · %4$s"
+msgstr ""
+
+#, php-format
+msgid "level %1$d of %2$d"
+msgstr ""
+
+#, php-format
+msgid "for %s"
+msgstr ""
+
+msgid "the office minimum would not be met"
+msgstr ""
+
+#, php-format
+msgid "(%s: open the app to see.)"
+msgstr ""
+
+#, php-format
+msgid "Swipe-reply to this message: 1 to approve, or 2 and the reason to reject. Valid until %s."
+msgstr ""
+
+msgid "Leave approval"
+msgstr ""
+
+msgid "You approved a leave from WhatsApp"
+msgstr ""
+
+msgid "You rejected a leave from WhatsApp"
+msgstr ""
+
+#, php-format
+msgid "%1$s · %2$s. If this was not you, turn off approving from WhatsApp on My Profile and tell your administrator."
+msgstr ""
+
+#, php-format
+msgid "Done: %1$s's leave (%2$s) is approved."
+msgstr ""
+
+msgid "Done: approved."
+msgstr ""
+
+#, php-format
+msgid "Done: rejected. %s is told."
+msgstr ""
+
+msgid "Done: rejected."
+msgstr ""
+
+msgid "Approved. It moved to the next level."
+msgstr ""
+
+msgid "This request is no longer waiting for a decision."
+msgstr ""
+
+msgid "This request moved to another level or person; nothing was changed."
+msgstr ""
+
+msgid "This approval message is no longer valid. Decide it in the app:"
+msgstr ""
+
+msgid "You can no longer decide this one here. Open the app:"
+msgstr ""
+
+msgid "A reason is needed to reject: swipe-reply to the request message again with 2 and the reason."
+msgstr ""
+
+msgid "Not saved. Open the app to see why:"
+msgstr ""
+
+msgid "You reached today's limit for decisions from WhatsApp. Decide it in the app:"
+msgstr ""
+
+msgid "To decide a leave, swipe-reply to the request message itself and send 1 to approve, or 2 and the reason to reject."
+msgstr ""
+
+msgid "Approving from WhatsApp is off. Open the app:"
+msgstr ""
+
+msgid "Confirm your number again on My Profile, then decide in the app:"
+msgstr ""
+
+msgid "Decided or moved on before it could be sent."
+msgstr ""
+
+msgid "Sent as an approval message the manager answers."
+msgstr ""
+
+msgid "Approved; moved to the next level"
+msgstr ""
+
+msgid "Decided in the app"
+msgstr ""
+
+msgid "Moved to another level or person"
+msgstr ""
+
+msgid "Not answered (expired)"
+msgstr ""
+
+msgid "Not answered yet"
+msgstr ""
+
+msgid "Replies were not read for more than 10 minutes: WP-Cron runs only when someone opens the site. Add the server cron below."
+msgstr ""
+
+msgid "Approve leave from WhatsApp"
+msgstr ""
+
+msgid "Turn on approving leave requests by replying on WhatsApp"
+msgstr ""
+
+msgid "Off by default. Each manager turns it on for themselves on My Profile."
+msgstr ""
+
+msgid "Longest leave (days)"
+msgstr ""
+
+msgid "Decisions per manager a day"
+msgstr ""
+
+msgid "Message valid (hours)"
+msgstr ""
+
+msgid "The manager swipe-replies to the request message: 1 to approve, 2 and the reason to reject."
+msgstr ""
+
+msgid "Only the level's approver or their substitute. Administrator levels and a manager while away: in the app."
+msgstr ""
+
+msgid "Longer leave, a manager's own request, and leave cancellations: in the app. Requests already waiting when a manager turns it on stay in the app."
+msgstr ""
+
+msgid "The messages wait for quiet hours, and go outside the daily message limits (up to the decisions a day per manager)."
+msgstr ""
+
+msgid "Anyone holding a manager's phone can decide within these limits. Every decision is in the Audit Log, and the manager gets an in-app notice of each one."
+msgstr ""
+
+msgid "Approval messages in the log"
+msgstr ""
+
+msgid "Approve leave requests from WhatsApp"
+msgstr ""
+
+msgid "You get a message for each leave request waiting for you. Swipe-reply to it: 1 to approve, 2 and the reason to reject."
+msgstr ""
+
+#, php-format
+msgid "Leave of up to %1$s days, up to %2$d decisions a day. Each message is valid %3$d hours."
+msgstr ""
+
+msgid "Longer leave, your own requests, and cancellations: in the app."
+msgstr ""
+
+msgid "You get an in-app notice of each decision you make from WhatsApp."
+msgstr ""
+
+#, php-format
+msgid "Reply: %s"
+msgstr ""
+
+#, php-format
+msgid "%d file attached"
+msgid_plural "%d files attached"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%d other in the department away"
+msgid_plural "%d others in the department away"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "Turned on by %d manager"
+msgid_plural "Turned on by %d managers"
+msgstr[0] ""
+msgstr[1] ""

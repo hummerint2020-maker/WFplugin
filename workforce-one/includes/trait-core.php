@@ -239,7 +239,9 @@ function current_employee(){
 
     private function valid_date($d){if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$d))return false;[$y,$m,$day]=array_map('intval',explode('-',$d));return checkdate($m,$day,$y);}
 
-    private function audit($a,$e,$id=0,$d=''){global $wpdb;$wpdb->insert($this->audit,['user_id'=>get_current_user_id(),'action'=>$a,'entity'=>$e,'entity_id'=>$id,'details'=>$d,'created_at'=>current_time('mysql')]);}
+    /** @var string " · from WhatsApp" while a decision from WhatsApp runs (3.31.179); '' otherwise, and the row is as before. */
+    private $audit_channel='';
+    private function audit($a,$e,$id=0,$d=''){global $wpdb;$wpdb->insert($this->audit,['user_id'=>get_current_user_id(),'action'=>$a,'entity'=>$e,'entity_id'=>$id,'details'=>$d.$this->audit_channel,'created_at'=>current_time('mysql')]);}
 
     private function emps(){
             $people=$this->services()->people();

@@ -644,7 +644,9 @@
         "leave_files_message",
         "leave_file_rule",
         "leave_decide",
-        "leave_cancel_decide"
+        "leave_cancel_decide",
+        "leave_prompt_facts",
+        "leave_brief"
       ],
       "layered": [
         {
@@ -1153,16 +1155,20 @@
       "label": "WhatsApp notifications through Unlimited Messaging (3.31.178, docs/tasks/whatsapp.md)",
       "traits": [
         "whatsapp",
-        "whatsapp-log"
+        "whatsapp-log",
+        "whatsapp-approvals"
       ],
       "tables": [
         "wa_contacts",
         "wa_outbox",
         "wa_inbound",
-        "wa_daily"
+        "wa_daily",
+        "wa_tokens"
       ],
       "api": [
         "whatsapp_on",
+        "whatsapp_w2_on",
+        "whatsapp_approval_scan",
         "whatsapp_nudge",
         "whatsapp_queue_notify",
         "whatsapp_flush",

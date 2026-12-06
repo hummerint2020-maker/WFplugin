@@ -21,3 +21,4 @@
 .wfo-wa-cats{border:0;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
 .wfo-wa-cats legend{font-weight:600;margin-block-end:8px}.wfo-wa-cats label{display:flex;gap:8px;align-items:center}
 .wfo-wa-actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:10px}
+.wfo-wa-approve{margin-block:12px;padding:12px 14px;border:1px solid #d7e9df;border-radius:12px;background:#f6fbf8}.wfo-wa-switch{display:flex;align-items:flex-start;gap:10px}.wfo-wa-switch input{margin-block-start:3px}.wfo-wa-approve small{color:#555}.wfo-wa-approve ul{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:#555}

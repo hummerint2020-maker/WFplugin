@@ -202,6 +202,21 @@ final class WordPressApprovalRequestStore implements ApprovalRequestStore
             ORDER BY i.pending_since ASC,i.id ASC LIMIT 200", $userId, $admin, $away, $away));
     }
 
+    public function waitingForUsers(string $workflowKey, array $entityTypes, array $userIds): array
+    {
+        $users = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        $types = array_values(array_filter(array_map('strval', $entityTypes), 'strlen'));
+        if (!$users || !$types) return [];
+        $u = implode(',', array_fill(0, count($users), '%d'));
+        $t = implode(',', array_fill(0, count($types), '%s'));
+        return (array) $this->db->get_results($this->db->prepare("SELECT i.id step_id,i.approval_request_id,i.approver_wp_user_id,i.for_employee_id,i.step_order,
+            (SELECT COUNT(*) FROM {$this->steps} x WHERE x.approval_request_id=i.approval_request_id AND x.status<>'SKIPPED') levels,
+            r.entity_type,r.entity_id,r.requester_employee_id FROM {$this->steps} i
+            JOIN {$this->requests} r ON r.id=i.approval_request_id JOIN {$this->workflows} w ON w.id=r.workflow_id
+            WHERE i.status='PENDING' AND i.rerouted=0 AND i.approver_wp_user_id IN ($u) AND r.status LIKE 'WAITING%%' AND w.workflow_key=%s AND r.entity_type IN ($t)
+            ORDER BY i.id ASC LIMIT 500", array_merge($users, [$workflowKey], $types)));
+    }
+
     public function hasAnyStep(int $userId): bool
     {
         // Two indexed halves instead of an OR that scanned the table for a person who never approved (3.31.148); still one statement.

@@ -46,8 +46,19 @@ trait EWS_WhatsApp_Log_Trait {
             'lost'=>__('The answer was lost and it could not be found.','workforce-one'),
             'checking'=>__('The answer was lost; it is being looked up so it is never sent twice.','workforce-one'),
             'summary'=>__('Sent in a summary with others.','workforce-one'),
+            'decided'=>__('Decided or moved on before it could be sent.','workforce-one'),
+            'as_prompt'=>__('Sent as an approval message the manager answers.','workforce-one'),
             'read'=>'','delivered'=>'',
         ];
+    }
+
+    /** What the manager did with an approval message (W2), for the log. @param object|null $t the token's state and outcome */
+    private function whatsapp_log_reply($t){
+        if(!$t)return '';
+        $words=['approved'=>__('Approved','workforce-one'),'rejected'=>__('Rejected','workforce-one'),'advanced'=>__('Approved; moved to the next level','workforce-one'),
+            'decided'=>__('Decided in the app','workforce-one'),'moved'=>__('Moved to another level or person','workforce-one'),'expired'=>__('Not answered (expired)','workforce-one')];
+        if($t->state==='open')return __('Not answered yet','workforce-one');
+        return $words[(string)$t->outcome]??__('Closed','workforce-one');
     }
 
     /** @return array<string,string> */
@@ -95,6 +106,8 @@ trait EWS_WhatsApp_Log_Trait {
         if($more){if($f['after'])array_shift($rows);else array_pop($rows);}
         $health=$this->whatsapp_health();$now=time();$reasons=$this->whatsapp_log_reasons();$buckets=$this->whatsapp_log_buckets();
         $names=$this->whatsapp_log_names(array_map(function($r){return (int)$r->user_id;},$rows));$out=[];
+        // W2: what the manager did with each approval message, in one read.
+        $answers=$this->whatsapp_store()->tokenOutcomes(array_map(function($r){return (int)$r->id;},array_filter($rows,function($r){return $r->kind==='approval';})));
         foreach($rows as $r){
             $uid=(int)$r->user_id;
             $d=LogRow::describe($r,$health,$now);
@@ -104,7 +117,8 @@ trait EWS_WhatsApp_Log_Trait {
                 $word=sprintf(__('Waiting until %s','workforce-one'),get_date_from_gmt((string)$r->next_try_at,'j M, H:i'));
             $out[]=['id'=>(int)$r->id,'user_id'=>$uid,'name'=>$names[$uid],'at'=>get_date_from_gmt((string)$r->created_at,'j M, H:i'),
                 'kind'=>$r->category!==''?$this->whatsapp_kind_label((string)$r->category):($r->kind==='test'?__('Test','workforce-one'):__('Answer','workforce-one')),
-                'word'=>$word,'tone'=>$d['tone'],'why'=>$reasons[$d['reason']]??(string)$d['reason'],'bucket'=>$d['bucket'],'reason'=>$d['reason']];
+                'word'=>$word,'tone'=>$d['tone'],'why'=>$reasons[$d['reason']]??(string)$d['reason'],'bucket'=>$d['bucket'],'reason'=>$d['reason'],
+                'reply'=>$r->kind==='approval'?$this->whatsapp_log_reply($answers[(int)$r->id]??null):''];
         }
         $first=$rows?(int)$rows[0]->id:0;$last=$rows?(int)$rows[count($rows)-1]->id:0;
         return ['rows'=>$out,'older'=>($more||$f['after'])&&$last?$last:0,'newer'=>($f['before']||($f['after']&&$more))&&$first?$first:0];
@@ -125,7 +139,7 @@ trait EWS_WhatsApp_Log_Trait {
     public function admin_whatsapp_log(){
         if(!$this->whatsapp_log_can())wp_die('Access denied');
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- filters of a read-only page
-        $kinds=array_keys($this->notification_policy_categories());
+        $kinds=array_merge(array_keys($this->notification_policy_categories()),$this->whatsapp_store()->tokensReady()?['leave_approval']:[]);
         $f=LogFilter::fromQuery(wp_unslash($_GET),current_time('Y-m-d'),$kinds);
         $person=absint($_GET['person']??0);
         $show_number=!empty($_GET['number'])&&current_user_can('manage_options');
@@ -193,7 +207,7 @@ trait EWS_WhatsApp_Log_Trait {
     public function whatsapp_log_export(){
         if(!$this->whatsapp_log_can())wp_die('Access denied');
         check_admin_referer('ews_whatsapp_log_export');
-        $kinds=array_keys($this->notification_policy_categories());
+        $kinds=array_merge(array_keys($this->notification_policy_categories()),$this->whatsapp_store()->tokensReady()?['leave_approval']:[]);
         $f=LogFilter::fromQuery(wp_unslash($_GET),current_time('Y-m-d'),$kinds);
         $numbers=current_user_can('manage_options');
         $store=$this->whatsapp_store();

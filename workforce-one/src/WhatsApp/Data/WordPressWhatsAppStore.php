@@ -16,8 +16,12 @@ final class WordPressWhatsAppStore implements WhatsAppStore
     private $inbound;
     /** @var string */
     private $daily;
+    /** @var string */
+    private $tokens;
     /** @var bool|null */
     private $exists = null;
+    /** @var bool|null */
+    private $tokensReady = null;
 
     public function __construct(\wpdb $db)
     {
@@ -26,6 +30,7 @@ final class WordPressWhatsAppStore implements WhatsAppStore
         $this->outbox = $db->prefix . 'ews_wa_outbox';
         $this->inbound = $db->prefix . 'ews_wa_inbound';
         $this->daily = $db->prefix . 'ews_wa_daily';
+        $this->tokens = $db->prefix . 'ews_wa_tokens';
     }
 
     public function exists(): bool
@@ -58,6 +63,8 @@ prefs TEXT NULL,
 confirmed_at DATETIME NULL,
 last_in_at DATETIME NULL,
 undeliverable TINYINT UNSIGNED NOT NULL DEFAULT 0,
+approve TINYINT UNSIGNED NOT NULL DEFAULT 0,
+approve_at DATETIME NULL,
 created_at DATETIME NOT NULL,
 updated_at DATETIME NOT NULL,
 PRIMARY KEY  (id),
@@ -83,6 +90,7 @@ gw_status VARCHAR(14) NULL,
 error VARCHAR(160) NULL,
 reason VARCHAR(16) NOT NULL DEFAULT '',
 nid BIGINT UNSIGNED NOT NULL DEFAULT 0,
+token_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
 created_at DATETIME NOT NULL,
 PRIMARY KEY  (id),
 KEY status_next (status,next_try_at),
@@ -123,6 +131,152 @@ PRIMARY KEY  (day,reason,category)
         }
         $this->exists = null;
         return $this->exists();
+    }
+
+    // ------------------------------------------------------------------ W2: approving leave by reply (3.31.179)
+
+    public function tokensReady(): bool
+    {
+        if ($this->tokensReady === null) $this->tokensReady = $this->exists() && (string) $this->db->get_var($this->db->prepare('SHOW TABLES LIKE %s', $this->tokens)) === $this->tokens;
+        return $this->tokensReady;
+    }
+
+    public function ensureTokens(): bool
+    {
+        // The W1 tables again (they gain approve, approve_at and token_id), then the prompts' table. Only when W2 is first switched on.
+        if (!$this->ensureSchema(true)) return false;
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        $c = $this->db->get_charset_collate();
+        dbDelta("CREATE TABLE {$this->tokens} (
+id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+user_id BIGINT UNSIGNED NOT NULL,
+number_hash CHAR(64) NOT NULL DEFAULT '',
+entity_type VARCHAR(30) NOT NULL,
+entity_id BIGINT UNSIGNED NOT NULL,
+approval_request_id BIGINT UNSIGNED NOT NULL,
+step_id BIGINT UNSIGNED NOT NULL,
+state VARCHAR(10) NOT NULL DEFAULT 'open',
+outcome VARCHAR(16) NOT NULL DEFAULT '',
+outbox_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+expires_at DATETIME NOT NULL,
+created_at DATETIME NOT NULL,
+claimed_at DATETIME NULL,
+used_at DATETIME NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY step_user (step_id,user_id),
+KEY state_exp (state,expires_at),
+KEY user_created (user_id,created_at),
+KEY outbox_id (outbox_id)
+) {$c};");
+        $this->tokensReady = null;
+        return $this->tokensReady();
+    }
+
+    public function issueToken(array $row): int
+    {
+        if (!$this->tokensReady()) return 0;
+        $row += ['state' => 'open', 'created_at' => gmdate('Y-m-d H:i:s')];
+        $cols = implode(',', array_keys($row));
+        $ph = implode(',', array_map(function ($v) { return is_int($v) ? '%d' : '%s'; }, array_values($row)));
+        $suppress = $this->db->suppress_errors(true);
+        $n = $this->db->query($this->db->prepare("INSERT IGNORE INTO {$this->tokens} ($cols) VALUES ($ph)", array_values($row)));
+        $this->db->suppress_errors($suppress);
+        return (int) $n === 1 ? (int) $this->db->insert_id : 0;
+    }
+
+    public function updateToken(int $id, array $fields): void
+    {
+        if ($this->tokensReady()) $this->db->update($this->tokens, $fields, ['id' => $id]);
+    }
+
+    public function tokenByReply(int $userId, array $providerIds): ?object
+    {
+        $ids = array_values(array_filter(array_map('strval', $providerIds), 'strlen'));
+        if (!$userId || !$ids || !$this->tokensReady()) return null;
+        $ph = implode(',', array_fill(0, count($ids), '%s'));
+        $r = $this->db->get_row($this->db->prepare("SELECT t.* FROM {$this->outbox} o JOIN {$this->tokens} t ON t.id=o.token_id
+            WHERE o.provider_id IN ($ph) AND o.user_id=%d AND o.kind='approval' ORDER BY o.id DESC LIMIT 1", array_merge($ids, [$userId])));
+        return $r ?: null;
+    }
+
+    public function tokenById(int $id): ?object
+    {
+        if (!$this->tokensReady()) return null;
+        $r = $this->db->get_row($this->db->prepare("SELECT * FROM {$this->tokens} WHERE id=%d", $id));
+        return $r ?: null;
+    }
+
+    public function claimToken(int $id, string $now): bool
+    {
+        if (!$this->tokensReady()) return false;
+        return (int) $this->db->query($this->db->prepare("UPDATE {$this->tokens} SET state='claimed', claimed_at=%s WHERE id=%d AND state='open'", $now, $id)) === 1;
+    }
+
+    public function voidTokens(int $userId, string $why): void
+    {
+        if ($this->tokensReady()) $this->db->query($this->db->prepare("UPDATE {$this->tokens} SET state='void', outcome=%s WHERE user_id=%d AND state='open'", substr($why, 0, 16), $userId));
+    }
+
+    public function voidAllTokens(string $why): void
+    {
+        if ($this->tokensReady()) $this->db->query($this->db->prepare("UPDATE {$this->tokens} SET state='void', outcome=%s WHERE state='open'", substr($why, 0, 16)));
+    }
+
+    public function openTokensFor(array $userIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (!$ids || !$this->tokensReady()) return [];
+        $ph = implode(',', array_fill(0, count($ids), '%d'));
+        return array_values((array) $this->db->get_results($this->db->prepare("SELECT * FROM {$this->tokens} WHERE state='open' AND user_id IN ($ph) LIMIT 500", $ids)));
+    }
+
+    public function stepPairs(array $userIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (!$ids || !$this->tokensReady()) return [];
+        $ph = implode(',', array_fill(0, count($ids), '%d'));
+        $out = [];
+        foreach ((array) $this->db->get_results($this->db->prepare("SELECT step_id,user_id FROM {$this->tokens} WHERE user_id IN ($ph) AND created_at>=%s", array_merge($ids, [gmdate('Y-m-d H:i:s', time() - 90 * 86400)]))) as $r) $out[(int) $r->step_id . ':' . (int) $r->user_id] = true;
+        return $out;
+    }
+
+    public function promptsSince(int $userId, string $since): int
+    {
+        if (!$this->tokensReady()) return 0;
+        return (int) $this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->tokens} WHERE user_id=%d AND created_at>=%s AND outbox_id>0", $userId, $since));
+    }
+
+    public function decisionsSince(int $userId, string $since): int
+    {
+        if (!$this->tokensReady()) return 0;
+        return (int) $this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->tokens} WHERE user_id=%d AND state='used' AND used_at>=%s", $userId, $since));
+    }
+
+    public function tidyTokens(string $now, string $crashedBefore, string $before): void
+    {
+        if (!$this->tokensReady()) return;
+        $this->db->query($this->db->prepare("UPDATE {$this->tokens} SET state='expired', outcome='expired' WHERE state='open' AND expires_at<=%s", $now));
+        $this->db->query($this->db->prepare("UPDATE {$this->tokens} SET state='void', outcome='crashed' WHERE state='claimed' AND claimed_at<%s", $crashedBefore));
+        $this->db->query($this->db->prepare("DELETE FROM {$this->tokens} WHERE created_at<%s", $before));
+    }
+
+    public function tokenOutcomes(array $outboxIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $outboxIds))));
+        if (!$ids || !$this->tokensReady()) return [];
+        $ph = implode(',', array_fill(0, count($ids), '%d'));
+        $out = [];
+        foreach ((array) $this->db->get_results($this->db->prepare("SELECT outbox_id,state,outcome FROM {$this->tokens} WHERE outbox_id IN ($ph)", $ids)) as $r) $out[(int) $r->outbox_id] = $r;
+        return $out;
+    }
+
+    public function approvers(): array
+    {
+        if (!$this->exists()) return [];
+        $suppress = $this->db->suppress_errors(true);
+        $ids = (array) $this->db->get_col("SELECT user_id FROM {$this->contacts} WHERE approve=1 AND state='confirmed' LIMIT 500");
+        $this->db->suppress_errors($suppress);
+        return array_map('intval', $ids);
     }
 
     public function contactsOf(array $userIds): array
@@ -302,7 +456,7 @@ PRIMARY KEY  (day,reason,category)
         $z = ['person_day' => 0, 'person_hour' => 0, 'site_day' => 0, 'site_minute' => 0];
         if (!$this->exists()) return $z;
         // The Sign In / Out reminders are outside the daily limits both ways: never held by them, never counted in them (owner, 2026-12-06).
-        $timely = "(kind='notify' AND category IN ('" . implode("','", array_map('esc_sql', array_keys(\WorkforceOne\WhatsApp\WhatsAppSettings::TIMELY))) . "'))";
+        $timely = "(kind='approval' OR (kind='notify' AND category IN ('" . implode("','", array_map('esc_sql', array_keys(\WorkforceOne\WhatsApp\WhatsAppSettings::TIMELY))) . "')))";
         $r = $this->db->get_row($this->db->prepare(
             "SELECT SUM(user_id=%d AND sent_at>=%s AND NOT $timely) pd, SUM(user_id=%d AND sent_at>=%s) ph, SUM(sent_at>=%s AND NOT $timely) sd, SUM(sent_at>=%s) sm FROM {$this->outbox} WHERE sent_at>=%s AND status IN ('sent','unknown')",
             $userId, $day, $userId, $hour, $day, $minute, min($day, $hour, $minute)));

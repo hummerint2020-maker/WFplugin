@@ -72,7 +72,8 @@ $tones = ['sent' => 'ok', 'delivered' => 'ok', 'waiting' => 'wait', 'failed' => 
     <p class="description"><?php esc_html_e('Not sent because the person is not linked or the kind is off: counted only (above), not listed.', 'workforce-one'); ?></p>
     <table class="widefat striped wfo-wl-table"><thead><tr><th><?php esc_html_e('When', 'workforce-one'); ?></th><th><?php esc_html_e('Employee', 'workforce-one'); ?></th><th><?php esc_html_e('Kind', 'workforce-one'); ?></th><th><?php esc_html_e('What happened', 'workforce-one'); ?></th></tr></thead><tbody>
     <?php foreach ($page['rows'] as $r): ?><tr><td><?php echo esc_html($r['at']); ?></td><td><a href="<?php echo esc_url($url(['person' => $r['user_id']])); ?>"><?php echo esc_html($r['name']); ?></a></td><td><?php echo esc_html($r['kind']); ?></td>
-        <td><?php echo $st($r['tone'], $r['word']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $st ?><?php if ($r['why'] !== ''): ?><br><small><?php echo esc_html($r['why']); ?></small><?php endif; ?></td></tr><?php endforeach; ?>
+        <td><?php echo $st($r['tone'], $r['word']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $st ?><?php if ($r['why'] !== ''): ?><br><small><?php echo esc_html($r['why']); ?></small><?php endif; ?>
+            <?php if (($r['reply'] ?? '') !== ''): ?><br><small class="wfo-wl-reply"><?php echo esc_html(sprintf(/* translators: %s: what the manager did */ __('Reply: %s', 'workforce-one'), $r['reply'])); ?></small><?php endif; ?></td></tr><?php endforeach; ?>
     <?php if (!$page['rows']): ?><tr><td colspan="4"><?php esc_html_e('No message for this filter.', 'workforce-one'); ?></td></tr><?php endif; ?>
     </tbody></table>
     <p class="wfo-wl-pager">

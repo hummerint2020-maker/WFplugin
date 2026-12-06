@@ -10,6 +10,9 @@ use WorkforceOne\WhatsApp\PhoneNumber;
 use WorkforceOne\WhatsApp\PollWindow;
 use WorkforceOne\WhatsApp\ReplyParser;
 use WorkforceOne\WhatsApp\UmGateway;
+use WorkforceOne\WhatsApp\ApprovalSettings;
+use WorkforceOne\WhatsApp\ApprovalEligibility;
+use WorkforceOne\WhatsApp\DecisionReply;
 use WorkforceOne\WhatsApp\WhatsAppSettings;
 
 /** WhatsApp W1 (3.31.178, docs/tasks/whatsapp.md §12–13): the pure parts. */
@@ -46,19 +49,30 @@ final class WhatsAppTest extends TestCase
 
     public function testWhatAMessageAsksFor(): void
     {
-        $this->assertSame([ReplyParser::START, 'K7Q2MX'], ReplyParser::parse('START K7Q2MX'));
-        $this->assertSame([ReplyParser::START, 'K7Q2MX'], ReplyParser::parse("  ابدأ   k7q2mx \n"));
-        $this->assertSame([ReplyParser::START, 'K7Q2MX'], ReplyParser::parse('start K7Q2MX'));
-        $this->assertSame([ReplyParser::OTHER, ''], ReplyParser::parse('START K7Q2MX please'));
-        $this->assertSame([ReplyParser::OTHER, ''], ReplyParser::parse('please START K7Q2MX'));
-        $this->assertSame([ReplyParser::OTHER, ''], ReplyParser::parse('START 000000'));
-        $this->assertSame([ReplyParser::STOP, ''], ReplyParser::parse('stop'));
-        $this->assertSame([ReplyParser::STOP, ''], ReplyParser::parse('إيقاف'));
-        $this->assertSame([ReplyParser::HELP, ''], ReplyParser::parse('مساعدة'));
-        $this->assertSame([ReplyParser::OTHER, ''], ReplyParser::parse('hello'));
+        $this->assertSame([ReplyParser::START, 'K7Q2MX'], array_slice(ReplyParser::parse('START K7Q2MX'), 0, 2));
+        $this->assertSame([ReplyParser::START, 'K7Q2MX'], array_slice(ReplyParser::parse("  ابدأ   k7q2mx \n"), 0, 2));
+        $this->assertSame([ReplyParser::START, 'K7Q2MX'], array_slice(ReplyParser::parse('start K7Q2MX'), 0, 2));
+        $this->assertSame([ReplyParser::OTHER, ''], array_slice(ReplyParser::parse('START K7Q2MX please'), 0, 2));
+        $this->assertSame([ReplyParser::OTHER, ''], array_slice(ReplyParser::parse('please START K7Q2MX'), 0, 2));
+        $this->assertSame([ReplyParser::OTHER, ''], array_slice(ReplyParser::parse('START 000000'), 0, 2));
+        $this->assertSame([ReplyParser::STOP, ''], array_slice(ReplyParser::parse('stop'), 0, 2));
+        $this->assertSame([ReplyParser::STOP, ''], array_slice(ReplyParser::parse('إيقاف'), 0, 2));
+        $this->assertSame([ReplyParser::HELP, ''], array_slice(ReplyParser::parse('مساعدة'), 0, 2));
+        $this->assertSame([ReplyParser::OTHER, ''], array_slice(ReplyParser::parse('hello'), 0, 2));
+        // W2: bare words sent as a swipe-reply to an approval prompt (the request comes from the message they answer).
+        foreach (['1', '١', 'موافق', 'Approve', 'ok', 'نعم', ' yes. '] as $w) $this->assertSame([ReplyParser::APPROVE, '', ''], ReplyParser::parse($w), $w);
+        $this->assertSame([ReplyParser::REJECT, '', ''], ReplyParser::parse('2'));
+        $this->assertSame([ReplyParser::REJECT, '', 'we need you on the 15th'], ReplyParser::parse('2 we need you on the 15th'));
+        $this->assertSame([ReplyParser::REJECT, '', "محتاجينك\nيوم 15"], ReplyParser::parse("رفض: محتاجينك\nيوم 15"));
+        $this->assertSame([ReplyParser::REJECT, '', 'خليها 17'], ReplyParser::parse('٢ خليها 17'));
+        $this->assertSame(500, mb_strlen(ReplyParser::parse('2 ' . str_repeat('x', 900))[2]));
+        $this->assertSame(ReplyParser::OTHER, ReplyParser::parse('12')[0]);
+        $this->assertSame(ReplyParser::OTHER, ReplyParser::parse('1 more thing')[0], 'approve is the whole message');
+        $this->assertSame(ReplyParser::OTHER, ReplyParser::parse('notice')[0], '"no" only as a word');
+        $this->assertSame(ReplyParser::ECHO, ReplyParser::parse("1\nWorkforce One · Leave approval: Sara")[0], 'a pasted prompt is never a decision');
         // A pasted copy of our own message is never a command.
-        $this->assertSame([ReplyParser::ECHO, ''], ReplyParser::parse("Workforce One · Mona, START K7Q2MX\nSent with UnlimitedMessaging.app"));
-        $this->assertSame([ReplyParser::ECHO, ''], ReplyParser::parse('STOP Sent with UnlimitedMessaging.app'));
+        $this->assertSame([ReplyParser::ECHO, ''], array_slice(ReplyParser::parse("Workforce One · Mona, START K7Q2MX\nSent with UnlimitedMessaging.app"), 0, 2));
+        $this->assertSame([ReplyParser::ECHO, ''], array_slice(ReplyParser::parse('STOP Sent with UnlimitedMessaging.app'), 0, 2));
     }
 
     public function testTheSendRequestAndItsAnswers(): void
@@ -265,6 +279,53 @@ final class WhatsAppTest extends TestCase
         $items = UmGateway::parseInbound($body, '')['items'];
         $this->assertSame(['msg_abc', 'wamid.X'], [$items[0]['reply_to'], $items[0]['reply_ext']]);
         $this->assertSame(['', ''], [$items[1]['reply_to'], $items[1]['reply_ext']], 'no swipe: empty');
+    }
+
+    public function testApprovalSettings(): void
+    {
+        $this->assertSame(['leave' => 0, 'max_days' => 3.0, 'daily' => 20, 'hours' => 24, 'on_at' => 0], ApprovalSettings::get(null), 'off by default; owner Q10');
+        $this->assertSame(2.5, ApprovalSettings::get(['max_days' => '2.4'])['max_days'], 'half days');
+        $this->assertSame(20, ApprovalSettings::get(['daily' => 0])['daily'], 'out of bounds: the default');
+        $on = ApprovalSettings::fromPost(['wa_approve_leave' => '1', 'wa_approve_max_days' => '2', 'wa_approve_daily' => '10', 'wa_approve_hours' => '12'], ApprovalSettings::DEFAULTS, 1000);
+        $this->assertSame(['leave' => 1, 'max_days' => 2.0, 'daily' => 10, 'hours' => 12, 'on_at' => 1000], $on);
+        $this->assertSame(1000, ApprovalSettings::fromPost(['wa_approve_leave' => '1'], $on, 5000)['on_at'], 'kept while it stays on');
+        $this->assertSame(0, ApprovalSettings::fromPost([], $on, 5000)['on_at'], 'off: cleared');
+        $this->assertSame('wa_approve_limits', ApprovalSettings::fromPost(['wa_approve_leave' => '1', 'wa_approve_daily' => '500'], $on, 1));
+        $this->assertSame('wa_approve_limits', ApprovalSettings::fromPost(['wa_approve_hours' => '2.5'], $on, 1));
+        $this->assertSame('wa_approve_limits', ApprovalSettings::fromPost(['wa_approve_max_days' => 'x'], $on, 1));
+    }
+
+    public function testApprovalEligibility(): void
+    {
+        $s = ['leave' => 1, 'max_days' => 3.0, 'daily' => 20];
+        $c = (object) ['state' => 'confirmed', 'approve' => 1];
+        $f = ['requester_user_id' => 7, 'days' => 2.0];
+        $this->assertSame('', ApprovalEligibility::why($c, $s, 5, $f, false, true, 0));
+        $this->assertSame('off', ApprovalEligibility::why($c, ['leave' => 0] + $s, 5, $f, false, true, 0));
+        $this->assertSame('not_linked', ApprovalEligibility::why(null, $s, 5, $f, false, true, 0));
+        $this->assertSame('not_linked', ApprovalEligibility::why((object) ['state' => 'paused', 'approve' => 1], $s, 5, $f, false, true, 0));
+        $this->assertSame('reconfirm', ApprovalEligibility::why($c, $s, 5, $f, true, true, 0));
+        $this->assertSame('not_opted', ApprovalEligibility::why((object) ['state' => 'confirmed', 'approve' => 0], $s, 5, $f, false, true, 0));
+        $this->assertSame('gone', ApprovalEligibility::why($c, $s, 5, null, false, true, 0));
+        $this->assertSame('self', ApprovalEligibility::why($c, $s, 7, $f, false, true, 0), 'their own request: in the app');
+        $this->assertSame('days', ApprovalEligibility::why($c, $s, 5, ['days' => 3.5] + $f, false, true, 0));
+        $this->assertSame('', ApprovalEligibility::why($c, $s, 5, ['days' => 3.0] + $f, false, true, 0), 'up to 3 days included');
+        $this->assertSame('account', ApprovalEligibility::why($c, $s, 5, $f, false, false, 0));
+        $this->assertSame('cap', ApprovalEligibility::why($c, $s, 5, $f, false, true, 20));
+    }
+
+    public function testDecisionReplies(): void
+    {
+        $this->assertSame(['state' => 'used', 'outcome' => 'approved', 'reply' => 'approved'], DecisionReply::map('done', 'APPROVED'));
+        $this->assertSame('rejected', DecisionReply::map('rejected', 'REJECTED')['outcome']);
+        $this->assertSame('rejected', DecisionReply::map('done', 'REJECTED')['outcome']);
+        $this->assertSame('advanced', DecisionReply::map('done', 'WAITING_LEVEL_2')['outcome']);
+        $this->assertSame(['state' => 'void', 'outcome' => 'decided', 'reply' => 'decided'], DecisionReply::map('done', ''), 'no longer waiting');
+        $this->assertSame('moved', DecisionReply::map('moved', '')['outcome']);
+        foreach (['access', 'self', 'employee'] as $c) $this->assertSame('access', DecisionReply::map($c, '')['outcome']);
+        $this->assertSame(['state' => 'open', 'outcome' => '', 'reply' => 'note'], DecisionReply::map('note', ''), 'reason needed: try again');
+        $this->assertSame('open', DecisionReply::map('save', '')['state']);
+        $this->assertSame(['state' => 'void', 'outcome' => 'failed', 'reply' => 'failed'], DecisionReply::map('balance', ''));
     }
 
     public function testTimelyReminders(): void

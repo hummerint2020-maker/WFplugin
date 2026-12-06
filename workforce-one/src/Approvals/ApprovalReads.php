@@ -155,6 +155,12 @@ final class ApprovalReads
         return $this->requests->inboxRows($userId, $admin ? 1 : 0, $awayEmployeeId);
     }
 
+    /** The levels now waiting for these users by name, in one workflow (WhatsApp approvals). @param list<string> $entityTypes @param list<int> $userIds @return array<int,object> */
+    public function waitingForUsers(string $workflowKey, array $entityTypes, array $userIds): array
+    {
+        return $this->requests->waitingForUsers($workflowKey, $entityTypes, $userIds);
+    }
+
     /** Whether the user is, or was, the approver of any level, or decided one. */
     public function hasAnyStep(int $userId): bool
     {
