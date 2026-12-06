@@ -312,6 +312,120 @@ def walog_person():
     return make
 
 
+
+# ---------------------------------------------------------------- W2: approving leave by reply (docs/tasks/whatsapp-w2.md, owner 2026-12-06)
+
+def features_approve(err=''):
+    def make():
+        e = ''
+        if err == 'needs_wa':
+            e = '<div class="notice notice-error inline"><p>%s</p></div>' % esc(T('شغّل إشعارات واتساب الأول، وبعدين الموافقة على الإجازات.', 'Turn on WhatsApp notifications first, then approving leave.'))
+        elif err == 'limits':
+            e = '<div class="notice notice-error inline"><p>%s</p></div>' % esc(T('الحدود لازم تكون: أيام الإجازة من 0.5 لـ 30، القرارات في اليوم من 1 لـ 100، صلاحية الكود من 1 لـ 72 ساعة.',
+                                                                                     'Limits must be: leave days 0.5–30, decisions a day 1–100, code valid 1–72 hours.'))
+        block = ('<div class="wfo-wa-approve"><h3>%s %s</h3>%s'
+                 '<p class="wfo-wa-switch"><input type="checkbox"%s> <span><b>%s</b><br><small>%s</small></span></p>'
+                 '<fieldset class="wfo-wa-grid"><legend>%s</legend><label>%s<input type="number" value="3"></label><label>%s<input type="number" value="20"></label>'
+                 '<label>%s<input type="number" value="24"></label></fieldset>'
+                 '<ul><li>%s</li><li>%s</li><li>%s</li><li>%s</li></ul>'
+                 '<div class="wfo-wa-risk">%s</div>'
+                 '<p>%s · <a href="#">%s</a></p></div>') % (
+            wa(18), esc(T('الموافقة على الإجازات من واتساب', 'Approve leave from WhatsApp')), e,
+            ' checked' if err != 'needs_wa' else '', esc(T('شغّل الموافقة على طلبات الإجازة بالرد على واتساب', 'Turn on approving leave requests by replying on WhatsApp')),
+            esc(T('مقفولة من الأول. كل مدير بيفعّلها لنفسه من صفحته.', 'Off by default. Each manager turns it on for themselves on My Profile.')),
+            esc(T('الحدود', 'Limits')), esc(T('أقصى أيام للإجازة', 'Longest leave (days)')), esc(T('قرارات لكل مدير في اليوم', 'Decisions per manager a day')),
+            esc(T('صلاحية الرسالة (ساعة)', 'Message valid (hours)')),
+            esc(T('المدير يرد على رسالة الطلب (Swipe) بـ 1 للموافقة أو 2 والسبب للرفض.', 'The manager swipe-replies to the request message: 1 to approve, 2 and the reason to reject.')),
+            esc(T('بس صاحب المستوى أو البديل بتاعه. مستويات الأدمن والمدير وهو في إجازة: من التطبيق.', 'Only the level\'s approver or their substitute. Administrator levels and a manager while away: in the app.')),
+            esc(T('الإجازات الأطول من الحد، وطلبات المدير لنفسه، وإلغاء الإجازة: من التطبيق.', 'Longer leave, a manager\'s own request, and leave cancellations: in the app.')),
+            esc(T('الرسالة بتستنى ساعات الهدوء، وبتتبعت خارج الحد اليومي للرسايل (20 لكل مدير في اليوم).', 'Prompts wait for quiet hours, and go outside the daily message limits (20 per manager a day).')),
+            esc(T('أي حد ماسك موبايل المدير يقدر يوافق في الحدود دي. كل قرار بيتسجل في سجل التدقيق، والمدير بيجيله إشعار في التطبيق بكل قرار.',
+                  'Anyone holding a manager\'s phone can decide within these limits. Every decision is in the Audit Log, and the manager gets an in-app notice of each one.')),
+            esc(T('مفعّلها: 6 مديرين', 'Turned on by: 6 managers')), esc(T('رسايل الموافقة في السجل', 'Approval messages in the log')))
+        body = '<h1>%s</h1><div class="wfo-wa-ghost">%s</div><div class="wfo-wa-admin"><h2>%s %s %s</h2><div class="wfo-wa-ghost">%s</div>%s</div>' % (
+            esc(T('إعدادات الميزات', 'Feature Configuration')), esc(T('… باقي الكروت زي ما هي', '… the other cards as today')),
+            wa(18), esc(T('إشعارات واتساب', 'WhatsApp notifications')), pill('ok', T('شغّال', 'On')),
+            esc(T('… إعدادات W1 زي ما هي (المفتاح، الرقم، الحدود، ساعات الهدوء)', '… the W1 settings as today (key, number, limits, quiet hours)')), block)
+        return admin_page(T('إعدادات الميزات', 'Feature Configuration'), body, SUB, 'feat', feature_css=CSS)
+    return make
+
+
+def card_approver(on):
+    def make():
+        cats = [(T('الإجازات', 'Leave'), 1), (T('محتاج موافقتك', 'Approval needed'), 1), (T('الجدول', 'Schedule'), 1),
+                (T('تذكير الحضور', 'Sign-in reminder'), 1), (T('تذكير الانصراف', 'Sign-out reminder'), 1)]
+        inner = ('<section class="wfo-wa-card"><div class="wfo-wa-card-head">%s<div><h2>%s</h2><p>%s</p></div>%s</div>'
+                 '<p class="wfo-wa-num">%s <b>+20 100 123 4567</b></p><fieldset class="wfo-wa-cats"><legend>%s</legend>%s</fieldset>'
+                 '<div class="wfo-wa-approve"><p class="wfo-wa-switch"><input type="checkbox"%s> <span><b>%s</b><br><small>%s</small></span></p>%s</div>'
+                 '<div class="wfo-wa-actions"><button type="button" class="ews-btn">%s</button><button type="button" class="ews-btn ews-btn-ghost">%s</button></div></section>') % (
+            wa(22), esc(T('إشعارات واتساب', 'WhatsApp notifications')), esc(T('توصلك الإشعارات اللي تختارها على الواتساب من رقم الشركة.', 'Get the notifications you choose on WhatsApp, from the company number.')),
+            pill('ok', T('مربوط', 'Linked')), esc(T('مربوط بالرقم', 'Linked to')), esc(T('ابعتلي على الواتساب:', 'Send me on WhatsApp:')),
+            ''.join('<label><input type="checkbox"%s> %s</label>' % (' checked' if v else '', esc(n)) for n, v in cats),
+            ' checked' if on else '', esc(T('وافق على طلبات الإجازة من واتساب', 'Approve leave requests from WhatsApp')),
+            esc(T('هتوصلك رسالة لكل طلب إجازة مستنيك. اعمل Swipe على الرسالة ورد بـ 1 للموافقة أو 2 والسبب للرفض.',
+                  'You get a message for each leave request waiting for you. Swipe-reply to it: 1 to approve, 2 and the reason to reject.')),
+            ('<ul><li>%s</li><li>%s</li><li>%s</li></ul>' % (
+                esc(T('إجازة لحد 3 أيام، ولحد 20 قرار في اليوم. الرسالة صالحة 24 ساعة.', 'Leave of up to 3 days, up to 20 decisions a day. Each message is valid 24 hours.')),
+                esc(T('الأطول من كده، وطلباتك انت، وإلغاء الإجازة: من التطبيق.', 'Longer leave, your own requests, and cancellations: in the app.')),
+                esc(T('هيوصلك إشعار في التطبيق بكل قرار تاخده من واتساب.', 'You get an in-app notice of each decision you make from WhatsApp.')))) if on else '',
+            esc(T('احفظ', 'Save')), esc(T('ابعتلي رسالة تجربة', 'Send me a test')))
+        body = '<div class="wfo-wa-ghost">%s</div>%s' % (esc(T('… بياناتك زي ما هي', '… your details as today')), inner)
+        return app_page(T('صفحتي', 'My Profile'), body, active='', feature_css=CSS)
+    return make
+
+
+def chat_approve():
+    def bubble(me, text, time, wm=False, quote=None):
+        q = '<div class="wfo-wa-q"><b>%s</b>%s</div>' % (esc(T('رقم الشركة', 'Company number')), esc(quote)) if quote else ''
+        mark = '<small class="wfo-wa-wm">Sent with UnlimitedMessaging.app</small>' if wm else ''
+        return '<div class="wfo-wa-b %s">%s<p>%s</p>%s<time>%s</time></div>' % ('is-me' if me else 'is-them', q, text, mark, esc(time))
+
+    def make():
+        p1 = T('Workforce One · موافقة إجازة: سارة علي طالبة إجازة اعتيادية · 3 أيام · 12–14 ديسمبر. (ملف واحد مرفق، افتح التطبيق تشوفه.) اعمل Swipe على الرسالة دي ورد بـ 1 للموافقة، أو 2 والسبب للرفض (أو 1 K7Q2MX). صالحة لحد بكرة 10:30. افتح: ',
+               'Workforce One · Leave approval: Sara Ali asks for Annual leave · 3 days · 12–14 Dec. (1 file attached, open the app to see it.) Swipe-reply to this message: 1 to approve, or 2 and the reason to reject (or 1 K7Q2MX). Valid until tomorrow 10:30. Open: ')
+        p2 = T('Workforce One · موافقة إجازة: كريم ناجي طالب إجازة مرضية · يوم واحد · 15 ديسمبر (المستوى 1 من 2، بالنيابة عن هشام). اعمل Swipe ورد بـ 1 أو 2 والسبب (أو 1 P4WN8C).',
+               'Workforce One · Leave approval: Karim Nagi asks for Sick leave · 1 day · 15 Dec (level 1 of 2, for Hesham). Swipe-reply: 1 or 2 and the reason (or 1 P4WN8C).')
+        msgs = [
+            bubble(False, esc(p1) + '<u>nile.example.com/app/?ews_view=approvals</u>', '10:30', True),
+            bubble(True, '1', '10:34', quote=p1[:70] + '…'),
+            bubble(False, esc(T('Workforce One · تمام: إجازة سارة (12–14 ديسمبر) اتوافق عليها.', 'Workforce One · Done: Sara\'s leave (12–14 Dec) is approved.')), '10:35', True),
+            bubble(False, esc(p2), '11:02', True),
+            bubble(True, esc(T('2 محتاجينك يوم 15، خليها 17', '2 we need you on the 15th, take the 17th')), '11:05', quote=p2[:70] + '…'),
+            bubble(False, esc(T('Workforce One · تمام: اترفضت، وكريم هيعرف السبب.', 'Workforce One · Done: rejected. Karim is told the reason.')), '11:06', True),
+            bubble(True, '1', '11:20'),
+            bubble(False, esc(T('Workforce One · اعمل Swipe على رسالة الطلب نفسها وابعت 1 أو 2.', 'Workforce One · Swipe-reply to the request message itself and send 1 or 2.')), '11:21', True),
+            bubble(True, '1', '16:40', quote=p1[:70] + '…'),
+            bubble(False, esc(T('Workforce One · الطلب ده اتاخد فيه قرار خلاص.', 'Workforce One · This request was already decided.')), '16:41', True),
+        ]
+        body = ('<div class="wfo-wa-phone"><div class="wfo-wa-top">%s<b>Nile Contracting</b><span>%s</span></div><div class="wfo-wa-thread">%s</div></div>'
+                '<div class="wfo-app-alarm">%s<div><b>%s</b><p>%s</p></div></div>'
+                '<p class="wfo-wa-caption">%s</p>') % (
+            wa(20), esc(T('رقم الشركة', 'company number')), ''.join(msgs),
+            icon('check', 20, 2.2), esc(T('وافقت على إجازة سارة علي من واتساب', 'You approved Sara Ali\'s leave from WhatsApp')),
+            esc(T('12–14 ديسمبر · 10:35. لو مش انت، اقفل الموافقة من واتساب من صفحتك وكلّم الأدمن.', '12–14 Dec · 10:35. If this was not you, turn WhatsApp approvals off on My Profile and tell your administrator.')),
+            esc(T('عرض توضيحي للمدير في الواتساب، وتحته الإشعار اللي بيوصله في التطبيق بعد كل قرار. مثال كمان: رد من غير Swipe، ورد على طلب اتقرر فيه من التطبيق.',
+                  'An illustration of a manager in WhatsApp, and below it the in-app notice after each decision. Also shown: a reply without a swipe, and a reply to a request already decided in the app.')))
+        return app_page(T('موافقة من واتساب', 'Approving from WhatsApp'), body, active='', feature_css=CSS, header=False)
+    return make
+
+
+def walog_approve():
+    def make():
+        rows = [('11:06', ('هشام فؤاد', 'Hesham Fouad'), 'ok', ('اتبعتت', 'Sent'), ('رفض', 'Rejected')),
+                ('10:35', ('منى عادل', 'Mona Adel'), 'ok', ('اتقرت', 'Read'), ('موافقة', 'Approved')),
+                ('09:50', ('كريم ناجي', 'Karim Nagi'), 'ok', ('وصلت', 'Delivered'), ('اتنقل للمستوى التاني', 'Moved to the next level')),
+                ('08:10', ('رنا مجدي', 'Rana Magdy'), 'off', ('ماتبعتتش', 'Not sent'), ('اتقرر فيه من التطبيق قبل ما يتبعت', 'Decided in the app before it went')),
+                ('أمس 13:00', ('عمر خالد', 'Omar Khaled'), 'ok', ('اتقرت', 'Read'), ('ماحدش رد (انتهت)', 'Not answered (expired)'))]
+        body = ''.join('<tr><td>%s</td><td><a href="#">%s</a></td><td>%s</td><td>%s</td><td class="wfo-wl-reply">%s</td></tr>' % (
+            esc(T(t, t.replace('أمس', 'Yesterday'))), esc(T(*n)), esc(T('موافقة إجازة', 'Leave approval')), st(tone, T(*s_)), esc(T(*r))) for t, n, tone, s_, r in rows)
+        table = ('<table class="widefat striped wfo-wl-table"><thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>') % (
+            esc(T('الوقت', 'When')), esc(T('الموظف', 'Employee')), esc(T('النوع', 'Kind')), esc(T('اللي حصل', 'What happened')), esc(T('الرد', 'Reply')), body)
+        head = '<h1>%s %s</h1><p class="description">%s</p>' % (wa(22), esc(T('سجل واتساب', 'WhatsApp log')),
+            esc(T('متفلتر على "موافقة إجازة". عمود الرد بيقول المدير عمل إيه. نص الرد نفسه عمره ما بيتحفظ هنا؛ سبب الرفض بيتحفظ مع الطلب زي التطبيق.',
+                  'Filtered to "Leave approval". The Reply column says what the manager did. The reply\'s text is never kept here; a reject reason is kept with the request, as in the app.')))
+        return admin_page(T('سجل واتساب', 'WhatsApp log'), '<div class="wfo-wl">%s%s%s</div>' % (head, log_filters(), table), LSUB, 'walog', feature_css=CSS)
+    return make
+
 def ltr_numbers(make):
     """Phone numbers stay left-to-right inside Arabic text (an isolated span, as the plugin would print them)."""
     import re
@@ -326,7 +440,9 @@ def build():
                        ('notification-settings', notif_settings()),
                        ('profile-none', card('none')), ('profile-waiting', card('waiting')), ('profile-linked', card('linked')),
                        ('profile-reconfirm', card('reconfirm')), ('chat', chat()),
-                       ('log', walog('list')), ('log-failed', walog('failed')), ('log-empty', walog('empty')), ('log-person', walog_person())]:
+                       ('log', walog('list')), ('log-failed', walog('failed')), ('log-empty', walog('empty')), ('log-person', walog_person()),
+                       ('w2-features', features_approve()), ('w2-features-error', features_approve('needs_wa')), ('w2-profile-on', card_approver(True)),
+                       ('w2-profile-off', card_approver(False)), ('w2-chat', chat_approve()), ('w2-log', walog_approve())]:
         write(F, slug, ltr_numbers(make))
     D, P = 'desk', 'phone'
     gallery(F, 'WhatsApp W1: notifications — mockups', (
@@ -344,4 +460,9 @@ def build():
         ('WhatsApp log (docs/tasks/whatsapp-log.md)', 'Loaded only when opened; settings managers; numbers for site administrators (audited); CSV; an alert at 5 failures a day.',
          [('log', 'The log: today and 7 days, filters, the list', D), ('log-failed', 'Filtered to failed today, with the alert', D),
           ('log-person', '&quot;Why didn&#x27;t Mona get it?&quot;', D), ('log-empty', 'Just switched on', D)]),
+        ('W2: approving leave by reply (docs/tasks/whatsapp-w2.md, 3.31.179)', 'Off by default; each manager opts in; swipe-reply 1 / 2 + reason; leave up to 3 days, 20 a day, valid 24 h; held by quiet hours; one message instead of the short line; an in-app notice of each decision.',
+         [('w2-features', 'Feature Configuration: the approvals block', D), ('w2-features-error', 'Switched on while WhatsApp is off', D),
+          ('w2-profile-off', 'My Profile: a manager, approvals off (the default)', P), ('w2-profile-on', 'My Profile: approvals on, with the rules', P),
+          ('w2-chat', 'In WhatsApp: approve, reject with a reason, no swipe, already decided; the in-app notice', P),
+          ('w2-log', 'The log: approval messages and what the manager replied', D)]),
     ])

@@ -620,3 +620,41 @@ In `docs/mockups/whatsapp/`, each screen in `.en` and `.ar` (RTL):
 14. **OQ14: Arabic command words.**
     - Recommended: `موافق`/`نعم` and `رفض`/`لا`, plus `1`/`2`.
     - Confirm, or add the words your managers actually use.
+
+---
+
+## 10. Owner's answers (2026-12-06)
+
+| # | Answer |
+|---|---|
+| OQ1 | **Later**, as its own release. W2 covers leave requests only. The cancellation switch and code paths are not built now. |
+| OQ2 | **Same as the app.** A reason is required only when the Leave workflow's "reason required" setting is on. A reject with a reason is always accepted. |
+| OQ3 | **Opt-in** on My Profile, off by default. |
+| OQ4 | **Outside the daily notification limits**, like the Sign In / Out reminders, with their own cap of 20 prompts per approver per day. The per-minute and per-hour limits still apply. Defaults kept: leave up to 3 days, 20 decisions a day, code valid 24 h. |
+| OQ5 | **Held by quiet hours until 07:00.** The owner changed Q14; the 24-hour code is still valid in the morning. |
+| OQ6 | **No resend.** One prompt per level per approver. The workflow reminder goes as the W1 neutral line. |
+| OQ7 | **Any named approver** of a level, or their substitute. Never the approver's own request. Administrator-only levels and the manager away stay in the app. |
+| OQ8 | Not asked. The recommendation stands: **first decision wins**, and nothing is sent when the request was decided in the app. |
+| OQ9 | **Honour a reply sent before expiry** when it is read within the catch-up window, and always answer it. |
+| OQ10 | **Yes.** Each WhatsApp decision puts an in-app notification to the approver, never on WhatsApp. The requester is not told the channel. |
+| OQ11 | **A short warning line when relevant:** a file is attached, the office minimum would not be met, or others are away. It says "open the app to see" and gives no details. The leave type is shown even for sensitive types. Never the reason. |
+| OQ12 | **One message only.** The prompt replaces the neutral "waiting for you" line for that request. |
+| OQ13 | **Swipe-reply with just 1 or 2** (the owner chose against the recommendation). See §11. |
+| OQ14 | Not asked. The recommendation stands: `1`/`موافق`/`نعم`/`approve`/`ok`/`yes` and `2`/`رفض`/`لا`/`reject`/`no`. |
+
+## 11. Design change for OQ13: swipe-reply
+
+- **What the gateway gives.** `GET /message` items carry `replyToMessageId` (§13.0 of `whatsapp.md`). When the approver swipes the prompt in WhatsApp and replies, that field is the gateway id of the prompt. W1 stores the same id as the prompt's outbox `provider_id`, from the `POST /message` answer or from reconcile.
+- **Matching a reply.**
+  1. An inbound whose text is a bare approve or reject word (`1`, `موافق`, …, or `2 [reason]`, `رفض [reason]`, …) and whose `replyToMessageId` is not empty is matched to the token by `outbox.provider_id = replyToMessageId AND outbox.kind='approval' AND outbox.user_id = sender's contact user`.
+  2. That token then goes through every check in §2.2, steps 4 to 11: number hash binding, expiry, the level guard, the daily cap, the atomic claim, and the decision as the approver.
+  3. A reply to the wrong message, such as a notification or an old prompt whose token is used, gets the matching answer: "no longer valid", or "Swipe-reply to the approval message and send 1 or 2".
+- **The code stays as a fallback.** The prompt still carries a short code ("or reply 1 K7Q2MX"). If `replyToMessageId` is empty, which happens with some WhatsApp clients, forwarded text, or a gateway that gives the external id instead, `1 CODE` still works. A bare "1" with no swipe and no code gets the HINT answer. It never decides.
+- **What this means for security.**
+  - A swipe-reply binds to one prompt, so it cannot approve the wrong request. That was the reason codes were recommended.
+  - The remaining controls are the sender's number (number hash binding), the token's state and expiry, and the level guard.
+  - Anyone holding the unlocked phone could decide with one tap. The limits and the in-app alarm (OQ10) bound this. This was already accepted for the code: it sits in the same chat.
+- **Prompt text:** "Swipe-reply to this message: 1 to approve, 2 and the reason to reject (or 1 K7Q2MX)."
+- **To verify in e2e and on the owner's test site:**
+  - The field: whether `replyToMessageId` holds the gateway id we store or WhatsApp's external id. The parser reads both `replyToMessageId` and `replyToExternalId`, and the outbox match accepts either.
+  - The fake gateway (`tests/e2e_whatsapp_mu.php`) gains `replyToMessageId` on IN items.
