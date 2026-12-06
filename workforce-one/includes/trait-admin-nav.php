@@ -66,6 +66,7 @@ trait EWS_Admin_Nav_Trait {
             'ews31-tasks'=>__('Tasks','workforce-one'),
             'ews31-features'=>__('Features','workforce-one'),
             'ews31-notifications'=>__('Notifications','workforce-one'),
+            'ews31-whatsapp-log'=>__('WhatsApp log','workforce-one'),
             'ews31-email'=>__('Email','workforce-one'),
             'ews31-roles'=>__('Roles & permissions','workforce-one'),
             'ews31-appearance'=>__('Appearance','workforce-one'),
@@ -80,7 +81,7 @@ trait EWS_Admin_Nav_Trait {
 
     /** Features that hide a tab while off (AdminNav::sections()). @return array<string,bool> */
     private function admin_nav_features(){
-        return ['face'=>$this->face_signin_enabled(),'recognition'=>$this->recognition_enabled(),'tasks'=>$this->tasks_enabled(),'org'=>$this->org_enabled(),'substitutes'=>$this->substitutes_enabled(),'advances'=>$this->advances_enabled(),'hr_letters'=>$this->hr_letters_enabled() || (bool)get_option('ews_hr_letters_ever'),'health'=>$this->health_enabled()&&$this->health_can_view(),'system_messages'=>$this->system_messages_enabled(),'leave_files_alone'=>$this->leave_files_on() && !$this->can('ews_manage_settings')];
+        return ['face'=>$this->face_signin_enabled(),'recognition'=>$this->recognition_enabled(),'tasks'=>$this->tasks_enabled(),'org'=>$this->org_enabled(),'substitutes'=>$this->substitutes_enabled(),'advances'=>$this->advances_enabled(),'hr_letters'=>$this->hr_letters_enabled() || (bool)get_option('ews_hr_letters_ever'),'health'=>$this->health_enabled()&&$this->health_can_view(),'system_messages'=>$this->system_messages_enabled(),'leave_files_alone'=>$this->leave_files_on() && !$this->can('ews_manage_settings'),'whatsapp'=>$this->whatsapp_on()];
     }
 
     /** End of admin_menu: one menu item per section, the other pages kept but hidden. */

@@ -12202,3 +12202,610 @@ msgstr "تعذّر الاتصال بـ Groq. حاول بعد قليل."
 
 msgid "The Groq response could not be read. Try again."
 msgstr "تعذّرت قراءة إجابة Groq. حاول مرة أخرى."
+
+msgid "Sign-out reminder"
+msgstr "تذكير الانصراف"
+
+msgid "your schedule has an update."
+msgstr "هناك تحديث على جدولك."
+
+msgid "there is an update to your schedule."
+msgstr "تم تحديث جدولك."
+
+msgid "there is an update on a leave request."
+msgstr "هناك جديد في طلب إجازة."
+
+msgid "a leave request has news for you."
+msgstr "لديك جديد في طلب إجازة."
+
+msgid "there is an update on a shift swap."
+msgstr "هناك جديد في تبديل وردية."
+
+msgid "a shift swap has news for you."
+msgstr "لديك جديد في تبديل وردية."
+
+msgid "there is an update on an attendance correction."
+msgstr "هناك جديد في تصحيح حضور."
+
+msgid "an attendance correction has news for you."
+msgstr "لديك جديد في تصحيح حضور."
+
+msgid "a request is waiting for you."
+msgstr "هناك طلب بانتظارك."
+
+msgid "something needs your decision."
+msgstr "هناك ما ينتظر قرارك."
+
+msgid "you have a new notification."
+msgstr "لديك إشعار جديد."
+
+msgid "there is something new for you."
+msgstr "هناك جديد لك."
+
+msgid "Open:"
+msgstr "افتح:"
+
+msgid "WhatsApp is disconnected"
+msgstr "واتساب غير متصل"
+
+msgid "The company WhatsApp number stopped working at Unlimited Messaging. Nothing is sent until it is linked again; open Feature Configuration."
+msgstr "توقّف رقم واتساب الشركة عن العمل لدى Unlimited Messaging. لن يُرسل شيء حتى يُربط مجددًا؛ افتح إعدادات الميزات."
+
+msgid "your number is linked. You will get the notifications you chose. Send STOP at any time to turn them off."
+msgstr "تم ربط رقمك. ستصلك الإشعارات التي اخترتها. أرسل STOP في أي وقت لإيقافها."
+
+msgid "WhatsApp messages are off. You can turn them back on from My Profile."
+msgstr "تم إيقاف رسائل واتساب. يمكنك إعادة تشغيلها من صفحتي."
+
+msgid "this number sends you Workforce One notifications. Send STOP to turn them off; manage them from My Profile."
+msgstr "هذا الرقم يرسل إليك إشعارات Workforce One. أرسل STOP لإيقافها، وأدِرها من صفحتي."
+
+msgid "WhatsApp paused"
+msgstr "تم إيقاف واتساب مؤقتًا"
+
+msgid "Our WhatsApp messages are not reaching your number, so they are paused. Check your number on My Profile and link it again."
+msgstr "رسائل واتساب لا تصل إلى رقمك، لذا أُوقفت مؤقتًا. تحقّق من رقمك في صفحتي واربطه مجددًا."
+
+msgid "this is a test message. WhatsApp notifications work."
+msgstr "هذه رسالة تجريبية. إشعارات واتساب تعمل."
+
+msgid "Connected"
+msgstr "متصل"
+
+msgid "Disconnected: open the Unlimited Messaging dashboard and scan the QR code again from the company phone."
+msgstr "غير متصل: افتح لوحة Unlimited Messaging وامسح رمز QR مجددًا من هاتف الشركة."
+
+msgid "Not linked yet: finish linking the number at Unlimited Messaging."
+msgstr "لم يُربط بعد: أكمل ربط الرقم لدى Unlimited Messaging."
+
+msgid "Restricted by WhatsApp for now. Nothing is sent until it is lifted."
+msgstr "مقيّد من واتساب حاليًا. لن يُرسل شيء حتى يُرفع القيد."
+
+msgid "Linked twice at Unlimited Messaging: remove the duplicate there."
+msgstr "مربوط مرتين لدى Unlimited Messaging: احذف النسخة المكررة هناك."
+
+msgid "Unlimited Messaging refused the API key."
+msgstr "رفضت Unlimited Messaging مفتاح الواجهة."
+
+msgid "The API key cannot read the number (give it read and write access)."
+msgstr "لا يستطيع مفتاح الواجهة قراءة الرقم (امنحه صلاحية القراءة والكتابة)."
+
+msgid "The chosen number is no longer at Unlimited Messaging: test the connection and choose it again."
+msgstr "الرقم المختار لم يعد موجودًا لدى Unlimited Messaging: اختبر الاتصال واختره مجددًا."
+
+msgid "not yet"
+msgstr "ليس بعد"
+
+msgid "Linked"
+msgstr "مربوط"
+
+msgid "Waiting for START"
+msgstr "بانتظار رسالة البدء"
+
+msgid "Paused: not receiving"
+msgstr "متوقف: الرقم لا يستقبل"
+
+msgid "Sent STOP"
+msgstr "أرسل STOP"
+
+msgid "WhatsApp notifications"
+msgstr "إشعارات واتساب"
+
+msgid "The notifications you choose in Notification Settings also go to WhatsApp, from the company number through Unlimited Messaging. Each employee links their own number on My Profile. Off by default."
+msgstr "الإشعارات التي تختارها في إعدادات الإشعارات تصل أيضًا على واتساب، من رقم الشركة عبر Unlimited Messaging. يربط كل موظف رقمه من صفحته. مغلقة افتراضيًا."
+
+msgid "Only site administrators can change WhatsApp notifications."
+msgstr "لا يغيّر إشعارات واتساب إلا مديرو الموقع."
+
+msgid "Connected: %s"
+msgstr "متصل: %s"
+
+msgid "Not checked yet."
+msgstr "لم يُفحص بعد."
+
+msgid "Replies last read: %1$s · Sent today: %2$d of %3$d · Waiting: %4$d"
+msgstr "آخر قراءة للردود: %1$s · أُرسل اليوم: %2$d من %3$d · بالانتظار: %4$d"
+
+msgid "Received messages are not stored at Unlimited Messaging, so replies cannot be read: turn on \"Sync external messages\" for this number there."
+msgstr "الرسائل الواردة لا تُحفظ لدى Unlimited Messaging، فلا يمكن قراءة الردود: فعّل \"Sync external messages\" لهذا الرقم هناك."
+
+msgid "Paused for a few minutes after Unlimited Messaging refused a request; it will try again by itself."
+msgstr "متوقف لدقائق بعد أن رفضت Unlimited Messaging طلبًا؛ سيعيد المحاولة تلقائيًا."
+
+msgid "API key from Unlimited Messaging"
+msgstr "مفتاح الواجهة من Unlimited Messaging"
+
+msgid "A key is saved · leave blank to keep it"
+msgstr "يوجد مفتاح محفوظ · اتركه فارغًا للإبقاء عليه"
+
+msgid "The saved key cannot be read (the site's security keys changed). Enter it again."
+msgstr "تعذّرت قراءة المفتاح المحفوظ (تغيّرت مفاتيح أمان الموقع). أدخله مجددًا."
+
+msgid "Stored sealed and never shown again. Create it in the Unlimited Messaging dashboard → API keys. Save it, then test the connection."
+msgstr "يُحفظ مشفّرًا ولا يُعرض مجددًا. أنشئه من لوحة Unlimited Messaging ← API keys. احفظه ثم اختبر الاتصال."
+
+msgid "WhatsApp number"
+msgstr "رقم واتساب"
+
+msgid "— choose —"
+msgstr "— اختر —"
+
+msgid "Test the connection to choose it."
+msgstr "اختبر الاتصال لاختياره."
+
+msgid "Test connection"
+msgstr "اختبار الاتصال"
+
+msgid "Use a dedicated company number. Every message it receives can be read through the API; the plugin reads only messages from linked employees and stores no text."
+msgstr "استخدم رقمًا مخصصًا للشركة. كل رسالة يستقبلها يمكن قراءتها عبر الواجهة؛ لا يقرأ البرنامج إلا رسائل الموظفين المربوطين ولا يحفظ أي نص."
+
+msgid "Replies"
+msgstr "الردود"
+
+msgid "Replies are read every minute by WP-Cron, which runs only when someone opens the site. For replies within a minute even at night, add a server cron (cPanel → Cron Jobs):"
+msgstr "تُقرأ الردود كل دقيقة عبر WP-Cron، الذي لا يعمل إلا عند فتح أحد للموقع. لتصل الردود خلال دقيقة حتى ليلًا، أضف مهمة cron على الخادم (cPanel ← Cron Jobs):"
+
+msgid "WP-Cron is turned off on this site (DISABLE_WP_CRON): the server cron above is required."
+msgstr "WP-Cron متوقف في هذا الموقع (DISABLE_WP_CRON): مهمة cron أعلاه مطلوبة."
+
+msgid "Sending limits (against bans)"
+msgstr "حدود الإرسال (للحماية من الحظر)"
+
+msgid "Per person a day"
+msgstr "لكل شخص في اليوم"
+
+msgid "Per person an hour"
+msgstr "لكل شخص في الساعة"
+
+msgid "Whole site a day"
+msgstr "للموقع كله في اليوم"
+
+msgid "Whole site a minute"
+msgstr "للموقع كله في الدقيقة"
+
+msgid "Warm-up days"
+msgstr "أيام البداية"
+
+msgid "A day during warm-up"
+msgstr "في اليوم خلال أيام البداية"
+
+msgid "A random 4–12 seconds between messages. We also advise setting \"Send interval\" at Unlimited Messaging to 10–15 seconds (now: %d)."
+msgstr "فاصل عشوائي من 4 إلى 12 ثانية بين الرسائل. ننصح أيضًا بضبط \"Send interval\" لدى Unlimited Messaging على 10–15 ثانية (حاليًا: %d)."
+
+msgid "Quiet hours"
+msgstr "ساعات الهدوء"
+
+msgid "Notifications wait until morning. Answers to what an employee sent (linking, STOP) go at any time. The same times turn quiet hours off."
+msgstr "تنتظر الإشعارات حتى الصباح. الردود على ما يرسله الموظف (الربط، STOP) تُرسل في أي وقت. تساوي الوقتين يلغي ساعات الهدوء."
+
+msgid "In the message"
+msgstr "في الرسالة"
+
+msgid "Include the link to open it in the app"
+msgstr "أضف رابط فتحه في التطبيق"
+
+msgid "It helps people, but links from a new number can look like spam to WhatsApp."
+msgstr "يسهّل على الموظفين، لكن الروابط من رقم جديد قد يعدّها واتساب رسائل مزعجة."
+
+msgid "If the number disconnects, notifications wait"
+msgstr "إذا انقطع الرقم تنتظر الإشعارات"
+
+msgid "hours"
+msgstr "ساعة"
+
+msgid "What is sent and kept"
+msgstr "ما يُرسل وما يُحفظ"
+
+msgid "A neutral line for the kind of notification, the person's first name, and the link if it is on. Never the notification's own text (a reason, a sick-leave type, pay, a place)."
+msgstr "سطر محايد لنوع الإشعار واسم الشخص الأول والرابط إن كان مفعّلًا. لا يُرسل نص الإشعار نفسه أبدًا (سبب، نوع إجازة مرضية، راتب، مكان)."
+
+msgid "On the Free plan every message ends with \"Sent with UnlimitedMessaging.app\". Unlimited Messaging (EU) keeps messages for 30 days."
+msgstr "في الخطة المجانية تنتهي كل رسالة بـ \"Sent with UnlimitedMessaging.app\". تحتفظ Unlimited Messaging (في أوروبا) بالرسائل 30 يومًا."
+
+msgid "The plugin keeps a log (to whom and when, no text after a day) for 30 days. Numbers are stored sealed. Messages from numbers that are not linked are ignored, with no reply."
+msgstr "يحتفظ البرنامج بسجل (لمن ومتى، ودون نص بعد يوم) لمدة 30 يومًا. تُحفظ الأرقام مشفّرة. تُتجاهل الرسائل من الأرقام غير المربوطة دون رد."
+
+msgid "Each person confirms their number again every 180 days."
+msgstr "يؤكد كل شخص رقمه مجددًا كل 180 يومًا."
+
+msgid "Linked people"
+msgstr "المربوطون"
+
+msgid "Linked: %1$d · Waiting: %2$d · Paused: %3$d"
+msgstr "المربوطون: %1$d · بالانتظار: %2$d · متوقفون: %3$d"
+
+msgid "Show the numbers"
+msgstr "عرض الأرقام"
+
+msgid "(written to the Audit Log)"
+msgstr "(يُسجَّل في سجل التدقيق)"
+
+msgid "Number"
+msgstr "الرقم"
+
+msgid "State"
+msgstr "الحالة"
+
+msgid "Linked on"
+msgstr "تاريخ الربط"
+
+msgid "Nobody has linked a number yet."
+msgstr "لم يربط أحد رقمه بعد."
+
+msgid "Not linked"
+msgstr "غير مربوط"
+
+msgid "Waiting for your message"
+msgstr "بانتظار رسالتك"
+
+msgid "Paused"
+msgstr "متوقف"
+
+msgid "Confirm your number"
+msgstr "أكّد رقمك"
+
+msgid "That is not a mobile number we can use. Type it as 01xxxxxxxxx, or with the country code (+…)."
+msgstr "هذا ليس رقم هاتف محمول صالحًا. اكتبه بالشكل 01xxxxxxxxx أو مع رمز الدولة (+…)."
+
+msgid "Tick the line to agree first."
+msgstr "حدّد خانة الموافقة أولًا."
+
+msgid "This number cannot be used. Use your own WhatsApp number."
+msgstr "لا يمكن استخدام هذا الرقم. استخدم رقم واتساب الخاص بك."
+
+msgid "Too many codes in an hour. Try again later."
+msgstr "طلبت رموزًا كثيرة خلال ساعة. حاول لاحقًا."
+
+msgid "WhatsApp cannot be set up on this server yet. Tell your administrator."
+msgstr "لا يمكن إعداد واتساب على هذا الخادم بعد. أبلغ مسؤول النظام."
+
+msgid "A test message is on its way."
+msgstr "الرسالة التجريبية في الطريق."
+
+msgid "At most 3 tests an hour."
+msgstr "3 رسائل تجريبية كحد أقصى في الساعة."
+
+msgid "Link your number first."
+msgstr "اربط رقمك أولًا."
+
+msgid "WhatsApp is off. Your number was removed."
+msgstr "تم إيقاف واتساب وحذف رقمك."
+
+msgid "WhatsApp notifications are not available."
+msgstr "إشعارات واتساب غير متاحة."
+
+msgid "Get the notifications you choose on WhatsApp, from the company number."
+msgstr "تصلك الإشعارات التي تختارها على واتساب من رقم الشركة."
+
+msgid "Our messages stopped reaching your number, so they are paused. Check the number and link it again."
+msgstr "توقفت رسائلنا عن الوصول إلى رقمك، لذا أُوقفت مؤقتًا. تحقّق من الرقم واربطه مجددًا."
+
+msgid "Your WhatsApp number"
+msgstr "رقم واتساب الخاص بك"
+
+msgid "I agree that Workforce One sends me notifications on this number through Unlimited Messaging (they keep messages 30 days in the EU, and each message ends with a line from them). I can stop at any time by sending STOP."
+msgstr "أوافق على أن يرسل Workforce One إشعارات إلى هذا الرقم عبر Unlimited Messaging (تحتفظ بالرسائل 30 يومًا في أوروبا، وتنتهي كل رسالة بسطر منها). يمكنني الإيقاف في أي وقت بإرسال STOP."
+
+msgid "It has been a while since you linked your number. Send this code again from the same number to keep getting notifications. Until then nothing is sent to you."
+msgstr "مضت مدة على ربط رقمك. أرسل هذا الرمز مجددًا من الرقم نفسه لتستمر الإشعارات. حتى ذلك الحين لن يُرسل إليك شيء."
+
+msgid "Open WhatsApp on %s"
+msgstr "افتح واتساب على الرقم %s"
+
+msgid "Send this message to the company number %s:"
+msgstr "أرسل هذه الرسالة إلى رقم الشركة %s:"
+
+msgid "Open WhatsApp with the message ready"
+msgstr "افتح واتساب والرسالة جاهزة"
+
+msgid "The code is valid for 30 minutes. Send it from the number you typed."
+msgstr "الرمز صالح لمدة 30 دقيقة. أرسله من الرقم الذي كتبته."
+
+msgid "Waiting for your message… this page updates by itself (it can take a minute or two)."
+msgstr "بانتظار رسالتك… تتحدّث هذه الصفحة تلقائيًا (قد يستغرق ذلك دقيقة أو دقيقتين)."
+
+msgid "Change the number"
+msgstr "تغيير الرقم"
+
+msgid "Linked to %s"
+msgstr "مربوط بالرقم %s"
+
+msgid "Send me on WhatsApp:"
+msgstr "أرسل إليّ على واتساب:"
+
+msgid "Your administrator has not chosen any kind for WhatsApp yet."
+msgstr "لم يختر المسؤول أي نوع لواتساب بعد."
+
+msgid "From %1$s to %2$s notifications wait until morning."
+msgstr "من %1$s إلى %2$s تنتظر الإشعارات حتى الصباح."
+
+msgid "At most %d messages a day; the rest come in one summary."
+msgstr "%d رسائل كحد أقصى في اليوم؛ ويصل الباقي في ملخص واحد."
+
+msgid "Send me a test"
+msgstr "أرسل لي رسالة تجريبية"
+
+msgid "Turn off WhatsApp"
+msgstr "إيقاف واتساب"
+
+msgid "WhatsApp"
+msgstr "واتساب"
+
+msgid "you have %1$d new notification (%2$s)."
+msgid_plural "you have %1$d new notifications (%2$s)."
+msgstr[0] "لديك %1$d إشعارات جديدة (%2$s)."
+msgstr[1] "لديك %1$d إشعارات جديدة (%2$s)."
+msgstr[2] "لديك %1$d إشعارات جديدة (%2$s)."
+msgstr[3] "لديك %1$d إشعارات جديدة (%2$s)."
+msgstr[4] "لديك %1$d إشعارات جديدة (%2$s)."
+msgstr[5] "لديك %1$d إشعارات جديدة (%2$s)."
+
+msgctxt "the word sent from WhatsApp to link a number"
+msgid "START"
+msgstr "ابدأ"
+
+msgid "Save the key first."
+msgstr "احفظ المفتاح أولًا."
+
+msgid "WhatsApp notifications are not available right now. Try again later or tell your administrator."
+msgstr "إشعارات واتساب غير متاحة الآن. حاول لاحقًا أو أبلغ المسؤول."
+
+msgid "Something went wrong. Try again."
+msgstr "حدث خطأ. حاول مرة أخرى."
+
+msgid "Waiting for your message… this card updates by itself (it can take a minute or two)."
+msgstr "بانتظار رسالتك… يتحدّث هذا الجزء تلقائيًا (قد يستغرق ذلك دقيقة أو دقيقتين)."
+
+msgid "A neutral line for the kind of notification, the person's first name, and the link if it is on. Never the notification's own text (a reason, a sick-leave type, pay, a place), except a schedule change, which is sent as it is."
+msgstr "سطر محايد لنوع الإشعار واسم الشخص الأول والرابط إن كان مفعّلًا. لا يُرسل نص الإشعار نفسه أبدًا (سبب، نوع إجازة مرضية، راتب، مكان)، إلا تغيير الجدول فيُرسل كما هو."
+
+msgid "WhatsApp linked"
+msgstr "مربوطون بواتساب"
+
+msgid "Paused or stopped"
+msgstr "متوقفون"
+
+msgid "People who linked their WhatsApp on My Profile. Their numbers are on Feature Configuration."
+msgstr "الموظفون الذين ربطوا واتساب من صفحتهم. أرقامهم في إعدادات الميزات."
+
+msgid "Who (%d)"
+msgstr "من هم (%d)"
+
+msgid "The kind is off for WhatsApp in Notification Settings."
+msgstr "هذا النوع مغلق لواتساب في إعدادات الإشعارات."
+
+msgid "The person has not linked WhatsApp."
+msgstr "لم يربط الموظف واتساب."
+
+msgid "Paused: messages were not reaching the number."
+msgstr "متوقف: الرسائل لم تكن تصل إلى الرقم."
+
+msgid "The person sent STOP."
+msgstr "أرسل الموظف STOP."
+
+msgid "The person must confirm their number again (every 180 days)."
+msgstr "على الموظف تأكيد رقمه مجددًا (كل 180 يومًا)."
+
+msgid "The person turned this kind off on My Profile."
+msgstr "أغلق الموظف هذا النوع من صفحته."
+
+msgid "Quiet hours."
+msgstr "ساعات الهدوء."
+
+msgid "The site's limit a minute."
+msgstr "حد الموقع في الدقيقة."
+
+msgid "The site's limit a day."
+msgstr "حد الموقع في اليوم."
+
+msgid "The warm-up limit of a new number."
+msgstr "حد أيام البداية لرقم جديد."
+
+msgid "The person's limit a day."
+msgstr "حد الموظف في اليوم."
+
+msgid "The person's limit an hour."
+msgstr "حد الموظف في الساعة."
+
+msgid "Unlimited Messaging did not answer; it will try again."
+msgstr "لم ترد Unlimited Messaging؛ ستُعاد المحاولة."
+
+msgid "Sending is paused after Unlimited Messaging refused a request."
+msgstr "الإرسال متوقف مؤقتًا بعد أن رفضت Unlimited Messaging طلبًا."
+
+msgid "The company number is disconnected."
+msgstr "رقم الشركة غير متصل."
+
+msgid "It waited too long and was dropped."
+msgstr "انتظرت أكثر من اللازم فأُلغيت."
+
+msgid "Unlimited Messaging refused it."
+msgstr "رفضتها Unlimited Messaging."
+
+msgid "Unlimited Messaging failed five times."
+msgstr "فشلت Unlimited Messaging خمس مرات."
+
+msgid "WhatsApp reported it failed."
+msgstr "أفاد واتساب بفشلها."
+
+msgid "WhatsApp could not deliver it to this number."
+msgstr "تعذّر على واتساب توصيلها لهذا الرقم."
+
+msgid "The person is no longer linked."
+msgstr "الموظف لم يعد مربوطًا."
+
+msgid "The answer was lost and it could not be found."
+msgstr "ضاع الرد ولم يُعثر عليها."
+
+msgid "The answer was lost; it is being looked up so it is never sent twice."
+msgstr "ضاع الرد؛ يجري البحث عنها حتى لا تُرسل مرتين."
+
+msgid "Sent in a summary with others."
+msgstr "أُرسلت ضمن ملخص مع غيرها."
+
+msgid "Sent"
+msgstr "أُرسلت"
+
+msgid "Delivered or read"
+msgstr "وصلت أو قُرئت"
+
+msgid "Not sent"
+msgstr "لم تُرسل"
+
+msgid "Read"
+msgstr "قُرئت"
+
+msgid "Delivered"
+msgstr "وصلت"
+
+msgid "Waiting until %s"
+msgstr "بالانتظار حتى %s"
+
+msgid "Test"
+msgstr "تجربة"
+
+msgid "Answer"
+msgstr "رد"
+
+msgid "Not sent to WhatsApp at the time (the kind was off, or the person was not linked or had turned it off)."
+msgstr "لم تُرسل إلى واتساب وقتها (كان النوع مُطفأً، أو لم يكن الشخص مربوطًا أو أطفأه)."
+
+msgid "WhatsApp was switched off."
+msgstr "أُطفئ واتساب."
+
+msgid "What happened"
+msgstr "ما حدث"
+
+msgid "Not sent, counted per day"
+msgstr "لم تُرسل، معدودة يوميًا"
+
+msgid "← The WhatsApp log"
+msgstr "→ سجل واتساب"
+
+msgid "Why didn't %s get it?"
+msgstr "لماذا لم تصل إلى %s؟"
+
+msgid "Their WhatsApp"
+msgstr "ربط واتساب"
+
+msgid "Linked since"
+msgstr "مربوط منذ"
+
+msgid "Confirm again by"
+msgstr "التأكيد مجددًا قبل"
+
+msgid "Undeliverable"
+msgstr "لم تصل"
+
+msgid "Show (audited)"
+msgstr "عرض (يُسجَّل)"
+
+msgid "Would they get it now?"
+msgstr "هل ستصله الآن؟"
+
+msgid "Their latest notifications (7 days)"
+msgstr "آخر الإشعارات (7 أيام)"
+
+msgid "Kind, time and title only; the notification's text is never shown."
+msgstr "النوع والوقت والعنوان فقط؛ لا يُعرض نص الإشعار أبدًا."
+
+msgid "On WhatsApp"
+msgstr "على واتساب"
+
+msgid "No notification in the last 7 days."
+msgstr "لا توجد إشعارات في آخر 7 أيام."
+
+msgid "WhatsApp log"
+msgstr "سجل واتساب"
+
+msgid "Every WhatsApp message for a linked employee and what happened to it. Notifications not sent because a person is not linked or a kind is off are counted per day, with no row per notification. Kept 30 days."
+msgstr "كل رسالة واتساب لموظف مربوط وما حدث لها. الإشعارات التي لم تُرسل لأن الموظف غير مربوط أو النوع مغلق تُعدّ يوميًا دون سطر لكل إشعار. يُحفظ 30 يومًا."
+
+msgid "%d messages failed today."
+msgstr "فشلت %d رسالة اليوم."
+
+msgid "See which"
+msgstr "اعرضها"
+
+msgid "Last 7 days: %d"
+msgstr "آخر 7 أيام: %d"
+
+msgid "read"
+msgstr "قُرئت"
+
+msgid "Outcome"
+msgstr "النتيجة"
+
+msgid "Last 7 days"
+msgstr "آخر 7 أيام"
+
+msgid "Last 30 days"
+msgstr "آخر 30 يومًا"
+
+msgid "From … to …"
+msgstr "من … إلى …"
+
+msgid "Export CSV (with numbers)"
+msgstr "تصدير CSV (بالأرقام)"
+
+msgid "Not sent because the person is not linked or the kind is off: counted only (above), not listed."
+msgstr "لم تُرسل لأن الموظف غير مربوط أو النوع مغلق: معدودة فقط (بالأعلى)، ولا تظهر في الجدول."
+
+msgid "No message for this filter."
+msgstr "لا توجد رسائل لهذا الفلتر."
+
+msgid "← Newer"
+msgstr "→ الأحدث"
+
+msgid "Older →"
+msgstr "الأقدم ←"
+
+msgid "WhatsApp messages are failing"
+msgstr "رسائل واتساب تفشل"
+
+msgid "Open the WhatsApp log: what was sent, and why a notification was not"
+msgstr "افتح سجل واتساب: ما أُرسل، ولماذا لم يُرسل إشعار"
+
+msgid "Open the WhatsApp log"
+msgstr "افتح سجل واتساب"
+
+msgid "%d WhatsApp message failed today. Open the WhatsApp log to see why."
+msgid_plural "%d WhatsApp messages failed today. Open the WhatsApp log to see why."
+msgstr[0] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[1] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[2] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[3] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[4] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+msgstr[5] "فشلت %d رسالة واتساب اليوم. افتح سجل واتساب لمعرفة السبب."
+
+msgid "Alert when this many fail in a day (0: off)"
+msgstr "تنبيه عند فشل هذا العدد في اليوم (0: بدون)"
+
+msgid "Vacation"
+msgstr "طلبات الإجازة"
+
+msgid "Sign-in reminder"
+msgstr "تذكير الحضور"
+
+msgid "On WhatsApp: the Sign In reminder only (the first one, within the hour)."
+msgstr "على واتساب: تذكير تسجيل الحضور فقط (الأول، خلال ساعة)."

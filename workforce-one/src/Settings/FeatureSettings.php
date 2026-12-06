@@ -173,6 +173,18 @@ final class FeatureSettings
             'lf_months' => 'Leave attachments: choose how many months the files are kept. Nothing was saved.',
             'lf_exposed' => 'Leave attachments were not turned on: private files can be opened by a direct link on this server, and these are medical files. Fix it as the warning above says, then turn it on. Nothing was saved.',
             'lf_table' => 'Leave attachments could not be turned on: its table could not be made. Nothing was saved.',
+            'wa_key' => 'WhatsApp: that is not an API key (20 to 512 characters, no spaces). Nothing was saved.',
+            'wa_storage' => 'WhatsApp: this server cannot store the key safely (PHP sodium is missing). Nothing was saved.',
+            'wa_required' => 'WhatsApp: save an Unlimited Messaging API key first. Nothing was saved.',
+            'wa_account' => 'WhatsApp: test the connection and choose the WhatsApp number first. Nothing was saved.',
+            'wa_key_refused' => 'WhatsApp: Unlimited Messaging refused the API key. Nothing was saved.',
+            'wa_scope' => 'WhatsApp: the API key cannot read the linked numbers (give it read and write access). Nothing was saved.',
+            'wa_not_active' => 'WhatsApp was not turned on: the chosen number is not connected at Unlimited Messaging (scan its QR code again). Nothing was saved.',
+            'wa_unreachable' => 'WhatsApp: Unlimited Messaging could not be reached. Try again in a minute.',
+            'wa_no_number' => 'WhatsApp: no WhatsApp number is linked to this Unlimited Messaging account yet. Link one with its QR code, then test again.',
+            'wa_table' => 'WhatsApp could not be turned on: its tables could not be made. Nothing was saved.',
+            'wa_limits' => 'WhatsApp: check the sending limits (whole numbers in range; an hour\'s limit cannot be above the day\'s, nor the warm-up above the site\'s day). Nothing was saved.',
+            'wa_quiet' => 'WhatsApp: quiet hours must be times like 22:00. Nothing was saved.',
         ];
         if (isset($om[$code])) return $om[$code];
         return $code === 'early_leave_monthly'

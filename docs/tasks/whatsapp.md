@@ -440,3 +440,416 @@ Run `check_modules.py`; the baseline may only go down, and no new crossings appe
 - workforce-one/src/Approvals/ApprovalEngine.php
 - workforce-one/src/Settings/Options.php
 - docs/architecture/modules.json
+
+## 12. The gateway: Unlimited Messaging (owner, 2026-12-05)
+
+The owner chose https://unlimitedmessaging.app/. Read from its site and its published OpenAPI spec
+(github.com/UnlimitedMessaging/unlimited-messaging-sdk, `openapi.yaml`) on 2026-12-05:
+
+- **What it is:** an unofficial WhatsApp link. A number is linked by QR code, like WhatsApp Web (a Baileys-style multi-device
+  session). It is not Meta's Business API. EU-hosted. Plans: Free (a "Sent with UnlimitedMessaging.app" line is added to every
+  text), Medium €13/month (no watermark), Max €19/month (webhooks). Messages are unlimited on every plan.
+- **API:** `https://api.unlimitedmessaging.app`, `Authorization: Bearer um_live_…`.
+- **Send:** `POST /message`, JSON `{"recipient":"+20…","text":"…"}` (E.164). The response is `{"id":"msg_…","status":"PENDING",…}`.
+  - WhatsApp text is limited to 1,600 characters.
+  - With more than one WhatsApp account, send `accountId`.
+  - `replyToMessageId` answers in the same chat.
+- **Incoming replies (webhook):** `POST /webhooks` with `url` and `eventTypes`. The secret `whsec_…` is returned once. **Webhooks
+  need the Max plan.**
+  - Events: `message.received`, `message.status`, `account.status_changed`.
+  - Signed per Standard Webhooks, with headers `webhook-id`, `webhook-timestamp` and `webhook-signature`. The signature is
+    `v1,base64(HMAC-SHA256(base64decode(secret without "whsec_"), "id.timestamp.rawBody"))`. Timestamps more than 5 minutes off are
+    rejected.
+  - The handler answers 2xx within 10 s. Delivery is at least once: 8 attempts over about 3 days, deduplicated on `eventId`.
+  - Payload fields: `data.message.{id, direction:"IN", content, sender:"+E164", sentAt, replyTo{externalId}}` and
+    `data.channel.{type:"WHATSAPP", account{id}, conversation{id, isGroup, address}}`.
+- **Without Max:** `GET /message?direction=IN&channel=WHATSAPP&after=…` lists received messages on every plan, so replies could be
+  read by polling on a schedule instead of a webhook. This is slower (up to the poll interval) but needs no public endpoint.
+- **Ban risk (the gateway's own advice):** let the person write first (click-to-chat, "START"). Avoid cold messages, identical
+  texts sent in bulk, and a sudden volume on a new number. WhatsApp can cut the session at any time. This matches the design's
+  opt-in (the employee sends the code first), its per-person daily limits, and showing the connection status
+  (`account.status_changed`).
+
+**Owner's answer (2026-12-05): Free + polling.** Replies are read with `GET /message` on a schedule, with no webhook. Every text
+ends with the gateway's "Sent with UnlimitedMessaging.app" line (the Free plan's watermark), and messages are kept 30 days on
+their side.
+
+## 13. Design delta: Unlimited Messaging, Free plan, polling, no webhook (read-only architect, 2026-12-05)
+
+Anything not mentioned here stays as in §0–11. The spec facts come from the gateway's `openapi.yaml`.
+
+### 13.0 Spec facts that differ from §12
+1. `GET /message` items have no `sender`. The other party is `interlocutor`, which in a group is the participant who posted, so
+   always filter with `isGroup=false`.
+2. Items have no `replyTo{}` object. They have flat fields: `replyToExternalId`, `replyToMessageId`, `replyToContent`,
+   `replyToParticipant` and `conversationId`.
+3. Fields we use: `id, content, direction, fromMe, sentViaUm, interlocutor, isGroup, messagingAccountId, channel, status, sentAt,
+   createdAt, deletedAt, attachments, watermarked, replyToMessageId`. Envelope: `{data[], total, page, limit, totalPages}`.
+4. `after` is inclusive and filters by `sentAt`. `sort=asc|desc`; `limit` 1–100; `page` starts at 1.
+5. `POST /message` returns 201 with the full message object. Documented errors: 400, 401, 403, 404, 409, 422. 429 is not
+   documented, but we handle it anyway. There is no idempotency key.
+6. `priority:"transactional"` puts a message ahead in the gateway's queue. The gateway's own gap between sends is
+   `sendIntervalSeconds`: 5 s by default, 2–120 s allowed.
+7. `GET /account/{id}`:
+   - `status`: PENDING, ACTIVE, INACTIVE, LINKING, BLOCKED or DUPLICATE;
+   - other fields: `phone`, `blockedUntil`, `sendIntervalSeconds`, `syncExternalMessages`.
+   - With `syncExternalMessages=false`, received messages are not stored and polling sees nothing. This becomes a health check.
+8. `GET /message/{id}` `status`: PENDING, SENDING, SENT, DELIVERED, READ, FAILED, UNDELIVERABLE or CANCELLED.
+9. The API has no interactive buttons, so text codes only.
+10. The watermark is part of `content`, flagged `watermarked:true`.
+11. An `interlocutor` like `…@lid` (a hidden number) cannot be matched to anyone.
+
+### 13.1 Gateway
+**Pure classes in `src/WhatsApp/`:**
+- **`UmGateway`.** The base URL is a constant and not editable, so the URL/SSRF check drops out.
+  - `sendRequest`: `POST /message` with `{recipient, text, accountId, priority}`, Bearer key, `Accept: application/json`.
+    Approval prompts, replies and confirmations are transactional; notifications are normal.
+  - `sendResult`:
+    - 2xx with an id → ok;
+    - 2xx without an id → unknown;
+    - 400, 409, 422 → final;
+    - 401, 403, 404 → stop for the whole site;
+    - 429 → retry after Retry-After (or 60 s), and pause the site;
+    - 5xx → retry.
+  - Error text is masked and has the key removed, cut to 160 characters.
+  - `listInboundRequest`: `GET /message?direction=IN&channel=WHATSAPP&messagingAccountId&isGroup=false&hasMedia=false&after&sort=asc&limit=100&page`.
+  - `parseInbound` checks again and drops anything that is OUT, fromMe, sentViaUm, a group, deleted, has media, or belongs to
+    another account or channel.
+  - `listOutbound` / `parseOutbound` read our own sent messages, for the status sync and for reconciling.
+  - `accountRequest` / `parseAccount` read the number's connection state.
+  - The webhook `verify()` and its capabilities are removed.
+- **`PhoneNumber::normalise($raw, '20')`**:
+  1. Map Arabic-Indic and Persian digits to ASCII.
+  2. Strip spaces and `-().`, and the `@s.whatsapp.net` / `@c.us` suffixes. Any other `@…` gives null.
+  3. Change a leading `00` to `+`.
+  4. Egyptian forms: `01[0125]\d{8}`, `201…`, `+2001…` (drop the trunk 0) and `1[0125]\d{8}`.
+  5. Anything else must match `^\+[1-9]\d{7,14}$`.
+
+  It also has `mask()`. Inbound numbers go through the same function, so the hashes match.
+- `ReplyParser` adds `START <code>` / `ابدأ <code>` and the echo guard. `Pacing` and `PollWindow` are new.
+
+**WordPress adapter `Data/WordPressGatewayTransport`:**
+- `wp_remote_request` with no redirects, `sslverify` on, and a response size limit.
+- Timeouts: send 10 s, list 15 s, account 8 s, each capped by the time left in the run.
+- A `WP_Error` on a send means **unknown**, not failed.
+
+**The key:**
+- `ews_whatsapp_key` (secret) is sealed with SecretBox under `whatsapp_secret('gateway')`, the module's own HMAC derivation
+  from AUTH_SALT, the same pattern as the AI keys.
+- The same base derives `number` (sealing phone numbers) and `hash` (`number_hash`, `code_hash`).
+- `whatsapp_key_state()` reports the key's state.
+- Without sodium the key is refused: `wa_storage`.
+- Accepted: 20–512 printable characters with no spaces.
+- A blank field keeps the saved key; a box removes it.
+- Audit rows: `whatsapp_key_saved` / `_removed`.
+- The key is never shown and never stored inside an error.
+
+### 13.2 Inbound by polling
+**Cron:**
+- The schedule `ews_wa_minute` (60 s) is added to the unconditional `cron_schedules` filter (employee-schedule-manager.php:301).
+- `ews_whatsapp_tick` runs every minute. It is scheduled on switch-on, cleared on switch-off, and self-heals only while the
+  feature is on.
+- Order inside a 25 s budget: health check (every 5 min, or at once after an error), poll, send, status sync (every 5 min),
+  approval scan (from W2, every 5 min), cleanup (hourly).
+- `ews_whatsapp_send` stays a single event plus `spawn_cron`.
+- Both hooks are added to `Lifecycle::CRON_HOOKS` and `Health\Routes::CRON_HOOKS`, and `ews_whatsapp_send` to `QUEUE_HOOKS`.
+
+**When WP-Cron runs only on page visits:**
+- A WhatsApp reply does not load a page, so on a quiet site it waits for the next visit.
+- A server cron every minute is needed for prompt replies.
+- Feature Configuration says nothing about cron today. The WhatsApp card adds a line about it, with an example, plus "Last
+  read: {time}", which turns into a warning after 5 minutes. System Health already flags an overdue tick.
+
+**Cursor (`PollWindow`), option `ews_whatsapp_poll` (autoload no):**
+- `after = max(cursor − 10 min, now − catchup_hours (24 h))`. The 10-minute overlap catches messages that reach the gateway
+  late with an older `sentAt`.
+- The cursor moves only over processed items: `max(sentAt ?? createdAt)`. An empty page does not move it.
+- Items older than `catchup_hours` are recorded `ignored/old`. Items older than 2 hours get a reply only if they are a command
+  with an open token.
+
+**Deduplication:**
+- `inbound.dedup_key = sha256('um|account|id')`, UNIQUE. The INSERT is the claim, so two overlapping runs never handle the same
+  message.
+- A run lock `ews_with_lock('wa_poll', …, 'busy', 0)`. On SQLite, an `add_option` lease of 90 s instead.
+
+**Limits per run:** 3 pages × 100 items, 30 commands or opt-ins, and the 25 s budget. The rest waits for the next run
+(`pages_left`).
+
+**Sender:**
+- `number_hash(normalise(interlocutor))` identifies the contact.
+- null (a hidden number) → `ignored/hidden`. An unknown hash → `ignored/unknown`, **no reply**, counted for rate limiting.
+
+**Opt-in: the employee writes first:**
+1. On My Profile, the person types their number and ticks the consent line.
+2. The contact becomes `pending`. A 6-character code is made and its HMAC kept for 30 minutes.
+3. The card shows the code and a `https://wa.me/{linked number}?text=START%20CODE` link (`ابدأ` in Arabic). **We send nothing.**
+4. The poller sees START from that number; the code is checked with `hash_equals` and must be unexpired.
+   - On success: `confirmed`, the audit row `whatsapp_confirmed`, and a reply "Linked … reply STOP to turn off".
+   - A mismatch counts towards a lockout: 5 tries an hour.
+5. The card refreshes every 10 s until the contact is confirmed.
+
+**Reply grammar (W2 on):**
+- Anchored: `(1|approve|موافق|نعم) CODE`, `(2|reject|رفض) CODE [reason]`, `START CODE`, `STOP|إيقاف`, `HELP|مساعدة`.
+- The echo guard ignores any message containing `UnlimitedMessaging.app` or `Workforce One ·`.
+- A swipe-reply does not stand in for the code (Q-N4).
+
+**Several decisions in one cron run:** `whatsapp_decide_one()`:
+1. `wp_set_current_user`, then `whatsapp_reset_request_state()`, which clears the per-user memos.
+2. Call the decision function.
+3. In `finally`, restore the user and reset again.
+
+Then `whatsapp_flush()` at the end of the tick.
+
+### 13.3 What drops out
+- **The webhook is gone:** its REST route, path and header secrets, IP allow-list, `verify()`, the `wa_ip`/`wa_url` errors and
+  the webhook doc. There is no public endpoint any more.
+- **"Is this data from the gateway?"** We call the gateway ourselves over verified TLS with our key.
+- **The freshness window becomes** deduplication, single-use expiring codes, `catchup_hours` and the LevelGuard step.
+- **Delivery callbacks become** the status sync. **Buttons become** text codes.
+
+**Controls on who can reach us:**
+1. The number must be a confirmed contact.
+2. 1:1 chats only, checked twice.
+3. The code belongs to that user's own tokens, with the wrong-code lockout.
+4. Unknown numbers get no reply.
+5. The existing scope limits, daily cap, audit and alarm.
+
+**Residual risk:**
+- A stolen key cannot approve, because it can only create OUT messages. It can read the codes and send phishing as the
+  company's number, so treat it as a password.
+- The gateway, or someone controlling the linked session, can still inject IN messages until the codes expire. This is
+  unchanged from §6.
+
+### 13.4 The Free-plan watermark
+- `MessageText::MAX = 1500` leaves room for the watermark. The real caps are much lower: notifications 300, prompts 500,
+  replies 300.
+- Our own messages are OUT and filtered out. The quoted prompt is in `replyToContent`, which is never read. The echo guard
+  covers a prompt pasted back in.
+- Reconciling compares `body_hash` with the watermark removed (`MessageText::stripWatermark()`).
+
+### 13.5 Connection health and the outbox
+**Health:**
+- `ews_whatsapp_health` comes from `GET /account/{id}` every 5 minutes and after any error.
+- The card shows: Connected, Disconnected (scan the QR again), Not linked, Blocked until…, Linked twice, Key refused, Missing
+  scope, Account not found, or Received messages are not stored.
+- "Test connection" lists the WhatsApp accounts: one is picked automatically, otherwise the admin chooses. The choice is
+  stored in `ews_whatsapp_gateway.account_id` and sent with every call.
+- `wa_required`: switching on needs a key, an account, and ACTIVE.
+- When the number leaves ACTIVE, administrators get an in-app alarm (never on WhatsApp), at most every 6 hours, with the audit
+  rows `whatsapp_disconnected` / `_reconnected`.
+
+**Outbox while not ACTIVE, or after 401/403/404/429:**
+- Nothing is sent. Rows stay `queued` and their tries are not used up.
+- Each kind expires: confirm and reply 30 min; approval with its token; notify and digest after `notify_ttl_hours` (12).
+- On reconnect, each person's waiting notifications become one digest, sent at the paced rate.
+
+**Sending a row:**
+1. Claim it: `sending`, `claimed_at`.
+2. Map the result:
+   - ok → `sent`, with `provider_id`;
+   - final → `failed`;
+   - retry → `queued`, with a backoff;
+   - `WP_Error`, or 2xx without an id → `unknown`.
+
+**Reconciling `unknown`:** look up OUT messages to that number since `claimed_at − 60s` with the same `content_hash`.
+- Found → `sent`.
+- Not found after 2 checks → `queued` again.
+
+**Status sync, every 5 minutes, over OUT messages of the last 2 hours:**
+- FAILED → `failed`.
+- UNDELIVERABLE → `failed`, and the contact's `undeliverable` count goes up. At 3 the contact is `paused` and the person gets
+  an in-app note.
+
+### 13.6 Ban-risk measures (owner decides the defaults, Q-N3)
+1. Employees write first. We never message a number that has not written to us.
+2. Per person: 8 notifications a day and 4 an hour. Approval prompts have their own cap, 20 a day. Past the cap, messages fold
+   into a digest, or one "N approvals are waiting" message.
+3. Site-wide: 200 a day and 4 a minute. Warm-up: 50 a day for the first 14 days the number is ACTIVE.
+4. Jitter of 4–12 s between our sends. We advise setting the gateway's `sendIntervalSeconds` to 10–15, but never change it
+   ourselves.
+5. No identical bulk text: every message names the person, templates come in 2–3 variants, and the link differs per message.
+   More than 3 identical bodies within 10 minutes are spread at least 60 s apart.
+6. STOP takes effect at once. UNDELIVERABLE pauses a contact. Quiet hours if the owner wants them (Q14).
+7. The app link is a setting, `include_link`, on by default (Q-N5).
+
+### 13.7 Data, files, tests
+**Tables:**
+- `contacts`: add `last_in_at`, `undeliverable` and the state `paused`. The code columns now hold the START code.
+- `outbox`: add `claimed_at`, `expires_at`, `body_hash`, `gw_status`, the status `unknown`, and `KEY body_time`.
+- `inbound`: add `sent_at`, and the kinds optin, echo, hidden, unknown and old. **No message text is stored.**
+- `tokens` comes in W2 (schema 2). W1 creates contacts, outbox and inbound (schema 1).
+- `uninstall.php` drops all four tables and deletes the `ews_whatsapp_*` options.
+
+**Options:**
+- `ews_feature_whatsapp`, `ews_whatsapp_gateway{account_id}`, and `ews_whatsapp_key` (secret).
+- `ews_whatsapp_settings`: `person_daily`, `person_hourly`, `prompts_daily`, `site_daily`, `site_per_minute`, `warmup_days`,
+  `notify_ttl_hours`, `catchup_hours`, `include_link`, `cc`, `reconfirm_days`. W2 adds the approval keys.
+- Internal: `tables`, `schema`, `poll`, `health`, `last_delivery`.
+- Removed: the hook key and hook secret, and `ews_whatsapp_token`.
+- Errors: `wa_key`, `wa_storage`, `wa_account`, `wa_required`, `wa_table`, `wa_limits`, `wa_cc`. W2 adds `wa_days` and `wa_cap`.
+
+**Files:**
+- `src/WhatsApp/`: `Gateway`, `GatewayConfig`, `UmGateway`, `HttpCall`, `SendResult`, `Inbound`, `InboundPage`,
+  `OutboundStatus`, `AccountState`, `PhoneNumber`, `Codes`, `MessageText`, `ReplyParser`, `ConfirmRules`, `Pacing`,
+  `PollWindow`, `Backoff`, `WhatsAppSettings`, `ContactService`, `OutboxService`, `InboundService`, `Hooks`.
+  W2 adds `TokenService` and `ApprovalLimits`.
+- `src/WhatsApp/Data/`: `WhatsAppStore`, `WordPressWhatsAppStore`, `WordPressGatewayTransport`.
+- `includes/trait-whatsapp.php`: controllers only, no SQL.
+- Templates: `templates/app/whatsapp-card.php`, `templates/admin/features-whatsapp.php`.
+- Assets: `app-whatsapp(-rtl).css`, `whatsapp-profile.js`.
+- Changed: as in §9, without the REST route and without in-app code entry. Plus the `cron_schedules` filter,
+  `Health\Routes`, `Lifecycle`, golden `hooks_added`, and the `whatsapp` module in modules.json.
+
+**Unit tests:**
+- `PhoneNumber`: every Egyptian form, Arabic and Persian digits, `@lid`, other countries, masking.
+- `UmGateway`, against the spec's fixtures: every status, the query string, the parser's drops, `parseAccount`, the key
+  removed from errors.
+- `PollWindow`, `ReplyParser` (with the echo guard), `MessageText`, `Pacing`, `Backoff`, `ConfirmRules`, `WhatsAppSettings`.
+- `OutboxService`: unknown and reconcile, holding while disconnected, expiry, the digest.
+- `InboundService`: the dedup claim, unknown senders, the lockout.
+- `Options`, `Lifecycle`, `Health\Routes`.
+
+**E2E: `tests/e2e_whatsapp.py` + `e2e_whatsapp_mu.php`:**
+- The fake gateway uses `pre_http_request`. It keeps a log and a send queue, answers 201 with an OUT store (watermark
+  included), and serves an IN mailbox applying every filter, the account state and timeouts. The tick is run with
+  `wp cron event run`.
+- **Off:** no tables, no cron, no HTTP calls, golden unchanged.
+- **Switching on:** each error, account choice, the minute tick, cleared on switch-off.
+- **Opt-in:**
+  - the right number is confirmed; the right code from another number is refused;
+  - a wrong code, the lockout, an expired code;
+  - `wa_taken`, STOP;
+  - the same message in two polls is handled once;
+  - a group message, our own echo, and a pasted prompt are all ignored.
+- **Polling:**
+  - a late message is read thanks to the overlap;
+  - catch-up after downtime, within 24 h, older ones ignored;
+  - more than 300 items continue next run;
+  - lock busy;
+  - 401, 404 and 429 leave the cursor where it is.
+- **Notifications:**
+  - policy × preference;
+  - the body never leaks;
+  - pacing and caps, warm-up, identical-body spacing;
+  - retry on 500 and 429; 400 is final;
+  - a timeout reconciles without a duplicate;
+  - INACTIVE holds, expires, then a digest;
+  - the alarm; UNDELIVERABLE ×3 pauses the contact;
+  - a gateway timeout never breaks a leave request.
+- **W2–W4:** the §10 approval matrix, two approvers in one poll, and a late command still inside its token's life.
+- **Reruns:** e2e_features, settings_overview, notification_links, push, golden. Browser: the card states, in RTL too.
+
+### 13.8 Risks (changes to §11)
+- Replies are only as prompt as cron: without a server cron, they wait for a page visit.
+- Hidden numbers (LID) cannot link.
+- A personal number linked to the gateway exposes all of its messages through the API, so a dedicated number is advised.
+- Duplicate sends are possible after a timeout. Reconciliation mitigates this.
+- The gateway's polling limits are not documented: about 1,440 list calls a day, with a backoff on 429.
+- Request memos can leak between decisions in one cron run; handled by `whatsapp_reset_request_state`, with a test.
+- The W0 return codes must be mapped exactly: leave returns `done`, not `approved`. Unit-test the map.
+- The Free plan means a watermark, 30-day retention and EU hosting. The privacy text names the gateway.
+
+### 13.9 Release split (one release per approval type)
+- **W1 — platform and notifications, no approvals:**
+  - module, tables (schema 1), settings card (key, account, test, health, cron note, limits);
+  - opt-in by START, STOP and HELP;
+  - minute tick, outbox (pacing, caps, TTL, reconcile, digest);
+  - WhatsApp column in Notification Settings, the My Profile card, a masked list for admins, privacy text, uninstall;
+  - approval notifications go out as neutral notification texts;
+  - off by default.
+- **W2 — leave and leave cancellation by reply:**
+  - `tokens` (schema 2), `TokenService`, `ApprovalLimits` (≤ 3 days, 20 a day, 24 h);
+  - the approval scan: approver or substitute only;
+  - the prompt shows the leave type;
+  - reply grammar and the reason flow;
+  - `whatsapp_decide_one` with `leave_decide` and `leave_cancel_decide`;
+  - audit with the channel.
+- **W3 — attendance corrections:** `cx_decide(…,'pending')`, the HR stage, and the new `cx_hr_waiting_ids()`.
+- **W4 — shift swaps:** `swap_approver_decide`, plus `swap_peer_answer` only if Q7 says yes.
+- Each of W2–W4 has its own switch, off by default.
+
+### 13.10 Open questions for the owner
+Still open from §11: Q5, Q7, Q8, Q9, Q11, Q12, Q13, Q14, Q15, Q16.
+
+New:
+- **N1:** Is the gateway's number a dedicated one?
+- **N2:** A server cron every minute: is it possible? Is a 1–5 minute delay acceptable?
+- **N3:** The limit defaults, and the advice on the gateway's send interval.
+- **N4:** Does a swipe-reply count without typing the code?
+- **N5:** Include the app link in messages?
+- **N6:** How long do notifications wait while the number is disconnected (12 h)?
+- **N7:** Who is told about a disconnect: the app only, or also by email?
+- **N8:** Are the watermark line and the gateway's 30-day retention acceptable?
+- **N9:** Opt-in: the person types their number and sends START (proposal), or sends START only?
+- **N10:** Messages from unknown numbers: silence (proposal), or a single reply?
+- **N11:** Is it acceptable that a hidden number (LID) cannot link?
+
+## Owner's answers to §13 (cards, 2026-12-05) — binding
+- **N1:** a dedicated company number.
+- **N2:** "both". Polling works with visits alone, and the owner will also add a server cron. The card shows the cron note and
+  "Last read".
+- **N9:** the person types their number on My Profile and sends `START code` from it; both must match.
+- **N8:** the Free plan's watermark line and the gateway's 30-day EU retention are acceptable. The privacy text names them.
+- **N3:** the proposed limits: 8 a day and 4 an hour per person; 200 a day and 4 a minute site-wide; 50 a day for the first
+  14 days; 4–12 s between sends.
+- **N5:** include the link, with a setting to turn it off.
+- **N6:** notifications wait 12 hours while disconnected, then one summary per person on reconnect.
+- **N10:** unknown numbers are ignored silently; only a count is kept.
+- Still open for later releases: Q5, Q7, Q8, Q9, Q11–Q16, N4, N7, N11.
+- **Q5:** a new "WhatsApp" column on Notification Settings, with the proposed defaults.
+  - On: leave, vacation, correction, swap, schedule, and system/approval-needed.
+  - Everything else off.
+- **Q14:** quiet hours from 10 pm to 7 am, configurable. Notifications wait until morning; approval prompts go at any time.
+- **Q13:** consent is enough; HR does not approve linking. The consent line and privacy text name the gateway, its 30-day EU
+  retention, and the watermark.
+- **Q16:** the mobile app API is not part of W1.
+- **Q8:** one person per number. `wa_taken` gives a generic message.
+- **Q9:** **administrators see full numbers.** The list is shown to settings managers only, and each view of it is written to the
+  Audit Log. Numbers stay sealed at rest.
+- **Q12:** the outbox and the inbound log are kept 30 days. No message text is stored.
+- **Q15:** people re-confirm every 180 days by sending START again.
+
+- **Owner, after testing W1 (2026-12-05):** a schedule notification carries the change itself ("Your schedule for Sunday is now
+  Office"), not the neutral line. The schedule holds nothing private. Every other kind keeps the neutral line
+  (`WhatsAppSettings::FULL_TEXT = ['schedule']`).
+- **Owner, after testing W1:** the My Profile card works in place (AJAX), with no page load.
+
+## 14. Sign In and Sign Out reminders on WhatsApp (owner, 2026-12-06)
+
+What was there:
+- **Sign In reminder:** a Smart Nudge ("Your workday started at 9:00 AM. You are not signed in yet."). It went as a phone push only, never through `notify()`, so it never reached WhatsApp, even when "Smart Nudges" was ticked.
+- **Sign Out reminder:** "You did not sign out today", category `signout_reminder`. It went through `notify()`, so WhatsApp could send it. But it went as the neutral line "you have a new notification", and quiet hours held it until the next morning.
+
+Owner's answers:
+- **Sign In:** send it on WhatsApp when the administrator ticks it: the reminder's own text, within minutes, dropped if not sent within an hour, never held by quiet hours.
+- **Sign Out:** send the reminder's own text (the signed-in time, nothing private). Quiet hours do not hold it, and it is dropped at midnight if it could not go the same day.
+
+How:
+- **Text and timing:**
+  - `WhatsAppSettings::FULL_TEXT` gains `signout_reminder` and `smart_nudge`.
+  - `TIMELY = ['smart_nudge' => 'hour', 'signout_reminder' => 'day']`.
+  - `expiry()` gives at most an hour for the Sign In reminder, and local midnight (or the TTL, if sooner) for the Sign Out reminder.
+- **Sending (`send_due`):** a timely row skips quiet hours. It is never merged into a summary, and other rows never merge it in. A daily limit retries it each minute, never tomorrow, until it expires. The site's per-minute and daily limits and the person's limits still apply.
+- **The Sign In reminder:** `whatsapp_nudge($uid, $message, $url)` (whatsapp api) is called by the Smart Nudges cron for the **first** Sign In reminder of the day only (the repeats stay push only). It queues only for a person who is eligible (`Eligibility::why`, kind `smart_nudge`).
+  - When it queues, the nudge counts as sent, so a person with WhatsApp and no push subscription is not sent it again every run.
+  - Off: `whatsapp_on()` is false, nothing is read, nothing changes.
+- **Labels and defaults:**
+  - On WhatsApp the kind `smart_nudge` is labelled "Sign-in reminder".
+  - The Notification Settings row says "On WhatsApp: the Sign In reminder only".
+- **On for the employee to choose (owner, 2026-12-06):**
+  - Both kinds are on in the administrator's WhatsApp column by default (inside a feature that is itself off by default), so they appear on My Profile and each person can untick them.
+  - A column saved before them gets them on once (`WhatsAppSettings::ADDED_LATER`). A column saved since carries the `_reminders` mark and keeps the administrator's choice.
+
+- **Outside the daily limits (owner, 2026-12-06: "no relation to the daily quota"):**
+  - Neither the person's daily limit nor the site's (with the slow start) holds a Sign In / Out reminder (`Pacing::decide(..., $timely)`), and the reminders are not counted in those limits for other messages (`sentCounts`).
+  - The site's per-minute limit and the person's per-hour limit still apply, to protect the number.
+
+Review (Opus, read-only), fixed:
+- (Before the owner took the reminders out of the daily limits; kept as a safety net.) A reminder over a daily limit is dropped at once, with the limit as its reason. Those counts reset only at midnight, so it could never go in time, and retrying it every minute held the 20 rows of each run.
+- One Sign In reminder a day on WhatsApp (the `wa-<day>` mark in the nudge state), even when a schedule edit changes the reminder's identity.
+- A misleading unit-test message.
+
+Not changed:
+- Two Smart Nudges runs at once could both send. This race already existed for push; the cron has no lock, and adding one would add a query while WhatsApp is off.
+- A Sign In reminder not sent (kind off, not linked) is not counted in the log. Counting it would count every person who has not linked WhatsApp, every day.
+- **Known gap:** the Smart Nudges reminder text is English in the plugin, so it goes in English, as the push does.

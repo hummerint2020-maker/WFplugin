@@ -204,6 +204,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_ai_reports_2.py "$S"
       - name: AI on reports with Groq (Gemini stays the default; Groq needs a sealed key; the key only in its header; whole lists shown, 20 rows explained; Groq's refusals)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_ai_groq.py "$S"
+      - name: WhatsApp notifications (off by default; a sealed key and a connected number; linking by START code from the typed number; neutral texts; summary, quiet hours; retries without duplicates; STOP)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_whatsapp.py "$S"
       - name: Corrections balance in My requests (off by default; corrections left this month, to HR or refused, no limit, with leave)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_corrections_balance.py "$S"
       - name: Leave return (off by default; a leave changed more than once, HR records a return, the changed days report)
@@ -383,6 +385,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" S="$S" node tests/attendance_cards_browser.js
       - name: Profile photo made smaller in the browser
         run: WP_CLI="wp --path=$WP" node tests/profile_photo_browser.js
+      - name: WhatsApp card in a browser (number sent in the background, in place; one Leave line; readable buttons)
+        run: WP_CLI="wp --path=$WP" node tests/whatsapp_browser.js
       - name: Arabic (RTL) pass
         run: |
           wp language core install ar --path="$WP"

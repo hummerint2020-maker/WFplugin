@@ -105,6 +105,8 @@ use WorkforceOne\HrLetters\LetterDecisions;
 use WorkforceOne\HrLetters\LetterIssuer;
 use WorkforceOne\HrLetters\LetterPorts;
 use WorkforceOne\HrLetters\LetterRequests;
+use WorkforceOne\WhatsApp\Data\WhatsAppStore;
+use WorkforceOne\WhatsApp\Data\WordPressWhatsAppStore;
 
 if (!defined('ABSPATH')) exit;
 
@@ -517,6 +519,13 @@ final class Services
     public function scheduleDays(): ScheduleDayService
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new ScheduleDayService($this->scheduleDayStore(), $this->people(), $this->scheduleNotifier, $this->audit, $this->clock);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** WhatsApp's contacts, outbox and received messages (3.31.178). */
+    public function whatsApp(): WhatsAppStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressWhatsAppStore($this->db);
         return $this->made[__FUNCTION__];
     }
 

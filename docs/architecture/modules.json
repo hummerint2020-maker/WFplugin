@@ -940,7 +940,9 @@
         "push_subscriptions"
       ],
       "api": [
-        "notify"
+        "notify",
+        "notification_policy_categories",
+        "notification_inbox"
       ]
     },
     "tasks": {
@@ -1146,6 +1148,47 @@
         "health_boot",
         "health_external"
       ]
+    },
+    "whatsapp": {
+      "label": "WhatsApp notifications through Unlimited Messaging (3.31.178, docs/tasks/whatsapp.md)",
+      "traits": [
+        "whatsapp",
+        "whatsapp-log"
+      ],
+      "tables": [
+        "wa_contacts",
+        "wa_outbox",
+        "wa_inbound",
+        "wa_daily"
+      ],
+      "api": [
+        "whatsapp_on",
+        "whatsapp_nudge",
+        "whatsapp_queue_notify",
+        "whatsapp_flush",
+        "whatsapp_tick",
+        "whatsapp_send_event",
+        "whatsapp_schedule",
+        "whatsapp_profile_card",
+        "whatsapp_number_save",
+        "whatsapp_prefs_save",
+        "whatsapp_test_send",
+        "whatsapp_off",
+        "whatsapp_user_deleted",
+        "whatsapp_features_view",
+        "whatsapp_features_validate",
+        "whatsapp_features_save",
+        "whatsapp_test_connection",
+        "whatsapp_admin_off",
+        "whatsapp_policy_save",
+        "whatsapp_policy",
+        "whatsapp_people_summary",
+        "whatsapp_log_can",
+        "admin_whatsapp_log",
+        "whatsapp_log_export",
+        "whatsapp_cleanup_while_off"
+      ],
+      "layered": []
     },
     "messages": {
       "label": "System messages: edit the texts the system shows (3.31.166)",
