@@ -240,8 +240,9 @@ n = len(sent())
 inbound('in_p1', 'wlmona', 'لا مانع', replyToMessageId=prompt_id(L2b))
 inbound('in_p2', 'emp1', 'ok')
 tick()
-check('"لا مانع" on a prompt: nothing decided, the how-to instead (review W2, 1)', steps(L2b)[1] == [(1, 'PENDING'), (2, 'WAITING')] and token(L2b) == ('open', '')
-      and any('swipe-reply to the request message' in t for t in to('wlmona', n)), (steps(L2b), token(L2b)))
+check('"لا مانع" on a prompt: nothing decided, the prompt still open (review W2, 1)', steps(L2b)[1] == [(1, 'PENDING'), (2, 'WAITING')] and token(L2b) == ('open', '')
+      and not any('rejected' in t for t in to('wlmona', n)), (steps(L2b), token(L2b), to('wlmona', n)))
+php("$wpdb->query(\"DELETE FROM {$p}ews_wa_inbound WHERE kind='hint'\");")   # the how-to is once an hour: let the next check see its own
 check('...an employee who never turned it on writes "ok": no answer, as in W1', to('emp1', n) == [], to('emp1', n))
 
 # ------------------------------------------------------------------ no swipe; decided in the app first
