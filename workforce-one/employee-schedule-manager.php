@@ -3,12 +3,14 @@
  * Plugin Name: Workforce One
  * Description: Workforce management platform for schedules, attendance, reporting and employee operations.
  * Version: 3.31.179
- * Author: Internal
+ * Author: Wfoneapp.com
+ * Author URI: https://wfoneapp.com
  * Text Domain: workforce-one
  * Domain Path: /languages
  * Requires at least: 6.0
  * Requires PHP: 7.4
- * License: Proprietary
+ * License: Proprietary (commercial, see LICENSE.txt)
+ * Copyright: (c) 2026 Wfoneapp.com. All rights reserved.
  */
 if (!defined('ABSPATH')) exit;
 if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.179');
