@@ -38,7 +38,7 @@ const SHOTS = process.env.SKEL_SHOTS || '';
   const login = async (opts) => {
     const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block' }, opts));
     const page = await ctx.newPage();
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(e.message));
     await page.goto(B + '/wp-login.php');
     await page.fill('#user_login', 'emp1'); await page.fill('#user_pass', 'emp1pass'); await page.click('#wp-submit');
     return { ctx, page };

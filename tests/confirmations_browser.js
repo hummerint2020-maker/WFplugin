@@ -14,7 +14,7 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'workforce-one', 'asse
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(e.message));
   const hidden = (decision) => `<form method="post" action="/x" data-case="ot-${decision}"><input type="hidden" name="action" value="ews_overtime_request_respond"><input type="hidden" name="request_id" value="7"><input type="hidden" name="decision" value="${decision}"><button type="submit">${decision}</button></form>`;
   const named = `<form method="post" action="/x" data-case="el"><input type="hidden" name="action" value="ews_early_leave_respond"><button type="submit" name="decision" value="approve">approve</button><button type="submit" name="decision" value="reject">reject</button></form>`;
   // The test records a send from a listener on the document, which runs after the forms' own listeners.

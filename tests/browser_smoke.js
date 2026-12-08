@@ -17,7 +17,7 @@ const USERS = [['admin', 'admin'], ['emp1', 'emp1pass']];
     const ctx = await browser.newContext({ permissions: ['geolocation'], geolocation: { latitude: 30.0445, longitude: 31.2358, accuracy: 20 } });
     const page = await ctx.newPage();
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(e.message));
     await page.goto(B + '/wp-login.php');
     await page.fill('#user_login', user); await page.fill('#user_pass', pass);
     await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);

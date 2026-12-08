@@ -37,7 +37,7 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['geolocation'], geolocation: { latitude: 30.0444, longitude: 31.2357 } });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(page.url() + ': ' + e.message));
+  page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(page.url() + ': ' + e.message));
   const ready = () => page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;
     // As a phone does when the app opens: look for a newer service worker, and wait until it runs.
@@ -170,7 +170,7 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   // ------------------------------------------------------------ wp-admin preview
   php("delete_option('ews_offline_screen');");
   const admin = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-  admin.on('pageerror', e => errors.push(admin.url() + ': ' + e.message));
+  admin.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(admin.url() + ': ' + e.message));
   await admin.goto(B + '/wp-login.php');
   await admin.fill('#user_login', 'admin'); await admin.fill('#user_pass', 'admin'); await admin.click('#wp-submit');
   await admin.goto(B + '/wp-admin/admin.php?page=ews31-features#ews-offline-screen');

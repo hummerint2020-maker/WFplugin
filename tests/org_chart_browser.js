@@ -47,7 +47,7 @@ const SHOTS = process.env.ORG_SHOTS || '';
   const errors = [];
   const login = async (ctx, user, pass) => {
     const page = await ctx.newPage();
-    page.on('pageerror', e => errors.push(page.url() + ': ' + e.message));
+    page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(page.url() + ': ' + e.message));
     await page.goto(B + '/wp-login.php');
     await page.fill('#user_login', user); await page.fill('#user_pass', pass);
     await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);

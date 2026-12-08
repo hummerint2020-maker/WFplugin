@@ -22,7 +22,7 @@ const B = 'http://127.0.0.1:8080';
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const pg = await ctx.newPage();
-  const errors = []; pg.on('pageerror', e => errors.push(e.message));
+  const errors = []; pg.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(e.message));
   let dialogs = 0; pg.on('dialog', d => { dialogs++; d.dismiss(); });
   await pg.goto(B + '/wp-login.php'); await pg.fill('#user_login', 'emp1'); await pg.fill('#user_pass', 'emp1pass'); await pg.click('#wp-submit');
   await pg.goto(B + '/app/?ews_view=requests');

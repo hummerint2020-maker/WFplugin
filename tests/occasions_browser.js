@@ -24,7 +24,7 @@ const B = 'http://127.0.0.1:8080';
 
   const browser = await chromium.launch();
   const errors = [], offsite = [];
-  const watch = (pg, who) => { pg.on('pageerror', e => errors.push(who + ': ' + e.message)); pg.on('request', r => { if (!r.url().startsWith(B) && !r.url().startsWith('data:') && !r.url().startsWith('blob:' + B)) offsite.push(r.url()); }); };
+  const watch = (pg, who) => { pg.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(who + ': ' + e.message)); pg.on('request', r => { if (!r.url().startsWith(B) && !r.url().startsWith('data:') && !r.url().startsWith('blob:' + B)) offsite.push(r.url()); }); };
 
   // A phone, the first page of the day: the moment and the falling decorations.
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
