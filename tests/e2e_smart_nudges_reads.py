@@ -65,7 +65,7 @@ out = php("""
     delete_option('ews_smart_nudges_last_result');$q2=$wpdb->num_queries;$o->smart_nudges_cron();$job=$wpdb->num_queries-$q2;
     $res=get_option('ews_smart_nudges_last_result');
     // No phone in this test, so nothing is sent: nobody's "already sent" list is written (3.31.180: it wrote an empty list for each person).
-    $written=0;foreach($ids as $e){$u=(int)$wpdb->get_var($wpdb->prepare("SELECT wp_user_id FROM {$p}ews_employees WHERE id=%d",$e));if(metadata_exists('user',$u,'ews_smart_nudge_pushed'))$written++;}
+    $pk=$rf('site_user_key')->invoke($o,'ews_smart_nudge_pushed');$written=0;foreach($ids as $e){$u=(int)$wpdb->get_var($wpdb->prepare("SELECT wp_user_id FROM {$p}ews_employees WHERE id=%d",$e));if(metadata_exists('user',$u,$pk))$written++;}
     $night=(string)$rf('attendance_day')->invoke($o,$ids['night_shift']);
     echo wp_json_encode(['ids'=>$ids,'old'=>$old,'new'=>$new,'queries'=>$q1,'employees'=>count($employees),'result'=>$res,'job_queries'=>$job,'written'=>$written,'night_day'=>$night,'today'=>$today,'early'=>current_time('H:i')<'00:02']);
     }finally{
