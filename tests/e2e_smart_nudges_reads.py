@@ -62,10 +62,12 @@ out = php("""
     foreach(['ews_shift_for_employee_cache','ews_working_hours_cache'] as $prop){$rp=new ReflectionProperty($o,$prop);$rp->setAccessible(true);$rp->setValue(null,[]);}
     $old=[];foreach($employees as $e)$old[(int)$e->id]=$rf('smart_nudge_for_employee')->invoke($o,$e,(int)$e->wp_user_id,null);
     // The whole job runs, once.
-    delete_option('ews_smart_nudges_last_result');$o->smart_nudges_cron();
+    delete_option('ews_smart_nudges_last_result');$q2=$wpdb->num_queries;$o->smart_nudges_cron();$job=$wpdb->num_queries-$q2;
     $res=get_option('ews_smart_nudges_last_result');
+    // No phone in this test, so nothing is sent: nobody's "already sent" list is written (3.31.180: it wrote an empty list for each person).
+    $written=0;foreach($ids as $e){$u=(int)$wpdb->get_var($wpdb->prepare("SELECT wp_user_id FROM {$p}ews_employees WHERE id=%d",$e));if(metadata_exists('user',$u,'ews_smart_nudge_pushed'))$written++;}
     $night=(string)$rf('attendance_day')->invoke($o,$ids['night_shift']);
-    echo wp_json_encode(['ids'=>$ids,'old'=>$old,'new'=>$new,'queries'=>$q1,'employees'=>count($employees),'result'=>$res,'night_day'=>$night,'today'=>$today,'early'=>current_time('H:i')<'00:02']);
+    echo wp_json_encode(['ids'=>$ids,'old'=>$old,'new'=>$new,'queries'=>$q1,'employees'=>count($employees),'result'=>$res,'job_queries'=>$job,'written'=>$written,'night_day'=>$night,'today'=>$today,'early'=>current_time('H:i')<'00:02']);
     }finally{
         if($saved===null)delete_option('ews_smart_nudges');else update_option('ews_smart_nudges',$saved,false);
         if($saved_shifts===null)delete_option('ews_shifts');else update_option('ews_shifts',$saved_shifts,false);
@@ -90,5 +92,8 @@ check('...no schedule row or a leave day: no Sign In reminder', 'attendance' not
 check('...tomorrow\'s schedule still comes from the read ahead', 'schedule' in kinds(new[str(ids['office_signed'])]))
 check('the reminders of 11 people take a handful of queries, not about four a person', r['queries'] <= 15, r['queries'])
 check('the whole job completes and counts the reminders', isinstance(r['result'], dict) and r['result'].get('employees') == 11 and r['result'].get('nudges', 0) >= 3, r['result'])
+check('nothing sent: no "already sent" list written for anyone', r['written'] == 0, r['written'])
+check('the whole job for 11 people: no query per person for phones, users or the sent list (3.31.180)', r['job_queries'] <= 30, r['job_queries'])
+print('(the whole job: %d queries)' % r['job_queries'])
 print(f'{sum(results)} / {len(results)}')
 sys.exit(0 if all(results) else 1)

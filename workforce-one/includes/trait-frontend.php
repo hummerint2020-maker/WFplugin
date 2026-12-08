@@ -514,8 +514,11 @@ trait EWS_Frontend_Trait {
     private function smart_nudges_prefetch($employees,$cfg){
         $ids=array_values(array_unique(array_map(function($e){return (int)$e->id;},$employees)));
         $users=array_values(array_unique(array_map(function($e){return (int)$e->wp_user_id;},$employees)));
-        foreach(array_chunk($users,500) as $chunk)update_meta_cache('user',$chunk);
+        // The users and their meta into the cache in one read each (3.31.180: the push read each user's row again).
+        foreach(array_chunk($users,500) as $chunk)cache_users($chunk);
         $out=['tracked'=>true];   // the cron's query keeps only employees with attendance tracked
+        // Everyone's phones in one query (3.31.180: it was one query per person pushed).
+        $out['devices']=$this->push_devices_by_user($users);
         // The Sign In reminder (3.31.167): everyone's shift, today's schedule row and today's Sign Ins in three reads, not four per person.
         if(!empty($cfg['items']['attendance'])){
             $this->prime_shift_cache($employees);
@@ -555,7 +558,7 @@ trait EWS_Frontend_Trait {
             if(!$nudges)continue;
             $pushed=get_user_meta($uid,$this->site_user_key('ews_smart_nudge_pushed'),true);
             if(!is_array($pushed))$pushed=[];
-            $now=time();
+            $before=$pushed;$now=time();
             foreach($pushed as $key=>$ts){
                 // Attendance state is an array (count + last_sent); legacy states are timestamps.
                 $expiry=is_array($ts)?(int)($ts['last_sent']??0):(int)$ts;
@@ -580,7 +583,7 @@ trait EWS_Frontend_Trait {
                     $interval=max(5,(int)$cfg_now['attendance_repeat_interval'])*60;
                     $should_send=($count===0)||($repeat && $count<$max && $last>0 && $now >= $last+$interval);
                     if(!$should_send){$result['skipped']++;continue;}
-                    $sent=$this->push_custom_notification($uid,'Workforce One · '.$n['title'],$n['message'],'smart_nudge',0,$n['url']);
+                    $sent=$this->push_custom_notification($uid,'Workforce One · '.$n['title'],$n['message'],'smart_nudge',0,$n['url'],$prefetch['devices']);
                     // The first reminder also on WhatsApp, when the person linked it (off by default: nothing changes while off).
                     // One a day on WhatsApp, even if the day's schedule changes the reminder's identity (review).
                     $waDay='wa-'.current_time('Y-m-d');
@@ -590,10 +593,10 @@ trait EWS_Frontend_Trait {
                     continue;
                 }
                 if(isset($pushed[$id])){$result['skipped']++;continue;}
-                $sent=$this->push_custom_notification($uid,'Workforce One · '.$n['title'],$n['message'],'smart_nudge',0,$n['url']);
+                $sent=$this->push_custom_notification($uid,'Workforce One · '.$n['title'],$n['message'],'smart_nudge',0,$n['url'],$prefetch['devices']);
                 if($sent>0){$pushed[$id]=$now;$result['sent']++;}else{$result['skipped']++;}
             }
-            update_user_meta($uid,$this->site_user_key('ews_smart_nudge_pushed'),$pushed);
+            if($pushed!==$before)update_user_meta($uid,$this->site_user_key('ews_smart_nudge_pushed'),$pushed);   // nothing new: no write (3.31.180)
         }
         $result['reason']='Completed in '.number_format(microtime(true)-$started,3).'s';
         update_option('ews_smart_nudges_last_result',$result,false);
