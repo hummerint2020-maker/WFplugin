@@ -14,6 +14,9 @@ on:
       fpm_children:
         description: 'PHP-FPM workers (a host allows how many PHP requests at once)'
         default: '16'
+      profile_only:
+        description: 'Only profile one Sign In and one Smart Nudges run (1), no rush'
+        default: ''
   push:
 
 permissions:
@@ -40,6 +43,7 @@ jobs:
       N: ${{ github.event.inputs.employees || '500' }}
       STAGES: ${{ github.event.inputs.stages || '5,10,20,40,80,160' }}
       FPM: ${{ github.event.inputs.fpm_children || '16' }}
+      PROFILE_ONLY: ${{ github.event.inputs.profile_only || (contains(github.event.head_commit.message, '[profile-only]') && '1' || '') }}
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -65,7 +69,7 @@ jobs:
           wp rewrite structure '/%postname%/' --path="$WP"
           cp -r "$GITHUB_WORKSPACE/workforce-one" "$WP/wp-content/plugins/workforce-one"
           wp plugin activate workforce-one --path="$WP"
-          mkdir -p "$WP/wp-content/mu-plugins" && cp tests/load/fake_gateway_mu.php "$WP/wp-content/mu-plugins/"
+          mkdir -p "$WP/wp-content/mu-plugins" && cp tests/load/fake_gateway_mu.php tests/load/profile_mu.php "$WP/wp-content/mu-plugins/"
       - name: nginx + PHP-FPM (as a host serves it)
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q nginx

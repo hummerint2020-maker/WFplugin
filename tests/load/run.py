@@ -50,12 +50,12 @@ class User:
         self.jar = http.cookiejar.CookieJar()
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
 
-    def req(self, path, data=None, timeout=60):
+    def req(self, path, data=None, timeout=60, profile=''):
         if isinstance(data, dict):
             data = urllib.parse.urlencode(data).encode()
         t = time.perf_counter()
         try:
-            r = self.op.open(urllib.request.Request(B + path, data=data), timeout=timeout)
+            r = self.op.open(urllib.request.Request(B + path, data=data, headers={'X-Load-Profile': profile} if profile else {}), timeout=timeout)
             st, body, h = r.status, r.read().decode('utf-8', 'replace'), dict(r.headers)
         except urllib.error.HTTPError as e:
             st, body, h = e.code, e.read().decode('utf-8', 'replace'), dict(e.headers)
@@ -70,9 +70,9 @@ def login(u):
     return dt, any(c.name.startswith('wordpress_logged_in') for c in u.jar)
 
 
-def sign_in(u):
+def sign_in(u, profile=False):
     """Open the Time page, then press Sign In. @return (seconds to open, status, seconds to sign in, status, signed in)"""
-    t_open, st_open, page, _ = u.req('/app/?ews_view=time')
+    t_open, st_open, page, _ = u.req('/app/?ews_view=time', profile='open' if profile else '')
     nonce = None
     for form in re.findall(r'<form.*?</form>', page, re.S):
         if 'value="ews31_time_event"' in form and 'name="event_type" value="sign_in"' in form:
@@ -81,7 +81,7 @@ def sign_in(u):
     if not nonce:
         return t_open, st_open, 0.0, 0, False
     t_post, st_post, _, h = u.req('/wp-admin/admin-post.php', dict(LOC, action='ews31_time_event', event_type='sign_in', _wpnonce=nonce,
-                                                                     location_timestamp=str(int(time.time() * 1000))))
+                                                                     location_timestamp=str(int(time.time() * 1000))), profile='signin' if profile else '')
     return t_open, st_open, t_post, st_post, 'time_success' in h.get('Location', '')
 
 
@@ -168,6 +168,21 @@ def main():
     print('login', report['login'], flush=True)
     users = [u for u, (_, ok) in zip(users, res) if ok]
 
+    # Where one Sign In's time goes (alone, nothing else running), and one Smart Nudges run.
+    reset_day()
+    sign_in(users[0], profile=True)
+    php("define('SAVEQUERIES',true); $m=['start'=>microtime(true)]; do_action('ews_smart_nudges_tick'); ews_load_profile_write('nudges',$m);")
+    report['profile'] = {}
+    for name in ('open', 'signin', 'nudges'):
+        try:
+            report['profile'][name] = json.loads(php("echo file_get_contents(WP_CONTENT_DIR.'/load-profile/%s.json');" % name))
+        except Exception as e:
+            report['profile'][name] = {'error': str(e)[:200]}
+    print('profile', json.dumps(report['profile'], indent=1), flush=True)
+    if os.environ.get('PROFILE_ONLY'):
+        json.dump(report, open(os.path.join(OUT, 'report.json'), 'w'), indent=1)
+        return
+
     # The rush, faster and faster, until it breaks.
     for rate in STAGES:
         s = rush(users, rate)
@@ -229,6 +244,13 @@ def markdown(r):
     for h, b in r['background'].items():
         L.append('| %s | %d | %d | %s | %d |%s' % (h, b['runs'], b['failed'], b['max_s'], b['max_queries'], (' ' + b['error'][:120]) if b['error'] else ''))
     L += ['', 'WhatsApp after the rush: %(sent)d sent, %(queued)d waiting.' % r['whatsapp'], 'PHP log: %s.' % r['debug_log'], '']
+    for name, pr in (r.get('profile') or {}).items():
+        if 'total_ms' not in pr:
+            continue
+        L += ['## Profile: %s (%s)' % (name, pr['uri']), '', '%s ms, %d queries (%s ms in the database), %s MB. Phases (ms from start): %s' % (
+            pr['total_ms'], pr['queries'], pr['db_ms'], pr['memory_mb'], ', '.join('%s %s' % kv for kv in pr['marks_ms'].items())), '',
+              '| queries | ms | by caller |', '|---|---|---|'] + ['| %d | %s | %s |' % (v['n'], v['ms'], k.replace('|', '/')[:200]) for k, v in pr['by_caller'].items()] + [
+              '', '| queries | ms | by shape |', '|---|---|---|'] + ['| %d | %s | `%s` |' % (v['n'], v['ms'], k.replace('|', '/')[:160]) for k, v in pr['by_shape'].items()] + ['']
     return '\n'.join(L)
 
 
