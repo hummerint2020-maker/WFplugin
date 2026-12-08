@@ -171,9 +171,12 @@ def main():
     # Where one Sign In's time goes (alone, nothing else running), and one Smart Nudges run.
     reset_day()
     sign_in(users[0], profile=True)
+    sign_in(users[1])   # warms what a first request fills
+    t_open, _, page, _ = users[2].req('/app/?ews_view=time')
+    sign_in(users[3], profile=True)   # the profile files are written per name: this one is the steady state
     php("define('SAVEQUERIES',true); $m=['start'=>microtime(true)]; do_action('ews_smart_nudges_tick'); ews_load_profile_write('nudges',$m);")
     report['profile'] = {}
-    for name in ('open', 'signin', 'nudges'):
+    for name in ('open', 'signin', 'nudges'):   # 'signin' is overwritten by the fourth person's (steady state)
         try:
             report['profile'][name] = json.loads(php("echo file_get_contents(WP_CONTENT_DIR.'/load-profile/%s.json');" % name))
         except Exception as e:
@@ -250,7 +253,8 @@ def markdown(r):
         L += ['## Profile: %s (%s)' % (name, pr['uri']), '', '%s ms, %d queries (%s ms in the database), %s MB. Phases (ms from start): %s' % (
             pr['total_ms'], pr['queries'], pr['db_ms'], pr['memory_mb'], ', '.join('%s %s' % kv for kv in pr['marks_ms'].items())), '',
               '| queries | ms | by caller |', '|---|---|---|'] + ['| %d | %s | %s |' % (v['n'], v['ms'], k.replace('|', '/')[:200]) for k, v in pr['by_caller'].items()] + [
-              '', '| queries | ms | by shape |', '|---|---|---|'] + ['| %d | %s | `%s` |' % (v['n'], v['ms'], k.replace('|', '/')[:160]) for k, v in pr['by_shape'].items()] + ['']
+              '', '| queries | ms | by shape |', '|---|---|---|'] + ['| %d | %s | `%s` |' % (v['n'], v['ms'], k.replace('|', '/')[:160]) for k, v in pr['by_shape'].items()] + [
+              '', '| ms | slowest queries | by |', '|---|---|---|'] + ['| %s | `%s` | %s |' % (q['ms'], q['sql'].replace('|', '/')[:220], q['by'].replace('|', '/')[-120:]) for q in pr.get('slowest', [])] + ['']
     return '\n'.join(L)
 
 

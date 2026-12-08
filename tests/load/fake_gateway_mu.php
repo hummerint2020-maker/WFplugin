@@ -18,3 +18,8 @@ add_filter('pre_http_request', function ($pre, $args, $url) {
     if ($method === 'GET' && $path === '/message') return $reply(200, ['data' => [], 'total' => 0, 'page' => 1, 'limit' => 100, 'totalPages' => 1]);
     return $reply(404, ['message' => 'not found']);
 }, 10, 3);
+// WordPress's own update checks (core, plugins, themes) run on a wp-admin request once every 12 hours on a real site; on a
+// fresh test site the first ones would be timed as if they were Sign In. The load test leaves them out.
+add_action('admin_init', function () { remove_action('admin_init', '_maybe_update_core'); remove_action('admin_init', '_maybe_update_plugins'); remove_action('admin_init', '_maybe_update_themes'); }, 0);
+add_filter('pre_http_request', function ($pre, $args, $url) { return strpos((string) $url, 'api.wordpress.org') !== false ? new WP_Error('load_test', 'no update checks in the load test') : $pre; }, 5, 3);
+

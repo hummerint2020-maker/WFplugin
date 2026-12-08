@@ -20,11 +20,13 @@ function ews_load_profile_write($name, array $m) {
         $c = $ours ? implode(' > ', array_slice($ours, -3)) : implode(' > ', array_slice($frames, -2));
         $caller[$c] = ['n' => ($caller[$c]['n'] ?? 0) + 1, 'ms' => ($caller[$c]['ms'] ?? 0) + $secs * 1000];
     }
-    $top = function ($a) { uasort($a, function ($x, $y) { return $y['n'] <=> $x['n']; }); return array_map(function ($v) { return ['n' => $v['n'], 'ms' => round($v['ms'], 1)]; }, array_slice($a, 0, 15, true)); };
+    $top = function ($a, $by = 'n') { uasort($a, function ($x, $y) use ($by) { return $y[$by] <=> $x[$by]; }); return array_map(function ($v) { return ['n' => $v['n'], 'ms' => round($v['ms'], 1)]; }, array_slice($a, 0, 12, true)); };
+    $slow = []; foreach ((array) $wpdb->queries as $q) $slow[] = ['ms' => round($q[1] * 1000, 1), 'sql' => substr(preg_replace('/\s+/', ' ', $q[0]), 0, 300), 'by' => substr((string) $q[2], -200)];
+    usort($slow, function ($x, $y) { return $y['ms'] <=> $x['ms']; });
     $dir = WP_CONTENT_DIR . '/load-profile'; if (!is_dir($dir)) @mkdir($dir);
     @file_put_contents($dir . '/' . preg_replace('/[^a-z0-9_-]/i', '', $name) . '.json', wp_json_encode([
         'uri' => $_SERVER['REQUEST_URI'] ?? $name, 'total_ms' => $marks['end'], 'queries' => count((array) $wpdb->queries), 'db_ms' => round($db * 1000, 1),
-        'memory_mb' => round(memory_get_peak_usage() / 1048576, 1), 'marks_ms' => $marks, 'by_shape' => $top($shape), 'by_caller' => $top($caller)], JSON_PRETTY_PRINT));
+        'memory_mb' => round(memory_get_peak_usage() / 1048576, 1), 'marks_ms' => $marks, 'by_shape' => $top($shape), 'by_caller' => $top($caller), 'by_caller_ms' => $top($caller, 'ms'), 'slowest' => array_slice($slow, 0, 8)], JSON_PRETTY_PRINT));
 }
 if (empty($_SERVER['HTTP_X_LOAD_PROFILE'])) return;
 if (!defined('SAVEQUERIES')) define('SAVEQUERIES', true);
