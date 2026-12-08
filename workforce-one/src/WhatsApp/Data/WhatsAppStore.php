@@ -88,6 +88,37 @@ interface WhatsAppStore
     /** Sent messages since $since with the gateway's id (for their delivery status). @return list<object> */
     public function sentSince(string $since): array;
 
+    // W2 (3.31.179): approval prompts and the decisions made by swipe-reply. Every one is empty or false while the table is missing.
+    public function tokensReady(): bool;
+    /** The W1 tables again (with approve, approve_at, token_id) and the tokens table; when W2 is first switched on. */
+    public function ensureTokens(): bool;
+    /** @param array<string,mixed> $row @return int its id, or 0 when that (step, user) already has one */
+    public function issueToken(array $row): int;
+    /** @param array<string,mixed> $fields */
+    public function updateToken(int $id, array $fields): void;
+    /** The token of the prompt a swipe-reply answers: our sent approval message with one of these gateway ids, to this user. */
+    public function tokenByReply(int $userId, array $providerIds): ?object;
+    public function tokenById(int $id): ?object;
+    /** open → claimed; true for exactly one caller. */
+    public function claimToken(int $id, string $now): bool;
+    public function voidTokens(int $userId, string $why): void;
+    public function voidAllTokens(string $why): void;
+    /** @return list<object> */
+    public function openTokensFor(array $userIds): array;
+    /** "step:user" => true for every token these users had in 90 days (a level is prompted once). @return array<string,bool> */
+    public function stepPairs(array $userIds): array;
+    public function promptsSince(int $userId, string $since): int;
+    public function decisionsSince(int $userId, string $since): int;
+    /** Open past their time → expired; a claim older than $crashedBefore → void; rows before $before deleted. */
+    public function tidyTokens(string $now, string $crashedBefore, string $before): void;
+    /** outbox id => {state, outcome}, for the log. @return array<int,object> */
+    public function tokenOutcomes(array $outboxIds): array;
+    /** Linked people who turned on approving from WhatsApp. @return list<int> */
+    public function approvers(): array;
+
+    /** The kind of our sent message with one of these gateway ids ('' when none): the swipe-reply check (W2). */
+    public function kindByProvider(array $ids): string;
+
     /** Queued messages past their time become expired, with $whyEmpty when they had no reason (or always, with $override). @return int how many */
     public function expire(string $now, string $whyEmpty = 'ttl', bool $override = false): int;
 

@@ -96,7 +96,9 @@ final class UmGateway
             if ($accountId !== '' && isset($m['messagingAccountId']) && (string) $m['messagingAccountId'] !== $accountId) continue;
             if (!empty($m['attachments'])) continue;
             $at = (string) ($m['sentAt'] ?? '') ?: (string) ($m['createdAt'] ?? '');
-            $items[] = ['id' => $m['id'], 'from' => PhoneNumber::normalise((string) ($m['interlocutor'] ?? '')), 'text' => (string) ($m['content'] ?? ''), 'at' => $at];
+            // reply_to / reply_ext: the message this one answers, when the person swiped it (W2 relies on it; checked first, owner 2026-12-06).
+            $items[] = ['id' => $m['id'], 'from' => PhoneNumber::normalise((string) ($m['interlocutor'] ?? '')), 'text' => (string) ($m['content'] ?? ''), 'at' => $at,
+                'reply_to' => is_scalar($m['replyToMessageId'] ?? null) ? (string) $m['replyToMessageId'] : '', 'reply_ext' => is_scalar($m['replyToExternalId'] ?? null) ? (string) $m['replyToExternalId'] : ''];
         }
         return ['items' => $items, 'pages' => max(1, (int) ($j['totalPages'] ?? 1))];
     }

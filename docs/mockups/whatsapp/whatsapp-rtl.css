@@ -59,3 +59,14 @@
 .wfo-wl-person{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.wfo-wl-person>div{background:#fff;border:1px solid #e2e4e7;border-radius:12px;padding:6px 18px 14px}
 .wfo-wl-person dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}.wfo-wl-person dt{color:#646970}.wfo-wl-person dd{margin:0}
 .wfo-wl-matrix{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+/* W2: approving leave by reply (docs/tasks/whatsapp-w2.md) */
+.wfo-wa-q{border-inline-start:4px solid #06cf9c;background:rgba(0,0,0,.05);border-radius:6px;padding:4px 8px;margin-block-end:4px;font-size:12px;color:#54656f}
+.wfo-wa-q b{display:block;color:#06a37d;font-size:12px}
+.wfo-wa-approve{margin-block-start:14px;padding:12px 14px;border:1px solid #d7e9df;border-radius:12px;background:#f6fbf8}
+.wfo-wa-approve h3{margin:0 0 6px;font-size:15px}
+.wfo-wa-switch{display:flex;align-items:flex-start;gap:10px}.wfo-wa-switch input{margin-block-start:3px}
+.wfo-wa-approve ul{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:#555}
+.wfo-wa-risk{margin-block-start:8px;padding:8px 10px;border-radius:8px;background:#fff7e6;border:1px solid #f3d38b;font-size:13px}
+.wfo-wl-reply{white-space:nowrap}
+.wfo-app-alarm{max-width:420px;margin:12px auto;display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.wfo-app-alarm b{display:block}.wfo-app-alarm p{margin:2px 0 0;font-size:13px;color:#555}

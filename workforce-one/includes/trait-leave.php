@@ -871,6 +871,32 @@ trait EWS_Leave_Trait {
             return $start===$end?$a:$a.' – '.date_i18n('j M',strtotime((string)$end));
         }
 
+    /** Whose leave and its dates, decided or not (the answer to a decision from WhatsApp). @return array{name:string,range:string}|null */
+    public function leave_brief($id){
+            $r=$this->leave_request_row((int)$id);
+            if(!$r)return null;
+            $emp=$this->people_employee((int)$r->employee_id);
+            return ['name'=>$emp?(string)$emp->name:'','range'=>$this->leave_day_range($r->start_date,$r->end_date)];
+        }
+
+    /**
+     * What a WhatsApp approval prompt says about a leave request still waiting (W2, 3.31.179, owner Q6 and OQ11): who, the type, the
+     * days and dates, and only whether a file is attached, the office minimum would not be met, or others in the department are away
+     * (never the reason, the balance or the files themselves). Built from the My approvals card, so the facts are the same.
+     * @return array{employee_id:int,name:string,requester_user_id:int,type:string,days:float,range:string,files:int,away:int,om:bool}|null
+     */
+    public function leave_prompt_facts($id){
+            $r=$this->leave_request_row((int)$id,"AND r.status='Pending'");
+            if(!$r)return null;
+            $emp=$this->people_employee((int)$r->employee_id);
+            $card=$this->leave_approval_card('leave',(int)$id,$r);
+            $away=0;
+            foreach((array)($card['facts']??[]) as $f)if(($f[0]??'')===__('Others in the department away','workforce-one'))$away=(int)preg_replace('/\D/','',(string)$f[1]);
+            return ['employee_id'=>(int)$r->employee_id,'name'=>$emp?(string)$emp->name:'','requester_user_id'=>$emp?(int)($emp->wp_user_id??0):0,'type'=>(string)$r->type_name,
+                'days'=>(float)$r->requested_days,'range'=>$this->leave_day_range($r->start_date,$r->end_date),
+                'files'=>(int)($this->leave_files_counts([(int)$id])[(int)$id]??0),'away'=>$away,'om'=>!empty($card['om'])];
+        }
+
     /**
      * A leave (or a leave cancellation) waiting for a decision, for the My approvals inbox: what it is,
      * the facts the approver needs, and the form that decides it (the same as on the Leave page).

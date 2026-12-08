@@ -41,7 +41,13 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
     <div class="wfo-wa-health <?php echo $st === 'ACTIVE' ? 'is-ok' : 'is-bad'; ?>"><strong><?php echo $st === 'ACTIVE' ? esc_html(sprintf(/* translators: %s: masked number */ __('Connected: %s', 'workforce-one'), $g['phone'] !== '' ? PhoneNumber::mask($g['phone']) : '—')) : esc_html($state_text[$st] ?? __('Not checked yet.', 'workforce-one')); ?></strong>
         <span><?php echo esc_html(sprintf(/* translators: 1: time ago, 2: sent today, 3: the day's limit, 4: waiting */ __('Replies last read: %1$s · Sent today: %2$d of %3$d · Waiting: %4$d', 'workforce-one'), $ago($poll['last_ok'] ?? 0), (int) $wa['sent_today'], (int) $s['site_daily'], (int) ($wa['waiting'] ?? 0))); ?></span>
         <?php if (empty($h['sync']) && $st === 'ACTIVE' && isset($h['sync'])): ?><span><?php esc_html_e('Received messages are not stored at Unlimited Messaging, so replies cannot be read: turn on "Sync external messages" for this number there.', 'workforce-one'); ?></span><?php endif; ?>
+        <?php if ($st === 'ACTIVE' && (int) ($poll['last_ok'] ?? 0) > 0 && time() - (int) $poll['last_ok'] > 600): ?><span><b><?php esc_html_e('Replies were not read for more than 10 minutes: WP-Cron runs only when someone opens the site. Add the server cron below.', 'workforce-one'); ?></b></span><?php endif; ?>
         <span><a href="<?php echo esc_url(admin_url('admin.php?page=ews31-whatsapp-log')); ?>"><?php esc_html_e('Open the WhatsApp log', 'workforce-one'); ?></a></span>
+        <?php if ($wa['can']): $probing = (int) ($poll['probe_until'] ?? 0) > time(); ?>
+            <span><?php if ($probing): esc_html_e('Checking swipe-reply: in WhatsApp, swipe any message from the company number and reply with anything. Results appear here within a minute or two.', 'workforce-one'); else: ?><a href="<?php echo esc_url($wa['probe_url']); ?>"><?php esc_html_e('Check swipe-reply (records for 1 hour, no text kept)', 'workforce-one'); ?></a><?php endif; ?></span>
+            <?php foreach ((array) ($poll['probe'] ?? []) as $p): ?><span><?php echo esc_html(sprintf(/* translators: 1: time, 2: yes/no, 3: yes/no, 4: yes (kind)/no */ __('%1$s · names the message it answers: %2$s · external id: %3$s · one of ours: %4$s', 'workforce-one'),
+                wp_date('H:i', (int) $p['at']), $p['to'] ? __('Yes', 'workforce-one') : __('No', 'workforce-one'), $p['ext'] ? __('Yes', 'workforce-one') : __('No', 'workforce-one'), $p['kind'] !== '' ? __('Yes', 'workforce-one') . ' (' . $p['kind'] . ')' : __('No', 'workforce-one'))); ?></span><?php endforeach; ?>
+        <?php endif; ?>
         <?php if ((int) ($h['stop_until'] ?? 0) > time()): ?><span><?php esc_html_e('Paused for a few minutes after Unlimited Messaging refused a request; it will try again by itself.', 'workforce-one'); ?></span><?php endif; ?>
     </div>
 <?php endif; ?>
@@ -83,6 +89,26 @@ $people_states = ['confirmed' => __('Linked', 'workforce-one'), 'pending' => __(
         <li><?php esc_html_e('On the Free plan every message ends with "Sent with UnlimitedMessaging.app". Unlimited Messaging (EU) keeps messages for 30 days.', 'workforce-one'); ?></li>
         <li><?php esc_html_e('The plugin keeps a log (to whom and when, no text after a day) for 30 days. Numbers are stored sealed. Messages from numbers that are not linked are ignored, with no reply.', 'workforce-one'); ?></li>
         <li><?php esc_html_e('Each person confirms their number again every 180 days.', 'workforce-one'); ?></li></ul></td></tr>
+<?php if ($wa['on'] && is_array($wa['approvals'] ?? null)): $ap = $wa['approvals']; $as = $ap['s']; /* at column 0: nothing printed while off */ ?>
+    <tr><th scope="row"><?php esc_html_e('Approve leave from WhatsApp', 'workforce-one'); ?></th><td><div class="wfo-wa-approve-admin">
+        <?php if ($wa['can']): ?><input type="hidden" name="wa_approve_present" value="1"><?php endif; ?>
+        <label><input type="checkbox" name="wa_approve_leave" value="1" <?php checked((int) $as['leave'], 1); ?>> <b><?php esc_html_e('Turn on approving leave requests by replying on WhatsApp', 'workforce-one'); ?></b></label>
+        <p class="description"><?php esc_html_e('Off by default. Each manager turns it on for themselves on My Profile.', 'workforce-one'); ?></p>
+        <div class="wfo-wa-grid">
+            <label><?php esc_html_e('Longest leave (days)', 'workforce-one'); ?><input type="number" class="small-text" name="wa_approve_max_days" min="0.5" max="30" step="0.5" value="<?php echo esc_attr((string) $as['max_days']); ?>"></label>
+            <label><?php esc_html_e('Decisions per manager a day', 'workforce-one'); ?><input type="number" class="small-text" name="wa_approve_daily" min="1" max="100" value="<?php echo (int) $as['daily']; ?>"></label>
+            <label><?php esc_html_e('Message valid (hours)', 'workforce-one'); ?><input type="number" class="small-text" name="wa_approve_hours" min="1" max="72" value="<?php echo (int) $as['hours']; ?>"></label>
+        </div>
+        <ul class="wfo-wa-list">
+            <li><?php esc_html_e('The manager swipe-replies to the request message: 1 to approve, 2 and the reason to reject.', 'workforce-one'); ?></li>
+            <li><?php esc_html_e('Only the level\'s approver or their substitute. Administrator levels and a manager while away: in the app.', 'workforce-one'); ?></li>
+            <li><?php esc_html_e('Longer leave, a manager\'s own request, and leave cancellations: in the app. Requests already waiting when a manager turns it on stay in the app.', 'workforce-one'); ?></li>
+            <li><?php esc_html_e('The messages wait for quiet hours, and go outside the daily message limits (up to the decisions a day per manager).', 'workforce-one'); ?></li>
+        </ul>
+        <p class="wfo-wa-risk"><?php esc_html_e('Anyone holding a manager\'s phone can decide within these limits. Every decision is in the Audit Log, and the manager gets an in-app notice of each one.', 'workforce-one'); ?></p>
+        <?php if ($as['leave']): ?><p><?php echo esc_html(sprintf(/* translators: %d: managers */ _n('Turned on by %d manager', 'Turned on by %d managers', (int) $ap['approvers'], 'workforce-one'), (int) $ap['approvers'])); ?> · <a href="<?php echo esc_url($ap['log_url']); ?>"><?php esc_html_e('Approval messages in the log', 'workforce-one'); ?></a></p><?php endif; ?>
+    </div></td></tr>
+    <?php endif; ?>
     <?php if ($wa['on']): ?>
     <tr><th scope="row"><?php esc_html_e('Linked people', 'workforce-one'); ?></th><td>
         <p><?php echo esc_html(sprintf(/* translators: 1: linked, 2: waiting, 3: paused */ __('Linked: %1$d · Waiting: %2$d · Paused: %3$d', 'workforce-one'), (int) ($counts['confirmed'] ?? 0), (int) ($counts['pending'] ?? 0), (int) ($counts['paused'] ?? 0))); ?>

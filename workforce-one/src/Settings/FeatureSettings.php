@@ -183,6 +183,8 @@ final class FeatureSettings
             'wa_unreachable' => 'WhatsApp: Unlimited Messaging could not be reached. Try again in a minute.',
             'wa_no_number' => 'WhatsApp: no WhatsApp number is linked to this Unlimited Messaging account yet. Link one with its QR code, then test again.',
             'wa_table' => 'WhatsApp could not be turned on: its tables could not be made. Nothing was saved.',
+            'wa_approve_needs_wa' => 'Approving leave from WhatsApp: turn on WhatsApp notifications first. Nothing was saved.',
+            'wa_approve_limits' => 'Approving leave from WhatsApp: leave days must be 0.5–30, decisions a day 1–100, and hours 1–72. Nothing was saved.',
             'wa_limits' => 'WhatsApp: check the sending limits (whole numbers in range; an hour\'s limit cannot be above the day\'s, nor the warm-up above the site\'s day). Nothing was saved.',
             'wa_quiet' => 'WhatsApp: quiet hours must be times like 22:00. Nothing was saved.',
         ];

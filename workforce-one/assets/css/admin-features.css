@@ -109,3 +109,4 @@
 #wfo-wa .wfo-wa-note{padding:10px 14px;border-radius:8px;background:#f2f4fb}#wfo-wa .wfo-wa-note p{margin:0 0 6px}#wfo-wa .wfo-wa-note code{display:block;overflow-x:auto;white-space:nowrap;direction:ltr;text-align:left}
 #wfo-wa .wfo-wa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;max-width:720px}#wfo-wa .wfo-wa-grid label{display:flex;flex-direction:column;gap:4px}
 #wfo-wa .wfo-wa-list{margin:0;list-style:disc;padding-left:18px}#wfo-wa .wfo-wa-people{max-width:760px;margin-top:8px}#wfo-wa .wfo-wa-people td[dir=ltr]{text-align:right}
+#wfo-wa .wfo-wa-approve-admin{display:flex;flex-direction:column;gap:8px;max-width:760px;padding:12px 14px;border:1px solid #d7e9df;border-radius:8px;background:#f6fbf8}#wfo-wa .wfo-wa-risk{margin:0;padding:8px 10px;border-radius:6px;background:#fff7e6;border:1px solid #f3d38b}

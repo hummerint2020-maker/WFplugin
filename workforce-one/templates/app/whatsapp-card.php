@@ -14,6 +14,7 @@
  * @var string $post_url
  * @var string $notice
  * @var string $status_url where the page asks for the card while it waits for START (assets/js/app-whatsapp.js)
+ * @var array{on:bool,s:array<string,mixed>}|null $approve W2: approving leave from WhatsApp (null: not offered)
  */
 if (!defined('ABSPATH')) exit;
 use WorkforceOne\Ui\Icons;
@@ -70,6 +71,17 @@ $ltr = static function ($s) { return '<bdi dir="ltr">' . esc_html($s) . '</bdi>'
                 <?php foreach ($kinds as $k => $kind): ?><label><input type="checkbox" name="kinds[]" value="<?php echo esc_attr($k); ?>" <?php checked($kind['on']); ?>> <?php echo esc_html($kind['label']); ?></label><?php endforeach; ?>
                 <?php if (!$kinds): ?><p class="wfo-wa-hint"><?php esc_html_e('Your administrator has not chosen any kind for WhatsApp yet.', 'workforce-one'); ?></p><?php endif; ?>
             </fieldset>
+            <?php if (!empty($approve)): $as = $approve['s']; ?>
+                <div class="wfo-wa-approve"><input type="hidden" name="approve_present" value="1">
+                    <label class="wfo-wa-switch"><input type="checkbox" name="approve" value="1" <?php checked($approve['on']); ?>> <span><b><?php esc_html_e('Approve leave requests from WhatsApp', 'workforce-one'); ?></b><br>
+                        <small><?php esc_html_e('You get a message for each leave request waiting for you. Swipe-reply to it: 1 to approve, 2 and the reason to reject.', 'workforce-one'); ?></small></span></label>
+                    <?php if ($approve['on']): ?><ul>
+                        <li><?php echo esc_html(sprintf(/* translators: 1: days, 2: decisions, 3: hours */ __('Leave of up to %1$s days, up to %2$d decisions a day. Each message is valid %3$d hours.', 'workforce-one'), number_format_i18n((float) $as['max_days'], floor((float) $as['max_days']) == (float) $as['max_days'] ? 0 : 1), (int) $as['daily'], (int) $as['hours'])); ?></li>
+                        <li><?php esc_html_e('Longer leave, your own requests, and cancellations: in the app.', 'workforce-one'); ?></li>
+                        <li><?php esc_html_e('You get an in-app notice of each decision you make from WhatsApp.', 'workforce-one'); ?></li>
+                    </ul><?php endif; ?>
+                </div>
+            <?php endif; ?>
             <?php $quiet = $settings['quiet_from'] !== $settings['quiet_until']; ?>
             <p class="wfo-wa-hint"><?php echo esc_html(($quiet ? sprintf(/* translators: 1: from, 2: until */ __('From %1$s to %2$s notifications wait until morning.', 'workforce-one'), $settings['quiet_from'], $settings['quiet_until']) . ' ' : '')
                 . sprintf(/* translators: %d: messages a day */ __('At most %d messages a day; the rest come in one summary.', 'workforce-one'), (int) $settings['person_daily'])); ?></p>

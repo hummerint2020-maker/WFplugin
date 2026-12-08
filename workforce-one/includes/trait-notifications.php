@@ -160,7 +160,7 @@ trait EWS_Notifications_Trait {
             self::$ews_push_queue[]=['user_id'=>$user_id,'title'=>(string)$title,'message'=>(string)$message,'category'=>$category,'entity_id'=>$entity_id,'url'=>$url];
         }
         // WhatsApp (3.31.178): off by default, and then this reads only the options WordPress already loaded.
-        if(($opt['whatsapp']??true) && $this->whatsapp_on())$this->whatsapp_queue_notify($user_id,$category,$id?add_query_arg('ews_nid',$id,$link):$link,(string)$message,(int)$id);
+        if(($opt['whatsapp']??true) && $this->whatsapp_on())$this->whatsapp_queue_notify($user_id,$category,$id?add_query_arg('ews_nid',$id,$link):$link,(string)$message,(int)$id,$entity,$entity_id);
         return $id;
     }
 

@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.31.179
+### WhatsApp W2: approving leave requests by swipe-reply (owner, 2026-12-06; docs/tasks/whatsapp-w2.md, mockups docs/mockups/whatsapp/w2-*)
+**Off by default**, with its own switch under WhatsApp notifications. Each manager also turns it on for themselves on My Profile.
+While it is off nothing changes: no table, no prompt, and "1" or "2" sent on WhatsApp is any other message, as in 3.31.178.
+
+- **Who gets a prompt:** the approver named on a leave level, or the substitute deciding "for" a manager. Never an administrators'
+  level, never the manager while away, and never their own request.
+- **Which requests:** leave of up to 3 days (a setting), at most 20 decisions a day per manager (a setting). Requests already
+  waiting when a manager turns it on stay in the app. Leave cancellations stay in the app (their own release later).
+- **The message:** the employee, the leave type, the days and dates, and the level. It adds a short line when a file is attached,
+  the office minimum would not be met, or others in the department are away ("open the app to see"). It never includes the reason.
+  It waits for quiet hours, is valid 24 hours (a setting), and is not counted in the daily message limits.
+- **One message, not two:** the prompt replaces the short "a request is waiting for you" line about the same request. It is never
+  sent again.
+- **The answer:** the manager swipes the message and sends 1 to approve, or 2 and the reason to reject. Tested on the owner's site:
+  the gateway gives the message a reply answers. A "1" sent without a swipe never decides anything; it gets a short how-to.
+  - The decision is made as the manager, through the same function as My approvals, with the level the message was for. Every
+    check applies: the level, the requester rule, the balance.
+  - The first decision wins, in the app or on WhatsApp.
+  - A reply sent before the message expired counts even when it is read late.
+- **Safety:**
+  - Each decision gives the manager an in-app notice. The Audit Log shows "· from WhatsApp" on the leave's own rows and adds a
+    `whatsapp_decision` row.
+  - A number change, STOP, turning WhatsApp off, or an administrator turning a person off closes their open messages.
+- **WhatsApp log:** approval messages show what the manager replied.
+- **Feature Configuration:** the approvals block shows the limits, the risk, and how many managers turned it on. The WhatsApp card
+  warns when replies were not read for 10 minutes, which means a server cron is needed.
+- **Before W2 was built:** a "Check swipe-reply" link on the WhatsApp card (administrators, one hour, no text kept).
+
 ## 3.31.178
 ### WhatsApp notifications, W1 (owner, 2026-12-05; docs/tasks/whatsapp.md §12–13, mockups docs/mockups/whatsapp/)
 Notifications can also go to WhatsApp, from the company's number through Unlimited Messaging (Free plan; replies are read every
