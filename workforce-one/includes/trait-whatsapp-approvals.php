@@ -151,7 +151,7 @@ trait EWS_WhatsApp_Approvals_Trait {
         if(empty($c->approve)){$store->updateInbound($key,['kind'=>'other']);return;}
         $store->updateInbound($key,['kind'=>$kind===ReplyParser::APPROVE?'approve':($kind===ReplyParser::REJECT?'reject':'unclear')]);
         if($c->state!=='confirmed')return;   // paused, stopped or waiting for START: nothing is sent to them
-        $once=function($what)use($store,$c,$key,$now,$uid,$fromHash){   // an answer that is not a decision: at most once an hour
+        $once=function($what)use($store,$key,$now,$uid,$fromHash){   // an answer that is not a decision: at most once an hour
             $store->updateInbound($key,['kind'=>'hint']);
             if($store->inboundCount($fromHash,'hint',$this->whatsapp_utc($now-3600))<=1)$this->whatsapp_decision_reply($uid,$what);
         };
