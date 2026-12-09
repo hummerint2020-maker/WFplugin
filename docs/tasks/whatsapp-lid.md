@@ -287,3 +287,17 @@ Template `templates/admin/features-whatsapp.php`: a new `<tr>` placed after the 
 - **O9:** a person whose number later becomes hidden re-links through "Change the number"; no new UI.
 - **O10:** one WhatsApp (hidden ID) for one person, as with numbers (Q8).
 - N11 in docs/tasks/whatsapp.md is answered by this release.
+
+## 13. Where the code differs from the design (3.31.181) and the review's findings
+- **Columns:** `ensureLid()` adds each column with its own `ALTER TABLE ... ADD COLUMN` and the keys with `CREATE [UNIQUE] INDEX`, as the
+  other column upgrades in the plugin do, instead of a second `dbDelta` text (no `contactsSql(bool)` refactor).
+- **`whatsapp_lid_made()`** reads the option only (the columns are never dropped once made), so no `SHOW COLUMNS` on each card.
+- **Code alone links only a person waiting (`pending`)**, never one already confirmed (e.g. a number-linked person with a reconfirm
+  code): they keep their proven number; a person whose number became hidden re-links through "Change the number" (owner O9).
+- **A linked hidden id sending another person's code** is recorded `lid_taken` (handled in the normal START path), and that person's
+  card shows "taken".
+- **Switched off:** besides closing prompts and `approve=0`, code-linked people are not offered approving on My Profile and get no
+  prompt while their replies are not read.
+- **Not done (owner O8 first):** reconcile matching by hidden id (`parseOutbound` lid). The probe records "hidden number" while on.
+- **A stopped code-linked person keeps their hidden id** (so STOP and HELP still resolve); that WhatsApp cannot link anyone else until
+  the person changes the number (O10).

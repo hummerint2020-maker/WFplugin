@@ -13044,3 +13044,7 @@ msgstr "واتساب الخاص بك يُخفي رقمه، لذلك رُبط ب�
 
 msgid "your WhatsApp is linked by its code. Notifications go to the number you typed on My Profile. Send STOP at any time to turn them off."
 msgstr "تم ربط واتساب الخاص بك بالرمز. تُرسل الإشعارات إلى الرقم الذي كتبته في ملفي الشخصي. أرسل STOP في أي وقت لإيقافها."
+
+#, php-format
+msgid "hidden number: %s"
+msgstr "رقم مخفي: %s"

@@ -151,7 +151,7 @@ interface WhatsAppStore
     /** The contact a hidden WhatsApp id is linked to. */
     public function contactByLid(string $lidHash): ?object;
 
-    /** Contacts waiting with this code, not expired before $notBefore (UTC); at most 2 (two means the code is ambiguous). @return list<object> */
+    /** Contacts waiting for START (never one already confirmed) with this code, not expired before $notBefore (UTC); at most 2 (two means the code is ambiguous). @return list<object> */
     public function contactsByCode(string $codeHash, string $notBefore): array;
 
     /** Whether another person holds this code, still valid at $now (UTC). */

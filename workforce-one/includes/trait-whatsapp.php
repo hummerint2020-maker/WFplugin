@@ -347,7 +347,8 @@ trait EWS_WhatsApp_Trait {
                     $new=$this->whatsapp_handle_inbound($m,$at,$now,$s,$g['account_id']);
                     if($new)$handled++;
                     if($new&&$probe&&count($poll['probe']??[])<10)   // received since the check started, each once (review W2, 7)
-                        $poll['probe'][]=['id'=>$m['id'],'at'=>$now,'to'=>$m['reply_to']!=='','ext'=>$m['reply_ext']!=='','kind'=>$this->whatsapp_store()->kindByProvider([$m['reply_to'],$m['reply_ext']])];
+                        $poll['probe'][]=['id'=>$m['id'],'at'=>$now,'to'=>$m['reply_to']!=='','ext'=>$m['reply_ext']!=='','kind'=>$this->whatsapp_store()->kindByProvider([$m['reply_to'],$m['reply_ext']])]
+                            +($this->whatsapp_lid_on()?['hidden'=>$m['from']===null]:[]);   // hidden numbers (3.31.181, owner O8): was the sender's number hidden
                     $cursor=PollWindow::advance($cursor,$at);
                 }
                 if($page>=$list['pages'])break;
@@ -392,6 +393,15 @@ trait EWS_WhatsApp_Trait {
             if($store->inboundCount($hash,'bad',$this->whatsapp_utc($now-3600))>=Codes::BAD_PER_HOUR){$store->updateInbound($key,['kind'=>'locked']);return true;}
             $ok=!empty($c->code_hash) && !empty($c->code_expires) && strtotime((string)$c->code_expires.' UTC')>=($at?:$now)-60
                 && hash_equals((string)$c->code_hash,Codes::hash($code,$this->whatsapp_secret('hash')));
+            if(!$ok&&$lid!==null&&$code!==''){
+                // A linked hidden id sending someone else's code (owner O10: one person per WhatsApp): refused, that person's card says so.
+                $other=$store->contactsByCode(Codes::hash($code,$this->whatsapp_secret('hash')),$this->whatsapp_utc(($at?:$now)-60));
+                if(count($other)===1&&(int)$other[0]->user_id!==$uid){
+                    $store->updateInbound($key,['kind'=>'lid_taken','user_id'=>(int)$other[0]->user_id]);
+                    set_transient('ews_wa_notice_'.(int)$other[0]->user_id,'taken',1800);
+                    return true;
+                }
+            }
             if(!$ok){$store->updateInbound($key,['kind'=>'bad']);return true;}
             // From the typed number, the number is proven again (no longer "linked by code"); from a linked hidden id, it stays so.
             $store->saveContact($uid,['state'=>'confirmed','code_hash'=>null,'code_expires'=>null,'confirmed_at'=>$this->whatsapp_utc($now),'last_in_at'=>$this->whatsapp_utc($now),'undeliverable'=>0]

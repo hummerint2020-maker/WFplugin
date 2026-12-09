@@ -27,7 +27,7 @@ trait EWS_WhatsApp_Lid_Trait {
 
     /** The contacts table has the hidden-id columns (it was turned on once): only then are they written or cleared. */
     private function whatsapp_lid_made(){
-        return !empty($this->whatsapp_lid_settings()['made'])&&$this->whatsapp_store()->lidReady();
+        return !empty($this->whatsapp_lid_settings()['made']);   // the columns are never dropped once made (uninstall drops the table and the option)
     }
 
     /** Hidden ids are read: WhatsApp on, the switch on, the columns there. Reads nothing while WhatsApp is off. */
@@ -94,8 +94,10 @@ trait EWS_WhatsApp_Lid_Trait {
         if(empty($post['wa_lid_present'])||!current_user_can('manage_options'))return null;
         $was=$this->whatsapp_lid_settings();
         if(!$wa_on)$post['wa_lid']=0;   // WhatsApp turned off: this goes off with it
-        if(!empty($post['wa_lid'])&&!$this->whatsapp_store()->lidReady()&&!$this->whatsapp_store()->ensureLid())return 'wa_table';
-        return LidSettings::fromPost($post,$was,time(),$this->whatsapp_store()->lidReady());
+        // The columns' check only when it is being turned on (no query on a save while it stays off).
+        $made=!empty($was['made'])||(!empty($post['wa_lid'])&&($this->whatsapp_store()->lidReady()||$this->whatsapp_store()->ensureLid()));
+        if(!empty($post['wa_lid'])&&!$made)return 'wa_table';
+        return LidSettings::fromPost($post,$was,time(),$made);
     }
 
     private function whatsapp_lid_save(array $v){

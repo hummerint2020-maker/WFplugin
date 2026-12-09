@@ -16524,3 +16524,7 @@ msgstr ""
 
 msgid "your WhatsApp is linked by its code. Notifications go to the number you typed on My Profile. Send STOP at any time to turn them off."
 msgstr ""
+
+#, php-format
+msgid "hidden number: %s"
+msgstr ""

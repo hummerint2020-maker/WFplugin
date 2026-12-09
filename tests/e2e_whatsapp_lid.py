@@ -224,7 +224,7 @@ check('My Profile while waiting: "send it from your WhatsApp on that number"', '
 
 # wrong codes: 5 an hour from one hidden id
 for i in range(5):
-    inbound('h_bad_%d' % i, 'wlmona', 'START ZZZZZ%d' % i, sender=LID_X)
+    inbound('h_bad_%d' % i, 'wlmona', 'START ZZZZZ' + 'ABCDE'[i], sender=LID_X)
 inbound('h_bad_5', 'wlmona', 'START ' + CODE, sender=LID_X)
 tick()
 check('5 wrong codes from one hidden id: the 6th is locked, even with the right code', kinds(6) == ['lid_bad'] * 5 + ['locked'] and contact('wlmona').get('state') == 'pending', kinds(6))
@@ -263,7 +263,7 @@ check('an expired code: not linked', kinds() == ['lid_bad'] and contact('emp1').
 php("$wpdb->query(\"UPDATE {$p}ews_wa_contacts SET code_expires=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 20 MINUTE) WHERE user_id=%d\");" % ids['emp1'])
 have = len(q("SELECT id FROM {p}ews_wa_inbound WHERE kind='lid_bad'"))
 for i in range(20 - have):
-    inbound('h_site_%d' % i, 'emp1', 'START QQQQQ%d' % (i % 10), sender='5%014d@lid' % i)
+    inbound('h_site_%d' % i, 'emp1', 'START QQQQ' + 'ABCDEFGHJK'[i % 10] + 'Z', sender='5%014d@lid' % i)
 inbound('h_site_last', 'emp1', 'START ' + CODE2, sender='700000000000001@lid')
 tick()
 check('20 wrong codes an hour from hidden ids: the next one is paused, even with the right code', kinds() == ['lid_locked'] and contact('emp1').get('state') == 'pending', kinds())

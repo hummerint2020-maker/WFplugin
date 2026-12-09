@@ -553,13 +553,14 @@ KEY outbox_id (outbox_id)
         // Only when the hidden-numbers switch is first turned on; never part of the contacts' CREATE TABLE, so W1 and W2 upgrades leave it out.
         if (!$this->ensureSchema(true)) return false;
         $this->lidReady = null;
-        if (!$this->lidReady()) {
-            $this->db->query("ALTER TABLE {$this->contacts} ADD COLUMN lid_hash CHAR(64) NULL, ADD COLUMN linked_via VARCHAR(6) NULL");
-            $this->lidReady = null;
-        }
+        // One statement each, as the other column upgrades here do (review: the SQLite integration translates these, not combined clauses).
+        $have = array_map('strval', (array) $this->db->get_col("SHOW COLUMNS FROM {$this->contacts}", 0));
+        if (!in_array('lid_hash', $have, true)) $this->db->query("ALTER TABLE {$this->contacts} ADD COLUMN lid_hash CHAR(64) NULL");
+        if (!in_array('linked_via', $have, true)) $this->db->query("ALTER TABLE {$this->contacts} ADD COLUMN linked_via VARCHAR(6) NULL");
+        $this->lidReady = null;
         $keys = (array) $this->db->get_col("SHOW INDEX FROM {$this->contacts}", 2);
-        if ($this->lidReady() && !in_array('lid_hash', $keys, true)) $this->db->query("ALTER TABLE {$this->contacts} ADD UNIQUE KEY lid_hash (lid_hash)");
-        if ($this->lidReady() && !in_array('code_hash', $keys, true)) $this->db->query("ALTER TABLE {$this->contacts} ADD KEY code_hash (code_hash)");
+        if ($this->lidReady() && !in_array('lid_hash', $keys, true)) $this->db->query("CREATE UNIQUE INDEX lid_hash ON {$this->contacts} (lid_hash)");
+        if ($this->lidReady() && !in_array('code_hash', $keys, true)) $this->db->query("CREATE INDEX code_hash ON {$this->contacts} (code_hash)");
         $keys = (array) $this->db->get_col("SHOW INDEX FROM {$this->contacts}", 2);
         return $this->lidReady() && in_array('lid_hash', $keys, true);
     }
@@ -574,7 +575,7 @@ KEY outbox_id (outbox_id)
     public function contactsByCode(string $codeHash, string $notBefore): array
     {
         if ($codeHash === '' || !$this->lidReady()) return [];
-        return array_values((array) $this->db->get_results($this->db->prepare("SELECT * FROM {$this->contacts} WHERE code_hash=%s AND code_expires>=%s AND state IN ('pending','confirmed') AND number_hash IS NOT NULL LIMIT 2", $codeHash, $notBefore)));
+        return array_values((array) $this->db->get_results($this->db->prepare("SELECT * FROM {$this->contacts} WHERE code_hash=%s AND code_expires>=%s AND state='pending' AND number_hash IS NOT NULL LIMIT 2", $codeHash, $notBefore)));
     }
 
     public function codeTaken(string $codeHash, string $now, int $exceptUser): bool
