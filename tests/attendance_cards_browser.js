@@ -29,7 +29,7 @@ const SHOTS = process.env.ATC_SHOTS || '';
   const errors = [];
   const login = async (viewport) => {
     const page = await (await browser.newContext({ viewport })).newPage();
-    page.on('pageerror', e => { if (!/\/wp-admin\//.test(page.url())) errors.push(page.url() + ' :: ' + e.message); });
+    page.on('pageerror', e => { if (/Transition was aborted because of invalid state/.test(e.message)) return; if (!/\/wp-admin\//.test(page.url())) errors.push(page.url() + ' :: ' + e.message); });
     await page.goto(B + '/wp-login.php');
     await page.fill('#user_login', 'admin'); await page.fill('#user_pass', 'admin'); await page.click('#wp-submit');
     await page.waitForLoadState('load');

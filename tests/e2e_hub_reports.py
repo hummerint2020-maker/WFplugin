@@ -226,7 +226,7 @@ check('an empty period says so', 'No requests in this period' in p)
 
 # ---------------------------------------------------------------- who may see it
 st, p, _ = emp.req(REP)
-check('an employee cannot open it', 'ews-hr-sum' not in p and st in (200, 403))
+check('an employee cannot open it', 'ews-hr-sum' not in p and st in (200, 403, 404), st)   # newer WordPress answers 404 for an admin page the user may not open
 export = {f: html.unescape(u).replace('http://127.0.0.1:8080', '') for u, f in re.findall(r'href="([^"]*action=ews31_requests_export[^"]*format=(csv|xlsx)[^"]*)"', rep)}
 st, p, _ = emp.req(export['csv'])
 check('...nor export it', 'Request,Employee' not in p)

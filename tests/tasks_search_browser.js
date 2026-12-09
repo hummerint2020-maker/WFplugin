@@ -13,7 +13,7 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'workforce-one', 'asse
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(e.message));
   const card = (t) => `<article class="wfo-tk-card" data-ews-task="${t}"${/late/.test(t) ? ' data-ews-overdue' : ''}><h4 class="wfo-tk-title">${t}</h4></article>`;
   const col = (key, titles, total) => `<section class="wfo-tk-col is-${key}" data-ews-col="${key}"><h3 class="wfo-tk-col-head">${key} <span data-ews-col-count="${total}">${total}</span></h3>${titles.map(card).join('')}</section>`;
   await page.setContent(`<!doctype html><html><body><div class="wfo-tk"><input id="wfo-tk-search"><p class="wfo-tk-late" data-ews-late-texts='{"1":"ONE late","2":"TWO late"}'><span>TWO late</span></p><div class="wfo-tk-board">

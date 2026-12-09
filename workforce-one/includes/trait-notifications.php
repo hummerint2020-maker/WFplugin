@@ -235,19 +235,19 @@ trait EWS_Notifications_Trait {
      * Sends one push to every device of a user, now (the policy for $type permitting).
      * notify() queues pushes; this is for the cron jobs and the admin tests that send directly.
      */
-    public function push_custom_notification($user_id,$title,$message,$type='info',$entity_id=0,$url=''){
-            return $this->push_to_user($user_id,$title,$message,$type,$entity_id,$url)['sent'];
+    public function push_custom_notification($user_id,$title,$message,$type='info',$entity_id=0,$url='',$devices=null){
+            return $this->push_to_user($user_id,$title,$message,$type,$entity_id,$url,$devices)['sent'];
         }
 
-    /** @return array{sent:int,failed:int,errors:array<int,string>} */
-    private function push_to_user($user_id,$title,$message,$type='info',$entity_id=0,$url=''){
+    /** @param array<int,object[]>|null $devices the users' devices already read (push_devices_by_user()), else read here @return array{sent:int,failed:int,errors:array<int,string>} */
+    private function push_to_user($user_id,$title,$message,$type='info',$entity_id=0,$url='',$devices=null){
             $none=['sent'=>0,'failed'=>0,'errors'=>[]];
             if(!function_exists('curl_init')){
                 global $wpdb;$this->ensure_push_schema();
                 $n=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$this->push_table()} WHERE user_id=%d",$user_id));
                 return $n&&$this->notification_push_allowed(sanitize_key($type))?['sent'=>0,'failed'=>$n,'errors'=>['PHP cURL extension is not available.']]:$none;
             }
-            $jobs=$this->push_jobs_for_user($user_id,$title,$message,$type,$entity_id,$url);
+            $jobs=$this->push_jobs_for_user($user_id,$title,$message,$type,$entity_id,$url,$devices);
             return $jobs?$this->push_tally($this->push_send_many($jobs)):$none;
         }
 

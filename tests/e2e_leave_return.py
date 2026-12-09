@@ -246,12 +246,15 @@ check('...the current form decides it: day 2 back', row(R)['end_date'] == d(20) 
 check('...the rounds: Rejected, Withdrawn, Rejected, Approved', [c[1] for c in changes(R)] == ['Rejected', 'Withdrawn', 'Rejected', 'Approved'], changes(R))
 
 # A leave kept without leave days (very old data): its working days.
-N, _ = make(23, 24)
+# Two days in one year (from 2026-12-08, 23..24 days on crossed into January and the request was refused); 22..24 days on stays
+# after R (20..21) and before P (25 days on or later).
+n0 = in_year(22, 2)
+N, _ = make(n0, n0 + 1)
 php("$wpdb->delete($p.'ews_leave_schedule_snapshots',['leave_request_id'=>%d]);" % N)
 base = used()
-qs = ask(N, d(24))
+qs = ask(N, d(n0 + 1))
 decide(N, 'approve')
-check('an old leave without leave days can still be changed (its working days)', qs.get('leave_cancel_sent') == '1' and row(N)['end_date'] == d(23) and used() == base - 1, (qs, row(N), used()))
+check('an old leave without leave days can still be changed (its working days)', qs.get('leave_cancel_sent') == '1' and row(N)['end_date'] == d(n0) and used() == base - 1, (qs, row(N), used()))
 
 # A payroll month closed meanwhile: its days stay leave (three days in one year: in December 25..27 days on can cross into January).
 p0 = in_year(25, 3)

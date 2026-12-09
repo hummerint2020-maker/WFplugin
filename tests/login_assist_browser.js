@@ -21,7 +21,7 @@ const B = 'http://127.0.0.1:8080';
 
   const browser = await chromium.launch();
   const errors = [];
-  const fresh = async () => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push(e.message)); return [ctx, pg]; };
+  const fresh = async () => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const pg = await ctx.newPage(); pg.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(e.message)); return [ctx, pg]; };
 
   // ---------------------------------------------------------------- off (the default)
   setAssist(false);

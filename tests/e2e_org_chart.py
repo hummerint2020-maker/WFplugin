@@ -149,7 +149,7 @@ check('too many direct reports (more than 2): Nour', re.findall(r'data-wide="(\d
 check('the profile link of each person', d['profile'].endswith('page=ews31-employee-profile&employee_id='))
 check('the chart script and styles are on the page', 'admin-org-chart.js' in page and 'admin-org-chart.css' in page)
 st, page, _ = emp.req(CHART)
-check('an employee without the permission cannot open it', st in (403, 500) or 'not allowed' in page or 'Access denied' in page, st)
+check('an employee without the permission cannot open it', st in (403, 404, 500) or 'not allowed' in page or 'Access denied' in page, st)
 
 # ---------------------------------------------------------------- the Employees page: job title, loops
 st, page, _ = adm.req(EMPLOYEES)

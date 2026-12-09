@@ -29,7 +29,10 @@ final class WordPressTimeLogStore implements TimeLogStore
 
     public function lastDeviceLocation(int $employeeId): ?array
     {
-        $r = $this->db->get_row($this->db->prepare("SELECT latitude,longitude,location_timestamp FROM {$this->t} WHERE employee_id=%d AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY event_at DESC LIMIT 1", $employeeId), ARRAY_A);
+        // IGNORE INDEX (event_at), 3.31.180: with a year of history MySQL walked the whole table backwards by event_at looking for this
+        // person (0.3 s of every Sign In, 500-employee load test); by employee it reads only their own rows. Same rows, same order
+        // (id DESC keeps the newest row on a tie in the same second, as the old plan did).
+        $r = $this->db->get_row($this->db->prepare("SELECT latitude,longitude,location_timestamp FROM {$this->t} IGNORE INDEX (event_at) WHERE employee_id=%d AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY event_at DESC, id DESC LIMIT 1", $employeeId), ARRAY_A);
         return is_array($r) ? $r : null;
     }
 

@@ -944,7 +944,8 @@
       "api": [
         "notify",
         "notification_policy_categories",
-        "notification_inbox"
+        "notification_inbox",
+        "push_devices_by_user"
       ]
     },
     "tasks": {

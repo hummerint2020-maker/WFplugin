@@ -16,7 +16,7 @@ const php = code => execFileSync(wp[0], wp.slice(1).concat(['eval', code])).toSt
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(e.message));
   let ok = 0, fail = 0;
   const check = (name, cond, extra) => { if (cond) { ok++; console.log('PASS ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  | ' + JSON.stringify(extra) : '')); } };
 

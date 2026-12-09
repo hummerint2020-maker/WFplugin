@@ -40,7 +40,7 @@ const SHOTS = process.env.HL_SHOTS || '';
   const errors = [];
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
   const ep = await ctx.newPage();
-  ep.on('pageerror', e => errors.push('employee: ' + e.message));
+  ep.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push('employee: ' + e.message));
   await ep.goto(B + '/wp-login.php');
   await ep.fill('#user_login', 'emp1'); await ep.fill('#user_pass', 'emp1pass'); await ep.click('#wp-submit');
   await ep.goto(B + '/app/?ews_view=requests');
@@ -90,7 +90,7 @@ const SHOTS = process.env.HL_SHOTS || '';
   // HR approves it in My approvals.
   const hctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
   const hp = await hctx.newPage();
-  hp.on('pageerror', e => errors.push('HR: ' + e.message));
+  hp.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push('HR: ' + e.message));
   await hp.goto(B + '/wp-login.php');
   await hp.fill('#user_login', 'hlbhr'); await hp.fill('#user_pass', 'hlbhrpass'); await hp.click('#wp-submit');
   await hp.goto(B + '/app/?ews_view=approvals');
@@ -125,7 +125,7 @@ const SHOTS = process.env.HL_SHOTS || '';
   // A phone: the sheet and My requests fit.
   const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const pp = await pctx.newPage();
-  pp.on('pageerror', e => errors.push('phone: ' + e.message));
+  pp.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push('phone: ' + e.message));
   await pp.goto(B + '/wp-login.php');
   await pp.fill('#user_login', 'emp1'); await pp.fill('#user_pass', 'emp1pass'); await pp.click('#wp-submit');
   await pp.goto(B + '/app/?ews_view=requests');

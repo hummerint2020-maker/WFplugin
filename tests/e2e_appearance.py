@@ -79,7 +79,7 @@ php("delete_option('ews_frontend_navigation');")
 
 # ---------------------------------------------------------------- the admin page
 st, page, _ = emp.req(A)
-check('an employee cannot open Appearance', st in (302, 403, 500) or 'Access denied' in page or 'not allowed' in page, st)
+check('an employee cannot open Appearance', st in (302, 403, 404, 500) or 'Access denied' in page or 'not allowed' in page, st)
 st, page, _ = adm.req(A)
 check('the admin page lists the four themes and the five fonts', all('value="%s"' % k in page for k in ['indigo', 'nile', 'royal', 'sunset', 'custom', 'alexandria', 'cairo', 'plex', 'tajawal', 'system']), st)
 check('...with a preview and the admin script', 'id="wfo-appearance-preview"' in page and 'admin-appearance.js' in page and 'admin-appearance.css' in page)

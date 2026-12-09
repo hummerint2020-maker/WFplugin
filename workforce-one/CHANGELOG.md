@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.31.180
+### Performance: a lighter Sign In and a lighter Smart Nudges run (owner, 2026-12-08; measured by the load test, docs/tasks/load-test.md)
+Nothing changes in what anyone sees or receives; the same reads return the same rows, with fewer and faster queries.
+
+- **Sign In:** the last device location (read on every Sign In and Sign Out) skipped to the person's own rows. With a year of
+  history for 500 people, MySQL walked the whole attendance table by time to find one person: 302 ms of a 331 ms Sign In.
+  The query now tells MySQL not to use the time index (`IGNORE INDEX (event_at)`), and two rows in the same second keep the
+  newest; no table change (every install has that index: it is in every create and upgrade path).
+- **Smart Nudges:** the run read each person's phones, user row and "already sent" list one by one (about 2,000 queries for
+  500 people). Now:
+  - everyone's phones in one query, and everyone's user rows with their settings in one more;
+  - the "already sent" list is written only when it changed (it added an empty list for each person who had nothing sent).
+
 ## 3.31.179
 ### WhatsApp W2: approving leave requests by swipe-reply (owner, 2026-12-06; docs/tasks/whatsapp-w2.md, mockups docs/mockups/whatsapp/w2-*)
 **Off by default**, with its own switch under WhatsApp notifications. Each manager also turns it on for themselves on My Profile.
