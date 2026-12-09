@@ -280,9 +280,12 @@ check('HELP from the hidden id: the help answer, to the typed number', any('STOP
 
 # ------------------------------------------------------------------ W2: approving from the hidden id
 features(wa_approve_leave=1)
+L0 = new_leave(day(10))   # Mona becomes an approver, so My Profile offers her approving (as in e2e_whatsapp_leave.py)
+tick()
 pg = mona.req(PROFILE)[1]
 mona.req('/wp-admin/admin-post.php', {'action': 'ews_whatsapp_prefs', '_wpnonce': form_nonce(pg, 'ews_whatsapp_prefs'), 'ajax': '1',
                                       'kinds[]': ['leave', 'system', 'schedule', 'correction', 'swap'], 'approve_present': '1', 'approve': '1'})
+check('Mona (linked by the code) turns approving on', str(contact('wlmona').get('approve')) == '1', contact('wlmona').get('approve'))
 n = len(sent())
 L1 = new_leave(day(12))
 tick()
