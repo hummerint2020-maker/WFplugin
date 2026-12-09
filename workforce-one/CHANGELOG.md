@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.31.181
+### WhatsApp: hidden numbers link by the code alone (owner, 2026-12-09; docs/tasks/whatsapp-lid.md, mockups docs/mockups/whatsapp/lid-*)
+**Off by default**, with its own switch under WhatsApp on Feature Configuration. While it is off nothing changes: a message from a
+WhatsApp that hides its number ("…@lid") is ignored as before, and no column is added.
+
+- **Why:** some WhatsApp accounts send messages with a hidden id instead of the phone number, so "START code" from them could never
+  match the number typed on My Profile (open question N11 of W1).
+- **On:** "START code" from a hidden id links the person whose code it is, by the code alone (owner O3: no extra step).
+  - The code must belong to exactly one person waiting, and still be valid. New codes are unique while this is on.
+  - Wrong codes: 5 an hour per hidden id, and 20 an hour from all hidden ids together; then linking by code pauses for the hour.
+    Linking from a number goes on.
+  - One person per WhatsApp: a hidden id already linked to someone else is refused (owner O10).
+- **After linking:** messages still go to the number the person typed. Their replies, STOP, HELP and W2 leave approvals are read from
+  the hidden id. A decision is accepted only from the hidden id; STOP also from the typed number (owner O2).
+  - My Profile says the WhatsApp was linked by the code and the number was not checked; the Features list marks them "by code".
+  - The confirmation goes to the typed number; the Audit Log says "by the code alone".
+- **Switched off later (owner O1):** they keep their notifications; their replies are no longer read, so their open prompts close
+  and approving from WhatsApp goes off for them. Switching on again restores it.
+- **A new number** on My Profile forgets the hidden id; they send START again (owner O4).
+- W2: the "how to reply" hint is counted per sender, so a hidden id gets it once an hour like a number.
+- Not in this release: checking how the real gateway reports our sends to a hidden-id chat (owner O8, after release with the probe).
+
 ## 3.31.180
 ### Performance: a lighter Sign In and a lighter Smart Nudges run (owner, 2026-12-08; measured by the load test, docs/tasks/load-test.md)
 Nothing changes in what anyone sees or receives; the same reads return the same rows, with fewer and faster queries.

@@ -16492,3 +16492,35 @@ msgid "Turned on by %d manager"
 msgid_plural "Turned on by %d managers"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Hidden numbers"
+msgstr ""
+
+msgid "Let people whose WhatsApp hides their number link by the code alone"
+msgstr ""
+
+msgid "Off by default. Some WhatsApp accounts send messages without their phone number (a hidden ID). With this on, sending START and the code from My Profile links that WhatsApp even though its number cannot be checked. Notifications and leave approval messages still go to the number the person typed; replies, STOP and approvals are read from the hidden ID."
+msgstr ""
+
+msgid "The typed number is not checked for these people: if someone types a wrong number, their messages go to that number. Each link is in the Audit Log."
+msgstr ""
+
+#, php-format
+msgid "Messages from hidden numbers in the last 30 days: %d"
+msgstr ""
+
+#, php-format
+msgid "Linked by code: %d"
+msgstr ""
+
+msgid "by code (number hidden)"
+msgstr ""
+
+msgid "The code is valid for 30 minutes. Send it from your WhatsApp on that number."
+msgstr ""
+
+msgid "Your WhatsApp hides its number, so it was linked by the code. Messages go to the number above; if they do not arrive, use Change the number."
+msgstr ""
+
+msgid "your WhatsApp is linked by its code. Notifications go to the number you typed on My Profile. Send STOP at any time to turn them off."
+msgstr ""

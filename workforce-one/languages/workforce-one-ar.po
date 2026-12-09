@@ -13012,3 +13012,35 @@ msgstr[2] "فعّلها %d مدير"
 msgstr[3] "فعّلها %d مديرين"
 msgstr[4] "فعّلها %d مديرًا"
 msgstr[5] "فعّلها %d مدير"
+
+msgid "Hidden numbers"
+msgstr "الأرقام المخفية"
+
+msgid "Let people whose WhatsApp hides their number link by the code alone"
+msgstr "السماح لمن يُخفي واتساب رقمهم بالربط بالرمز وحده"
+
+msgid "Off by default. Some WhatsApp accounts send messages without their phone number (a hidden ID). With this on, sending START and the code from My Profile links that WhatsApp even though its number cannot be checked. Notifications and leave approval messages still go to the number the person typed; replies, STOP and approvals are read from the hidden ID."
+msgstr "معطّل افتراضيًا. بعض حسابات واتساب ترسل الرسائل دون رقم الهاتف (معرّف مخفي). عند التفعيل، يؤدي إرسال START والرمز من ملفي الشخصي إلى ربط هذا الواتساب حتى إن تعذّر التحقق من رقمه. تظل الإشعارات ورسائل الموافقة على الإجازات تُرسل إلى الرقم الذي كتبه الشخص، وتُقرأ الردود وSTOP والموافقات من المعرّف المخفي."
+
+msgid "The typed number is not checked for these people: if someone types a wrong number, their messages go to that number. Each link is in the Audit Log."
+msgstr "لا يُتحقق من الرقم المكتوب لهؤلاء الأشخاص: إذا كتب أحدهم رقمًا خاطئًا فستذهب رسائله إلى ذلك الرقم. كل ربط مسجّل في سجل التدقيق."
+
+#, php-format
+msgid "Messages from hidden numbers in the last 30 days: %d"
+msgstr "رسائل من أرقام مخفية خلال آخر 30 يومًا: %d"
+
+#, php-format
+msgid "Linked by code: %d"
+msgstr "مربوطون بالرمز: %d"
+
+msgid "by code (number hidden)"
+msgstr "بالرمز (الرقم مخفي)"
+
+msgid "The code is valid for 30 minutes. Send it from your WhatsApp on that number."
+msgstr "الرمز صالح لمدة 30 دقيقة. أرسله من واتساب الخاص بك على هذا الرقم."
+
+msgid "Your WhatsApp hides its number, so it was linked by the code. Messages go to the number above; if they do not arrive, use Change the number."
+msgstr "واتساب الخاص بك يُخفي رقمه، لذلك رُبط بالرمز. تُرسل الرسائل إلى الرقم أعلاه؛ وإذا لم تصل فاستخدم تغيير الرقم."
+
+msgid "your WhatsApp is linked by its code. Notifications go to the number you typed on My Profile. Send STOP at any time to turn them off."
+msgstr "تم ربط واتساب الخاص بك بالرمز. تُرسل الإشعارات إلى الرقم الذي كتبته في ملفي الشخصي. أرسل STOP في أي وقت لإيقافها."

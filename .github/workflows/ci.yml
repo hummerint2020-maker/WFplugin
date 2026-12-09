@@ -208,6 +208,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_whatsapp.py "$S"
       - name: WhatsApp W2, approving leave by swipe-reply (off by default; opt-in; one prompt instead of the short line; approve, reject with a reason, no swipe, decided in the app first; limits; quiet hours; STOP and off close prompts)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_whatsapp_leave.py "$S"
+      - name: 'WhatsApp hidden numbers link by the code alone (off by default; the limits; approvals only from the hidden id; switched off)'
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_whatsapp_lid.py "$S"
       - name: Corrections balance in My requests (off by default; corrections left this month, to HR or refused, no limit, with leave)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_corrections_balance.py "$S"
       - name: Leave return (off by default; a leave changed more than once, HR records a return, the changed days report)

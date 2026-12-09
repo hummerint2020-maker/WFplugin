@@ -143,15 +143,16 @@ trait EWS_WhatsApp_Approvals_Trait {
      * sent before the prompt expired, owner OQ9).
      * @param array<string,mixed> $m the received message (reply_to, reply_ext)
      */
-    private function whatsapp_command($c,array $m,$kind,$reason,$at,$now,$key){
+    private function whatsapp_command($c,array $m,$kind,$reason,$at,$now,$key,$fromHash=null){
         $store=$this->whatsapp_store();$uid=(int)$c->user_id;
+        $fromHash=$fromHash!==null?(string)$fromHash:(string)$c->number_hash;   // who sent it: the number's hash, or a hidden id's (3.31.181)
         // Someone who never turned it on: any other message, as in W1 (no how-to for an employee's "ok"; review W2, 3).
         if(empty($c->approve)){$store->updateInbound($key,['kind'=>'other']);return;}
         $store->updateInbound($key,['kind'=>$kind===ReplyParser::APPROVE?'approve':($kind===ReplyParser::REJECT?'reject':'unclear')]);
         if($c->state!=='confirmed')return;   // paused, stopped or waiting for START: nothing is sent to them
         $once=function($what)use($store,$c,$key,$now,$uid){   // an answer that is not a decision: at most once an hour
             $store->updateInbound($key,['kind'=>'hint']);
-            if($store->inboundCount((string)$c->number_hash,'hint',$this->whatsapp_utc($now-3600))<=1)$this->whatsapp_decision_reply($uid,$what);
+            if($store->inboundCount($fromHash,'hint',$this->whatsapp_utc($now-3600))<=1)$this->whatsapp_decision_reply($uid,$what);
         };
         if($this->whatsapp_needs_reconfirm($c,$this->whatsapp_settings())){$once('app');return;}
         $t=$m['reply_to']!==''||$m['reply_ext']!==''?$store->tokenByReply($uid,[$m['reply_to'],$m['reply_ext']]):null;
@@ -160,6 +161,8 @@ trait EWS_WhatsApp_Approvals_Trait {
         if($kind===ReplyParser::OTHER){if($t->state==='open')$once('hint');return;}
         if($t->state!=='open'){$this->whatsapp_decision_reply($uid,in_array($t->state,['used','claimed'],true)?'already':($t->outcome==='moved'?'moved':($t->outcome==='decided'?'decided':'expired')));return;}
         $sent=$at?min($at,$now):$now;
+        // Linked by the code alone (owner O2): the typed number is unproven, so only the hidden id decides; the prompt stays open.
+        if(($c->linked_via??'')==='lid'&&!hash_equals((string)($c->lid_hash??''),$fromHash)){$this->whatsapp_decision_reply($uid,'expired');return;}
         if(!hash_equals((string)$t->number_hash,(string)$c->number_hash)){$store->updateToken((int)$t->id,['state'=>'void','outcome'=>'number']);$this->whatsapp_decision_reply($uid,'expired');return;}
         if(strtotime((string)$t->expires_at.' UTC')<=$sent){$store->updateToken((int)$t->id,['state'=>'expired','outcome'=>'expired']);$this->whatsapp_decision_reply($uid,'expired');return;}
         if(!$this->whatsapp_w2_on()||empty($c->approve)){$this->whatsapp_decision_reply($uid,'off');return;}

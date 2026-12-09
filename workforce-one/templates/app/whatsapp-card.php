@@ -60,12 +60,15 @@ $ltr = static function ($s) { return '<bdi dir="ltr">' . esc_html($s) . '</bdi>'
                 <li><?php echo wp_kses(sprintf(/* translators: %s: the company number */ __('Send this message to the company number %s:', 'workforce-one'), $ltr($company)), ['bdi' => ['dir' => []]]); ?><div class="wfo-wa-code" dir="ltr"><?php echo esc_html($start_word . ' ' . $code); ?></div></li>
             </ol>
             <?php if ($wa_link !== ''): ?><a class="ews-btn wfo-wa-open" href="<?php echo esc_url($wa_link); ?>" target="_blank" rel="noopener"><?php echo $wa_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed icon ?><?php esc_html_e('Open WhatsApp with the message ready', 'workforce-one'); ?></a><?php endif; ?>
-            <p class="wfo-wa-hint"><?php esc_html_e('The code is valid for 30 minutes. Send it from the number you typed.', 'workforce-one'); ?></p>
+            <p class="wfo-wa-hint"><?php if (!empty($lid_on)): esc_html_e('The code is valid for 30 minutes. Send it from your WhatsApp on that number.', 'workforce-one'); else: esc_html_e('The code is valid for 30 minutes. Send it from the number you typed.', 'workforce-one'); endif; ?></p>
             <p class="wfo-wa-wait" data-wfo-wa-wait><span class="wfo-wa-dot" aria-hidden="true"></span><?php esc_html_e('Waiting for your message… this card updates by itself (it can take a minute or two).', 'workforce-one'); ?></p>
         <?php endif; ?>
         <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_whatsapp_off'); ?><input type="hidden" name="action" value="ews_whatsapp_off"><button type="submit" class="ews-btn ews-btn-ghost wfo-wa-ghost"><?php esc_html_e('Change the number', 'workforce-one'); ?></button></form>
     <?php else: ?>
         <p class="wfo-wa-num"><?php echo wp_kses(sprintf(/* translators: %s: the person's number */ __('Linked to %s', 'workforce-one'), '<b>' . $ltr($number) . '</b>'), ['b' => [], 'bdi' => ['dir' => []]]); ?></p>
+<?php if (($via ?? '') === 'lid'): /* at column 0: never set before hidden-number linking (3.31.181) */ ?>
+        <p class="wfo-wa-hint"><?php esc_html_e('Your WhatsApp hides its number, so it was linked by the code. Messages go to the number above; if they do not arrive, use Change the number.', 'workforce-one'); ?></p>
+<?php endif; ?>
         <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_whatsapp_prefs'); ?><input type="hidden" name="action" value="ews_whatsapp_prefs">
             <fieldset class="wfo-wa-cats"><legend><?php esc_html_e('Send me on WhatsApp:', 'workforce-one'); ?></legend>
                 <?php foreach ($kinds as $k => $kind): ?><label><input type="checkbox" name="kinds[]" value="<?php echo esc_attr($k); ?>" <?php checked($kind['on']); ?>> <?php echo esc_html($kind['label']); ?></label><?php endforeach; ?>
