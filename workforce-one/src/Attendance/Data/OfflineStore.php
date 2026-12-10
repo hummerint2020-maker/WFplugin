@@ -34,6 +34,9 @@ interface OfflineStore
     /** One phone's key no longer valid (Log out on that phone). @return int rows changed */
     public function revokeDevice(int $id, string $reason, string $now): int;
 
+    /** For the Features warning: presses waiting for their Sign In, and phones with a valid key. @return array{waiting:int,phones:int} */
+    public function counts(): array;
+
     /** Takes a waiting press for deciding again; false when another run took it first. */
     public function claimWaiting(int $id): bool;
 

@@ -3707,6 +3707,7 @@ return [
 'of preferred days met'=>['m'=>'general','r'=>['templates/app/planner.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'office'=>['m'=>'schedule','r'=>['includes/trait-schedule-planner.php','templates/app/planner.php'],'n'=>2,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'offline'=>['m'=>'attendance','r'=>['templates/app/corrections.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'offline mode was turned off; ask for a correction if you need it'=>['m'=>'attendance','r'=>['includes/trait-offline-mode.php'],'n'=>2,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'one open advance at a time'=>['m'=>'approvals','r'=>['templates/app/new-request.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'only %d free day this week'=>['m'=>'schedule','r'=>['includes/trait-schedule-planner.php'],'n'=>1,'c'=>'translators: %d: free days left in the week','p'=>1,'j'=>0,'k'=>'ui'],
 'other'=>['m'=>'general','r'=>['templates/app/planner.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

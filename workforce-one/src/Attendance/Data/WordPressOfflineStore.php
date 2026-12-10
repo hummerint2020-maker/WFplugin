@@ -162,6 +162,13 @@ KEY depends_on (depends_on)
         return (int) $this->db->query($this->db->prepare("UPDATE {$this->devices} SET revoked_at=%s, revoked_reason=%s WHERE id=%d AND revoked_at IS NULL", $now, substr($reason, 0, 30), $id));
     }
 
+    public function counts(): array
+    {
+        if (!$this->exists()) return ['waiting' => 0, 'phones' => 0];
+        return ['waiting' => (int) $this->db->get_var("SELECT COUNT(*) FROM {$this->presses} WHERE decision='waiting'"),
+            'phones' => (int) $this->db->get_var("SELECT COUNT(*) FROM {$this->devices} WHERE revoked_at IS NULL")];
+    }
+
     public function claimWaiting(int $id): bool
     {
         if (!$id || !$this->exists()) return false;

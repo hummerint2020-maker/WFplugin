@@ -316,14 +316,47 @@ check('a new password revokes every phone of the person', q("SELECT COUNT(*) n F
 st, r = upload(Session('emp1', 'emp1pass'), [press(key, A2, 'sign_in', DOC, mono=1300)[1]])
 check('...and its presses are no longer taken', r['results'][0]['outcome'] == 'invalid', r)
 
-# ---------------------------------------------------------------- off again: as before
+# ---------------------------------------------------------------- turned off after being on (owner, 3.31.183)
+php("update_option('ews_signin_evidence',['attempts'=>1,'attempt_days'=>60],false); $wpdb->query(\"DELETE FROM {$p}ews_time_logs WHERE employee_id=%d\"); $wpdb->query(\"DELETE FROM {$p}ews_signin_attempts\");" % E)
+emp3 = Session('emp1', 'emp1pass')
+c3, _, _ = config(emp3, 'time')
+key3 = keypair()
+DOC3 = str(uuid.uuid4())
+reg3 = json.loads(emp3.req('/wp-admin/admin-post.php', {'action': 'ews_offline_device', '_wpnonce': c3['nonce'], 'device_uuid': str(uuid.uuid4()), 'public_key': key3['spki'], 'doc': DOC3})[1])
+A3 = reg3['anchor']
+time.sleep(3)
+p_w, item_w = press(key3, A3, 'sign_out', DOC3, mono=2000)
+st, r = upload(emp3, [item_w])
+check('(a Sign Out waiting for its Sign In)', r['results'][0]['outcome'] == 'waiting', r)
+p_late, item_late = press(key3, A3, 'sign_in', DOC3, mono=1000)   # kept on the phone, sent after the switch-off
+_, fpage = form(adm)
+check('Features warns what turning it off leaves: 1 waiting, 1 phone', re.search(r'Turning it off: 1 Sign Out\(s\) waiting.*?1 phone\(s\)', fpage, re.S))
 loc = save(adm, offline_mode_enabled=None)
 check('turned off', not (opt() or {}).get('enabled'), opt())
-check('...the service worker is byte for byte as before', sw_text() == screen_sw)
+w = q("SELECT decision,reason FROM {p}ews_offline_presses WHERE press_uuid='%s'" % p_w['uuid'])
+check('...the waiting Sign Out became a Sign In attempt, not attendance (owner)', w and w[0]['decision'] == 'attempt' and not q("SELECT id FROM {p}ews_time_logs WHERE employee_id=%d" % E), w)
+check('...kept in the attempts report, marked offline', q("SELECT id FROM {p}ews_signin_attempts WHERE employee_id=%d AND event_type='sign_out' AND source='offline'" % E))
+st, r = upload(emp3, [item_late])
+check('a press arriving after the switch-off is checked and kept as an attempt (owner)', r['results'][0]['outcome'] == 'attempt' and r['results'][0]['message'], r)
+check('...not attendance', not q("SELECT id FROM {p}ews_time_logs WHERE employee_id=%d" % E))
+check('...and kept in the attempts report', q("SELECT id FROM {p}ews_signin_attempts WHERE employee_id=%d AND event_type='sign_in' AND source='offline'" % E))
+st, r = upload(emp3, [item_late])
+check('...sent again: the same answer, one attempt', r['results'][0]['outcome'] == 'attempt' and len(q("SELECT id FROM {p}ews_signin_attempts WHERE employee_id=%d AND event_type='sign_in'" % E)) == 1, r)
+sw_off = sw_text()
+check('...the service worker drops the offline-mode block and removes what phones kept (after sending their presses)', 'wfo-pages-u' not in sw_off and 'wfoDrain' in sw_off and "action=ews_offline_press" in sw_off)
+check('...and keeps everything else', all(x in sw_off for x in ['OFFLINE_URL', 'pushsubscriptionchange', 'notificationclick', 'keepOffline']))
 emp2 = Session('emp1', 'emp1pass')
 c2, pg2, h4 = config(emp2)
 check('...the app page as before', c2 is None and 'X-WFO-Offline-User' not in h4)
 check('...the presses and devices are kept (switching back on keeps the history)', q("SELECT COUNT(*) n FROM {p}ews_offline_presses")[0]['n'] not in (0, '0'))
+
+# The Offline Screen or Corrections turned off: offline mode goes off with it and stays off (owner).
+save(adm, offline_mode_enabled='1')
+check('(on again)', (opt() or {}).get('enabled') == 1, opt())
+save(adm, offline_mode_enabled='1', corrections_enabled=None)
+check('turning Corrections off turns offline mode off too, audited', not (opt() or {}).get('enabled') and q("SELECT id FROM {p}ews_audit_log WHERE action='offline_mode_update' AND details LIKE '%%turned off because Attendance Corrections%%'"), opt())
+save(adm, corrections_enabled='1')
+check('...and turning Corrections back on does not turn it on again', not (opt() or {}).get('enabled'), opt())
 
 # Leave the site as the next tests expect it (the Offline screen, Corrections and offline mode off, their tables gone).
 php("""delete_option('ews_offline_mode'); delete_option('ews_offline_screen'); update_option('ews_feature_corrections',0,false);

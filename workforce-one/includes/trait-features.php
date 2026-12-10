@@ -76,7 +76,7 @@ trait EWS_Features_Trait {
             'splash'=>$this->pwa_splash_settings(),
             'offline'=>$this->offline_settings(),'offline_texts'=>\WorkforceOne\Settings\OfflineScreen::TEXTS,'offline_sections'=>\WorkforceOne\Settings\OfflineScreen::SECTIONS,
             'offline_preview'=>add_query_arg('ews_pwa','offline',home_url('/')),
-            'offline_mode'=>$this->offline_mode_settings(),
+            'offline_mode'=>$this->offline_mode_settings(),'offline_mode_view'=>$this->offline_mode_feature_view(),
             'org'=>$this->org_settings(),'org_url'=>admin_url('admin.php?page=ews31-org-chart'),
             'occasions'=>$this->occasion_admin_data(),
             'att_page_cards'=>$this->attendance_page_cards(),

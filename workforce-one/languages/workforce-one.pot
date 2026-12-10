@@ -16800,3 +16800,7 @@ msgstr ""
 #: workforce-one/includes/trait-offline-mode.php
 msgid "Offline press"
 msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "offline mode was turned off; ask for a correction if you need it"
+msgstr ""

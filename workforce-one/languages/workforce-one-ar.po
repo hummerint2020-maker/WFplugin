@@ -13252,3 +13252,6 @@ msgstr "الجهاز"
 
 msgid "Offline press"
 msgstr "بصمة دون اتصال"
+
+msgid "offline mode was turned off; ask for a correction if you need it"
+msgstr "وضع عدم الاتصال أُغلق؛ اطلب تصحيحًا إن احتجت"

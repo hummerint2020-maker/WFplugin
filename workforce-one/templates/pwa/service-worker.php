@@ -13,6 +13,8 @@
  *      ('' = off), seconds to wait for an app page, the app pages' paths, and admin-post.php's path
  * @var array<string,mixed> $offline_mode  offline mode (3.31.183): copy_days, face_cache, face (files), face_path, press_url;
  *      [] = off, and then nothing below changes by a byte
+ * @var bool $offline_mode_gone  turned off after being on: the phone removes what it kept, after sending the presses it still holds
+ *      (the server keeps them as Sign In attempts). False on a site where it was never on: the output stays as before.
  */
 if (!defined('ABSPATH')) exit;
 ?>
@@ -92,6 +94,28 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new
 // Offline mode: the files an app page uses are also kept as they are fetched, so a saved page opens with its look; the face files by path.
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(!/^https?:$/.test(u.protocol)||u.origin!==self.location.origin)return;const face=OM.face_path&&u.pathname.startsWith(OM.face_path);if(!face&&!(u.pathname.startsWith(ASSETS_PATH)||u.pathname.indexOf('/wp-includes/')>=0))return;if(!face&&!/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot)$/i.test(u.pathname))return;
   e.respondWith(caches.match(e.request,{ignoreSearch:!!face}).then(r=>r||fetch(e.request).then(res=>{if(res.ok&&res.type==='basic'){const c=res.clone();caches.open(face?OM.face_cache:CACHE).then(x=>x.put(e.request,c)).catch(()=>{});}return res;})));});
+<?php endif; ?>
+<?php if (!empty($offline_mode_gone)) : ?>
+// Offline mode was turned off here (3.31.183, owner): the pages and face files it kept on this phone are removed, and presses it still
+// holds are sent first (kept by the server as Sign In attempts, not attendance); then its database goes.
+let wfoDone=false;
+const wfoDrain=()=>wfoDone?Promise.resolve():new Promise(ok=>{let fresh=false;const r=indexedDB.open('wfo-offline');r.onupgradeneeded=()=>{fresh=true;r.transaction.abort();};r.onerror=()=>ok(null);r.onsuccess=()=>ok(fresh?null:r.result);}).then(d=>{
+  if(!d){wfoDone=true;return;}
+  const has=n=>d.objectStoreNames.contains(n);
+  const all=(n,k)=>has(n)?new Promise(ok=>{const q=k?d.transaction(n).objectStore(n).get(k):d.transaction(n).objectStore(n).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null);}):Promise.resolve(null);
+  return Promise.all([all('queue'),all('keys','k')]).then(([q,k])=>{
+    const gone=()=>{d.close();wfoDone=true;return new Promise(ok=>{const x=indexedDB.deleteDatabase('wfo-offline');x.onsuccess=x.onerror=x.onblocked=()=>ok();});};
+    if(!q||!q.length||!k||!k.aes)return gone();
+    return Promise.all(q.map(p=>crypto.subtle.decrypt({name:'AES-GCM',iv:p.iv},k.aes,p.ct).then(b=>({payload:new TextDecoder().decode(b),sig:p.sig})).catch(()=>null))).then(list=>{
+      list=list.filter(Boolean);if(!list.length)return gone();
+      return fetch(PUSH_URL+'?action=ews_offline_press',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WFO-Offline':'1'},body:JSON.stringify({presses:list,phone_upload_ms:Date.now()})})
+        .then(r=>{if(r.ok)return gone();d.close();});
+    });
+  });
+}).catch(()=>{});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('wfo-pages-')===0||k.indexOf('wfo-face-v')===0||k==='wfo-meta').map(k=>caches.delete(k)))).then(wfoDrain).catch(()=>{}));});
+self.addEventListener('sync',e=>{if(e.tag==='wfo-presses')e.waitUntil(wfoDrain());});
+self.addEventListener('fetch',e=>{if(!wfoDone&&e.request.mode==='navigate')e.waitUntil(wfoDrain());});
 <?php endif; ?>
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{};}catch(x){d={body:e.data?e.data.text():'Workforce One notification'};}let title=d.title||'Workforce One';let opts={body:d.body||'You have a new notification.',icon:d.icon||ICON_URL,badge:d.badge||ICON_URL,data:{url:d.url||HOME_URL}};e.waitUntil(self.registration.showNotification(title,opts));});
 // The push service replaced the subscription while the app was closed (3.31.87): subscribe again and tell

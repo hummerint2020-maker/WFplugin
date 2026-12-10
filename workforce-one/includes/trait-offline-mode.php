@@ -55,9 +55,11 @@ trait EWS_Offline_Mode_Trait {
         $was=$this->offline_mode_settings();
         $v=OfflineMode::fromPost($post,$was);
         if(is_string($v))$this->features_redirect(['features_error'=>$v]);
+        $screen=isset($post['offline_present'])?!empty($post['offline_enabled']):$this->offline_enabled();
+        $cx=isset($post['corrections_present'])?!empty($post['corrections_enabled']):$this->corrections_enabled();
+        // The Offline Screen or Corrections turned off while it is on: it is turned off too, and stays off (owner, 3.31.183).
+        if($v['enabled']&&$was['enabled']&&(!$screen||!$cx)){$v['enabled']=0;$this->ews_offline_stopped_by=!$screen?'the Offline Screen':'Attendance Corrections';}
         if($v['enabled']&&!$was['enabled']){
-            $screen=isset($post['offline_present'])?!empty($post['offline_enabled']):$this->offline_enabled();
-            $cx=isset($post['corrections_present'])?!empty($post['corrections_enabled']):$this->corrections_enabled();
             if(!$screen||!$cx)$this->features_redirect(['features_error'=>'offline_mode_needs']);
             if(!$this->ensure_offline_mode_schema())$this->features_redirect(['features_error'=>'offline_mode_table']);
         }
@@ -71,7 +73,47 @@ trait EWS_Offline_Mode_Trait {
         if($v==$was)return;
         update_option('ews_offline_mode',$v,false);
         $this->ews_offline_mode=null;
-        $this->audit('offline_mode_update','settings',0,OfflineMode::summary($v));
+        $this->audit('offline_mode_update','settings',0,OfflineMode::summary($v).($this->ews_offline_stopped_by?' (turned off because '.$this->ews_offline_stopped_by.' was turned off)':''));
+        if($was['enabled']&&!$v['enabled'])$this->offline_mode_switched_off();
+    }
+
+    /** @var string what turned offline mode off with it in this save ('' = its own switch) */
+    private $ews_offline_stopped_by='';
+
+    /**
+     * Turned off (owner, 3.31.183): Sign Outs still waiting for their Sign In are kept as Sign In attempts (evidence for the manager,
+     * not attendance), and the employee is told. Presses that arrive later are kept the same way (offline_press_receive).
+     */
+    private function offline_mode_switched_off(){
+        $store=$this->offline_store();
+        if(!$store->exists())return;
+        foreach($store->expiredWaiting(date('Y-m-d H:i:s',current_time('timestamp')+60),500) as $p){
+            if(!$store->claimWaiting((int)$p->id))continue;
+            $emp=$this->people_employee((int)$p->employee_id,true);
+            if(!$emp){$store->finish((int)$p->id,['decision'=>'refused','reason'=>'no_employee']);continue;}
+            $this->offline_press_attempt($emp,$store->press((int)$p->id),'switched_off');
+        }
+    }
+
+    /**
+     * A press kept as a refused Sign In attempt (3.31.92 evidence: the manager sees it, it is not attendance), when attempts are kept;
+     * the press itself is marked "attempt" either way, and the employee is told it was not recorded. @return array{0:string,1:string}
+     */
+    private function offline_press_attempt($emp,$press,$reason){
+        $kept=false;
+        if($this->attempts_enabled()){
+            $unix=(int)$press->press_unix;$off=$this->offline_local_offset($unix);$type=(string)$press->event_type;
+            $r=$this->services()->evidence()->offline($emp,$type,gmdate('Y-m-d H:i:s',$unix+$off-900),gmdate('Y-m-d H:i:s',$unix+$off+900),
+                $type==='sign_in'?['sign_in','late_sign_in']:['sign_out'],gmdate('Y-m-d 00:00:00',current_time('timestamp')),[
+                'event_type'=>$type,'result'=>'not_reached','reason'=>'no_network','attempted_at'=>(string)$press->press_at,
+                'phone_time'=>$press->phone_press_ms?gmdate('Y-m-d H:i:s',(int)floor((int)$press->phone_press_ms/1000)+$off):null,'clock_skew'=>0,'time_sure'=>(int)$press->time_sure,
+                'reported_at'=>current_time('mysql'),'latitude'=>$press->latitude!==null?(float)$press->latitude:null,'longitude'=>$press->longitude!==null?(float)$press->longitude:null,
+                'accuracy'=>$press->accuracy!==null?(float)$press->accuracy:null,'source'=>'offline'],(int)$emp->wp_user_id,(string)$press->ip_address,(string)$press->device);
+            $kept=$r==='kept';
+        }
+        $this->offline_store()->finish((int)$press->id,['decision'=>'attempt','reason'=>substr($reason,0,40)]);
+        $this->audit('offline_press_attempt','employee',(int)$emp->id,$emp->name.' / '.$press->event_type.' '.$press->press_at.' (offline): offline mode is off'.($kept?', kept as a Sign In attempt':', not kept (attempts are off)'));
+        return $this->offline_press_result($emp,$this->offline_store()->press((int)$press->id));
     }
 
     // ------------------------------------------------------------------ the phone: its key and the server's time
@@ -160,8 +202,8 @@ trait EWS_Offline_Mode_Trait {
         $body=json_decode((string)file_get_contents('php://input'),true);
         if(!is_array($body)||!is_array($body['presses']??null))$this->offline_json(['ok'=>false,'error'=>'body'],400);
         $uid=get_current_user_id();
-        if(!$this->offline_mode_enabled()){
-            // Switched off while a phone held presses (§5.9): the phone forgets them; nothing becomes attendance.
+        if(!$this->offline_mode_enabled()&&!$this->offline_store()->exists()){
+            // Never on here: nothing to check a press against.
             $this->offline_json(['ok'=>true,'results'=>array_map(function($p){$pl=json_decode((string)($p['payload']??''),true);return ['uuid'=>(string)($pl['uuid']??''),'outcome'=>'off','message'=>__('Offline mode is off: this press was not recorded. Sign In again with the internet on.','workforce-one')];},array_slice($body['presses'],0,Rules::QUEUE))]);
         }
         $emp=$this->current_employee();
@@ -233,6 +275,8 @@ trait EWS_Offline_Mode_Trait {
             'latitude'=>$num('lat'),'longitude'=>$num('lng'),'accuracy'=>$num('acc'),'location_ts'=>isset($pl['loc_ts'])&&is_numeric($pl['loc_ts'])?(int)$pl['loc_ts']:null,
             'ip_address'=>isset($_SERVER['REMOTE_ADDR'])?sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])):'','device'=>substr((string)$dev->label,0,190)]);
         if(!$id){$k=$store->pressByUuid($uid,$uuid);return $answer($k?(string)$k->decision:'in_progress',$k?$this->offline_press_message($k):'');}
+        // Switched off since it was pressed (owner, 3.31.183): checked as before, then kept as a Sign In attempt, never attendance.
+        if(!$this->offline_mode_enabled())return $answer(...$this->offline_press_attempt($emp,$store->press($id),'off'));
         // The face, matched on the server as online (§5.4): the descriptor is not kept.
         $face=$this->offline_face_state($emp,$pl['face']??null,$type);
         $press=$store->press($id);
@@ -369,7 +413,7 @@ trait EWS_Offline_Mode_Trait {
     /** What the employee is told, and the notice when the phone did not show it live. @return array{0:string,1:string} */
     private function offline_press_result($emp,$press){
         $msg=$this->offline_press_message($press);
-        if(in_array($press->decision,['auto','manager','refused'],true)&&(int)$emp->wp_user_id)
+        if(in_array($press->decision,['auto','manager','refused','attempt'],true)&&(int)$emp->wp_user_id)
             $this->notify((int)$emp->wp_user_id,'correction',$press->decision==='auto'?__('Offline press recorded','workforce-one'):($press->decision==='manager'?__('Offline press sent to your manager','workforce-one'):__('Offline press not recorded','workforce-one')),
                 $msg,['url'=>add_query_arg('ews_view',$press->decision==='manager'?'corrections':'time',$this->app_home_url()),'push'=>false,'whatsapp'=>false]);
         return [(string)$press->decision,$msg];
@@ -394,7 +438,8 @@ trait EWS_Offline_Mode_Trait {
         $map=['not_working_day'=>__('it is not a working day for you','workforce-one'),'general_leave'=>__('it is a company holiday','workforce-one'),
             'attendance_disabled'=>__('attendance is not tracked for you','workforce-one'),'no_employee'=>__('no employee profile','workforce-one'),
             'too_early'=>__('it was before the Sign In window','workforce-one'),'too_late'=>__('it was after the Sign In window','workforce-one'),
-            'no_sign_in'=>__('there is no Sign In that day; ask for a correction of the whole day','workforce-one')];
+            'no_sign_in'=>__('there is no Sign In that day; ask for a correction of the whole day','workforce-one'),
+            'off'=>__('offline mode was turned off; ask for a correction if you need it','workforce-one'),'switched_off'=>__('offline mode was turned off; ask for a correction if you need it','workforce-one')];
         return $map[$reason]??str_replace('_',' ',(string)$reason);
     }
 
@@ -403,7 +448,9 @@ trait EWS_Offline_Mode_Trait {
      * delay without one, kept as not recorded (no correction), and the employee is told to ask for the whole day.
      */
     private function offline_mode_tick(){
-        if(!$this->offline_mode_enabled()||!$this->offline_store()->exists())return;
+        // Off after being on: only the cleanup goes on (owner, 3.31.183). Never on: nothing at all, not even a table check.
+        if(!$this->offline_mode_enabled()){if($this->option('ews_offline_mode')&&$this->offline_store()->exists())$this->offline_mode_cleanup();return;}
+        if(!$this->offline_store()->exists())return;
         $store=$this->offline_store();$s=$this->offline_mode_settings();
         foreach($store->expiredWaiting(date('Y-m-d H:i:s',current_time('timestamp')+60),50) as $p){
             $emp=$this->people_employee((int)$p->employee_id,true);
@@ -425,9 +472,25 @@ trait EWS_Offline_Mode_Trait {
                 $this->offline_press_result($emp,$store->press((int)$p->id));
             }
         }
-        // Kept like refused Sign In attempts (§2): their days when attempts are kept, otherwise 90 (review 3.31.183: never cleaned).
+        $this->offline_mode_cleanup();
+    }
+
+    /** Presses are kept like refused Sign In attempts (§2): their days when attempts are kept, otherwise 90 (review 3.31.183). */
+    private function offline_mode_cleanup(){
         $ev=$this->evidence_settings();
-        $store->deleteBefore(date('Y-m-d H:i:s',current_time('timestamp')-(!empty($ev['attempts'])?(int)$ev['attempt_days']:90)*DAY_IN_SECONDS),500);
+        $this->offline_store()->deleteBefore(date('Y-m-d H:i:s',current_time('timestamp')-(!empty($ev['attempts'])?(int)$ev['attempt_days']:90)*DAY_IN_SECONDS),500);
+    }
+
+    /** Was on, now off: the service worker removes what offline mode kept on phones (owner, 3.31.183). Never on: false (no change). */
+    private function offline_mode_gone(){
+        return !$this->offline_mode_enabled()&&(bool)$this->option('ews_offline_mode');
+    }
+
+    /** For the Features block: what turning it off leaves (owner, 3.31.183). @return array{waiting:int,phones:int,stopped:bool} */
+    private function offline_mode_feature_view(){
+        $s=$this->offline_mode_settings();
+        $c=!empty($s['enabled'])?$this->offline_store()->counts():['waiting'=>0,'phones'=>0];
+        return $c+['stopped'=>!empty($s['enabled'])&&!$this->offline_mode_enabled()];
     }
 
     /** A new password: no phone of the person stays valid (§5.1). */

@@ -25,6 +25,14 @@ script, no table is made and the Sign In / Out page works as before.
   kept before still arrive. Log out revokes that phone's key, a new password every phone's; Log out with a press not sent asks
   first ("Stay" / "Log out anyway"). Presses are kept like refused Sign In attempts (their days, or 90).
 - While it is on, the 3.31.92 "attempt sent later" note is not used (the press itself is sent instead).
+- **Turned off after being on** (owner, cards): nothing recorded changes and the tables are kept.
+  - Before saving, Features shows what it leaves: the Sign Outs waiting for their Sign In and the phones set up.
+  - Waiting Sign Outs become Sign In attempts (evidence for the manager, not attendance), and the employee is told.
+  - A press still on a phone that arrives later is checked and kept the same way, as an attempt.
+  - Phones remove the pages and face files offline mode kept, after sending the presses they still hold. This is the only change
+    to the service worker while off, and only on a site where it was on before.
+  - The cleanup of old presses goes on while off.
+  - Turning the Offline Screen or Attendance Corrections off turns offline mode off too; it stays off until turned on again.
 
 ## 3.31.182
 ### The offline screen comes back as soon as the internet does (owner, 2026-12-10)

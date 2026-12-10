@@ -485,3 +485,13 @@ Out of scope. `presence_qr_signin` and kiosk forms are disabled offline with "Ne
 - From the same review, without a product change: Sign Out offline is judged as online (a position only, Q5 read literally);
   presses kept by a replaced or logged-out phone still arrive when their anchor is older than the change; only the installed app
   holds a key; Log out revokes that phone only, a new password every phone.
+
+## 15. Owner's answers: turning it off after it was on (cards, 2026-12-10) — binding
+- A press that arrives after the switch-off is checked (signature, anchor) and kept as a 3.31.92 Sign In attempt, not attendance.
+- At the switch-off: Features warns before saving (waiting Sign Outs, phones set up); waiting Sign Outs become attempts.
+- The cleanup of old presses goes on while off.
+- The Offline Screen or Corrections turned off: offline mode is turned off with them (audited) and does not come back by itself; a
+  "Stopped" note shows when the saved switch is on but it cannot run.
+- Phones remove the saved pages, face files and the offline database after sending what they hold. The service worker carries this
+  only on a site where offline mode was on before (never on: byte-for-byte as before).
+

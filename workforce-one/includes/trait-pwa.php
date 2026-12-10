@@ -54,6 +54,7 @@ trait EWS_PWA_Trait {
                         'paths'=>array_values(array_unique([(string)wp_parse_url($this->app_home_url(),PHP_URL_PATH)?:'/'])),
                         'post'=>(string)wp_parse_url(admin_url('admin-post.php'),PHP_URL_PATH)],
                     'offline_mode'=>$this->offline_mode_sw_config(),   // offline mode (3.31.183): [] while off, the output unchanged
+                    'offline_mode_gone'=>$this->offline_mode_gone(),    // ...turned off after being on: removes what it kept on phones
                 ]);
                 exit;
             }
