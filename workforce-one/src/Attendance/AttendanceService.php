@@ -175,7 +175,7 @@ final class AttendanceService
         $id = $c->insertTimeLog(['employee_id' => $eid, 'user_id' => $c->currentUserId(), 'work_date' => $day, 'event_type' => $type, 'event_at' => $now,
             'scheduled_status' => $sch->status, 'ip_address' => $c->clientIp(), 'latitude' => $lat, 'longitude' => $lng, 'accuracy' => $cmd->accuracy,
             'location_status' => $locationStatus, 'distance_meters' => $distance, 'location_timestamp' => $cmd->locationTimestampMs,
-            'integrity_status' => $integrityStatus, 'integrity_reason' => $integrityReason, 'created_at' => $now, 'source' => $cmd->qrKiosk ? 'qr' : 'app']
+            'integrity_status' => $integrityStatus, 'integrity_reason' => $integrityReason, 'created_at' => $now, 'source' => $cmd->source ?? ($cmd->qrKiosk ? 'qr' : 'app')]
             + ($branches ? ['location_id' => $assigned ? (int) $assigned->id : null, 'branch_flag' => $branchFlag !== '' ? $branchFlag : null] : []));
         if (!$id) {
             $detail = $c->insertError() ?: 'Database insert failed.';
@@ -193,7 +193,7 @@ final class AttendanceService
         if ($type === AttendanceCommand::SIGN_OUT) $c->evaluateAchievements($eid, $c->attendanceDay($eid));
         // The audit row's id is the last insert, as before 3.31.46 (after an achievement award that is the award's notification).
         $c->audit('time_' . $type, 'time_log', $c->lastInsertId(), $emp->name . ' / ' . $sch->status . ' / ' . $now . ' / ' . $classification
-            . ' / face_verified=' . ($cmd->faceOk ? 'yes' : 'no') . ' / source=' . ($cmd->qrKiosk ? 'qr_kiosk_' . (int) $cmd->qrKiosk['id'] : 'normal'));
+            . ' / face_verified=' . ($cmd->faceOk ? 'yes' : 'no') . ' / source=' . ($cmd->source !== null ? $cmd->source : ($cmd->qrKiosk ? 'qr_kiosk_' . (int) $cmd->qrKiosk['id'] : 'normal')));
         return AttendanceResult::success(['event_id' => $id, 'event_type' => $type, 'event_at' => $now, 'work_date' => $day, 'classification' => $classification]
             + ($branches ? ['branch_id' => $assigned ? (int) $assigned->id : 0, 'branch_flag' => $branchFlag] : []));
     }

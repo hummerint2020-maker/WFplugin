@@ -34,23 +34,24 @@ trait EWS_Attendance_Trait {
      * overnight shift after midnight (or still open after its end), the day it started. Sign In / Out,
      * breaks and the Sign In page all use it.
      */
-    private function attendance_day($eid){
-            $eid=(int)$eid;$today=current_time('Y-m-d');
+    private function attendance_day($eid,$at=null){
+            // $at (3.31.183, offline mode): a site-local timestamp to decide for instead of now; null keeps today's behaviour exactly.
+            $eid=(int)$eid;$today=$at===null?current_time('Y-m-d'):date('Y-m-d',(int)$at);$hm=$at===null?current_time('H:i'):date('H:i',(int)$at);
             static $cache=[];
-            $key=$eid.'|'.$today.'|'.current_time('H:i');
+            $key=$eid.'|'.$today.'|'.$hm;
             if(isset($cache[$key]))return $cache[$key];
-            $h=$this->working_hours($eid);
+            $h=$at===null?$this->working_hours($eid):$this->working_hours($eid,$today);
             $overnight=!empty($h['overnight']) && $h['start']>$h['end'];
             $open=false;
             if($overnight && $eid){
                 $yesterday=date('Y-m-d',strtotime($today.' -1 day'));
                 $open=$this->services()->attendanceLog()->shiftOpenOn($eid,$yesterday);
             }
-            return $cache[$key]=\WorkforceOne\Attendance\ShiftDay::resolve($today,current_time('H:i'),(string)$h['start'],(string)$h['end'],$overnight,$open);
+            return $cache[$key]=\WorkforceOne\Attendance\ShiftDay::resolve($today,$hm,(string)$h['start'],(string)$h['end'],$overnight,$open);
         }
 
-    private function today_events($eid){
-            $day=$this->attendance_day($eid);
+    private function today_events($eid,$at=null){
+            $day=$this->attendance_day($eid,$at);
             return $this->services()->attendanceLog()->todayEvents((int)$eid,(string)$day);
         }
 
@@ -111,6 +112,24 @@ trait EWS_Attendance_Trait {
     /** Attendance decisions for this request (Sign In / Out, breaks); see AttendanceContext for what it may touch. */
     private function attendance_service(){
             return $this->services()->attendance($this->attendance_site());
+        }
+
+    /**
+     * The same context as attendance_site(), deciding for a past moment instead of now (offline mode, 3.31.183): $local is the
+     * site-local timestamp of the press, $unix its real Unix time. The day, schedule, events, window and clocks are those of that moment.
+     */
+    private function attendance_site_at($local,$unix){
+            $local=(int)$local;$unix=(int)$unix;
+            return array_merge($this->attendance_site(),[
+                'schedule'=>function($eid)use($local){return $this->today_schedule_for_employee($eid,$local);},
+                'events'=>function($eid)use($local){return $this->today_events($eid,$local);},
+                'attendanceDay'=>function($eid)use($local){return $this->attendance_day($eid,$local);},
+                'windowOpen'=>function($eid)use($local){return $this->sign_in_window_open($eid,$local);},
+                'windowBounds'=>function($eid)use($local){return $this->sign_in_window_bounds($eid,$local);},
+                'localTime'=>function()use($local){return $local;},
+                'localMysql'=>function()use($local){return date('Y-m-d H:i:s',$local);},
+                'unixTime'=>function()use($unix){return $unix;},
+            ]);
         }
 
     /** The context entries that are the plugin's own (who and when, the rules, the clocks, the audit, the break notices); the Stores, the lock and the idempotency keys come from the services (AttendanceContext::assemble). */
