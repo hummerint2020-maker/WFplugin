@@ -312,6 +312,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_notification_links.py "$S"
       - name: Offline screen (settings, page, service worker, preview)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_offline_screen.py "$S"
+      - name: Offline mode (off changes nothing, the switch, kept pages, the phone key, presses sent later, manager, waiting, Log out)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_offline_mode.py "$S"
       - name: System messages (off changes nothing, the switch, who may edit, saving in English and Arabic, refused texts, back to default, needs review)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_system_messages.py "$S"
       - name: Organization chart (off by default, settings, the chart, loops refused, job titles, My team and who sees whom)
@@ -367,6 +369,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" node tests/push_sync_browser.js
       - name: Offline screen in Chromium (no internet, Sign In pressed, server down, back online)
         run: WP_CLI="wp --path=$WP" node tests/offline_browser.js
+      - name: Offline mode in Chromium (kept pages, Sign In pressed offline and sent later, network lost, Log out guard)
+        run: WP_CLI="wp --path=$WP" OFFLINE_SHOTS="$S" node tests/offline_mode_browser.js
       - name: Organization chart in Chromium (branches drawn when opened, panel, search, zoom, Arabic, phone width, My team)
         run: WP_CLI="wp --path=$WP" node tests/org_chart_browser.js
       - name: My approvals in a browser (approve several at once, a reason to reject, Arabic on a phone, My requests)

@@ -13048,3 +13048,207 @@ msgstr "تم ربط واتساب الخاص بك بالرمز. تُرسل الإ
 #, php-format
 msgid "hidden number: %s"
 msgstr "رقم مخفي: %s"
+
+msgid "Offline mode is off: this press was not recorded. Sign In again with the internet on."
+msgstr "وضع عدم الاتصال مُغلق: لم تُسجَّل هذه البصمة. سجّل الحضور مجددًا والإنترنت متصل."
+
+msgid "This press could not be checked and was not recorded. Sign In again."
+msgstr "تعذّر التحقق من هذه البصمة ولم تُسجَّل. سجّل الحضور مجددًا."
+
+msgid "the phone clock was changed"
+msgstr "تم تغيير ساعة الهاتف"
+
+msgid "the app was restarted and the phone clock cannot be trusted"
+msgstr "أُعيد تشغيل التطبيق ولا يمكن الاعتماد على ساعة الهاتف"
+
+msgid "the time cannot be proven"
+msgstr "لا يمكن إثبات الوقت"
+
+msgid "the phone was online after the press"
+msgstr "كان الهاتف متصلًا بعد البصمة"
+
+msgid "it arrived after the longest delay"
+msgstr "وصلت بعد أقصى تأخير مسموح"
+
+msgid "more than 2 hours after the phone was last online"
+msgstr "بعد أكثر من ساعتين من آخر اتصال للهاتف"
+
+msgid "no location"
+msgstr "لا يوجد موقع"
+
+msgid "the location was not precise enough"
+msgstr "الموقع لم يكن دقيقًا بما يكفي"
+
+msgid "the location was too old"
+msgstr "الموقع كان قديمًا"
+
+msgid "the location looked unreliable"
+msgstr "الموقع بدا غير موثوق"
+
+msgid "outside the work location"
+msgstr "خارج موقع العمل"
+
+msgid "the face did not match"
+msgstr "الوجه لم يتطابق"
+
+msgid "the face check was not a live capture"
+msgstr "فحص الوجه لم يكن التقاطًا حيًّا"
+
+msgid "no face check"
+msgstr "لا يوجد فحص للوجه"
+
+msgid "the payroll month is closed"
+msgstr "شهر الرواتب مُقفل"
+
+msgid "a correction for that day is waiting"
+msgstr "يوجد تصحيح لهذا اليوم بانتظار القرار"
+
+msgid "the monthly number of automatic offline presses was reached"
+msgstr "تم بلوغ العدد الشهري للبصمات المقبولة تلقائيًا دون اتصال"
+
+msgid "it is earlier than the Sign In recorded"
+msgstr "أبكر من الحضور المسجَّل"
+
+msgid "it is later than the Sign Out recorded"
+msgstr "أحدث من الانصراف المسجَّل"
+
+msgid "outside the Sign In window"
+msgstr "خارج فترة تسجيل الحضور"
+
+msgid "Offline press recorded"
+msgstr "تم تسجيل بصمة دون اتصال"
+
+msgid "Offline press sent to your manager"
+msgstr "أُرسلت بصمة دون اتصال إلى مديرك"
+
+msgid "Offline press not recorded"
+msgstr "لم تُسجَّل بصمة دون اتصال"
+
+msgid "Your %1$s at %2$s was recorded (offline)."
+msgstr "تم تسجيل %1$s الساعة %2$s (دون اتصال)."
+
+msgid "Your %1$s at %2$s was sent to your manager: %3$s."
+msgstr "أُرسل %1$s الساعة %2$s إلى مديرك: %3$s."
+
+msgid "Your %1$s at %2$s is waiting for your Sign In of that day."
+msgstr "%1$s الساعة %2$s بانتظار حضورك في ذلك اليوم."
+
+msgid "Your %1$s at %2$s was not recorded: %3$s."
+msgstr "لم يُسجَّل %1$s الساعة %2$s: %3$s."
+
+msgid "it is not a working day for you"
+msgstr "ليس يوم عمل لك"
+
+msgid "attendance is not tracked for you"
+msgstr "الحضور غير مفعّل لك"
+
+msgid "no employee profile"
+msgstr "لا يوجد ملف موظف"
+
+msgid "it was before the Sign In window"
+msgstr "كانت قبل فترة تسجيل الحضور"
+
+msgid "it was after the Sign In window"
+msgstr "كانت بعد فترة تسجيل الحضور"
+
+msgid "there is no Sign In that day; ask for a correction of the whole day"
+msgstr "لا يوجد حضور في ذلك اليوم؛ اطلب تصحيح اليوم كاملًا"
+
+msgid "Time proven"
+msgstr "الوقت مُثبت"
+
+msgid "Arrived within the longest delay"
+msgstr "وصلت ضمن أقصى تأخير مسموح"
+
+msgid "Within 2 hours of the last connection"
+msgstr "خلال ساعتين من آخر اتصال"
+
+msgid "inside the work location"
+msgstr "داخل موقع العمل"
+
+msgid "recorded"
+msgstr "مُسجَّل"
+
+msgid "accuracy %d m"
+msgstr "الدقة %d م"
+
+msgid "Offline %1$s to review: %2$s"
+msgstr "%1$s دون اتصال للمراجعة: %2$s"
+
+msgid "%1$s saved on this phone at %2$s. It will be sent when you are back online. It is not recorded yet."
+msgstr "تم حفظ %1$s على هذا الهاتف الساعة %2$s. سيُرسل عند عودة الاتصال. لم يُسجَّل بعد."
+
+msgid "Open the app when you are back online."
+msgstr "افتح التطبيق عند عودة الاتصال."
+
+msgid "%d waiting to send"
+msgstr "%d بانتظار الإرسال"
+
+msgid "Needs internet on this phone: open the app once online to set it up for offline Sign In."
+msgstr "يحتاج إنترنت على هذا الهاتف: افتح التطبيق مرة وأنت متصل لتجهيزه للتسجيل دون اتصال."
+
+msgid "This phone already holds 20 presses waiting to send. Connect to the internet first."
+msgstr "يحتفظ هذا الهاتف بالفعل بـ 20 بصمة بانتظار الإرسال. اتصل بالإنترنت أولًا."
+
+msgid "Offline · last updated %s"
+msgstr "دون اتصال · آخر تحديث %s"
+
+msgid "Back online"
+msgstr "عاد الاتصال"
+
+msgid "Needs internet"
+msgstr "يحتاج إنترنت"
+
+msgid "Not sent yet"
+msgstr "لم تُرسل بعد"
+
+msgid "%d press is not sent yet. If you log out now it is lost."
+msgstr "%d بصمة لم تُرسل بعد. إن سجّلت الخروج الآن ستضيع."
+
+msgid "Stay"
+msgstr "البقاء"
+
+msgid "Log out anyway"
+msgstr "تسجيل الخروج على أي حال"
+
+msgid "This phone"
+msgstr "هذا الهاتف"
+
+msgid "Ready for Sign In / Out without internet."
+msgstr "جاهز لتسجيل الحضور والانصراف دون إنترنت."
+
+msgid "Not set up yet: it is set up the next time the app opens online."
+msgstr "لم يُجهَّز بعد: سيُجهَّز في المرة القادمة التي يُفتح فيها التطبيق وأنت متصل."
+
+msgid "This browser cannot keep presses offline."
+msgstr "هذا المتصفح لا يستطيع حفظ البصمات دون اتصال."
+
+msgid "Waiting to send: %d"
+msgstr "بانتظار الإرسال: %d"
+
+msgid "Kept on this phone even when storage is low"
+msgstr "محفوظ على هذا الهاتف حتى عند امتلاء التخزين"
+
+msgid "Don't keep my pages on this phone"
+msgstr "لا تحفظ صفحاتي على هذا الهاتف"
+
+msgid "Your pages will not open offline. Sign In / Out offline still works."
+msgstr "لن تُفتح صفحاتك دون اتصال. يظل تسجيل الحضور والانصراف دون اتصال متاحًا."
+
+msgid "Offline"
+msgstr "دون اتصال"
+
+msgid "offline"
+msgstr "دون اتصال"
+
+msgid "Pressed at"
+msgstr "وقت البصمة"
+
+msgid "Reached the server"
+msgstr "وصلت إلى الخادم"
+
+msgid "Device"
+msgstr "الجهاز"
+
+msgid "Offline press"
+msgstr "بصمة دون اتصال"

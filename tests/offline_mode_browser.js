@@ -1,0 +1,143 @@
+/* Offline mode (3.31.183) in a real browser (Chromium), with its service worker:
+   - online: the phone's key is made and registered, the allowed pages are kept per person (never My Pay);
+   - no internet: a kept page opens read-only with the "last updated" bar, what needs internet is turned off;
+   - Sign In pressed offline on a kept page: kept on the phone (signed, encrypted), "1 waiting to send";
+     back online it is sent and recorded with Source "offline";
+   - a page opened online that then loses the network: Sign Out kept and sent when the network returns;
+   - Log out with a press not sent: "Stay" keeps it, "Log out anyway" removes the kept pages and presses;
+   - no JavaScript errors.
+   The server's state (cut off) is set by the flag file of tests/offline_browser.js's mu-plugin, made again here.
+   Usage: WP_CLI="wp --path=..." node tests/offline_mode_browser.js   (tests/e2e_setup.php users at http://127.0.0.1:8080) */
+const { chromium } = require('playwright');
+const B = 'http://127.0.0.1:8080';
+const SHOTS = process.env.OFFLINE_SHOTS || '';
+(async () => {
+  const { execFileSync } = require('child_process');
+  const wp = (process.env.WP_CLI || 'wp').split(' ').filter(Boolean);
+  const php = code => execFileSync(wp[0], wp.slice(1).concat(['eval', code])).toString().trim();
+  let ok = 0, fail = 0;
+  const check = (name, cond, extra) => { if (cond) { ok++; console.log('PASS ' + name); } else { fail++; console.log('FAIL ' + name + (extra !== undefined ? '  | ' + JSON.stringify(extra) : '')); } };
+  const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SHOTS + '/' + name + '.png' }); };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  const MU = "WPMU_PLUGIN_DIR.'/ews-e2e-offline.php'";
+  php("$d=WPMU_PLUGIN_DIR; if(!is_dir($d)) wp_mkdir_p($d); file_put_contents(" + MU + ", '<?php $f=__DIR__.\"/ews-e2e-offline.flag\"; $u=$_SERVER[\"REQUEST_URI\"]??\"\"; if(is_file($f)){ $m=trim((string)file_get_contents($f)); $app=strpos($u,\"/app/\")===0 || strpos($u,\"ews_pwa=ping\")!==false; if($m===\"cut\" && ($app || strpos($u,\"admin-post.php\")!==false)){ header(\"Content-Length: 5\"); header(\"Content-Length: 9\", false); exit(\"gone!\"); } }');");
+  const server = mode => php(mode ? "file_put_contents(WPMU_PLUGIN_DIR.'/ews-e2e-offline.flag','" + mode + "');" : "@unlink(WPMU_PLUGIN_DIR.'/ews-e2e-offline.flag');");
+  server('');
+  const EID = Number(php("global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare(\"SELECT id FROM {$wpdb->prefix}ews_employees WHERE wp_user_id=%d\",get_user_by('login','emp1')->ID));"));
+  const UID = Number(php("echo (int)get_user_by('login','emp1')->ID;"));
+  php("global $wpdb; $p=$wpdb->prefix; foreach(['ews_signin_attempts','ews_time_logs','ews_audit_log','ews_attendance_corrections','ews_notifications'] as $t)$wpdb->query(\"DELETE FROM {$p}$t\");"
+    + " $wpdb->query($wpdb->prepare(\"DELETE FROM {$p}ews_schedule WHERE employee_id=%d\"," + EID + "));"
+    + " $wpdb->insert($p.'ews_schedule',['employee_id'=>" + EID + ",'work_date'=>current_time('Y-m-d'),'status'=>'Office']);"
+    + " update_option('ews_working_days',[0,1,2,3,4,5,6],false); update_option('ews_working_hours',['start'=>date('H:i',max(strtotime(current_time('Y-m-d')),current_time('timestamp')-3600)),'end'=>'23:59','normal_until'=>'23:59','sign_in_cutoff_minutes'=>1440],false);"
+    + " foreach(['ews_feature_face_signin'=>0,'ews_presence_qr_signin'=>0,'ews_feature_breaks'=>0,'ews_feature_corrections'=>1] as $k=>$v)update_option($k,$v,false);"
+    + " update_option('ews_offline_screen',['enabled'=>1],false); update_option('ews_offline_mode',['enabled'=>1,'max_delay_hours'=>12,'monthly_cap'=>8],false);"
+    + " foreach(['ews_offline_devices','ews_offline_presses'] as $t)$wpdb->query(\"DROP TABLE IF EXISTS {$p}$t\");"
+    + " $m=new EWS_Manager_V31_1(); $r=new ReflectionMethod($m,'ensure_offline_mode_schema'); $r->setAccessible(true); $r->invoke($m);");
+  const logs = () => JSON.parse(php("global $wpdb; echo wp_json_encode($wpdb->get_results($wpdb->prepare(\"SELECT event_type,source FROM {$wpdb->prefix}ews_time_logs WHERE employee_id=%d ORDER BY id\"," + EID + "),ARRAY_A));") || '[]');
+
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['geolocation'], geolocation: { latitude: 30.0444, longitude: 31.2357, accuracy: 20 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(page.url() + ': ' + e.message));
+  const ready = () => page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    try { await reg.update(); } catch (e) {}
+    for (let i = 0; i < 40 && (reg.installing || reg.waiting || (reg.active && reg.active.state !== 'activated')); i++) await new Promise(r => setTimeout(r, 250));
+    return !!reg.active;
+  });
+  const idb = (store, key) => page.evaluate(([s, k]) => new Promise(ok => {
+    const r = indexedDB.open('wfo-offline', 1);
+    r.onupgradeneeded = () => { const d = r.result; ['keys', 'anchor', 'queue', 'session'].forEach(n => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
+    r.onsuccess = () => { const t = r.result.transaction(s).objectStore(s); const q = k ? t.get(k) : t.getAll(); q.onsuccess = () => ok(k ? (q.result ? { device_id: q.result.device_id, user: q.result.user, has: !!q.result.sign } : null) : q.result.map(x => ({ uuid: x.uuid, type: x.type, enc: x.ct instanceof ArrayBuffer }))); q.onerror = () => ok(null); };
+    r.onerror = () => ok(null);
+  }), [store, key || null]).catch(() => null);
+  const waitFor = async (fn, ms) => { const end = Date.now() + (ms || 15000); let v; while (Date.now() < end) { v = await fn(); if (v) return v; await sleep(400); } return v; };
+  const offline = async on => { await ctx.setOffline(on); server(on ? 'cut' : ''); };
+  const kept = () => page.evaluate(async uid => { const c = await caches.open('wfo-pages-u' + uid); return (await c.keys()).map(r => new URL(r.url).searchParams.get('ews_view') || 'dashboard'); }, UID);
+  const gateReady = () => page.waitForSelector('#ews-location-gate', { state: 'detached', timeout: 20000 }).then(() => true).catch(() => false);
+
+  await page.goto(B + '/wp-login.php');
+  await page.fill('#user_login', 'emp1'); await page.fill('#user_pass', 'emp1pass'); await page.click('#wp-submit');
+  await page.goto(B + '/app/?ews_view=time');
+  await ready(); await page.reload(); await ready();
+
+  // ------------------------------------------------------------ online: the key and the kept pages
+  const key = await waitFor(() => idb('keys', 'k'));
+  check('the phone key is made and registered', key && key.device_id > 0 && key.user === UID && key.has, key);
+  check('...the server has it', Number(php("global $wpdb; echo (int)$wpdb->get_var(\"SELECT COUNT(*) FROM {$wpdb->prefix}ews_offline_devices WHERE revoked_at IS NULL\");")) === 1);
+  check('...and an anchor for this page', !!(await waitFor(() => page.evaluate(() => new Promise(ok => { const r = indexedDB.open('wfo-offline', 1); r.onsuccess = () => { const q = r.result.transaction('anchor').objectStore('anchor').get('a'); q.onsuccess = () => ok(q.result && q.result.a && q.result.a.sig ? 1 : 0); }; r.onerror = () => ok(0); })))));
+  for (const v of ['time', 'schedule', 'profile', 'pay']) { await page.goto(B + '/app/?ews_view=' + v); await sleep(600); }
+  const pages = await waitFor(async () => { const k = await kept(); return k.includes('schedule') && k.includes('time') ? k : null; });
+  check('the allowed pages are kept on the phone', pages && pages.includes('time') && pages.includes('schedule') && pages.includes('profile'), pages);
+  check('...never My Pay', pages && !pages.includes('pay'), pages);
+  check('My Profile shows "This phone"', await page.goto(B + '/app/?ews_view=profile').then(() => page.waitForSelector('#wfo-om-device', { timeout: 8000 })).then(() => true).catch(() => false));
+  await shot(page, 'om-profile-device');
+
+  // ------------------------------------------------------------ no internet: a kept page, read-only, Sign In kept on the phone
+  await offline(true);
+  await page.goto(B + '/app/?ews_view=schedule').catch(() => {});
+  check('offline: the kept Schedule opens', await page.evaluate(() => !!window.WFO_OFFLINE_COPY).catch(() => false));
+  check('...with the "last updated" bar', await page.locator('#wfo-om-bar').isVisible().catch(() => false));
+  await shot(page, 'om-saved-schedule');
+  await page.goto(B + '/app/?ews_view=time').catch(() => {});
+  check('offline: the kept Sign In / Out page opens', await page.evaluate(() => !!window.WFO_OFFLINE_COPY).catch(() => false));
+  await gateReady();
+  await page.click('.ews-time-btn.sign-in');
+  const q1 = await waitFor(async () => { const q = await idb('queue'); return q && q.length ? q : null; });
+  check('Sign In offline is kept on the phone, encrypted', q1 && q1.length === 1 && q1[0].type === 'sign_in' && q1[0].enc, q1);
+  check('...the employee is told it is not recorded yet', /not recorded yet/i.test(await page.locator('#wfo-om-toast').innerText().catch(() => '')));
+  check('..."1 waiting to send"', /1/.test(await page.locator('#wfo-om-chip').innerText().catch(() => '')));
+  check('...and nothing reached the server', logs().length === 0);
+  await shot(page, 'om-time-saved');
+
+  // ------------------------------------------------------------ back online: sent and recorded
+  await offline(false);
+  await sleep(500);
+  await page.goto(B + '/app/?ews_view=time');
+  const rec = await waitFor(() => { const l = logs(); return l.length ? l : null; }, 20000);
+  check('back online: the Sign In is recorded with Source "offline"', rec && rec.length === 1 && rec[0].source === 'offline', rec);
+  check('...and removed from the phone', (await waitFor(async () => { const q = await idb('queue'); return q && q.length === 0 ? 1 : 0; })) === 1);
+  await shot(page, 'om-time-back');
+
+  // ------------------------------------------------------------ a page opened online that loses the network
+  await page.reload(); await gateReady();
+  await offline(true);
+  await page.click('.ews-time-btn.out');
+  const q2 = await waitFor(async () => { const q = await idb('queue'); return q && q.length ? q : null; });
+  check('Sign Out with the network lost is kept on the phone', q2 && q2.length === 1 && q2[0].type === 'sign_out', q2);
+  await offline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const rec2 = await waitFor(() => { const l = logs(); return l.length === 2 ? l : null; }, 20000);
+  check('...sent when the network returns, recorded with Source "offline"', rec2 && rec2[1].event_type === 'sign_out' && rec2[1].source === 'offline', logs());
+
+  // ------------------------------------------------------------ Log out with a press not sent
+  await page.reload(); await gateReady();
+  await offline(true);
+  const btn = await page.$('.ews-time-btn.sign-in:visible') || await page.$('.ews-time-btn.out:visible');
+  if (btn) await btn.click();
+  await waitFor(async () => { const q = await idb('queue'); return q && q.length ? 1 : 0; });
+  await ctx.setOffline(false);   // the phone has a network, the server does not answer: the press stays
+  await page.evaluate(() => { const a = document.querySelector('a[href*="action=logout"]'); if (a) a.click(); });
+  const dlg = await page.waitForSelector('.wfo-om-dialog', { timeout: 10000 }).then(() => true).catch(() => false);
+  check('Log out with a press not sent asks first', dlg);
+  await shot(page, 'om-logout-guard');
+  await page.click('.wfo-om-dialog .is-soft').catch(() => {});
+  check('..."Stay" keeps the press', ((await idb('queue')) || []).length === 1);
+  server('');
+  await page.evaluate(() => { const a = document.querySelector('a[href*="action=logout"]'); if (a) a.click(); });
+  await page.waitForSelector('.wfo-om-dialog', { timeout: 10000 }).catch(() => {});
+  if (await page.$('.wfo-om-dialog')) await Promise.all([page.waitForNavigation({ timeout: 15000 }).catch(() => {}), page.click('.wfo-om-dialog .is-danger')]);
+  await sleep(1000);
+  check('..."Log out anyway" removes the kept pages', (await page.evaluate(async () => (await caches.keys()).filter(k => k.indexOf('wfo-pages-') === 0).length).catch(() => -1)) === 0);
+  check('...and the presses and key on the phone', ((await idb('queue')) || []).length === 0 && !(await idb('keys', 'k')));
+  check('...and the server revoked the key', Number(php("global $wpdb; echo (int)$wpdb->get_var(\"SELECT COUNT(*) FROM {$wpdb->prefix}ews_offline_devices WHERE revoked_at IS NULL\");")) === 0);
+
+  check('no JavaScript errors', errors.length === 0, errors);
+  server('');
+  php("@unlink(WPMU_PLUGIN_DIR.'/ews-e2e-offline.php'); delete_option('ews_offline_mode');");
+  await browser.close();
+  console.log(ok + '/' + (ok + fail) + ' passed');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
