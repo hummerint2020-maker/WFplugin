@@ -99,6 +99,7 @@ KEY employee_month (employee_id,decision,work_date),
 KEY decision_created (decision,created_at),
 KEY correction_id (correction_id),
 KEY time_log_id (time_log_id),
+KEY received_at (received_at),
 KEY depends_on (depends_on)
 ) {$c};");
         $this->exists = null;

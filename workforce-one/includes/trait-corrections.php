@@ -788,6 +788,8 @@ trait EWS_Corrections_Trait {
             foreach($query->toDecideHr() as $r)$rows[]=$r;
         }
         $rows=array_values(array_filter($rows,function($r)use($me){return (int)$r->employee_user_id!==$me;}));
+        // Offline presses behind these cards in one query, not one per card (3.31.183, performance review).
+        $this->offline_press_prefetch(array_map(function($r){return (string)($r->source??'')==='offline'?(int)$r->id:0;},$rows));
         foreach($rows as $r)$r->evidence=$this->cx_evidence($r);
         return $this->cx_with_steps($rows);
     }

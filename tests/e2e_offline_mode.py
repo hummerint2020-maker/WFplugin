@@ -219,6 +219,12 @@ check('the anchor is refreshed for this page', an.get('ok') and an['anchor']['se
 st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_offline_anchor', '_wpnonce': c['nonce'], 'device_id': DEV + 999, 'doc': DOC})
 check('...only for this person\'s own phone', st == 403, (st, body[:120]))
 A = an['anchor']
+# Performance review: the anchor comes in the page itself, for the page's own id, so the phone needs no request of its own.
+cp, _, _ = config(emp, 'time')
+check('the app page carries a signed anchor for its own id and this phone', cp['anchor'] and cp['anchor']['doc'] == cp['doc'] and cp['anchor']['device_id'] == DEV and cp['anchor']['uid'] == UID, cp.get('anchor'))
+before = q("SELECT contacts FROM {p}ews_offline_devices WHERE id=%d" % DEV)[0]['contacts']
+config(emp, 'schedule')
+check('...a page opened outside the installed app is not a contact of the phone', q("SELECT contacts FROM {p}ews_offline_devices WHERE id=%d" % DEV)[0]['contacts'] == before)
 
 # ---------------------------------------------------------------- presses
 time.sleep(2)

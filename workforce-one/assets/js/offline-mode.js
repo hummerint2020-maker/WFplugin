@@ -17,8 +17,12 @@
     var supported = !!(window.indexedDB && window.crypto && crypto.subtle && window.TextEncoder);
     // Only the installed app holds a key (review 3.31.183: a desktop browser registering would replace the phone's key).
     var installed = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    var doc = uuid();
+    // This page's id: the server's (it signed the anchor in the page) unless this is a saved copy, which never reuses it.
+    var doc = !COPY && C.doc ? String(C.doc) : uuid();
     var anchorAt = null; // {perf, wall} when this page received its anchor
+    // When the server last answered (performance.now()): the page itself, unless it is a saved copy.
+    var lastOk = COPY ? -1e12 : 0;
+    if (installed) { try { document.cookie = 'wfo_app=1; path=/; max-age=31536000; samesite=lax'; } catch (e) {} }
 
     function uuid() {
         if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -33,12 +37,17 @@
     function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
 
     /* ---------------------------------------------------------------- the phone's database (the service worker reads it too) */
+    // One connection for the page (performance review: it was opened again for every read).
+    var dbp = null;
     function idb() {
-        return new Promise(function (ok, no) {
+        if (dbp) return dbp;
+        dbp = new Promise(function (ok, no) {
             var r = indexedDB.open('wfo-offline', 1);
             r.onupgradeneeded = function () { var d = r.result; ['keys', 'anchor', 'queue', 'session'].forEach(function (n) { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
-            r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); };
+            r.onsuccess = function () { var d = r.result; d.onversionchange = function () { d.close(); dbp = null; }; ok(d); };
+            r.onerror = function () { dbp = null; no(r.error); };
         });
+        return dbp;
     }
     function req(r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
     function st(n, m) { return idb().then(function (d) { return d.transaction(n, m || 'readonly').objectStore(n); }); }
@@ -78,10 +87,23 @@
             });
         });
     }
-    function keepAnchor(a) {
+    // perfIn / perfOut: this page's clock when the anchor was made, as late (a Sign In counts from it) and as early (a Sign Out) as it
+    // can be: for an anchor in the page, the request's start and the answer's first byte; for one fetched, its arrival.
+    function keepAnchor(a, perfIn, perfOut, wall) {
         if (!a || !a.sig) return Promise.resolve();
-        anchorAt = { perf: performance.now(), wall: Date.now() };
-        return put('anchor', 'a', { a: a, doc: doc, perf: anchorAt.perf, wall: anchorAt.wall });
+        var now = performance.now();
+        anchorAt = { perf: perfIn == null ? now : perfIn, out: perfOut == null ? now : perfOut, wall: wall == null ? Date.now() : wall, at: now };
+        lastOk = now;
+        return put('anchor', 'a', { a: a, doc: doc, perf: anchorAt.perf, out: anchorAt.out, wall: anchorAt.wall });
+    }
+    // The anchor the server put in the page: no request of its own (performance review). Fetched when the page has none for this phone.
+    function anchorNow() {
+        return get('keys', 'k').then(function (k) {
+            var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null, a = C.anchor;
+            if (!k || !k.device_id || k.user !== C.user || !a || a.device_id !== k.device_id || a.doc !== doc || !nav || !(nav.requestStart > 0) || !(nav.responseStart >= nav.requestStart)) return refreshAnchor();
+            var origin = performance.timeOrigin || (Date.now() - performance.now());
+            return keepAnchor(a, nav.requestStart, nav.responseStart, origin + nav.requestStart);
+        }).catch(function () { return refreshAnchor(); });
     }
     function refreshAnchor(retry) {
         return get('keys', 'k').then(function (k) {
@@ -116,7 +138,7 @@
             var same = a.doc === doc && anchorAt;
             var p = {
                 uuid: uuid(), type: type, anchor: a.a, anchor_phone_ms: Math.round(a.wall), press_doc: doc,
-                mono_ms: same ? Math.round(pressPerf - a.perf) : 0, wall_ms: Math.round(pressMs - a.wall), phone_press_ms: pressMs,
+                mono_ms: same ? Math.round(pressPerf - (type === 'sign_out' && a.out != null ? a.out : a.perf)) : 0, wall_ms: Math.round(pressMs - a.wall), phone_press_ms: pressMs,
                 lat: loc.lat, lng: loc.lng, acc: loc.acc, loc_ts: loc.ts, face: face ? { d: face } : null
             };
             var raw = JSON.stringify(p), data = new TextEncoder().encode(raw), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -168,6 +190,8 @@
         f.removeAttribute('data-wfo-offline');
         e.preventDefault(); e.stopImmediatePropagation();
         if (COPY) { offlineGo(f); return; }
+        // The server answered this page less than 15 s ago: no extra check before an online Sign In (performance review).
+        if (navigator.onLine && performance.now() - lastOk < 15000) { again(f); return; }
         reachable(3000).then(function (ok) { if (ok) again(f); else offlineGo(f); });
     }, true);
 
@@ -335,10 +359,14 @@
             paint();
             if (COPY || !navigator.onLine) return;
             if (!installed) { flush(); return; }
-            refreshAnchor().then(flush);
-            setInterval(function () { if (navigator.onLine) refreshAnchor(); }, 300000);
+            anchorNow().then(flush);
+            // A page left open: a new anchor every 30 minutes, or when it comes back to the front after 5 (performance review: was 5).
+            setInterval(function () { if (navigator.onLine) refreshAnchor(); }, 1800000);
             setInterval(flush, 60000);
-            document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && navigator.onLine) refreshAnchor().then(flush); });
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+                (anchorAt && performance.now() - anchorAt.at < 300000 ? Promise.resolve() : refreshAnchor()).then(flush);
+            });
         }).catch(function () {});
         window.addEventListener('online', function () { if (!COPY) (installed ? refreshAnchor() : Promise.resolve()).then(flush); });
     }

@@ -485,6 +485,9 @@ trait EWS_Offline_Mode_Trait {
 
     /** Presses are kept like refused Sign In attempts (§2): their days when attempts are kept, otherwise 90 (review 3.31.183). */
     private function offline_mode_cleanup(){
+        // Once a day, not every 5 minutes (performance review).
+        if(get_transient('ews_offline_cleanup'))return;
+        set_transient('ews_offline_cleanup',1,DAY_IN_SECONDS);
         $ev=$this->evidence_settings();
         $this->offline_store()->deleteBefore(date('Y-m-d H:i:s',current_time('timestamp')-(!empty($ev['attempts'])?(int)$ev['attempt_days']:90)*DAY_IN_SECONDS),500);
     }
@@ -509,12 +512,24 @@ trait EWS_Offline_Mode_Trait {
     }
 
     /** The offline presses behind a correction, as the manager's card shows them (§1 Phase 2). @return list<array<string,mixed>> */
+    /** @var array<int,list<object>>|null presses of the corrections on the page, read at once (offline_press_prefetch) */
+    private $ews_offline_prefetched=null;
+
+    /** @param list<int> $ids correction ids (0 = not offline) */
+    private function offline_press_prefetch(array $ids){
+        $ids=array_values(array_filter(array_map('intval',$ids)));
+        if(!$ids||!$this->offline_store()->exists())return;
+        $this->ews_offline_prefetched=$this->offline_store()->pressesForCorrections($ids)+array_fill_keys($ids,[]);
+    }
+
     private function offline_press_evidence($correction_id){
         if(!$this->offline_store()->exists())return [];
         $labels=['time'=>__('Time proven','workforce-one'),'location'=>__('Location','workforce-one'),'face'=>__('Face check','workforce-one'),
             'delay'=>__('Arrived within the longest delay','workforce-one'),'contact'=>__('Within 2 hours of the last connection','workforce-one')];
         $out=[];
-        foreach($this->offline_store()->pressesForCorrections([(int)$correction_id])[(int)$correction_id]??[] as $p){
+        $cid=(int)$correction_id;
+        $rows=isset($this->ews_offline_prefetched[$cid])?$this->ews_offline_prefetched[$cid]:($this->offline_store()->pressesForCorrections([$cid])[$cid]??[]);
+        foreach($rows as $p){
             $c=json_decode((string)$p->checks,true);$checks=[];
             foreach((array)($c['checks']??[]) as $ck)if(is_array($ck)&&isset($labels[$ck[0]??'']))$checks[]=[$labels[$ck[0]],!empty($ck[1])];
             $loc=$p->latitude!==null?($p->location_status==='inside'?__('inside the work location','workforce-one'):($p->location_status==='outside'?__('outside the work location','workforce-one'):__('recorded','workforce-one')))
@@ -558,7 +573,17 @@ trait EWS_Offline_Mode_Trait {
     private function offline_mode_app_config(){
         if(!$this->offline_mode_enabled()||!is_user_logged_in()||!$this->current_employee())return [];
         $view=sanitize_key(wp_unslash($_GET['ews_view']??'dashboard')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page is shown
-        return ['user'=>get_current_user_id(),'url'=>admin_url('admin-post.php'),'nonce'=>wp_create_nonce('ews_offline'),'ping'=>add_query_arg('ews_pwa','ping',home_url('/')),
+        $uid=get_current_user_id();
+        // The server's time for this page, in the page (performance review: no request of its own on every page). The page's own id
+        // comes from here too; a saved copy opened offline makes a new one and never uses this anchor.
+        $doc=wp_generate_uuid4();$anchor=null;
+        $dev=$this->offline_store()->exists()?$this->offline_store()->activeDevice($uid):null;
+        if($dev){
+            $anchor=$this->offline_anchor_for($uid,(int)$dev->id,$doc)['anchor'];
+            // A contact only from the installed app (its cookie): a computer opening the app is not the phone.
+            if(!empty($_COOKIE['wfo_app']))$this->offline_store()->touchDevice((int)$dev->id,current_time('mysql'),$doc,0,(int)$anchor['server_ms'],$this->offline_keep_ms());
+        }
+        return ['user'=>$uid,'doc'=>$doc,'anchor'=>$anchor,'url'=>admin_url('admin-post.php'),'nonce'=>wp_create_nonce('ews_offline'),'ping'=>add_query_arg('ews_pwa','ping',home_url('/')),
             'rendered'=>(int)floor(microtime(true)*1000),'face_files'=>(array)($this->offline_mode_sw_config()['face']??[]),'view'=>$view,'pages'=>OfflineMode::PAGES,'locale'=>str_replace('_','-',determine_locale()),
             'script'=>$this->pwa_plugin_root().'assets/js/offline-mode.js?ver='.(defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'0'),
             't'=>[

@@ -25,6 +25,9 @@ script, no table is made and the Sign In / Out page works as before.
   kept before still arrive. Log out revokes that phone's key, a new password every phone's; Log out with a press not sent asks
   first ("Stay" / "Log out anyway"). Presses are kept like refused Sign In attempts (their days, or 90).
 - While it is on, the 3.31.92 "attempt sent later" note is not used (the press itself is sent instead).
+- **Performance** (review before release): the server's time comes inside the app page, so opening a page costs no extra request;
+  a Sign In right after the page opened skips the "is the server there?" check; a page left open asks for a new time every 30
+  minutes instead of 5; the cleanup runs once a day on an indexed column; the correction cards read their offline presses at once.
 - **Turned off after being on** (owner, cards): nothing recorded changes and the tables are kept.
   - Before saving, Features shows what it leaves: the Sign Outs waiting for their Sign In and the phones set up.
   - Waiting Sign Outs become Sign In attempts (evidence for the manager, not attendance), and the employee is told.
