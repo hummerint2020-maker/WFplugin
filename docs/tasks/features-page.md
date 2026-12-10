@@ -112,3 +112,31 @@ differ); one per unguarded group; evidence attempts vs photo; Gemini key alone; 
 off → offline mode off with its switch-off; My approvals or Week lock off closes change requests; an error in X writes nothing;
 a non-admin's offline-mode or WhatsApp post changes nothing; a department tab leaves the company and other departments unchanged;
 a Golden trace for the legacy full post. Existing e2e files that post the Features form (36) keep passing.
+
+## Proposed solution (2026-12-10)
+- **One section registry** (a single file): for each of the 36 sections its tab, Arabic and English names and keywords (search), its
+  fields, its validator and saver, what runs after it is saved, and whether it needs attention (summary). The page and the save
+  handler both read it, so a new feature is one entry and cannot be left unguarded.
+- **Every Save posts its section key**; the handler strips the post to that section's fields, validates and saves that section only.
+  The legacy full post (no key) keeps working as today.
+- **Shared and nested:** sign-in evidence split into the attempts part and the photo part (each merged over the saved value); the
+  Gemini key moves into the Schedule planner card; the Leave page gets its own guard; schedule change becomes its own section inside
+  the Week lock card (same permission).
+- **Dependencies:** switching on a feature that needs another shows the reason in its card with a link to that card; switching off a
+  feature another one needs runs the dependent's switch-off (offline mode) and the request closing (schedule change) after the save.
+- **Errors** show inside the card, with the field marked; a feature that is off never blocks its save because of its own fields.
+- **Summary** ("25 of 36 on" + what needs attention, each linking to its card) and **search** (in the browser, Arabic and English,
+  with keywords) come from the registry.
+- **Unsaved changes:** a warning when leaving the tab or the page.
+
+## Owner's decisions on the solution (cards, 2026-12-10) — binding
+- **Dependent feature switched off** (e.g. Corrections off while offline mode is on): **a confirmation first**, naming what else
+  goes off and what is pending ("offline mode too: 3 presses waiting"); on yes both go off and both are audited.
+- **Audit:** **one row per setting that actually changed**: section, setting, before → after. Nothing changed: no row.
+- **Saving a section:** **without a reload**; "Saved ✓" beside its button and the summary updates. Without JavaScript: a normal post
+  that comes back to the same tab and card.
+- **Rollout: two releases, replacing the old page:**
+  - **3.31.184 (safety, nothing visible changes):** the registry, a guard for every section, per-section saving on the server,
+    the dependency and request-closing hooks, the per-change audit, one test per section ("saving X changes only X"), a Golden
+    trace for the full post, and the e2e that resets settings fixed.
+  - **3.31.185 (the page):** tabs + search (layout C), a Save per card, the summary, the confirmation and the unsaved-changes warning.
