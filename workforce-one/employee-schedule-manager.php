@@ -26,6 +26,14 @@ if (version_compare(PHP_VERSION, '7.4', '<')) {
     return;
 }
 
+// The installed app's offline screen asks "are you back?" with ?ews_pwa=ping (3.31.182, review): answered here, while the plugins load,
+// so it never waits for the rest of WordPress (init jobs, the front page's query). The same empty answer as before.
+if (($_GET['ews_pwa'] ?? '') === 'ping' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && !is_admin() && !(defined('WP_CLI') && WP_CLI)) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a public "is the server up" check, no data
+    nocache_headers();
+    status_header(204);
+    exit;
+}
+
 require_once __DIR__ . '/src/autoload.php';
 add_filter('dbdelta_queries', ['WorkforceOne\\Support\\SchemaSql', 'filterQueries']); // one column or key per line for dbDelta (3.31.73)
 require_once __DIR__ . '/includes/trait-core.php';

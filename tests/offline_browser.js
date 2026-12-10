@@ -22,7 +22,7 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
 
   // The server "down" or "slow" for the app page and the ping, switched by a flag file.
   const MU = "WPMU_PLUGIN_DIR.'/ews-e2e-offline.php'";
-  php("$d=WPMU_PLUGIN_DIR; if(!is_dir($d)) wp_mkdir_p($d); file_put_contents(" + MU + ", '<?php $f=__DIR__.\"/ews-e2e-offline.flag\"; $u=$_SERVER[\"REQUEST_URI\"]??\"\"; if(is_file($f)){ $m=trim((string)file_get_contents($f)); $app=strpos($u,\"/app/\")===0 || strpos($u,\"ews_pwa=ping\")!==false; if($m===\"cut\" && ($app || strpos($u,\"admin-post.php\")!==false)){ header(\"Content-Length: 5\"); header(\"Content-Length: 9\", false); exit(\"gone!\"); } if($app && $m===\"slow\"){sleep(7);} elseif($app && $m===\"down\"){status_header(503); exit(\"down\");} }');");
+  php("$d=WPMU_PLUGIN_DIR; if(!is_dir($d)) wp_mkdir_p($d); file_put_contents(" + MU + ", '<?php $f=__DIR__.\"/ews-e2e-offline.flag\"; $u=$_SERVER[\"REQUEST_URI\"]??\"\"; if(is_file($f)){ $m=trim((string)file_get_contents($f)); $app=strpos($u,\"/app/\")===0 || strpos($u,\"ews_pwa=ping\")!==false; if($m===\"cut\" && ($app || strpos($u,\"admin-post.php\")!==false)){ header(\"Content-Length: 5\"); header(\"Content-Length: 9\", false); exit(\"gone!\"); } if($m===\"slowping\" && strpos($u,\"ews_pwa=ping\")!==false){sleep(6);} if($app && $m===\"slow\"){sleep(7);} elseif($app && $m===\"down\"){status_header(503); exit(\"down\");} }');");
   const server = mode => php(mode ? "file_put_contents(WPMU_PLUGIN_DIR.'/ews-e2e-offline.flag','" + mode + "');" : "@unlink(WPMU_PLUGIN_DIR.'/ews-e2e-offline.flag');");
   server('');
   const EID = Number(php("global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare(\"SELECT id FROM {$wpdb->prefix}ews_employees WHERE wp_user_id=%d\",get_user_by('login','emp1')->ID));"));
@@ -162,6 +162,14 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   await page.waitForSelector('#ews-back-online', { timeout: 15000 }).catch(() => {});
   took = Date.now() - t1;
   check('...and "back online" from the phone starts a new check at once, even while one hangs', (await text('#ews-back-online')) === 'You are back online.' && took < 3500, took);
+  // A working server that answers the check in 6 s (busy, review 3.31.182): the limit grows (4, 8, 15 s), so the page still comes back.
+  server('down');
+  await page.goto(B + '/app/?ews_view=schedule').catch(() => {});
+  await page.waitForFunction(() => { const m = document.getElementById('wfo-offline'); return m && m.getAttribute('data-state') === 'down'; }, null, { timeout: 15000 }).catch(() => {});
+  server('slowping');
+  await page.waitForSelector('#ews-back-online', { timeout: 40000 }).catch(() => {});
+  check('a server answering the check in 6 s: the page still comes back (the limit grows), never stuck on the screen', (await text('#ews-back-online')) === 'You are back online.', page.url());
+  server('');
   await page.waitForTimeout(3000);
 
   // ------------------------------------------------------------ texts from Features reach the phone

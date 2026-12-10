@@ -120,15 +120,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-app
   // Back as soon as the server answers: the page the employee was opening, or the app after a form.
   // Each check gives up after 4 s (3.31.182): when the network comes back, some phones keep a dead connection and a check on it
   // never answers, which held the screen for a minute or two ("the server is down"). "Back online" and Try again start a new one.
-  var cur=null;
+  // The limit grows while the server stays slow (4, 8, then 15 s; review: a working server answering in 5 s must still bring the page
+  // back), and starts at 4 s again when the phone says it is back online or Try again is pressed. Once the page is opening, nothing
+  // starts it again (review: a second location.replace would cancel a slow page load every 5 s).
+  var cur=null,tries=0,leaving=false;
   function back(now){
-    if(cur&&!now)return;
+    if(leaving||(cur&&!now))return;
+    if(now)tries=0;
     if(cur){try{if(cur.c)cur.c.abort();}catch(e){}clearTimeout(cur.t);}
     var me={c:typeof AbortController==='function'?new AbortController():null};cur=me;
     var done=function(){if(cur!==me)return false;clearTimeout(me.t);cur=null;return true;};
-    me.t=setTimeout(function(){if(done()){try{if(me.c)me.c.abort();}catch(e){}draw();}},4000);
-    fetch(C.ping+(C.ping.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:me.c?me.c.signal:undefined}).then(function(r){
+    me.t=setTimeout(function(){if(done()){try{if(me.c)me.c.abort();}catch(e){}draw();}},[4000,8000,15000][Math.min(tries++,2)]);
+    fetch(C.ping+(C.ping.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store',credentials:'omit',signal:me.c?me.c.signal:undefined}).then(function(r){
       if(!done())return;if(!r.ok){draw();return;}
+      leaving=true;
       try{sessionStorage.setItem('ewsCameBack','1');}catch(e){}
       location.replace(/admin-post\.php/.test(location.pathname)||location.pathname.indexOf('ews_pwa')>=0||/[?&]ews_pwa=offline/.test(location.search)?C.app:location.href);
     }).catch(function(){if(done())draw();});
