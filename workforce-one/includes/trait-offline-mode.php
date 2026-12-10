@@ -97,7 +97,9 @@ trait EWS_Offline_Mode_Trait {
         $id=$this->offline_store()->registerDevice($uid,(int)$emp->id,$uuid,(string)$key,$label,current_time('mysql'));
         if(!$id)$this->offline_json(['ok'=>false,'error'=>'save'],500);
         if(!$was||(int)$was->id!==$id)$this->audit('offline_device_registered','employee',(int)$emp->id,$emp->name.' / '.$label.($was?' (replaces '.$was->label.')':''));
-        $this->offline_json(['ok'=>true,'device_id'=>$id]+$this->offline_anchor_for($uid,$id,(string)wp_unslash($_POST['doc']??'')));
+        $an=$this->offline_anchor_for($uid,$id,(string)wp_unslash($_POST['doc']??''));
+        $this->offline_store()->touchDevice($id,current_time('mysql'),(string)$an['anchor']['doc'],0,(int)$an['anchor']['server_ms'],$this->offline_keep_ms());
+        $this->offline_json(['ok'=>true,'device_id'=>$id]+$an);
     }
 
     /** A server-signed time for the phone (§5.2): presses offline count from it. Each one is also a contact (owner Q2). */
@@ -108,15 +110,31 @@ trait EWS_Offline_Mode_Trait {
         $uid=get_current_user_id();$dev=$this->offline_store()->activeDevice($uid);
         if(!$dev||(int)$dev->id!==absint($_POST['device_id']??0))$this->offline_json(['ok'=>false,'error'=>'device'],403);
         $doc=preg_replace('/[^0-9a-f-]/','',strtolower((string)wp_unslash($_POST['doc']??'')));
-        $this->offline_store()->touchDevice((int)$dev->id,current_time('mysql'),substr($doc,0,36),(int)($_POST['perf']??0));
-        $this->offline_json(['ok'=>true]+$this->offline_anchor_for($uid,(int)$dev->id,$doc));
+        $an=$this->offline_anchor_for($uid,(int)$dev->id,$doc);
+        $this->offline_store()->touchDevice((int)$dev->id,current_time('mysql'),substr($doc,0,36),(int)($_POST['perf']??0),(int)$an['anchor']['server_ms'],$this->offline_keep_ms());
+        $this->offline_json(['ok'=>true]+$an);
+    }
+
+    /** Log out on this phone (the phone script asks first): only this phone's key stops (review 3.31.183: not every phone of the person). */
+    public function offline_device_revoke(){
+        if(!is_user_logged_in())$this->offline_json(['ok'=>false,'error'=>'login'],401);
+        check_ajax_referer('ews_offline','_wpnonce');
+        $dev=$this->offline_store()->device(absint($_POST['device_id']??0));
+        if(!$dev||(int)$dev->user_id!==get_current_user_id())$this->offline_json(['ok'=>false,'error'=>'device'],403);
+        if($this->offline_store()->revokeDevice((int)$dev->id,'logout',current_time('mysql')))$this->audit('offline_device_revoked','user',get_current_user_id(),'Offline phone key revoked: logout ('.$dev->label.')');
+        $this->offline_json(['ok'=>true]);
+    }
+
+    /** How long the contacts of a phone are kept: the longest delay and the 2 hours before it. */
+    private function offline_keep_ms(){
+        return ((int)$this->offline_mode_settings()['max_delay_hours']*3600+OfflineMode::LAST_CONTACT_SECONDS)*1000;
     }
 
     /** @return array{anchor:array<string,mixed>} */
     private function offline_anchor_for($uid,$device_id,$doc){
         $doc=substr(preg_replace('/[^0-9a-f-]/','',strtolower((string)$doc)),0,36);
         $ms=(int)floor(microtime(true)*1000);
-        $a=['uid'=>(int)$uid,'device_id'=>(int)$device_id,'server_ms'=>$ms,'doc'=>$doc,'exp'=>$ms+2*DAY_IN_SECONDS*1000];
+        $a=['uid'=>(int)$uid,'device_id'=>(int)$device_id,'server_ms'=>$ms,'doc'=>$doc,'exp'=>$ms+4*DAY_IN_SECONDS*1000];   // past the longest delay (72 h) and the 2 hours before it
         $a['sig']=$this->offline_anchor_sig($a);
         return ['anchor'=>$a];
     }
@@ -144,11 +162,10 @@ trait EWS_Offline_Mode_Trait {
         $uid=get_current_user_id();
         if(!$this->offline_mode_enabled()){
             // Switched off while a phone held presses (§5.9): the phone forgets them; nothing becomes attendance.
-            $this->audit('offline_press_off','employee',0,'Offline presses received while offline mode is off: '.count($body['presses']).' dropped');
             $this->offline_json(['ok'=>true,'results'=>array_map(function($p){$pl=json_decode((string)($p['payload']??''),true);return ['uuid'=>(string)($pl['uuid']??''),'outcome'=>'off','message'=>__('Offline mode is off: this press was not recorded. Sign In again with the internet on.','workforce-one')];},array_slice($body['presses'],0,Rules::QUEUE))]);
         }
         $emp=$this->current_employee();
-        $dev=$this->offline_store()->activeDevice($uid);
+        if(!$emp)$this->offline_json(['ok'=>false,'error'=>'employee'],403);
         $receivedMs=(int)floor(microtime(true)*1000);
         $uploadMs=(int)($body['phone_upload_ms']??0);
         $items=[];
@@ -158,34 +175,58 @@ trait EWS_Offline_Mode_Trait {
         }
         usort($items,function($a,$b){return (int)($a['pl']['phone_press_ms']??0)<=>(int)($b['pl']['phone_press_ms']??0);});
         $out=[];
-        foreach($items as $it)$out[]=$this->offline_press_one($emp,$dev,$it['pl'],$it['sig'],$it['raw'],$receivedMs,$uploadMs);
+        $this->offline_invalid=0;
+        foreach($items as $it)$out[]=$this->offline_press_one($emp,$it['pl'],$it['sig'],$it['raw'],$receivedMs,$uploadMs);
+        // One audit row per upload, however many presses were dropped (review: no flood of rows).
+        if($this->offline_invalid)$this->audit('offline_press_invalid','employee',$emp?(int)$emp->id:0,($emp?$emp->name:'user #'.$uid).' / '.$this->offline_invalid.' press(es) that could not be verified (device, signature or anchor) dropped');
         $this->offline_json(['ok'=>true,'results'=>$out]);
     }
 
+    /** @var int presses dropped as invalid in this upload */
+    private $offline_invalid=0;
+
+    /**
+     * The phone that signed a press: the anchor's device, this person's, still valid, or revoked by a newer phone or Log out after
+     * the anchor was given (review 3.31.183 #1: presses kept before must still arrive). A new password revokes them all.
+     */
+    private function offline_press_device($uid,array $a){
+        $dev=$this->offline_store()->device((int)($a['device_id']??0));
+        if(!$dev||(int)$dev->user_id!==(int)$uid)return null;
+        if($dev->revoked_at===null)return $dev;
+        if(!in_array((string)$dev->revoked_reason,['replaced','logout'],true))return null;
+        $revokedMs=((int)strtotime((string)$dev->revoked_at)-$this->offline_local_offset())*1000;
+        return (int)($a['server_ms']??0)<$revokedMs?$dev:null;
+    }
+
     /** @param array<string,mixed> $pl @return array{uuid:string,outcome:string,message:string} */
-    private function offline_press_one($emp,$dev,array $pl,$sig,$raw,$receivedMs,$uploadMs){
+    private function offline_press_one($emp,array $pl,$sig,$raw,$receivedMs,$uploadMs){
         $uid=get_current_user_id();
         $uuid=strtolower(preg_replace('/[^0-9a-fA-F-]/','',(string)($pl['uuid']??'')));
         $type=($pl['type']??'')==='sign_out'?'sign_out':'sign_in';
         $answer=function($outcome,$message)use($uuid){return ['uuid'=>$uuid,'outcome'=>$outcome,'message'=>$message];};
         $a=is_array($pl['anchor']??null)?$pl['anchor']:[];
-        $valid=$emp&&$dev&&strlen($uuid)===36&&EcdsaVerify::verify((string)$raw,(string)$sig,(string)$dev->public_key)
+        $dev=$this->offline_press_device($uid,$a);
+        $valid=$emp&&$dev&&(int)($a['exp']??0)>=$receivedMs&&strlen($uuid)===36&&EcdsaVerify::verify((string)$raw,(string)$sig,(string)$dev->public_key)
             &&isset($a['sig'])&&hash_equals($this->offline_anchor_sig($a),(string)$a['sig'])&&(int)($a['uid']??0)===$uid&&(int)($a['device_id']??0)===(int)$dev->id;
         if(!$valid){
-            $this->audit('offline_press_invalid','employee',$emp?(int)$emp->id:0,($emp?$emp->name:'user #'.$uid).' / a press that could not be verified (device, signature or anchor) was dropped');
+            $this->offline_invalid++;
             return $answer('invalid',__('This press could not be checked and was not recorded. Sign In again.','workforce-one'));
         }
         $store=$this->offline_store();
         $known=$store->pressByUuid($uid,$uuid);
-        if($known)return $answer($known->decision==='processing'?'in_progress':(string)$known->decision,$this->offline_press_message($known));
+        // A press left half-way by a request that died (more than a minute ago) is taken again (review 3.31.183 #7).
+        $retake=$known&&$known->decision==='processing'&&$store->reclaim((int)$known->id,date('Y-m-d H:i:s',current_time('timestamp')-60),current_time('mysql'));
+        if($known&&!$retake)return $answer($known->decision==='processing'?'in_progress':(string)$known->decision,$this->offline_press_message($known));
         $s=$this->offline_mode_settings();
-        $lastContactMs=$dev->last_contact_at?(int)strtotime((string)$dev->last_contact_at)*1000-($this->offline_local_offset()*1000):0;
+        $contacts=json_decode((string)($dev->contacts??''),true);
+        $contacts=is_array($contacts)?array_map('intval',$contacts):[];
+        if(!$contacts&&$dev->last_contact_at)$contacts=[((int)strtotime((string)$dev->last_contact_at)-$this->offline_local_offset())*1000];
         $t=Rules::time(['anchor_server_ms'=>(int)$a['server_ms'],'anchor_phone_ms'=>(int)($pl['anchor_phone_ms']??0),'anchor_doc'=>(string)($a['doc']??''),
             'press_doc'=>(string)($pl['press_doc']??''),'mono_ms'=>(int)($pl['mono_ms']??0),'wall_ms'=>(int)($pl['wall_ms']??0),'phone_press_ms'=>(int)($pl['phone_press_ms']??0),
-            'phone_upload_ms'=>$uploadMs],$receivedMs,(int)$s['max_delay_hours']*3600,$lastContactMs,$type,OfflineMode::LAST_CONTACT_SECONDS);
-        $unix=(int)floor($t['ms']/1000);$local=$unix+$this->offline_local_offset();
+            'phone_upload_ms'=>$uploadMs],$receivedMs,(int)$s['max_delay_hours']*3600,$contacts,$type,OfflineMode::LAST_CONTACT_SECONDS);
+        $unix=(int)floor($t['ms']/1000);$local=$unix+$this->offline_local_offset($unix);
         $num=function($k)use($pl){return isset($pl[$k])&&is_numeric($pl[$k])?(float)$pl[$k]:null;};
-        $id=$store->claim(['user_id'=>$uid,'employee_id'=>(int)$emp->id,'device_id'=>(int)$dev->id,'press_uuid'=>$uuid,'event_type'=>$type,
+        $id=$retake?(int)$known->id:$store->claim(['user_id'=>$uid,'employee_id'=>(int)$emp->id,'device_id'=>(int)$dev->id,'press_uuid'=>$uuid,'event_type'=>$type,
             'press_at'=>date('Y-m-d H:i:s',$local),'press_unix'=>$unix,'received_at'=>current_time('mysql'),'delay_s'=>(int)floor($t['delay_ms']/1000),'time_sure'=>$t['sure']?1:0,
             'anchor_server_ms'=>(int)$a['server_ms'],'anchor_doc'=>substr((string)($a['doc']??''),0,36),'press_doc'=>substr((string)($pl['press_doc']??''),0,36),
             'mono_ms'=>(int)($pl['mono_ms']??0),'wall_ms'=>(int)($pl['wall_ms']??0),'phone_press_ms'=>(int)($pl['phone_press_ms']??0),'phone_upload_ms'=>$uploadMs,
@@ -196,12 +237,23 @@ trait EWS_Offline_Mode_Trait {
         $face=$this->offline_face_state($emp,$pl['face']??null,$type);
         $press=$store->press($id);
         $press->checks_extra=['time_reasons'=>$t['reasons'],'face'=>$face];
-        return $answer(...$this->offline_press_decide($emp,$press,$t['reasons'],$t['sure'],$face));
+        $res=$this->offline_press_decide_locked($emp,$press,$t['reasons'],$t['sure'],$face);
+        return $res?$answer(...$res):$answer('in_progress','');
     }
 
     /** Seconds the site's local time is ahead of Unix time (current_time('timestamp') - time()). */
-    private function offline_local_offset(){
-        return (int)current_time('timestamp')-time();
+    /** The site's offset from UTC in seconds, at $unix (a press across a summer-time change keeps its own hour), or now. */
+    private function offline_local_offset($unix=null){
+        if($unix===null)return (int)current_time('timestamp')-time();
+        try{return (new \DateTime('@'.(int)$unix))->setTimezone(wp_timezone())->getOffset();}catch(\Exception $e){return (int)current_time('timestamp')-time();}
+    }
+
+    /**
+     * offline_press_decide() one employee at a time (review 3.31.183 #6: two decisions at once could both pass the monthly number).
+     * @return array{0:string,1:string}|null null: busy, the press stays "processing" and the phone sends it again
+     */
+    private function offline_press_decide_locked($emp,$press,array $timeReasons,$sure,$face){
+        return $this->ews_with_lock('offline_'.(int)$emp->id,function()use($emp,$press,$timeReasons,$sure,$face){return $this->offline_press_decide($emp,$press,$timeReasons,$sure,$face);},null);
     }
 
     /** not_required | matched | failed | replay | missing */
@@ -228,7 +280,7 @@ trait EWS_Offline_Mode_Trait {
      */
     private function offline_press_decide($emp,$press,array $timeReasons,$sure,$face){
         $store=$this->offline_store();$s=$this->offline_mode_settings();
-        $local=(int)$press->press_unix+$this->offline_local_offset();
+        $local=(int)$press->press_unix+$this->offline_local_offset((int)$press->press_unix);
         $cmd=new AttendanceCommand($press->event_type==='sign_out'?AttendanceCommand::SIGN_OUT:AttendanceCommand::SIGN_IN);
         $cmd->latitude=$press->latitude!==null?(float)$press->latitude:null;$cmd->longitude=$press->longitude!==null?(float)$press->longitude:null;
         $cmd->accuracy=$press->accuracy!==null?(float)$press->accuracy:null;$cmd->locationTimestampMs=$press->location_ts!==null?(int)$press->location_ts:null;
@@ -359,20 +411,27 @@ trait EWS_Offline_Mode_Trait {
             $day=$this->cx_day((int)$emp->id,(string)$p->work_date);
             $expired=strtotime((string)$p->received_at)<current_time('timestamp')-(int)$s['max_delay_hours']*3600;
             if($day['in']){
+                // Taken first, so two runs never decide it twice (review 3.31.183 #6).
+                if(!$store->claimWaiting((int)$p->id))continue;
                 $prev=wp_get_current_user();wp_set_current_user((int)$emp->wp_user_id);
                 $c=json_decode((string)$p->checks,true);
-                $this->offline_press_decide($emp,$p,(array)($c['time_reasons']??[]),(bool)$p->time_sure,(string)$p->face);
+                $res=$this->offline_press_decide_locked($emp,$p,(array)($c['time_reasons']??[]),(bool)$p->time_sure,(string)$p->face);
+                if($res===null)$store->finish((int)$p->id,['decision'=>'waiting']);   // busy: the next run
                 wp_set_current_user($prev?(int)$prev->ID:0);
-            }elseif($expired){
+            }elseif($expired&&!$this->cx_pending_for_day((int)$emp->id,(string)$p->work_date)){
+                // Not while that day's Sign In is still with the manager (review 3.31.183 #5): it waits for the decision.
                 $store->finish((int)$p->id,['decision'=>'refused','reason'=>'no_sign_in']);
                 $this->audit('offline_press_waiting_expired','employee',(int)$emp->id,$emp->name.' / Sign Out '.$p->press_at.' (offline): no Sign In arrived');
                 $this->offline_press_result($emp,$store->press((int)$p->id));
             }
         }
+        // Kept like refused Sign In attempts (§2): their days when attempts are kept, otherwise 90 (review 3.31.183: never cleaned).
+        $ev=$this->evidence_settings();
+        $store->deleteBefore(date('Y-m-d H:i:s',current_time('timestamp')-(!empty($ev['attempts'])?(int)$ev['attempt_days']:90)*DAY_IN_SECONDS),500);
     }
 
-    /** Logging out, a new password: the phone's key is no longer valid (§5.1). */
-    public function offline_mode_revoke_user($user_id,$why='logout'){
+    /** A new password: no phone of the person stays valid (§5.1). */
+    public function offline_mode_revoke_user($user_id,$why='password'){
         $uid=is_object($user_id)?(int)$user_id->ID:(int)$user_id;
         if(!$uid||!(bool)$this->option('ews_offline_mode')||!$this->offline_store()->exists())return;
         if($this->offline_store()->revokeDevices($uid,(string)$why,current_time('mysql')))$this->audit('offline_device_revoked','user',$uid,'Offline phone key revoked: '.$why);
@@ -429,7 +488,7 @@ trait EWS_Offline_Mode_Trait {
         if(!$this->offline_mode_enabled()||!is_user_logged_in()||!$this->current_employee())return [];
         $view=sanitize_key(wp_unslash($_GET['ews_view']??'dashboard')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page is shown
         return ['user'=>get_current_user_id(),'url'=>admin_url('admin-post.php'),'nonce'=>wp_create_nonce('ews_offline'),'ping'=>add_query_arg('ews_pwa','ping',home_url('/')),
-            'rendered'=>(int)floor(microtime(true)*1000),'view'=>$view,'pages'=>OfflineMode::PAGES,'locale'=>str_replace('_','-',determine_locale()),
+            'rendered'=>(int)floor(microtime(true)*1000),'face_files'=>(array)($this->offline_mode_sw_config()['face']??[]),'view'=>$view,'pages'=>OfflineMode::PAGES,'locale'=>str_replace('_','-',determine_locale()),
             'script'=>$this->pwa_plugin_root().'assets/js/offline-mode.js?ver='.(defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'0'),
             't'=>[
                 'saved'=>/* translators: 1: Sign In / Sign Out, 2: time */__('%1$s saved on this phone at %2$s. It will be sent when you are back online. It is not recorded yet.','workforce-one'),
@@ -446,7 +505,7 @@ trait EWS_Offline_Mode_Trait {
                 'card_title'=>__('This phone','workforce-one'),
                 'card_on'=>__('Ready for Sign In / Out without internet.','workforce-one'),
                 'card_off'=>__('Not set up yet: it is set up the next time the app opens online.','workforce-one'),
-                'card_unsupported'=>__('This browser cannot keep presses offline.','workforce-one'),
+                'card_unsupported'=>__('Sign In / Out without internet works in the app added to the Home Screen.','workforce-one'),
                 'card_queue'=>/* translators: %d: number of presses */__('Waiting to send: %d','workforce-one'),
                 'card_storage'=>__('Kept on this phone even when storage is low','workforce-one'),
                 'card_nopages'=>__('Don\'t keep my pages on this phone','workforce-one'),

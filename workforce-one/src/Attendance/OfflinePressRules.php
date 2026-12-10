@@ -31,11 +31,12 @@ final class OfflinePressRules
     /**
      * The press time and whether it is proven.
      * $p: anchor_server_ms, anchor_phone_ms, anchor_doc, press_doc, mono_ms, wall_ms, phone_press_ms, phone_upload_ms.
-     * $lastContactMs: the device's last server contact after the anchor (0: none). $type: sign_in | sign_out.
-     * @param array<string,mixed> $p @return array{ms:int,sure:bool,reasons:list<string>,delay_ms:int}
+     * $contacts: the device's server contacts (Unix ms; an int = only the last one, 0: none). $type: sign_in | sign_out.
+     * @param array<string,mixed> $p @param int|list<int> $contacts @return array{ms:int,sure:bool,reasons:list<string>,delay_ms:int}
      */
-    public static function time(array $p, int $receivedMs, int $maxDelayS, int $lastContactMs, string $type, int $contactWindowS): array
+    public static function time(array $p, int $receivedMs, int $maxDelayS, $contacts, string $type, int $contactWindowS): array
     {
+        $contacts = array_values(array_filter(array_map('intval', is_array($contacts) ? $contacts : [$contacts])));
         $anchor = (int) ($p['anchor_server_ms'] ?? 0);
         $mono = (int) ($p['mono_ms'] ?? 0);
         $wall = (int) ($p['wall_ms'] ?? 0);
@@ -60,10 +61,12 @@ final class OfflinePressRules
         if ($ms < $anchor || $ms > $receivedMs) { $reasons[] = 'time_unproven'; $ms = max($anchor, min($ms, $receivedMs)); }
         if ($receivedMs - $ms > $maxDelayS * 1000) $reasons[] = 'late';
         // Owner Q2: within 2 hours of the device's last server contact.
-        $before = max($anchor, $lastContactMs <= $ms ? $lastContactMs : 0);   // the last contact before the press
+        $before = $anchor;   // the last contact before the press
+        foreach ($contacts as $c) if ($c <= $ms && $c > $before) $before = $c;
         if ($ms - $before > $contactWindowS * 1000) $reasons[] = 'stale_contact';
-        // The device talked to the server after the press, apart from just before this upload: it was not offline.
-        if ($lastContactMs > $ms && $lastContactMs < $receivedMs - self::RECENT_MS) $reasons[] = 'was_online';
+        // The device talked to the server after the press, apart from just before this upload: it was not offline. Every contact
+        // counts, not only the last one (review 3.31.183: the upload's own contact always hid the earlier ones).
+        foreach ($contacts as $c) if ($c > $ms && $c < $receivedMs - self::RECENT_MS) { $reasons[] = 'was_online'; break; }
         $reasons = array_values(array_unique($reasons));
         $sure = !array_intersect($reasons, ['clock_changed', 'restarted', 'time_unproven', 'was_online']);
         return ['ms' => $ms, 'sure' => $sure, 'reasons' => $reasons, 'delay_ms' => max(0, $receivedMs - $ms)];
@@ -78,6 +81,8 @@ final class OfflinePressRules
     {
         if (!$needsLocation) return [true, ''];
         if ($lat === null || $lng === null) return [false, 'no_location'];
+        // Owner Q5: a Sign Out as online, where any position is accepted.
+        if ($type === 'sign_out') return [true, ''];
         if ($accuracy === null || $accuracy > LocationAssessment::MAX_ACCURACY_METERS) return [false, 'accuracy'];
         if ($fixMs === null || abs($pressMs - $fixMs) > self::FIX_AGE_MS) return [false, 'fix_age'];
         if ($integrity !== '' && $integrity !== 'verified') return [false, 'integrity'];

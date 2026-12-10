@@ -47,6 +47,7 @@ created_at DATETIME NOT NULL,
 last_contact_at DATETIME NULL,
 last_contact_doc CHAR(36) NULL,
 last_contact_perf BIGINT NULL,
+contacts TEXT NULL,
 revoked_at DATETIME NULL,
 revoked_reason VARCHAR(30) NULL,
 PRIMARY KEY  (id),
@@ -139,9 +140,36 @@ KEY depends_on (depends_on)
         return (int) $this->db->query($this->db->prepare("UPDATE {$this->devices} SET revoked_at=%s, revoked_reason=%s WHERE user_id=%d AND id<>%d AND revoked_at IS NULL", $now, substr($reason, 0, 30), $userId, $exceptId));
     }
 
-    public function touchDevice(int $id, string $now, string $doc, int $perf): void
+    public function touchDevice(int $id, string $now, string $doc, int $perf, int $serverMs = 0, int $keepMs = 0): void
     {
-        if ($id && $this->exists()) $this->db->update($this->devices, ['last_contact_at' => $now, 'last_contact_doc' => substr($doc, 0, 36), 'last_contact_perf' => $perf], ['id' => $id]);
+        if (!$id || !$this->exists()) return;
+        $row = ['last_contact_at' => $now, 'last_contact_doc' => substr($doc, 0, 36), 'last_contact_perf' => $perf];
+        if ($serverMs > 0) {
+            // Every contact within the longest delay is kept (review 3.31.183 #4): "online after the press" looks at all of them.
+            $was = json_decode((string) $this->db->get_var($this->db->prepare("SELECT contacts FROM {$this->devices} WHERE id=%d", $id)), true);
+            $list = array_values(array_filter(array_map('intval', is_array($was) ? $was : []), function ($m) use ($serverMs, $keepMs) { return $m > $serverMs - max(3600000, $keepMs); }));
+            $list[] = $serverMs;
+            $row['contacts'] = wp_json_encode(array_slice($list, -400));
+        }
+        $this->db->update($this->devices, $row, ['id' => $id]);
+    }
+
+    public function revokeDevice(int $id, string $reason, string $now): int
+    {
+        if (!$id || !$this->exists()) return 0;
+        return (int) $this->db->query($this->db->prepare("UPDATE {$this->devices} SET revoked_at=%s, revoked_reason=%s WHERE id=%d AND revoked_at IS NULL", $now, substr($reason, 0, 30), $id));
+    }
+
+    public function claimWaiting(int $id): bool
+    {
+        if (!$id || !$this->exists()) return false;
+        return (int) $this->db->query($this->db->prepare("UPDATE {$this->presses} SET decision='processing' WHERE id=%d AND decision='waiting'", $id)) === 1;
+    }
+
+    public function reclaim(int $id, string $createdBefore, string $now): bool
+    {
+        if (!$id || !$this->exists()) return false;
+        return (int) $this->db->query($this->db->prepare("UPDATE {$this->presses} SET created_at=%s WHERE id=%d AND decision='processing' AND created_at<%s", $now, $id, $createdBefore)) === 1;
     }
 
     public function claim(array $row): int

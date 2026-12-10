@@ -38,6 +38,8 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
 
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['geolocation'], geolocation: { latitude: 30.0444, longitude: 31.2357, accuracy: 20 } });
+  // The app added to the Home Screen (offline Sign In works there only): display-mode standalone.
+  await ctx.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = q => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} } : mm(q); });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => /Transition was aborted because of invalid state/.test(e.message) || errors.push(page.url() + ': ' + e.message));

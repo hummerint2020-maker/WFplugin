@@ -243,8 +243,9 @@ class EWS_Manager_V31_1 {
             add_action('admin_post_ews_offline_anchor',[$this,'offline_anchor']);
             add_action('admin_post_ews_offline_press',[$this,'offline_press_receive']);
             add_action('admin_post_nopriv_ews_offline_press',[$this,'offline_press_nopriv']);
-            add_action('wp_logout',[$this,'offline_mode_revoke_user']);
+            add_action('admin_post_ews_offline_device_revoke',[$this,'offline_device_revoke']);
             add_action('after_password_reset',function($user){$this->offline_mode_revoke_user($user,'password');});
+            add_action('wp_set_password',function($password,$user_id){$this->offline_mode_revoke_user($user_id,'password');},10,2);
             add_action('admin_post_ews_push_test',[$this,'push_test']);
             add_action('admin_post_ews_push_send_test',[$this,'push_send_test']);
             add_action('ews_push_deliver',[$this,'push_deliver'],10,2);

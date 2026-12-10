@@ -28,7 +28,17 @@ interface OfflineStore
     public function revokeDevices(int $userId, string $reason, string $now, int $exceptId = 0): int;
 
     /** The device's last contact with the server: when, in which page life (doc), and that page's performance.now(). */
-    public function touchDevice(int $id, string $now, string $doc, int $perf): void;
+    /** A contact: the anchor's server time (Unix ms) is added to the device's list, which keeps those of the last $keepMs. */
+    public function touchDevice(int $id, string $now, string $doc, int $perf, int $serverMs = 0, int $keepMs = 0): void;
+
+    /** One phone's key no longer valid (Log out on that phone). @return int rows changed */
+    public function revokeDevice(int $id, string $reason, string $now): int;
+
+    /** Takes a waiting press for deciding again; false when another run took it first. */
+    public function claimWaiting(int $id): bool;
+
+    /** Takes a press left "processing" since before $createdBefore (a request that died half-way); false when it is not. */
+    public function reclaim(int $id, string $createdBefore, string $now): bool;
 
     // ---------------------------------------------------------------- presses
 

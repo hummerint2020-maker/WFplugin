@@ -15,6 +15,8 @@
     var COPY = Number(window.WFO_OFFLINE_COPY) || 0;
     var MAX = 20;
     var supported = !!(window.indexedDB && window.crypto && crypto.subtle && window.TextEncoder);
+    // Only the installed app holds a key (review 3.31.183: a desktop browser registering would replace the phone's key).
+    var installed = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
     var doc = uuid();
     var anchorAt = null; // {perf, wall} when this page received its anchor
 
@@ -86,8 +88,9 @@
             if (!k || !k.device_id || k.user !== C.user) return register();
             return post('ews_offline_anchor', { device_id: k.device_id, doc: doc, perf: Math.round(performance.now()) }).then(function (j) {
                 if (j.ok) return keepAnchor(j.anchor);
-                // Another phone took over, or this one was revoked (Log out, password): set it up again, once.
-                if (j.error === 'device' && !retry) return del('keys', 'k').then(function () { return refreshAnchor(true); });
+                // Another phone took over, or this one was revoked: set it up again, once, but never while presses signed by this
+                // key are still waiting (the server still takes them; a new key could not read them).
+                if (j.error === 'device' && !retry) return queue().then(function (q) { if (q.length) return; return del('keys', 'k').then(function () { return refreshAnchor(true); }); });
             });
         }).catch(function () {});
     }
@@ -139,10 +142,19 @@
     }
     function isTimeForm(f) { var a = f && f.querySelector && f.querySelector('input[name="action"]'); return !!(a && a.value === 'ews31_time_event'); }
     function faceNeeded(f) { var m = document.querySelector('.ews-face-module[data-face-required="1"]'); return !!(m && f.classList.contains('ews-face-signin-form')); }
-    function faceKept() { return window.caches ? caches.keys().then(function (ks) { return ks.some(function (k) { return k.indexOf('wfo-face-v') === 0; }); }).catch(function () { return false; }) : Promise.resolve(false); }
+    // Every face file is on the phone (an empty cache is made even when fetching them failed).
+    function faceKept() {
+        var files = C.face_files || [];
+        if (!window.caches || !files.length) return Promise.resolve(false);
+        return Promise.all(files.map(function (u) { return caches.match(u, { ignoreSearch: true }); })).then(function (r) { return r.every(Boolean); }).catch(function () { return false; });
+    }
 
     var passing = false;
-    function again(f) { passing = true; try { if (f.requestSubmit) f.requestSubmit(); else f.submit(); } finally { passing = false; } }
+    // Sent again with its submit event, so the face check and the location gate run (f.submit() fires none: Safari before 16).
+    function again(f) {
+        passing = true;
+        try { if (f.requestSubmit) f.requestSubmit(); else { var b = f.querySelector('button:not([type=button])'); if (b) b.click(); else f.submit(); } } finally { passing = false; }
+    }
     function offlineGo(f) {
         if (!supported) { sheet(T.no_device, 'no'); return; }
         if (!faceNeeded(f)) { keep(f, null); return; }
@@ -152,7 +164,7 @@
     window.wfoOfflineFace = function (f, descriptor) { keep(f, descriptor); };
     document.addEventListener('submit', function (e) {
         var f = e.target;
-        if (passing || !isTimeForm(f)) return;
+        if (passing || !installed || !isTimeForm(f)) return;
         f.removeAttribute('data-wfo-offline');
         e.preventDefault(); e.stopImmediatePropagation();
         if (COPY) { offlineGo(f); return; }
@@ -196,8 +208,10 @@
                     q.sort(function (a, b) { return a.at - b.at; });
                     var last = q[q.length - 1].type, forms = actions.querySelectorAll('form');
                     Array.prototype.forEach.call(forms, function (f) {
-                        var t = (f.querySelector('input[name="event_type"]') || {}).value;
-                        if (t === 'sign_in' || t === 'sign_out') f.hidden = last === 'sign_in' ? t !== 'sign_out' : t !== 'sign_in';
+                        var t = (f.querySelector('input[name="event_type"]') || {}).value, b = f.querySelector('button');
+                        if (t !== 'sign_in' && t !== 'sign_out') return;
+                        f.hidden = last === 'sign_in' ? t !== 'sign_out' : t !== 'sign_in';
+                        if (!f.hidden && b) b.disabled = false;   // the page's own state is older than the press (the server decides)
                     });
                 }
             }
@@ -220,7 +234,7 @@
         bar.textContent = fmt(T.bar, when(Number(C.rendered) || COPY));
         var m = main(); m.insertBefore(bar, m.firstChild);
         Array.prototype.forEach.call(document.querySelectorAll('form'), function (f) {
-            if (isTimeForm(f)) return;
+            if (isTimeForm(f)) { if (installed && !document.getElementById('ews-location-gate')) { var b = f.querySelector('button'); if (b && !f.hidden) b.disabled = false; } return; }
             f.classList.add('wfo-om-off'); f.setAttribute('aria-disabled', 'true');
             Array.prototype.forEach.call(f.querySelectorAll('button,input[type=submit]'), function (b) { b.disabled = true; });
             if (!f.querySelector('.wfo-om-needs')) { var n = document.createElement('span'); n.className = 'wfo-om-needs'; n.textContent = T.needs; f.appendChild(n); }
@@ -249,7 +263,14 @@
     }
     function forget() {
         sw({ type: 'wfo-purge' });
+        // Only this phone's key stops (the person's other sessions are not touched).
+        var revoked = get('keys', 'k').then(function (k) {
+            if (!k || !k.device_id || !navigator.onLine) return;
+            return Promise.race([post('ews_offline_device_revoke', { device_id: k.device_id }), new Promise(function (ok) { setTimeout(ok, 2000); })]);
+        }).catch(function () {});
+        return revoked.then(function () {
         return Promise.all(['queue', 'anchor', 'session', 'keys'].map(function (n) { return clear(n).catch(function () {}); }));
+        });
     }
     document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a[href*="action=logout"]') : null;
@@ -272,7 +293,7 @@
             var k = r[0], q = r[1], kept = r[2], box = document.createElement('section'); box.className = 'wfo-om-card'; box.id = 'wfo-om-device';
             var h = document.createElement('h2'); h.textContent = T.card_title; box.appendChild(h);
             var line = function (t) { var p = document.createElement('p'); p.textContent = t; box.appendChild(p); };
-            line(!supported ? T.card_unsupported : (k && k.device_id && k.user === C.user ? T.card_on : T.card_off));
+            line(!supported || !installed ? T.card_unsupported : (k && k.device_id && k.user === C.user ? T.card_on : T.card_off));
             line(fmt(T.card_queue, q.length));
             line(T.card_storage + ': ' + (kept ? T.yes : T.no));
             var lab = document.createElement('label'), cb = document.createElement('input'), txt = document.createElement('span'), help = document.createElement('small');
@@ -299,12 +320,13 @@
             if (!COPY) session();
             paint();
             if (COPY || !navigator.onLine) return;
+            if (!installed) { flush(); return; }
             refreshAnchor().then(flush);
             setInterval(function () { if (navigator.onLine) refreshAnchor(); }, 300000);
             setInterval(flush, 60000);
             document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && navigator.onLine) refreshAnchor().then(flush); });
         }).catch(function () {});
-        window.addEventListener('online', function () { if (!COPY) refreshAnchor().then(flush); });
+        window.addEventListener('online', function () { if (!COPY) (installed ? refreshAnchor() : Promise.resolve()).then(flush); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

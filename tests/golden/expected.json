@@ -16,10 +16,11 @@
  "hooks_added": [
   "admin_post_ews_offline_anchor",
   "admin_post_ews_offline_device",
+  "admin_post_ews_offline_device_revoke",
   "admin_post_ews_offline_press",
   "admin_post_nopriv_ews_offline_press",
   "after_password_reset",
   "template_redirect",
-  "wp_logout"
+  "wp_set_password"
  ]
 }

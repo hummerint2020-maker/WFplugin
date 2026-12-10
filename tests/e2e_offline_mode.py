@@ -288,13 +288,29 @@ p_x, item_x = press(key, dict(A2, uid=UID + 1), 'sign_in', DOC)
 st, r = upload(emp, [item_x])
 check('an anchor for another person is invalid', r['results'][0]['outcome'] == 'invalid', r)
 
-# ---------------------------------------------------------------- Log out revokes the key
-emp.req('/app/?ews_view=time')
-_, pg, _ = emp.req('/app/?ews_view=profile')
-m = re.search(r'href="([^"]*action=logout[^"]*)"', pg)
-if m:
-    emp.req(m.group(1).replace('&amp;', '&').replace(B, ''))
-check('Log out revokes the phone key', q("SELECT COUNT(*) n FROM {p}ews_offline_devices WHERE user_id=%d AND revoked_at IS NULL" % UID)[0]['n'] in (0, '0') and audits('offline_device_revoked'))
+# ---------------------------------------------------------------- a newer phone, Log out on this phone, a new password
+key2 = keypair()
+st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_offline_device', '_wpnonce': c['nonce'], 'device_uuid': str(uuid.uuid4()), 'public_key': key2['spki'], 'doc': DOC})
+reg2 = json.loads(body)
+check('a second phone replaces the first', reg2.get('ok') and q("SELECT revoked_reason r FROM {p}ews_offline_devices WHERE id=%d" % DEV)[0]['r'] == 'replaced', reg2)
+p_old, item_old = press(key, A2, 'sign_in', DOC, mono=1200)
+st, r = upload(emp, [item_old])
+check('...a press the first phone kept before that still arrives (signed by its key, anchor given before the change)', r['results'][0]['outcome'] not in ('invalid',), r)
+time.sleep(1)
+late_anchor = dict(A2, server_ms=int(time.time() * 1000) + 5000)
+p_new, item_new = press(key, late_anchor, 'sign_in', DOC)
+st, r = upload(emp, [item_new])
+check('...but nothing newer from the replaced phone', r['results'][0]['outcome'] == 'invalid', r)
+DEV2 = reg2['device_id']
+st, body, _ = Session('admin', 'admin').req('/wp-admin/admin-post.php', {'action': 'ews_offline_device_revoke', '_wpnonce': 'x', 'device_id': DEV2})
+check('another person cannot revoke this phone', st in (400, 403) and q("SELECT revoked_at FROM {p}ews_offline_devices WHERE id=%d" % DEV2)[0]['revoked_at'] is None, (st, body[:100]))
+st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_offline_device_revoke', '_wpnonce': c['nonce'], 'device_id': DEV2})
+check('...this phone\'s key is revoked, audited', json.loads(body).get('ok') and q("SELECT revoked_reason r FROM {p}ews_offline_devices WHERE id=%d" % DEV2)[0]['r'] == 'logout' and audits('offline_device_revoked'), body)
+st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_offline_device', '_wpnonce': c['nonce'], 'device_uuid': str(uuid.uuid4()), 'public_key': key['spki'], 'doc': DOC})
+php("wp_set_password('emp1pass',%d);" % UID)
+check('a new password revokes every phone of the person', q("SELECT COUNT(*) n FROM {p}ews_offline_devices WHERE user_id=%d AND revoked_at IS NULL" % UID)[0]['n'] in (0, '0'))
+st, r = upload(Session('emp1', 'emp1pass'), [press(key, A2, 'sign_in', DOC, mono=1300)[1]])
+check('...and its presses are no longer taken', r['results'][0]['outcome'] == 'invalid', r)
 
 # ---------------------------------------------------------------- off again: as before
 loc = save(adm, offline_mode_enabled=None)

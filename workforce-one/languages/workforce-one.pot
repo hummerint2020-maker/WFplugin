@@ -16758,7 +16758,7 @@ msgid "Not set up yet: it is set up the next time the app opens online."
 msgstr ""
 
 #: workforce-one/includes/trait-offline-mode.php
-msgid "This browser cannot keep presses offline."
+msgid "Sign In / Out without internet works in the app added to the Home Screen."
 msgstr ""
 
 #: workforce-one/includes/trait-offline-mode.php
