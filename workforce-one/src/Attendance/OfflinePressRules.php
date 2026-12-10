@@ -63,11 +63,18 @@ final class OfflinePressRules
         if ($receivedMs - $ms > $maxDelayS * 1000) $reasons[] = 'late';
         // Owner Q2: within 2 hours of the device's last server contact.
         $before = $anchor;   // the last contact before the press
-        foreach ($contacts as $c) if ($c <= $ms && $c > $before) $before = $c;
+        foreach ($contacts as $c) {
+            if ($c <= $ms && $c > $before) $before = $c;
+        }
         if ($ms - $before > $contactWindowS * 1000) $reasons[] = 'stale_contact';
         // The device talked to the server after the press, apart from just before this upload: it was not offline. Every contact
         // counts, not only the last one (review 3.31.183: the upload's own contact always hid the earlier ones).
-        foreach ($contacts as $c) if ($c > $ms && $c < $receivedMs - self::RECENT_MS) { $reasons[] = 'was_online'; break; }
+        foreach ($contacts as $c) {
+            if ($c > $ms && $c < $receivedMs - self::RECENT_MS) {
+                $reasons[] = 'was_online';
+                break;
+            }
+        }
         $reasons = array_values(array_unique($reasons));
         $sure = !array_intersect($reasons, ['clock_changed', 'restarted', 'time_unproven', 'was_online']);
         return ['ms' => $ms, 'sure' => $sure, 'reasons' => $reasons, 'delay_ms' => max(0, $receivedMs - $ms)];
