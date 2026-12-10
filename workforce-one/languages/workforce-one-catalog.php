@@ -3743,7 +3743,7 @@ return [
 'texts'=>['m'=>'messages','r'=>['templates/admin/system-messages.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'the PDF could not be made'=>['m'=>'hr_letters','r'=>['includes/trait-hr-letters.php'],'n'=>2,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'the administrators'=>['m'=>'approvals','r'=>['includes/trait-approval-deadlines.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
-'the app was restarted and the phone clock cannot be trusted'=>['m'=>'attendance','r'=>['includes/trait-offline-mode.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'the app was opened again while offline, so its time cannot be proven'=>['m'=>'attendance','r'=>['includes/trait-offline-mode.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'the day is already so'=>['m'=>'schedule','r'=>['includes/trait-schedule-change.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'the employee was archived'=>['m'=>'people','r'=>['templates/admin/org-chart.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'the face check was not a live capture'=>['m'=>'attendance','r'=>['includes/trait-offline-mode.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

@@ -77,7 +77,24 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   check('My Profile shows "This phone"', await page.goto(B + '/app/?ews_view=profile').then(() => page.waitForSelector('#wfo-om-device', { timeout: 8000 })).then(() => true).catch(() => false));
   await shot(page, 'om-profile-device');
 
-  // ------------------------------------------------------------ no internet: a kept page, read-only, Sign In kept on the phone
+  // ------------------------------------------------------------ a page opened online that loses the network: kept, sent, automatic
+  await page.goto(B + '/app/?ews_view=time'); await gateReady();
+  await offline(true);
+  await page.click('.ews-time-btn.sign-in');
+  const q1 = await waitFor(async () => { const q = await idb('queue'); return q && q.length ? q : null; });
+  check('Sign In with the network lost is kept on the phone, encrypted', q1 && q1.length === 1 && q1[0].type === 'sign_in' && q1[0].enc, q1);
+  check('...the employee is told it is not recorded yet', /not recorded yet/i.test(await page.locator('#wfo-om-toast').innerText().catch(() => '')));
+  check('..."1 waiting to send"', /1/.test(await page.locator('#wfo-om-chip').innerText().catch(() => '')));
+  check('...and nothing reached the server', logs().length === 0);
+  await shot(page, 'om-time-saved');
+  await offline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const rec = await waitFor(() => { const l = logs(); return l.length ? l : null; }, 20000);
+  check('back online: recorded automatically with Source "offline" (the same page: its time is proven)', rec && rec.length === 1 && rec[0].source === 'offline', rec);
+  check('...and removed from the phone', (await waitFor(async () => { const q = await idb('queue'); return q && q.length === 0 ? 1 : 0; })) === 1);
+
+  // ------------------------------------------------------------ no internet: a kept page, read-only; a press there goes to the manager
+  await page.reload(); await sleep(800);   // the Sign In / Out page kept again, now showing Sign Out
   await offline(true);
   await page.goto(B + '/app/?ews_view=schedule').catch(() => {});
   check('offline: the kept Schedule opens', await page.evaluate(() => !!window.WFO_OFFLINE_COPY).catch(() => false));
@@ -86,33 +103,16 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   await page.goto(B + '/app/?ews_view=time').catch(() => {});
   check('offline: the kept Sign In / Out page opens', await page.evaluate(() => !!window.WFO_OFFLINE_COPY).catch(() => false));
   await gateReady();
-  await page.click('.ews-time-btn.sign-in');
-  const q1 = await waitFor(async () => { const q = await idb('queue'); return q && q.length ? q : null; });
-  check('Sign In offline is kept on the phone, encrypted', q1 && q1.length === 1 && q1[0].type === 'sign_in' && q1[0].enc, q1);
-  check('...the employee is told it is not recorded yet', /not recorded yet/i.test(await page.locator('#wfo-om-toast').innerText().catch(() => '')));
-  check('..."1 waiting to send"', /1/.test(await page.locator('#wfo-om-chip').innerText().catch(() => '')));
-  check('...and nothing reached the server', logs().length === 0);
-  await shot(page, 'om-time-saved');
-
-  // ------------------------------------------------------------ back online: sent and recorded
+  await page.click('.ews-time-btn.out');
+  const q2 = await waitFor(async () => { const q = await idb('queue'); return q && q.length ? q : null; });
+  check('Sign Out on a kept page is kept on the phone', q2 && q2.length === 1 && q2[0].type === 'sign_out', q2);
   await offline(false);
   await sleep(500);
   await page.goto(B + '/app/?ews_view=time');
-  const rec = await waitFor(() => { const l = logs(); return l.length ? l : null; }, 20000);
-  check('back online: the Sign In is recorded with Source "offline"', rec && rec.length === 1 && rec[0].source === 'offline', rec);
-  check('...and removed from the phone', (await waitFor(async () => { const q = await idb('queue'); return q && q.length === 0 ? 1 : 0; })) === 1);
+  const cx = await waitFor(() => { const r = JSON.parse(php("global $wpdb; echo wp_json_encode($wpdb->get_results(\"SELECT type,source FROM {$wpdb->prefix}ews_attendance_corrections\",ARRAY_A));") || '[]'); return r.length ? r : null; }, 20000);
+  check('...back online it goes to the manager (the app was opened again offline: owner), as an Offline correction', cx && cx[0].source === 'offline' && cx[0].type === 'out', cx);
+  check('...and nothing was added to the day', logs().length === 1, logs());
   await shot(page, 'om-time-back');
-
-  // ------------------------------------------------------------ a page opened online that loses the network
-  await page.reload(); await gateReady();
-  await offline(true);
-  await page.click('.ews-time-btn.out');
-  const q2 = await waitFor(async () => { const q = await idb('queue'); return q && q.length ? q : null; });
-  check('Sign Out with the network lost is kept on the phone', q2 && q2.length === 1 && q2[0].type === 'sign_out', q2);
-  await offline(false);
-  await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  const rec2 = await waitFor(() => { const l = logs(); return l.length === 2 ? l : null; }, 20000);
-  check('...sent when the network returns, recorded with Source "offline"', rec2 && rec2[1].event_type === 'sign_out' && rec2[1].source === 'offline', logs());
 
   // ------------------------------------------------------------ Log out with a press not sent
   await page.reload(); await gateReady();

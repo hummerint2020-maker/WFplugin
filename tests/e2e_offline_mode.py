@@ -155,6 +155,8 @@ php("""delete_option('ews_offline_mode'); delete_option('ews_offline_screen'); u
     foreach(['ews_attendance_corrections','ews_notifications','ews_audit_log','ews_company_calendar','ews_break_sessions'] as $t)$wpdb->query("DELETE FROM {$p}$t");
     foreach(['ews_offline_devices','ews_offline_presses'] as $t)$wpdb->query("DROP TABLE IF EXISTS {$p}$t");
     $wpdb->update($p.'ews_schedule',['status'=>'Office'],['employee_id'=>%d]);""" % (start, E))
+php("""$wf=(int)$wpdb->get_var("SELECT id FROM {$p}ews_approval_workflows WHERE workflow_key='attendance_correction'");
+    if($wf){$wpdb->update($p.'ews_approval_workflows',['approval_mode'=>'NONE','active'=>0],['id'=>$wf]);$wpdb->query("DELETE FROM {$p}ews_approval_workflow_steps WHERE workflow_id=".$wf);}""")   # "No approval": an offline press must still wait for a person
 adm, emp = Session('admin', 'admin'), Session('emp1', 'emp1pass')
 UID = int(php("echo (int)get_user_by('login','emp1')->ID;").splitlines()[-1])
 
@@ -252,6 +254,7 @@ st, r = upload(emp, [item_out], phone_upload=int(time.time() * 1000) + 600000)
 check('a Sign Out with an unproven time goes to the manager', r['results'][0]['outcome'] == 'manager', r)
 cx = q("SELECT id,type,source,status FROM {p}ews_attendance_corrections WHERE employee_id=%d ORDER BY id DESC LIMIT 1" % E)
 check('...as a correction with source "offline"', cx and cx[0]['source'] == 'offline' and cx[0]['type'] == 'out', cx)
+check('...waiting for a person, never approved by itself (owner)', cx and cx[0]['status'] in ('pending', 'pending_hr'), cx)
 pr = q("SELECT decision,reason,correction_id FROM {p}ews_offline_presses WHERE press_uuid='%s'" % p_out['uuid'])
 check('...the press points to it with its reason', pr and pr[0]['decision'] == 'manager' and pr[0]['reason'] == 'restarted' and int(pr[0]['correction_id']) == int(cx[0]['id']), pr)
 mc = php("$m=new EWS_Manager_V31_1(); $r=new ReflectionMethod($m,'cx_month_count'); $r->setAccessible(true); echo (int)$r->invoke($m,%d,'%s');" % (E, TODAY)).splitlines()[-1]

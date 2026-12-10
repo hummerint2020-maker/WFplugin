@@ -84,7 +84,8 @@ final class OfflineModeTest extends TestCase
     {
         $a = 1796000000000;
         $r = R::time($this->p(['press_doc' => 'd2']), $a + 8000000, 43200, 0, 'sign_in', 7200);
-        $this->assertTrue($r['sure'], 'owner Q8: the phone clock agreed with the server at both ends');
+        $this->assertFalse($r['sure'], 'owner (review): after a restart the manager decides, even when the clock agreed');
+        $this->assertContains('restarted', $r['reasons']);
         $this->assertSame($a + 3300500, $r['ms'], 'the phone clock less its offset at the anchor');
         $bad = R::time($this->p(['press_doc' => 'd2', 'phone_upload_ms' => $a + 8000000 + 600000]), $a + 8000000, 43200, 0, 'sign_in', 7200);
         $this->assertContains('restarted', $bad['reasons']);

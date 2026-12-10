@@ -13,16 +13,17 @@ script, no table is made and the Sign In / Out page works as before.
 - **Sign In / Out offline:** the press is kept on the phone, signed by the phone's own key and encrypted, with the GPS fix and (with
   Face Sign In) the face, matched on the server. It is sent when the internet is back (in the background on Android; when the app
   is opened on iPhone). The employee sees "saved on this phone … not recorded yet", then the outcome.
-- **The server decides:** automatic when the time is proven (a time signed by the server plus the phone's own elapsed time; after
-  a restart, the phone clock when it kept agreeing with the server, owner Q8), the location is sound (Sign In inside when enforced,
+- **The server decides:** automatic when the time is proven (a time signed by the server plus the phone's own elapsed time on the
+  page left open; a press after the app was opened again offline always goes to the manager, owner after the review), the location is sound (Sign In inside when enforced,
   Sign Out as online, owner Q5), the face matches, it arrives within the longest delay (12 h by default), within 2 hours of the
   phone's last connection (Q2), and the employee is under the monthly number (8 by default, counted by work day, Q15).
   Otherwise it goes to the manager as an attendance correction marked "Offline" with the checks, not counted in the employee's
-  monthly corrections (Q3). The online rules refuse it with the same words (a day off, a leave). A Sign Out that arrives before its
+  monthly corrections (Q3), and always decided by a person: with the correction workflow on "No approval" it waits for HR (owner). The online rules refuse it with the same words (a day off, a leave). A Sign Out that arrives before its
   Sign In waits for it; with no Sign In within the delay it is refused (Q6). Each press is answered once, whatever the retries.
 - **Reports:** the time report, the CSV and the correction cards show Source "Offline".
-- **One phone per employee** (Q4): a new phone replaces the old one. Log out and a new password revoke the phone's key; Log out
-  with a press not sent asks first ("Stay" / "Log out anyway").
+- **One phone per employee** (Q4), in the app added to the Home Screen: a new phone replaces the old one, and presses the old one
+  kept before still arrive. Log out revokes that phone's key, a new password every phone's; Log out with a press not sent asks
+  first ("Stay" / "Log out anyway"). Presses are kept like refused Sign In attempts (their days, or 90).
 - While it is on, the 3.31.92 "attempt sent later" note is not used (the press itself is sent instead).
 
 ## 3.31.182

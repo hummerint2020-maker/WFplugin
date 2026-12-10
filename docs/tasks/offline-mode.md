@@ -475,3 +475,13 @@ Out of scope. `presence_qr_signin` and kiosk forms are disabled offline with "Ne
 - **Q11:** automatic acceptances are visible to the manager **in reports only** ("Offline" source), no extra notice.
 - **Q15:** the monthly cap counts by the **work date's month**; presses later approved by the manager do not count toward it.
 - Not asked separately (proposal kept, the owner may change): Q12 the accuracy (100 m), drift (90 s) and fix age (2 min) stay fixed constants; Q13 this release covers the installed web app only, not the native API; Q14 the employee also sees "Offline" on such records in their own history.
+
+## 14. Owner's answers after the review (cards, 2026-12-10) — binding
+- **Restart offline (replaces Q8's automatic case):** a press made after the app was opened again offline always goes to the manager,
+  with the phone's time shown. Reason: the phone clock can be moved back before the app is reopened. A press on a page left open
+  (same document, the elapsed-time clock) stays automatic when every check passes.
+- **"No approval" workflow:** an offline press that failed a check is always decided by a person. With the Attendance Correction
+  workflow on "No approval", it waits for HR (needs_hr). Other corrections are unchanged.
+- From the same review, without a product change: Sign Out offline is judged as online (a position only, Q5 read literally);
+  presses kept by a replaced or logged-out phone still arrive when their anchor is older than the change; only the installed app
+  holds a key; Log out revokes that phone only, a new password every phone.

@@ -16542,7 +16542,7 @@ msgid "the phone clock was changed"
 msgstr ""
 
 #: workforce-one/includes/trait-offline-mode.php
-msgid "the app was restarted and the phone clock cannot be trusted"
+msgid "the app was opened again while offline, so its time cannot be proven"
 msgstr ""
 
 #: workforce-one/includes/trait-offline-mode.php

@@ -13058,8 +13058,8 @@ msgstr "تعذّر التحقق من هذه البصمة ولم تُسجَّل. 
 msgid "the phone clock was changed"
 msgstr "تم تغيير ساعة الهاتف"
 
-msgid "the app was restarted and the phone clock cannot be trusted"
-msgstr "أُعيد تشغيل التطبيق ولا يمكن الاعتماد على ساعة الهاتف"
+msgid "the app was opened again while offline, so its time cannot be proven"
+msgstr "أُعيد فتح التطبيق دون اتصال، لذا لا يمكن إثبات الوقت"
 
 msgid "the time cannot be proven"
 msgstr "لا يمكن إثبات الوقت"

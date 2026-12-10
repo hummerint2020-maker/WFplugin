@@ -54,9 +54,10 @@ final class OfflinePressRules
             // The less favourable of the two clocks: a later Sign In, an earlier Sign Out.
             $ms = $driftOk && $clockOk ? ($type === 'sign_out' ? min($tMono, $tWall) : max($tMono, $tWall)) : $tMono;
         } else {
-            // A restart or reload offline (owner Q8): the phone clock, corrected by its offset at the anchor, when it kept agreeing with the server.
+            // A restart or reload offline: the phone clock, corrected by its offset at the anchor. It can be moved back before the
+            // app is opened again, so such a press always goes to the manager (owner, 3.31.183 review; replaces Q8's automatic case).
             $ms = (int) ($p['phone_press_ms'] ?? 0) - $skewAnchor;
-            if (!$clockOk) $reasons[] = 'restarted';
+            $reasons[] = 'restarted';
         }
         if ($ms < $anchor || $ms > $receivedMs) { $reasons[] = 'time_unproven'; $ms = max($anchor, min($ms, $receivedMs)); }
         if ($receivedMs - $ms > $maxDelayS * 1000) $reasons[] = 'late';

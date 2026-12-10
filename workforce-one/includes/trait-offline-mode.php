@@ -354,7 +354,7 @@ trait EWS_Offline_Mode_Trait {
     }
 
     private function offline_reason_label($reason){
-        $map=['clock_changed'=>__('the phone clock was changed','workforce-one'),'restarted'=>__('the app was restarted and the phone clock cannot be trusted','workforce-one'),
+        $map=['clock_changed'=>__('the phone clock was changed','workforce-one'),'restarted'=>__('the app was opened again while offline, so its time cannot be proven','workforce-one'),
             'time_unproven'=>__('the time cannot be proven','workforce-one'),'was_online'=>__('the phone was online after the press','workforce-one'),
             'late'=>__('it arrived after the longest delay','workforce-one'),'stale_contact'=>__('more than 2 hours after the phone was last online','workforce-one'),
             'no_location'=>__('no location','workforce-one'),'accuracy'=>__('the location was not precise enough','workforce-one'),'fix_age'=>__('the location was too old','workforce-one'),
