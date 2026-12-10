@@ -164,9 +164,8 @@ if (!defined('ABSPATH')) exit;
               if('serviceWorker' in navigator){navigator.serviceWorker.register(<?php echo wp_json_encode($sw); ?>,{updateViaCache:'none'}).then(ewsPushSync).catch(function(){});}
             })();
             </script>
-<?php if (!empty($offline_mode)) : ?>
+            <?php if (!empty($offline_mode)) : ?>
             <!--wfo-offline-copy-->
             <script>window.WFO_OFFLINE=<?php echo wp_json_encode($offline_mode); ?>;</script>
             <script src="<?php echo esc_url($offline_mode['script']); ?>" defer></script>
 <?php endif; ?>
-            

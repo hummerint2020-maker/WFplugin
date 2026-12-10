@@ -19,7 +19,7 @@ use WorkforceOne\Support\EcdsaVerify;
  */
 trait EWS_Offline_Mode_Trait {
 
-    /** @var OfflineStore|null */
+    /** @var \WorkforceOne\Attendance\Data\OfflineStore|null */
     private $ews_offline_store=null;
     /** @var array{enabled:int,max_delay_hours:int,monthly_cap:int}|null */
     private $ews_offline_mode=null;
