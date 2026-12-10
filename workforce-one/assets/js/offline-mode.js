@@ -172,8 +172,10 @@
     }, true);
 
     /* ---------------------------------------------------------------- what the employee sees */
-    var css = '.wfo-om-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:#F1F2F6;color:#3D4256;font-size:13px;margin:0 auto 14px;max-width:760px;box-sizing:border-box}'
-        + '.wfo-om-bar.is-back{background:#E6F6EC;color:#1E6B3A}'
+    // The bar sits under the page header as a quiet line (owner: the grey strip above the header looked bad; mockup time-saved).
+    var css = '.wfo-om-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;max-width:760px;margin:12px auto 2px;padding:0 16px;box-sizing:border-box;background:none;color:#5A5F73;font-size:13px;line-height:1.5;text-align:center}'
+        + '.wfo-om-bar b{color:#13235B;font-weight:700}.wfo-om-bar svg{flex:none;opacity:.8}'
+        + '.wfo-om-bar.is-back,.wfo-om-bar.is-back b{color:#1E6B3A}'
         + '.wfo-om-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#FFF4D6;color:#7A5200;font-size:12px;font-weight:600;margin:8px auto;}'
         + '.wfo-om-needs{display:block;font-size:12px;color:#7A7F92;margin-block-start:6px}'
         + '.wfo-om-off{opacity:.45;pointer-events:none;filter:grayscale(1)}'
@@ -228,11 +230,19 @@
     function flush() { if (navigator.onLine && !COPY) sw({ type: 'wfo-flush' }); }
 
     // A saved page (opened offline): the bar, and nothing that sends except Sign In / Out.
+    var ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
+    function barText(bar, text) {
+        // "Offline · last updated …": the first part in bold, as in the mockup.
+        var i = text.indexOf(' · '), b = document.createElement('b'), rest = document.createElement('span');
+        b.textContent = i > 0 ? text.slice(0, i) : text; rest.textContent = i > 0 ? text.slice(i) : '';
+        bar.innerHTML = ICON; bar.appendChild(b); bar.appendChild(rest);
+    }
     function readOnly() {
         style();
         var bar = document.createElement('div'); bar.id = 'wfo-om-bar'; bar.className = 'wfo-om-bar'; bar.setAttribute('role', 'status');
-        bar.textContent = fmt(T.bar, when(Number(C.rendered) || COPY));
-        var m = main(); m.insertBefore(bar, m.firstChild);
+        barText(bar, fmt(T.bar, when(Number(C.rendered) || COPY)));
+        var head = document.querySelector('.ews-main > .wfo-header'), m = main();
+        if (head && head.parentNode) head.parentNode.insertBefore(bar, head.nextSibling); else m.insertBefore(bar, m.firstChild);
         Array.prototype.forEach.call(document.querySelectorAll('form'), function (f) {
             if (isTimeForm(f)) { if (installed && !document.getElementById('ews-location-gate')) { var b = f.querySelector('button'); if (b && !f.hidden) b.disabled = false; } return; }
             f.classList.add('wfo-om-off'); f.setAttribute('aria-disabled', 'true');
@@ -241,7 +251,7 @@
         });
         Array.prototype.forEach.call(document.querySelectorAll('[data-wfo-sends]'), function (b) { b.disabled = true; b.classList.add('wfo-om-off'); });
         window.addEventListener('online', function () {
-            bar.classList.add('is-back'); bar.textContent = T.back;
+            bar.classList.add('is-back'); barText(bar, T.back);
             reachable(4000).then(function (ok) { if (ok) location.reload(); });
         });
     }
