@@ -193,7 +193,7 @@ trait EWS_Offline_Mode_Trait {
             'ip_address'=>isset($_SERVER['REMOTE_ADDR'])?sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])):'','device'=>substr((string)$dev->label,0,190)]);
         if(!$id){$k=$store->pressByUuid($uid,$uuid);return $answer($k?(string)$k->decision:'in_progress',$k?$this->offline_press_message($k):'');}
         // The face, matched on the server as online (§5.4): the descriptor is not kept.
-        $face=$this->offline_face_state($emp,$pl['face']??null);
+        $face=$this->offline_face_state($emp,$pl['face']??null,$type);
         $press=$store->press($id);
         $press->checks_extra=['time_reasons'=>$t['reasons'],'face'=>$face];
         return $answer(...$this->offline_press_decide($emp,$press,$t['reasons'],$t['sure'],$face));
@@ -205,8 +205,8 @@ trait EWS_Offline_Mode_Trait {
     }
 
     /** not_required | matched | failed | replay | missing */
-    private function offline_face_state($emp,$face){
-        if(!$this->face_signin_enabled())return 'not_required';
+    private function offline_face_state($emp,$face,$type){
+        if(!$this->face_signin_enabled()||$type!=='sign_in')return 'not_required';   // as online: the face is asked for a Sign In only
         $tpl=is_array($face)&&is_array($face['d']??null)?array_map('floatval',array_values($face['d'])):[];
         if(!$tpl)return 'missing';
         $stored=$this->face_template_for_employee($emp->id);
@@ -393,5 +393,66 @@ trait EWS_Offline_Mode_Trait {
                 'pressed'=>substr((string)$p->press_at,0,16),'received'=>substr((string)$p->received_at,0,16),'location'=>$loc,'device'=>(string)$p->device,'checks'=>$checks];
         }
         return $out;
+    }
+
+    // ------------------------------------------------------------------ the app: saved pages and the phone's script (§4)
+
+    /**
+     * Tells the service worker whose page this is and whether it may keep a copy (§4): only while on, only the employee app's page,
+     * and a copy only of the pages in OfflineMode::PAGES (never money or approvals). Hooked on template_redirect.
+     */
+    public function offline_mode_headers(){
+        if(headers_sent()||!$this->offline_mode_enabled()||($_SERVER['REQUEST_METHOD']??'GET')!=='GET'||!$this->pwa_is_employee_app_page())return;
+        $uid=get_current_user_id();
+        header('X-WFO-Offline-User: '.(int)$uid);
+        $view=sanitize_key(wp_unslash($_GET['ews_view']??'dashboard')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page is shown, no change
+        if($uid&&$this->current_employee()&&in_array($view,OfflineMode::PAGES,true)&&$this->app_view_allowed($view))header('X-WFO-Offline-Copy: 1');
+    }
+
+    /** What the service worker adds while on ([] = off: its output stays byte for byte as before). @return array<string,mixed> */
+    private function offline_mode_sw_config(){
+        if(!$this->offline_mode_enabled())return [];
+        $ver=defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'0';
+        $face=[];
+        if($this->face_signin_enabled()){
+            $base=$this->pwa_plugin_root().'assets/vendor/face-api/';
+            $face=[$base.'face-api-0.22.2.min.js'];
+            foreach(['tiny_face_detector_model-weights_manifest.json','tiny_face_detector_model-shard1','face_landmark_68_model-weights_manifest.json','face_landmark_68_model-shard1',
+                'face_recognition_model-weights_manifest.json','face_recognition_model-shard1','face_recognition_model-shard2'] as $f)$face[]=$base.'models/'.$f;
+        }
+        return ['copy_days'=>OfflineMode::COPY_DAYS,'face_cache'=>'wfo-face-v'.$ver,'face'=>$face,'face_path'=>(string)wp_parse_url($this->pwa_plugin_root().'assets/vendor/face-api/',PHP_URL_PATH),
+            'press_url'=>add_query_arg('action','ews_offline_press',admin_url('admin-post.php'))];
+    }
+
+    /** The phone script's settings and words ([] = off or nobody signed in). @return array<string,mixed> */
+    private function offline_mode_app_config(){
+        if(!$this->offline_mode_enabled()||!is_user_logged_in()||!$this->current_employee())return [];
+        $view=sanitize_key(wp_unslash($_GET['ews_view']??'dashboard')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page is shown
+        return ['user'=>get_current_user_id(),'url'=>admin_url('admin-post.php'),'nonce'=>wp_create_nonce('ews_offline'),'ping'=>add_query_arg('ews_pwa','ping',home_url('/')),
+            'rendered'=>(int)floor(microtime(true)*1000),'view'=>$view,'pages'=>OfflineMode::PAGES,'locale'=>str_replace('_','-',determine_locale()),
+            'script'=>$this->pwa_plugin_root().'assets/js/offline-mode.js?ver='.(defined('EWS_ASSET_VERSION')?EWS_ASSET_VERSION:'0'),
+            't'=>[
+                'saved'=>/* translators: 1: Sign In / Sign Out, 2: time */__('%1$s saved on this phone at %2$s. It will be sent when you are back online. It is not recorded yet.','workforce-one'),
+                'saved_ios'=>__('Open the app when you are back online.','workforce-one'),
+                'waiting'=>/* translators: %d: number of presses */__('%d waiting to send','workforce-one'),
+                'sign_in'=>__('Sign In','workforce-one'),'sign_out'=>__('Sign Out','workforce-one'),
+                'no_device'=>__('Needs internet on this phone: open the app once online to set it up for offline Sign In.','workforce-one'),
+                'full'=>__('This phone already holds 20 presses waiting to send. Connect to the internet first.','workforce-one'),
+                'bar'=>/* translators: %s: date and time */__('Offline · last updated %s','workforce-one'),
+                'back'=>__('Back online','workforce-one'),'needs'=>__('Needs internet','workforce-one'),
+                'logout_title'=>__('Not sent yet','workforce-one'),
+                'logout_body'=>/* translators: %d: number of presses */__('%d press is not sent yet. If you log out now it is lost.','workforce-one'),
+                'stay'=>__('Stay','workforce-one'),'logout_anyway'=>__('Log out anyway','workforce-one'),
+                'card_title'=>__('This phone','workforce-one'),
+                'card_on'=>__('Ready for Sign In / Out without internet.','workforce-one'),
+                'card_off'=>__('Not set up yet: it is set up the next time the app opens online.','workforce-one'),
+                'card_unsupported'=>__('This browser cannot keep presses offline.','workforce-one'),
+                'card_queue'=>/* translators: %d: number of presses */__('Waiting to send: %d','workforce-one'),
+                'card_storage'=>__('Kept on this phone even when storage is low','workforce-one'),
+                'card_nopages'=>__('Don\'t keep my pages on this phone','workforce-one'),
+                'card_nopages_help'=>__('Your pages will not open offline. Sign In / Out offline still works.','workforce-one'),
+                'yes'=>__('Yes','workforce-one'),'no'=>__('No','workforce-one'),
+                'off'=>__('Offline mode is off: this press was not recorded. Sign In again with the internet on.','workforce-one'),
+            ]];
     }
 }

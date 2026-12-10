@@ -491,7 +491,10 @@
         "insights_load",
         "offline_mode_features_validate",
         "offline_mode_features_save",
-        "offline_mode_settings"
+        "offline_mode_settings",
+        "offline_mode_enabled",
+        "offline_mode_sw_config",
+        "offline_mode_app_config"
       ],
       "layered": [
         {
@@ -1145,7 +1148,10 @@
         "attendance_idempotency_save",
         "attendance_idempotency_release",
         "attendance_idempotency_cleanup",
-        "offline_enabled"
+        "offline_enabled",
+        "pwa_is_employee_app_page",
+        "pwa_plugin_root",
+        "app_view_allowed"
       ]
     },
     "health": {

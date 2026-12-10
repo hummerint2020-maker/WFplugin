@@ -1,0 +1,310 @@
+/**
+ * Offline mode of the installed app (3.31.183, docs/tasks/offline-mode.md). Loaded by templates/pwa/footer.php only while the switch
+ * is on, with window.WFO_OFFLINE (settings and words). It:
+ *  - keeps this phone's own key (ECDSA P-256, never leaves the phone) and a time signed by the server (the anchor);
+ *  - keeps a Sign In / Out pressed offline, signed and encrypted on the phone, and asks the service worker to send it when back online;
+ *  - on a saved page (window.WFO_OFFLINE_COPY, set by the service worker) shows the "last updated" bar and turns off what needs internet;
+ *  - asks before Log out loses a press not sent yet, and removes the saved pages on Log out;
+ *  - adds "This phone" to My Profile, with "Don't keep my pages on this phone" (owner Q7).
+ */
+(function () {
+    'use strict';
+    var C = window.WFO_OFFLINE;
+    if (!C || !C.user) return;
+    var T = C.t || {};
+    var COPY = Number(window.WFO_OFFLINE_COPY) || 0;
+    var MAX = 20;
+    var supported = !!(window.indexedDB && window.crypto && crypto.subtle && window.TextEncoder);
+    var doc = uuid();
+    var anchorAt = null; // {perf, wall} when this page received its anchor
+
+    function uuid() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+        var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+        return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    }
+    function fmt(s) { var a = Array.prototype.slice.call(arguments, 1), i = 0; return String(s).replace(/%(\d)\$s|%[sd]/g, function (m, n) { return String(n ? a[n - 1] : a[i++]); }); }
+    function hm(ms) { try { return new Date(ms).toLocaleTimeString(C.locale || undefined, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date(ms).toTimeString().slice(0, 5); } }
+    function when(ms) { try { return new Date(ms).toLocaleString(C.locale || undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date(ms).toString(); } }
+    function b64(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+    function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+
+    /* ---------------------------------------------------------------- the phone's database (the service worker reads it too) */
+    function idb() {
+        return new Promise(function (ok, no) {
+            var r = indexedDB.open('wfo-offline', 1);
+            r.onupgradeneeded = function () { var d = r.result; ['keys', 'anchor', 'queue', 'session'].forEach(function (n) { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
+            r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); };
+        });
+    }
+    function req(r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
+    function st(n, m) { return idb().then(function (d) { return d.transaction(n, m || 'readonly').objectStore(n); }); }
+    function get(n, k) { return st(n).then(function (o) { return req(o.get(k)); }); }
+    function put(n, k, v) { return st(n, 'readwrite').then(function (o) { return req(o.put(v, k)); }); }
+    function del(n, k) { return st(n, 'readwrite').then(function (o) { return req(o.delete(k)); }); }
+    function clear(n) { return st(n, 'readwrite').then(function (o) { return req(o.clear()); }); }
+    function queue() { return st('queue').then(function (o) { return req(o.getAll()); }).catch(function () { return []; }); }
+
+    function sw(msg) {
+        if (!('serviceWorker' in navigator)) return Promise.resolve(false);
+        return navigator.serviceWorker.ready.then(function (reg) { if (reg.active) reg.active.postMessage(msg); return reg; }).catch(function () { return false; });
+    }
+    function post(action, data) {
+        var b = new URLSearchParams(); b.set('action', action); b.set('_wpnonce', C.nonce);
+        Object.keys(data).forEach(function (k) { b.set(k, data[k] == null ? '' : String(data[k])); });
+        return fetch(C.url, { method: 'POST', credentials: 'same-origin', body: b }).then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
+    }
+
+    /* ---------------------------------------------------------------- key and anchor (online only) */
+    function register() {
+        var pair, aes;
+        return crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']).then(function (p) {
+            pair = p;
+            return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        }).then(function (k) {
+            aes = k;
+            return crypto.subtle.exportKey('spki', pair.publicKey);
+        }).then(function (spki) {
+            var dev = uuid();
+            return post('ews_offline_device', { device_uuid: dev, public_key: b64(spki), doc: doc }).then(function (j) {
+                if (!j.ok || !j.device_id) throw new Error(j.error || 'device');
+                return put('keys', 'k', { sign: pair.privateKey, aes: aes, device_uuid: dev, device_id: j.device_id, user: C.user }).then(function () {
+                    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+                    return keepAnchor(j.anchor);
+                });
+            });
+        });
+    }
+    function keepAnchor(a) {
+        if (!a || !a.sig) return Promise.resolve();
+        anchorAt = { perf: performance.now(), wall: Date.now() };
+        return put('anchor', 'a', { a: a, doc: doc, perf: anchorAt.perf, wall: anchorAt.wall });
+    }
+    function refreshAnchor(retry) {
+        return get('keys', 'k').then(function (k) {
+            if (!k || !k.device_id || k.user !== C.user) return register();
+            return post('ews_offline_anchor', { device_id: k.device_id, doc: doc, perf: Math.round(performance.now()) }).then(function (j) {
+                if (j.ok) return keepAnchor(j.anchor);
+                // Another phone took over, or this one was revoked (Log out, password): set it up again, once.
+                if (j.error === 'device' && !retry) return del('keys', 'k').then(function () { return refreshAnchor(true); });
+            });
+        }).catch(function () {});
+    }
+
+    /* ---------------------------------------------------------------- a press kept offline */
+    function freshFix(f) {
+        var v = function (c) { var i = f.querySelector('input.' + c); return i && i.value !== '' ? Number(i.value) : null; };
+        var have = { lat: v('ews-lat'), lng: v('ews-lng'), acc: v('ews-accuracy'), ts: v('ews-location-timestamp') };
+        if (have.lat !== null && have.ts && Date.now() - have.ts < 60000) return Promise.resolve(have);
+        if (!navigator.geolocation) return Promise.resolve(have);
+        return new Promise(function (ok) {
+            navigator.geolocation.getCurrentPosition(function (p) { ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, ts: p.timestamp || Date.now() }); },
+                function () { ok(have); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+        });
+    }
+    function keep(f, face) {
+        var type = (f.querySelector('input[name="event_type"]') || {}).value === 'sign_out' ? 'sign_out' : 'sign_in';
+        var pressMs = Date.now(), pressPerf = performance.now();
+        return Promise.all([get('keys', 'k'), get('anchor', 'a'), queue(), freshFix(f)]).then(function (r) {
+            var k = r[0], a = r[1], q = r[2], loc = r[3];
+            if (!k || !k.sign || !a || k.user !== C.user) { sheet(T.no_device, 'no'); return; }
+            if (q.length >= MAX) { sheet(T.full, 'no'); return; }
+            var same = a.doc === doc && anchorAt;
+            var p = {
+                uuid: uuid(), type: type, anchor: a.a, anchor_phone_ms: Math.round(a.wall), press_doc: doc,
+                mono_ms: same ? Math.round(pressPerf - a.perf) : 0, wall_ms: Math.round(pressMs - a.wall), phone_press_ms: pressMs,
+                lat: loc.lat, lng: loc.lng, acc: loc.acc, loc_ts: loc.ts, face: face ? { d: face } : null
+            };
+            var raw = JSON.stringify(p), data = new TextEncoder().encode(raw), iv = crypto.getRandomValues(new Uint8Array(12));
+            return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k.sign, data).then(function (sig) {
+                return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k.aes, data).then(function (ct) {
+                    return put('queue', p.uuid, { uuid: p.uuid, type: type, at: pressMs, iv: iv, ct: ct, sig: b64(sig) });
+                });
+            }).then(function () {
+                var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                sheet(fmt(T.saved, type === 'sign_out' ? T.sign_out : T.sign_in, hm(pressMs)) + (ios ? ' ' + T.saved_ios : ''), 'mgr');
+                sw({ type: 'noop' }).then(function (reg) { if (reg && reg.sync) reg.sync.register('wfo-presses').catch(function () {}); });
+                return paint();
+            });
+        }).catch(function () { sheet(T.no_device, 'no'); });
+    }
+
+    // Is the server there? The offline screen's own check (3.31.182), with a short limit.
+    function reachable(ms) {
+        if (!navigator.onLine) return Promise.resolve(false);
+        var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+        return fetch(C.ping + (C.ping.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+            .then(function (r) { clearTimeout(t); return r.ok; }).catch(function () { clearTimeout(t); return false; });
+    }
+    function isTimeForm(f) { var a = f && f.querySelector && f.querySelector('input[name="action"]'); return !!(a && a.value === 'ews31_time_event'); }
+    function faceNeeded(f) { var m = document.querySelector('.ews-face-module[data-face-required="1"]'); return !!(m && f.classList.contains('ews-face-signin-form')); }
+    function faceKept() { return window.caches ? caches.keys().then(function (ks) { return ks.some(function (k) { return k.indexOf('wfo-face-v') === 0; }); }).catch(function () { return false; }) : Promise.resolve(false); }
+
+    var passing = false;
+    function again(f) { passing = true; try { if (f.requestSubmit) f.requestSubmit(); else f.submit(); } finally { passing = false; } }
+    function offlineGo(f) {
+        if (!supported) { sheet(T.no_device, 'no'); return; }
+        if (!faceNeeded(f)) { keep(f, null); return; }
+        // Face Sign In: the camera check runs on the phone (assets/js/workforce-one.js hands the face here); no models kept → the manager decides.
+        faceKept().then(function (yes) { if (!yes) { keep(f, null); return; } f.setAttribute('data-wfo-offline', '1'); again(f); });
+    }
+    window.wfoOfflineFace = function (f, descriptor) { keep(f, descriptor); };
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (passing || !isTimeForm(f)) return;
+        f.removeAttribute('data-wfo-offline');
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (COPY) { offlineGo(f); return; }
+        reachable(3000).then(function (ok) { if (ok) again(f); else offlineGo(f); });
+    }, true);
+
+    /* ---------------------------------------------------------------- what the employee sees */
+    var css = '.wfo-om-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:#F1F2F6;color:#3D4256;font-size:13px;margin:0 auto 14px;max-width:760px;box-sizing:border-box}'
+        + '.wfo-om-bar.is-back{background:#E6F6EC;color:#1E6B3A}'
+        + '.wfo-om-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#FFF4D6;color:#7A5200;font-size:12px;font-weight:600;margin:8px auto;}'
+        + '.wfo-om-needs{display:block;font-size:12px;color:#7A7F92;margin-block-start:6px}'
+        + '.wfo-om-off{opacity:.45;pointer-events:none;filter:grayscale(1)}'
+        + '.wfo-om-toast{position:fixed;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));z-index:2147483646;max-width:520px;margin:0 auto;display:block;padding:12px 14px;border-radius:16px;font:14px/1.6 system-ui,-apple-system,Arial,sans-serif;border:1px solid;box-shadow:0 10px 26px rgba(16,24,40,.18)}'
+        + '.wfo-om-toast.is-ok{background:#E9F7EE;border-color:#BFE6CC;color:#1E6B3A}.wfo-om-toast.is-mgr{background:#FFF7E6;border-color:#F4D9A0;color:#7A5200}.wfo-om-toast.is-no{background:#FDECEC;border-color:#F3C2C2;color:#8A1F1F}'
+        + '.wfo-om-dialog{position:fixed;inset:0;background:rgba(19,35,91,.35);display:flex;align-items:center;justify-content:center;padding:20px;z-index:2147483647}'
+        + '.wfo-om-dialog-card{background:#fff;border-radius:20px;padding:22px;max-width:360px;width:100%;box-shadow:0 20px 50px rgba(19,35,91,.25);font:14px/1.6 system-ui,-apple-system,Arial,sans-serif}'
+        + '.wfo-om-dialog-card h3{margin:0 0 8px;color:#13235B}.wfo-om-dialog-card p{margin:0 0 16px;color:#4A4F63}'
+        + '.wfo-om-actions{display:flex;gap:10px;justify-content:flex-end}.wfo-om-btn{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}'
+        + '.wfo-om-btn.is-soft{background:#F1F2F6;color:#3D4256}.wfo-om-btn.is-danger{background:#FDECEC;color:#B42318}'
+        + '.wfo-om-card{background:#fff;border-radius:20px;padding:18px;border:1px solid #E8E9F0;margin:14px auto;max-width:760px;box-sizing:border-box}'
+        + '.wfo-om-card h2{font-size:16px;margin:0 0 6px;color:#13235B}.wfo-om-card p{margin:0 0 6px;color:#5A5F73;font-size:13px;line-height:1.7}'
+        + '.wfo-om-card label{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:13px;color:#13235B}.wfo-om-card small{display:block;color:#7A7F92}';
+    function style() { if (document.getElementById('wfo-om-css')) return; var s = document.createElement('style'); s.id = 'wfo-om-css'; s.textContent = css; document.head.appendChild(s); }
+    function main() { return document.querySelector('.wfo-main') || document.querySelector('main') || document.querySelector('.wfo-app') || document.body; }
+    function sheet(text, kind) {
+        style();
+        var old = document.getElementById('wfo-om-toast'); if (old) old.remove();
+        var t = document.createElement('div'); t.id = 'wfo-om-toast'; t.className = 'wfo-om-toast is-' + (kind || 'ok'); t.setAttribute('role', 'status'); t.textContent = text;
+        t.addEventListener('click', function () { t.remove(); });
+        document.body.appendChild(t); setTimeout(function () { if (t.parentNode) t.remove(); }, 9000);
+    }
+    function paint() {
+        return queue().then(function (q) {
+            var chip = document.getElementById('wfo-om-chip'), actions = document.querySelector('.ews-time-actions');
+            if (actions) {
+                if (!q.length) { if (chip) chip.remove(); }
+                else {
+                    if (!chip) { style(); chip = document.createElement('div'); chip.id = 'wfo-om-chip'; chip.className = 'wfo-om-chip'; actions.parentNode.insertBefore(chip, actions.nextSibling); }
+                    chip.textContent = fmt(T.waiting, q.length);
+                    // The last press kept: the next one is the other button (as the server would show it).
+                    q.sort(function (a, b) { return a.at - b.at; });
+                    var last = q[q.length - 1].type, forms = actions.querySelectorAll('form');
+                    Array.prototype.forEach.call(forms, function (f) {
+                        var t = (f.querySelector('input[name="event_type"]') || {}).value;
+                        if (t === 'sign_in' || t === 'sign_out') f.hidden = last === 'sign_in' ? t !== 'sign_out' : t !== 'sign_in';
+                    });
+                }
+            }
+            return q;
+        });
+    }
+    function results(list) {
+        (list || []).forEach(function (r) {
+            if (!r || !r.message || r.outcome === 'duplicate' || r.outcome === 'in_progress') return;
+            sheet(r.message, r.outcome === 'auto' ? 'ok' : (r.outcome === 'manager' || r.outcome === 'waiting' ? 'mgr' : 'no'));
+        });
+        paint();
+    }
+    function flush() { if (navigator.onLine && !COPY) sw({ type: 'wfo-flush' }); }
+
+    // A saved page (opened offline): the bar, and nothing that sends except Sign In / Out.
+    function readOnly() {
+        style();
+        var bar = document.createElement('div'); bar.id = 'wfo-om-bar'; bar.className = 'wfo-om-bar'; bar.setAttribute('role', 'status');
+        bar.textContent = fmt(T.bar, when(Number(C.rendered) || COPY));
+        var m = main(); m.insertBefore(bar, m.firstChild);
+        Array.prototype.forEach.call(document.querySelectorAll('form'), function (f) {
+            if (isTimeForm(f)) return;
+            f.classList.add('wfo-om-off'); f.setAttribute('aria-disabled', 'true');
+            Array.prototype.forEach.call(f.querySelectorAll('button,input[type=submit]'), function (b) { b.disabled = true; });
+            if (!f.querySelector('.wfo-om-needs')) { var n = document.createElement('span'); n.className = 'wfo-om-needs'; n.textContent = T.needs; f.appendChild(n); }
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-wfo-sends]'), function (b) { b.disabled = true; b.classList.add('wfo-om-off'); });
+        window.addEventListener('online', function () {
+            bar.classList.add('is-back'); bar.textContent = T.back;
+            reachable(4000).then(function (ok) { if (ok) location.reload(); });
+        });
+    }
+
+    /* ---------------------------------------------------------------- Log out */
+    function dialog(n) {
+        return new Promise(function (ok) {
+            style();
+            var d = document.createElement('div'); d.className = 'wfo-om-dialog'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+            var c = document.createElement('div'); c.className = 'wfo-om-dialog-card';
+            var h = document.createElement('h3'); h.textContent = T.logout_title;
+            var p = document.createElement('p'); p.textContent = fmt(T.logout_body, n);
+            var a = document.createElement('div'); a.className = 'wfo-om-actions';
+            var stay = document.createElement('button'); stay.type = 'button'; stay.className = 'wfo-om-btn is-soft'; stay.textContent = T.stay;
+            var go = document.createElement('button'); go.type = 'button'; go.className = 'wfo-om-btn is-danger'; go.textContent = T.logout_anyway;
+            stay.onclick = function () { d.remove(); ok(false); }; go.onclick = function () { d.remove(); ok(true); };
+            a.appendChild(stay); a.appendChild(go); c.appendChild(h); c.appendChild(p); c.appendChild(a); d.appendChild(c); document.body.appendChild(d); stay.focus();
+        });
+    }
+    function forget() {
+        sw({ type: 'wfo-purge' });
+        return Promise.all(['queue', 'anchor', 'session', 'keys'].map(function (n) { return clear(n).catch(function () {}); }));
+    }
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href*="action=logout"]') : null;
+        if (!a || e.defaultPrevented) return;
+        e.preventDefault();
+        var href = a.href;
+        queue().then(function (q) {
+            if (!q.length) return true;
+            flush();
+            return new Promise(function (ok) { setTimeout(ok, 3000); }).then(queue).then(function (left) { return left.length ? dialog(left.length) : true; });
+        }).then(function (go) { if (go) forget().then(function () { location.href = href; }); });
+    }, true);
+
+    /* ---------------------------------------------------------------- My Profile → This phone */
+    function card() {
+        if (C.view !== 'profile') return;
+        style();
+        Promise.all([supported ? get('keys', 'k').catch(function () { return null; }) : null, queue(),
+            navigator.storage && navigator.storage.persisted ? navigator.storage.persisted().catch(function () { return false; }) : false]).then(function (r) {
+            var k = r[0], q = r[1], kept = r[2], box = document.createElement('section'); box.className = 'wfo-om-card'; box.id = 'wfo-om-device';
+            var h = document.createElement('h2'); h.textContent = T.card_title; box.appendChild(h);
+            var line = function (t) { var p = document.createElement('p'); p.textContent = t; box.appendChild(p); };
+            line(!supported ? T.card_unsupported : (k && k.device_id && k.user === C.user ? T.card_on : T.card_off));
+            line(fmt(T.card_queue, q.length));
+            line(T.card_storage + ': ' + (kept ? T.yes : T.no));
+            var lab = document.createElement('label'), cb = document.createElement('input'), txt = document.createElement('span'), help = document.createElement('small');
+            cb.type = 'checkbox'; cb.checked = ls('wfoNoPages:' + C.user) === '1';
+            txt.textContent = T.card_nopages; help.textContent = T.card_nopages_help; txt.appendChild(help);
+            cb.addEventListener('change', function () { ls('wfoNoPages:' + C.user, cb.checked ? '1' : null); session(); });
+            lab.appendChild(cb); lab.appendChild(txt); box.appendChild(lab);
+            main().appendChild(box);
+        });
+    }
+
+    /* ---------------------------------------------------------------- start */
+    function session() { return sw({ type: 'wfo-session', user: C.user, nopages: ls('wfoNoPages:' + C.user) === '1' }); }
+    function start() {
+        if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'wfo-results') results(e.data.results); });
+        if (COPY) readOnly();
+        card();
+        if (!supported) return;
+        // Another person on this phone: what the last one kept is removed, never sent (the server would refuse it too).
+        get('session', 's').catch(function () { return null; }).then(function (s) {
+            var other = s && s.user && s.user !== C.user;
+            return (other ? forget() : Promise.resolve()).then(function () { return put('session', 's', { user: C.user }); });
+        }).then(function () {
+            if (!COPY) session();
+            paint();
+            if (COPY || !navigator.onLine) return;
+            refreshAnchor().then(flush);
+            setInterval(function () { if (navigator.onLine) refreshAnchor(); }, 300000);
+            setInterval(flush, 60000);
+            document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && navigator.onLine) refreshAnchor().then(flush); });
+        }).catch(function () {});
+        window.addEventListener('online', function () { if (!COPY) refreshAnchor().then(flush); });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

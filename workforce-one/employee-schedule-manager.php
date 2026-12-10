@@ -238,6 +238,7 @@ class EWS_Manager_V31_1 {
             add_action('admin_post_ews_push_resubscribe',[$this,'push_resubscribe']);
             add_action('admin_post_nopriv_ews_push_resubscribe',[$this,'push_resubscribe']);
             // Offline mode (3.31.183): the phone's key, the server's time, and the presses kept offline (each answers "off" while it is off).
+            add_action('template_redirect',[$this,'offline_mode_headers'],2);
             add_action('admin_post_ews_offline_device',[$this,'offline_device_register']);
             add_action('admin_post_ews_offline_anchor',[$this,'offline_anchor']);
             add_action('admin_post_ews_offline_press',[$this,'offline_press_receive']);
