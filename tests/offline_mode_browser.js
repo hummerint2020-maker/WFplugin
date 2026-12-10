@@ -103,6 +103,9 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   await page.goto(B + '/app/?ews_view=time').catch(() => {});
   check('offline: the kept Sign In / Out page opens', await page.evaluate(() => !!window.WFO_OFFLINE_COPY).catch(() => false));
   await gateReady();
+  // A later minute than the Sign In: a correction's Sign Out must come after it (the same minute is refused as out of order).
+  const inMin = Number(php("global $wpdb; echo (int)floor(strtotime((string)$wpdb->get_var(\"SELECT MAX(event_at) FROM {$wpdb->prefix}ews_time_logs\"))/60);"));
+  while (Math.floor(Number(php("echo current_time('timestamp');")) / 60) <= inMin) await sleep(2000);
   await page.click('.ews-time-btn.out');
   const q2 = await waitFor(async () => { const q = await idb('queue'); return q && q.length ? q : null; });
   check('Sign Out on a kept page is kept on the phone', q2 && q2.length === 1 && q2[0].type === 'sign_out', q2);
@@ -110,7 +113,8 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   await sleep(500);
   await page.goto(B + '/app/?ews_view=time');
   const cx = await waitFor(() => { const r = JSON.parse(php("global $wpdb; echo wp_json_encode($wpdb->get_results(\"SELECT type,source FROM {$wpdb->prefix}ews_attendance_corrections\",ARRAY_A));") || '[]'); return r.length ? r : null; }, 20000);
-  check('...back online it goes to the manager (the app was opened again offline: owner), as an Offline correction', cx && cx[0].source === 'offline' && cx[0].type === 'out', cx);
+  check('...back online it goes to the manager (the app was opened again offline: owner), as an Offline correction', cx && cx[0].source === 'offline' && cx[0].type === 'out',
+    cx || php("global $wpdb; echo wp_json_encode($wpdb->get_results(\"SELECT event_type,decision,reason FROM {$wpdb->prefix}ews_offline_presses ORDER BY id\"));"));
   check('...and nothing was added to the day', logs().length === 1, logs());
   await shot(page, 'om-time-back');
 
