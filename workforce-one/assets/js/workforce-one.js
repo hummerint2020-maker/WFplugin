@@ -286,6 +286,10 @@ document.addEventListener("DOMContentLoaded",function(){if(document.querySelecto
                 try{
                   await calibratedLiveness();
                   var r=await detect();
+                  // Offline mode (3.31.183): a Sign In / Out pressed offline keeps the face on the phone; the server matches it on arrival.
+                  if(pendingForm&&pendingForm.getAttribute('data-wfo-offline')==='1'&&typeof window.wfoOfflineFace==='function'){
+                    var of=pendingForm;pendingForm=null;of.removeAttribute('data-wfo-offline');closeModal();window.wfoOfflineFace(of,Array.from(r.descriptor));return;
+                  }
                   // A single-use code from the server, asked for right before each check (3.31.91).
                   var cr=await fetch(apiBase+'face/challenge',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'X-WP-Nonce':wpNonce}});
                   var cj=await cr.json();if(!cr.ok||!cj.challenge)throw new Error(cj.message||'Face verification failed.');

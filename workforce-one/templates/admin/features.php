@@ -21,6 +21,7 @@
  * @var array<string,array> $offline_texts   OfflineScreen::TEXTS
  * @var array<string,string[]> $offline_sections  OfflineScreen::SECTIONS
  * @var string $offline_preview             the offline page in preview mode (add &preview=off|press|down)
+ * @var array{enabled:int,max_delay_hours:int,monthly_cap:int} $offline_mode  Settings\OfflineMode::config() (3.31.183)
  * @var array{enabled:int,audience:string,employee_view:string,wide_span:int,title_required:int} $org  Settings\OrgChartSettings::config() (3.31.97)
  * @var string $org_url                     wp-admin → People → Org chart
  * @var array{manager_decides:int,on_return:string,who:string,ask_on_leave:string} $substitute  Approvals\Substitutes::settings() (3.31.107)
@@ -605,6 +606,21 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 })();
 </script>
 <style>@media (max-width:1100px){#ews-offline-screen .wfo-offline-grid{grid-template-columns:minmax(0,1fr)!important}}</style>
+</div>
+
+<div class="wfo-feature-section" id="ews-offline-mode"><div class="wfo-feature-head">
+    <div><div class="wfo-feature-title">Installed App: Offline Mode</div><div class="wfo-feature-desc">The app works offline: it opens the pages it saved (Dashboard, Sign In, Schedule, My requests, Leave, My Profile, Notifications; never pay or admin pages), and a Sign In / Out pressed offline is kept on the phone and sent when the internet is back. It is accepted automatically when its time is proven, the location is inside the place (Sign In), the face check passes, it arrives within the delay below, within 2 hours of the phone's last connection, and the employee is under the monthly number; otherwise it goes to the manager as an attendance correction marked "Offline", with the evidence. Every offline record is marked "Offline" in reports and the CSV. One phone per employee: a new phone replaces the old one. Needs the Offline Screen above and Attendance Corrections on. Kiosk and QR still need the internet.</div></div>
+    <?php $om_can = current_user_can('manage_options'); if ($om_can) { $switch('offline_mode_enabled', (bool) $offline_mode['enabled']); } else { ?><span class="wfo-feature-status"><?php echo $offline_mode['enabled'] ? 'Enabled' : 'Disabled'; ?></span><?php } ?>
+</div>
+<?php if ($om_can) : ?><input type="hidden" name="offline_mode_present" value="1"><?php else : ?><p class="description">Only site administrators can change offline mode.</p><?php endif; ?>
+<?php $offline_mode_view = isset($offline_mode_view) && is_array($offline_mode_view) ? $offline_mode_view : ['waiting' => 0, 'phones' => 0, 'stopped' => false]; ?>
+<?php if (!empty($offline_mode_view['stopped'])) : ?><div class="notice notice-warning inline" style="margin:10px 0"><p><strong>Stopped:</strong> offline mode needs the Offline Screen and Attendance Corrections on. Turn them on, then turn this off and on again.</p></div><?php endif; ?>
+<?php if (!empty($offline_mode['enabled'])) : ?><p class="description" data-wfo-om-off-note>Turning it off: <?php echo (int) $offline_mode_view['waiting']; ?> Sign Out(s) waiting for their Sign In are kept as Sign In attempts (not attendance); <?php echo (int) $offline_mode_view['phones']; ?> phone(s) are set up. Presses still on phones are kept as attempts when they arrive, and the pages saved on phones are removed. Nothing recorded is changed.</p><?php endif; ?>
+<div class="wfo-feature-fields"<?php echo $om_can ? '' : ' inert'; ?>>
+    <label><span class="wfo-field-label">Longest delay for automatic acceptance (hours)</span><input type="number" name="offline_mode_delay" min="1" max="72" value="<?php echo (int) $offline_mode['max_delay_hours']; ?>" style="width:90px"></label>
+    <label><span class="wfo-field-label">Automatic acceptances per employee a month (0: never automatic)</span><input type="number" name="offline_mode_cap" min="0" max="31" value="<?php echo (int) $offline_mode['monthly_cap']; ?>" style="width:90px"></label>
+</div>
+<p class="description" style="background:#fff8e5;border-inline-start:4px solid #dba617;padding:8px 10px">A deliberately modified phone can choose the press time between its last connection and its arrival. These limits and the "Offline" mark in reports keep it visible to managers.</p>
 </div>
 
 <div class="wfo-feature-section" id="ews-org-chart"><div class="wfo-feature-head">

@@ -35,8 +35,8 @@ trait EWS_Work_Time_Trait {
     /** The schedule table's name as the plugin object has it (for the layered Store, 3.31.127). */
     private function schedule_table_name(){ return (string)$this->schedule; }
 
-    private function today_schedule_for_employee($eid){
-            return $this->services()->scheduleDays()->day((int)$eid,(string)$this->attendance_day($eid));
+    private function today_schedule_for_employee($eid,$at=null){
+            return $this->services()->scheduleDays()->day((int)$eid,(string)$this->attendance_day($eid,$at));
         }
 
     private function default_shifts(){
@@ -174,8 +174,9 @@ trait EWS_Work_Time_Trait {
             $h=$this->working_hours($employee_id,$date); return isset($h['grace'])?(int)$h['grace']:$this->global_grace_period();
         }
 
-    private function sign_in_window_bounds($employee_id=0){
-            $now=current_time('timestamp'); $cfg=$this->working_hours($employee_id);
+    private function sign_in_window_bounds($employee_id=0,$at=null){
+            // $at (3.31.183): a site-local timestamp instead of now, with that day's hours; null keeps today's behaviour exactly.
+            $now=$at===null?current_time('timestamp'):(int)$at; $cfg=$at===null?$this->working_hours($employee_id):$this->working_hours($employee_id,date('Y-m-d',(int)$at));
             $start_time=(string)($cfg['start']??''); $end_time=(string)($cfg['end']??'');
             $cutoff_minutes=max(0,min(1440,(int)($cfg['sign_in_cutoff_minutes']??240)));
             if(!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',$start_time)||!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',$end_time))return ['start'=>0,'cutoff'=>0,'end'=>0,'cutoff_minutes'=>$cutoff_minutes];
@@ -191,10 +192,10 @@ trait EWS_Work_Time_Trait {
             return ['start'=>$start,'cutoff'=>$cutoff,'end'=>$end?:0,'cutoff_minutes'=>$cutoff_minutes];
         }
 
-    private function sign_in_window_open($employee_id=0){
-            $b=$this->sign_in_window_bounds($employee_id);
+    private function sign_in_window_open($employee_id=0,$at=null){
+            $b=$this->sign_in_window_bounds($employee_id,$at);
             if(!$b['start']||!$b['cutoff'])return false;
-            $now=current_time('timestamp');
+            $now=$at===null?current_time('timestamp'):(int)$at;
             return $now>=$b['start'] && $now<=$b['cutoff'];
         }
 

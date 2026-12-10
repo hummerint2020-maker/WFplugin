@@ -52,7 +52,9 @@
         "occasion_admin_data",
         "occasions_validate",
         "occasions_store",
-        "occasions_enabled"
+        "occasions_enabled",
+        "face_recent",
+        "face_remember"
       ]
     },
     "people": {
@@ -349,7 +351,10 @@
         "sp_features_validate",
         "sp_features_save",
         "swap_approver_decide",
-        "swap_peer_answer"
+        "swap_peer_answer",
+        "today_schedule_for_employee",
+        "sign_in_window_open",
+        "sign_in_window_bounds"
       ],
       "layered": [
         {
@@ -379,14 +384,20 @@
         },
         {
           "slice": "planner",
-          "tables": ["planner_people"],
+          "tables": [
+            "planner_people"
+          ],
           "store": "workforce-one/src/Schedule/Data/WordPressPlannerPeopleStore.php",
-          "services": ["workforce-one/src/Schedule/PlanApplyService.php"],
+          "services": [
+            "workforce-one/src/Schedule/PlanApplyService.php"
+          ],
           "reads": [],
           "moved": [],
-          "traits_clean": ["schedule-planner"]
-          },
-          {
+          "traits_clean": [
+            "schedule-planner"
+          ]
+        },
+        {
           "slice": "change",
           "tables": [
             "schedule_change_requests",
@@ -446,6 +457,7 @@
         "face",
         "face-reset",
         "signin-evidence",
+        "offline-mode",
         "time-report",
         "corrections",
         "attendance-insights"
@@ -476,7 +488,15 @@
         "face_reset_requests",
         "cx_type_label",
         "cx_change_text",
-        "insights_load"
+        "insights_load",
+        "offline_mode_features_validate",
+        "offline_mode_features_save",
+        "offline_mode_settings",
+        "offline_mode_enabled",
+        "offline_mode_sw_config",
+        "offline_mode_app_config",
+        "offline_mode_gone",
+        "offline_mode_feature_view"
       ],
       "layered": [
         {
@@ -1129,7 +1149,11 @@
         "attendance_idempotency_claim",
         "attendance_idempotency_save",
         "attendance_idempotency_release",
-        "attendance_idempotency_cleanup"
+        "attendance_idempotency_cleanup",
+        "offline_enabled",
+        "pwa_is_employee_app_page",
+        "pwa_plugin_root",
+        "app_view_allowed"
       ]
     },
     "health": {

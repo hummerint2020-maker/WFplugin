@@ -16528,3 +16528,279 @@ msgstr ""
 #, php-format
 msgid "hidden number: %s"
 msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline mode is off: this press was not recorded. Sign In again with the internet on."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "This press could not be checked and was not recorded. Sign In again."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the phone clock was changed"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the app was opened again while offline, so its time cannot be proven"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the time cannot be proven"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the phone was online after the press"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "it arrived after the longest delay"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "more than 2 hours after the phone was last online"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "no location"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the location was not precise enough"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the location was too old"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the location looked unreliable"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "outside the work location"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the face did not match"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the face check was not a live capture"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "no face check"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the payroll month is closed"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "a correction for that day is waiting"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "the monthly number of automatic offline presses was reached"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "it is earlier than the Sign In recorded"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "it is later than the Sign Out recorded"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "outside the Sign In window"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline press recorded"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline press sent to your manager"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline press not recorded"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Your %1$s at %2$s was recorded (offline)."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Your %1$s at %2$s was sent to your manager: %3$s."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Your %1$s at %2$s is waiting for your Sign In of that day."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Your %1$s at %2$s was not recorded: %3$s."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "it is not a working day for you"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "attendance is not tracked for you"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "no employee profile"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "it was before the Sign In window"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "it was after the Sign In window"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "there is no Sign In that day; ask for a correction of the whole day"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Time proven"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Arrived within the longest delay"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Within 2 hours of the last connection"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "inside the work location"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "recorded"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "accuracy %d m"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline %1$s to review: %2$s"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "%1$s saved on this phone at %2$s. It will be sent when you are back online. It is not recorded yet."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Open the app when you are back online."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "%d waiting to send"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Needs internet on this phone: open the app once online to set it up for offline Sign In."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "This phone already holds 20 presses waiting to send. Connect to the internet first."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline · last updated %s"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Back online"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Needs internet"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Not sent yet"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "%d press is not sent yet. If you log out now it is lost."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Stay"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Log out anyway"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "This phone"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Ready for Sign In / Out without internet."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Not set up yet: it is set up the next time the app opens online."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Sign In / Out without internet works in the app added to the Home Screen."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Waiting to send: %d"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Kept on this phone even when storage is low"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Don't keep my pages on this phone"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Your pages will not open offline. Sign In / Out offline still works."
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "offline"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Pressed at"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Reached the server"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Device"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "Offline press"
+msgstr ""
+
+#: workforce-one/includes/trait-offline-mode.php
+msgid "offline mode was turned off; ask for a correction if you need it"
+msgstr ""

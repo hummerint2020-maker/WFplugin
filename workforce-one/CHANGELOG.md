@@ -1,5 +1,42 @@
 # Changelog
 
+## 3.31.183
+### Offline mode for the installed app (owner, 2026-12-10; docs/tasks/offline-mode.md, mockups docs/mockups/offline-mode/)
+**Off by default**, with its own switch on Feature Configuration → "Installed App: Offline Mode". It needs the Offline Screen and
+Attendance Corrections on. While it is off nothing changes: the service worker is the same byte for byte, the app page loads no new
+script, no table is made and the Sign In / Out page works as before.
+
+- **Saved pages:** while online, the app keeps a copy of Dashboard, Sign In / Out, Schedule, My requests, Leave, My Profile and
+  Notifications on the phone, for the person signed in only (never My Pay, approvals or wp-admin). Offline they open read-only with
+  "Offline · last updated …"; buttons that need the internet are turned off. Another person on the phone, or Log out, removes them.
+  My Profile → "This phone" has "Don't keep my pages on this phone" (owner Q7).
+- **Sign In / Out offline:** the press is kept on the phone, signed by the phone's own key and encrypted, with the GPS fix and (with
+  Face Sign In) the face, matched on the server. It is sent when the internet is back (in the background on Android; when the app
+  is opened on iPhone). The employee sees "saved on this phone … not recorded yet", then the outcome.
+- **The server decides:** automatic when the time is proven (a time signed by the server plus the phone's own elapsed time on the
+  page left open; a press after the app was opened again offline always goes to the manager, owner after the review), the location is sound (Sign In inside when enforced,
+  Sign Out as online, owner Q5), the face matches, it arrives within the longest delay (12 h by default), within 2 hours of the
+  phone's last connection (Q2), and the employee is under the monthly number (8 by default, counted by work day, Q15).
+  Otherwise it goes to the manager as an attendance correction marked "Offline" with the checks, not counted in the employee's
+  monthly corrections (Q3), and always decided by a person: with the correction workflow on "No approval" it waits for HR (owner). The online rules refuse it with the same words (a day off, a leave). A Sign Out that arrives before its
+  Sign In waits for it; with no Sign In within the delay it is refused (Q6). Each press is answered once, whatever the retries.
+- **Reports:** the time report, the CSV and the correction cards show Source "Offline".
+- **One phone per employee** (Q4), in the app added to the Home Screen: a new phone replaces the old one, and presses the old one
+  kept before still arrive. Log out revokes that phone's key, a new password every phone's; Log out with a press not sent asks
+  first ("Stay" / "Log out anyway"). Presses are kept like refused Sign In attempts (their days, or 90).
+- While it is on, the 3.31.92 "attempt sent later" note is not used (the press itself is sent instead).
+- **Performance** (review before release): the server's time comes inside the app page, so opening a page costs no extra request;
+  a Sign In right after the page opened skips the "is the server there?" check; a page left open asks for a new time every 30
+  minutes instead of 5; the cleanup runs once a day on an indexed column; the correction cards read their offline presses at once.
+- **Turned off after being on** (owner, cards): nothing recorded changes and the tables are kept.
+  - Before saving, Features shows what it leaves: the Sign Outs waiting for their Sign In and the phones set up.
+  - Waiting Sign Outs become Sign In attempts (evidence for the manager, not attendance), and the employee is told.
+  - A press still on a phone that arrives later is checked and kept the same way, as an attempt.
+  - Phones remove the pages and face files offline mode kept, after sending the presses they still hold. This is the only change
+    to the service worker while off, and only on a site where it was on before.
+  - The cleanup of old presses goes on while off.
+  - Turning the Offline Screen or Attendance Corrections off turns offline mode off too; it stays off until turned on again.
+
 ## 3.31.182
 ### The offline screen comes back as soon as the internet does (owner, 2026-12-10)
 Reported: on some phones, after the internet came back, the installed app kept showing "not responding" for a minute or two, and it

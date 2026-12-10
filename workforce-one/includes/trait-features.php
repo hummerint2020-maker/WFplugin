@@ -76,6 +76,7 @@ trait EWS_Features_Trait {
             'splash'=>$this->pwa_splash_settings(),
             'offline'=>$this->offline_settings(),'offline_texts'=>\WorkforceOne\Settings\OfflineScreen::TEXTS,'offline_sections'=>\WorkforceOne\Settings\OfflineScreen::SECTIONS,
             'offline_preview'=>add_query_arg('ews_pwa','offline',home_url('/')),
+            'offline_mode'=>$this->offline_mode_settings(),'offline_mode_view'=>$this->offline_mode_feature_view(),
             'org'=>$this->org_settings(),'org_url'=>admin_url('admin.php?page=ews31-org-chart'),
             'occasions'=>$this->occasion_admin_data(),
             'att_page_cards'=>$this->attendance_page_cards(),
@@ -150,6 +151,8 @@ trait EWS_Features_Trait {
         $lf=$this->leave_files_features_validate($post);
         // WhatsApp (3.31.178), checked after everything else: turning it on asks Unlimited Messaging whether the number works.
         $wa=$this->whatsapp_features_validate($post);
+        // Offline mode (3.31.183): turning it on needs the Offline screen and Attendance Corrections, and makes its tables.
+        $om_off=$this->offline_mode_features_validate($post);
 
         $splash_post=is_array($post['pwa_splash']??null)?$post['pwa_splash']:[];
         foreach(['title','subtitle'] as $k)$splash_post[$k]=sanitize_text_field($splash_post[$k]??'');
@@ -233,6 +236,7 @@ trait EWS_Features_Trait {
         $this->ai_features_save($ai);
         $this->leave_files_features_save($lf);
         $this->whatsapp_features_save($wa);
+        $this->offline_mode_features_save($om_off);
         // System health (3.31.110): the switch, how many requests give query detail, how long the daily history is kept.
         if(isset($post['health_present'])){
             $was=$this->health_enabled();$now=$flag('health_enabled')?1:0;
