@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.31.182
+### The offline screen comes back as soon as the internet does (owner, 2026-12-10)
+Reported: on some phones, after the internet came back, the installed app kept showing "not responding" for a minute or two, and it
+looked as if the server was down. The server was answering; the phone was waiting on a dead connection.
+
+- The offline screen asks the server "are you back?" every 5 seconds. One question sent on a connection that died when the network
+  dropped could wait for a minute or two, and no new question was sent while it waited, not even when the phone said it was back online.
+- Now each question gives up after 4 seconds, and "back online" from the phone (or Try again) starts a new one at once.
+- Only the offline screen's page changes (it is on only where Features → Installed App turns it on). A Sign In sent while the
+  network is weak still has no time limit, as before: the server may already have recorded it.
+
 ## 3.31.181
 ### WhatsApp: hidden numbers link by the code alone (owner, 2026-12-09; docs/tasks/whatsapp-lid.md, mockups docs/mockups/whatsapp/lid-*)
 **Off by default**, with its own switch under WhatsApp on Feature Configuration. While it is off nothing changes: a message from a

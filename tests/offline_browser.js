@@ -133,6 +133,35 @@ const SHOTS = process.env.OFFLINE_SHOTS || '';
   const waited = Date.now() - t0;
   check('no answer within the set time (5 s here): the screen shows, not an endless wait', await state() === 'down' && waited >= 4500 && waited < 7000, waited);
   server('');
+  // ------------------------------------------------------------ a check that never answers (3.31.182)
+  // When the network comes back, some phones keep a dead connection: a check sent on it never answers. The screen must not wait
+  // on it: each check gives up after 4 s, and "back online" starts a new one at once. Here the phone's first check never answers.
+  const stuck = () => page.evaluate(() => { const f = window.fetch; let first = true; window.wfoStuck = 0;
+    window.fetch = function (u, o) { if (first && String(u).indexOf('ews_pwa=ping') >= 0) { first = false; window.wfoStuck = 1;
+      return new Promise((res, rej) => { const sg = o && o.signal; if (sg) sg.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))); }); }
+      return f.apply(this, arguments); }; });
+  server('down');
+  await page.goto(B + '/app/?ews_view=schedule').catch(() => {});
+  await page.waitForFunction(() => { const m = document.getElementById('wfo-offline'); return m && m.getAttribute('data-state') === 'down'; }, null, { timeout: 15000 }).catch(() => {});
+  await stuck();
+  await page.waitForFunction(() => window.wfoStuck === 1, null, { timeout: 8000 }).catch(() => {});
+  server('');
+  let t1 = Date.now();
+  await page.waitForSelector('#ews-back-online', { timeout: 15000 }).catch(() => {});
+  let took = Date.now() - t1;
+  check('a check that never answers: the screen gives up on it and opens the page within seconds, not minutes', (await text('#ews-back-online')) === 'You are back online.' && took < 11000, took);
+  server('down');
+  await page.goto(B + '/app/?ews_view=schedule').catch(() => {});
+  await page.waitForFunction(() => { const m = document.getElementById('wfo-offline'); return m && m.getAttribute('data-state') === 'down'; }, null, { timeout: 15000 }).catch(() => {});
+  await stuck();
+  await page.click('#o-retry').catch(() => {});
+  await page.waitForFunction(() => window.wfoStuck === 1, null, { timeout: 3000 }).catch(() => {});
+  server('');
+  t1 = Date.now();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForSelector('#ews-back-online', { timeout: 15000 }).catch(() => {});
+  took = Date.now() - t1;
+  check('...and "back online" from the phone starts a new check at once, even while one hangs', (await text('#ews-back-online')) === 'You are back online.' && took < 3500, took);
   await page.waitForTimeout(3000);
 
   // ------------------------------------------------------------ texts from Features reach the phone

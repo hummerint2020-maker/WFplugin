@@ -118,21 +118,27 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-app
     }
   }
   // Back as soon as the server answers: the page the employee was opening, or the app after a form.
-  var busy=false;
-  function back(){
-    if(busy)return;busy=true;
-    fetch(C.ping+(C.ping.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store',credentials:'same-origin'}).then(function(r){
-      busy=false;if(!r.ok){draw();return;}
+  // Each check gives up after 4 s (3.31.182): when the network comes back, some phones keep a dead connection and a check on it
+  // never answers, which held the screen for a minute or two ("the server is down"). "Back online" and Try again start a new one.
+  var cur=null;
+  function back(now){
+    if(cur&&!now)return;
+    if(cur){try{if(cur.c)cur.c.abort();}catch(e){}clearTimeout(cur.t);}
+    var me={c:typeof AbortController==='function'?new AbortController():null};cur=me;
+    var done=function(){if(cur!==me)return false;clearTimeout(me.t);cur=null;return true;};
+    me.t=setTimeout(function(){if(done()){try{if(me.c)me.c.abort();}catch(e){}draw();}},4000);
+    fetch(C.ping+(C.ping.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:me.c?me.c.signal:undefined}).then(function(r){
+      if(!done())return;if(!r.ok){draw();return;}
       try{sessionStorage.setItem('ewsCameBack','1');}catch(e){}
       location.replace(/admin-post\.php/.test(location.pathname)||location.pathname.indexOf('ews_pwa')>=0||/[?&]ews_pwa=offline/.test(location.search)?C.app:location.href);
-    }).catch(function(){busy=false;draw();});
+    }).catch(function(){if(done())draw();});
   }
   if(P){window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||e.data.wfoOffline!==1)return;T=e.data.t||T;C.keep=e.data.keep;C.schedule=e.data.schedule;draw();});draw();return;}
-  $('o-retry').addEventListener('click',back);
-  window.addEventListener('online',function(){draw();back();});
+  $('o-retry').addEventListener('click',function(){back(true);});
+  window.addEventListener('online',function(){draw();back(true);});
   window.addEventListener('offline',draw);
   setInterval(function(){$('o-clock-t').textContent=hm(Date.now());},15000);
-  setInterval(back,5000);
+  setInterval(function(){back();},5000);
   draw();
 })(<?php echo wp_json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES); ?>);
 </script>
