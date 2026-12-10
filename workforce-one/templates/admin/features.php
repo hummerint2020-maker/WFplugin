@@ -613,6 +613,7 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
     <?php $switch('offline_mode_enabled', (bool) $offline_mode['enabled']); ?>
 </div>
 <input type="hidden" name="offline_mode_present" value="1">
+<?php $offline_mode_view = isset($offline_mode_view) && is_array($offline_mode_view) ? $offline_mode_view : ['waiting' => 0, 'phones' => 0, 'stopped' => false]; ?>
 <?php if (!empty($offline_mode_view['stopped'])) : ?><div class="notice notice-warning inline" style="margin:10px 0"><p><strong>Stopped:</strong> offline mode needs the Offline Screen and Attendance Corrections on. Turn them on, then turn this off and on again.</p></div><?php endif; ?>
 <?php if (!empty($offline_mode['enabled'])) : ?><p class="description" data-wfo-om-off-note>Turning it off: <?php echo (int) $offline_mode_view['waiting']; ?> Sign Out(s) waiting for their Sign In are kept as Sign In attempts (not attendance); <?php echo (int) $offline_mode_view['phones']; ?> phone(s) are set up. Presses still on phones are kept as attempts when they arrive, and the pages saved on phones are removed. Nothing recorded is changed.</p><?php endif; ?>
 <div class="wfo-feature-fields">

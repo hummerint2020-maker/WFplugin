@@ -23,6 +23,14 @@ trait EWS_Offline_Mode_Trait {
     private $ews_offline_store=null;
     /** @var array{enabled:int,max_delay_hours:int,monthly_cap:int}|null */
     private $ews_offline_mode=null;
+    /** @var bool the option was ever saved (offline_mode_settings() reads it once) */
+    private $ews_offline_mode_saved=false;
+
+    /** Offline mode was on here at some time (its option exists). One read, shared with offline_mode_settings(). */
+    private function offline_mode_ever(){
+        $this->offline_mode_settings();
+        return $this->ews_offline_mode_saved;
+    }
 
     private function offline_store(){
         if($this->ews_offline_store===null){global $wpdb;$this->ews_offline_store=new WordPressOfflineStore($wpdb);}
@@ -31,7 +39,7 @@ trait EWS_Offline_Mode_Trait {
 
     /** @return array{enabled:int,max_delay_hours:int,monthly_cap:int} */
     private function offline_mode_settings(){
-        if($this->ews_offline_mode===null)$this->ews_offline_mode=OfflineMode::config($this->option('ews_offline_mode'));
+        if($this->ews_offline_mode===null){$raw=$this->option('ews_offline_mode');$this->ews_offline_mode_saved=(bool)$raw;$this->ews_offline_mode=OfflineMode::config($raw);}
         return $this->ews_offline_mode;
     }
 
@@ -449,7 +457,7 @@ trait EWS_Offline_Mode_Trait {
      */
     private function offline_mode_tick(){
         // Off after being on: only the cleanup goes on (owner, 3.31.183). Never on: nothing at all, not even a table check.
-        if(!$this->offline_mode_enabled()){if($this->option('ews_offline_mode')&&$this->offline_store()->exists())$this->offline_mode_cleanup();return;}
+        if(!$this->offline_mode_enabled()){if($this->offline_mode_ever()&&$this->offline_store()->exists())$this->offline_mode_cleanup();return;}
         if(!$this->offline_store()->exists())return;
         $store=$this->offline_store();$s=$this->offline_mode_settings();
         foreach($store->expiredWaiting(date('Y-m-d H:i:s',current_time('timestamp')+60),50) as $p){
@@ -483,7 +491,7 @@ trait EWS_Offline_Mode_Trait {
 
     /** Was on, now off: the service worker removes what offline mode kept on phones (owner, 3.31.183). Never on: false (no change). */
     private function offline_mode_gone(){
-        return !$this->offline_mode_enabled()&&(bool)$this->option('ews_offline_mode');
+        return !$this->offline_mode_enabled()&&$this->offline_mode_ever();
     }
 
     /** For the Features block: what turning it off leaves (owner, 3.31.183). @return array{waiting:int,phones:int,stopped:bool} */
