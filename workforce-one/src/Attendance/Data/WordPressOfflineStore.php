@@ -137,6 +137,8 @@ KEY depends_on (depends_on)
     public function revokeDevices(int $userId, string $reason, string $now, int $exceptId = 0): int
     {
         if (!$userId || !$this->exists()) return 0;
+        // A new password also ends what phones replaced or logged out earlier still had: their kept presses are no longer taken.
+        if ($reason === 'password') $this->db->query($this->db->prepare("UPDATE {$this->devices} SET revoked_reason='password' WHERE user_id=%d AND revoked_reason IN ('replaced','logout')", $userId));
         return (int) $this->db->query($this->db->prepare("UPDATE {$this->devices} SET revoked_at=%s, revoked_reason=%s WHERE user_id=%d AND id<>%d AND revoked_at IS NULL", $now, substr($reason, 0, 30), $userId, $exceptId));
     }
 

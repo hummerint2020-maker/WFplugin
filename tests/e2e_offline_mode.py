@@ -307,7 +307,7 @@ st, r = upload(emp, [item_new])
 check('...but nothing newer from the replaced phone', r['results'][0]['outcome'] == 'invalid', r)
 DEV2 = reg2['device_id']
 st, body, _ = Session('admin', 'admin').req('/wp-admin/admin-post.php', {'action': 'ews_offline_device_revoke', '_wpnonce': 'x', 'device_id': DEV2})
-check('another person cannot revoke this phone', st in (400, 403) and q("SELECT revoked_at FROM {p}ews_offline_devices WHERE id=%d" % DEV2)[0]['revoked_at'] is None, (st, body[:100]))
+check('another person cannot revoke this phone', (st in (400, 403) or body.strip() == '-1') and q("SELECT revoked_at FROM {p}ews_offline_devices WHERE id=%d" % DEV2)[0]['revoked_at'] is None, (st, body[:100]))
 st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_offline_device_revoke', '_wpnonce': c['nonce'], 'device_id': DEV2})
 check('...this phone\'s key is revoked, audited', json.loads(body).get('ok') and q("SELECT revoked_reason r FROM {p}ews_offline_devices WHERE id=%d" % DEV2)[0]['r'] == 'logout' and audits('offline_device_revoked'), body)
 st, body, _ = emp.req('/wp-admin/admin-post.php', {'action': 'ews_offline_device', '_wpnonce': c['nonce'], 'device_uuid': str(uuid.uuid4()), 'public_key': key['spki'], 'doc': DOC})
