@@ -1157,7 +1157,8 @@
       "traits": [
         "whatsapp",
         "whatsapp-log",
-        "whatsapp-approvals"
+        "whatsapp-approvals",
+        "whatsapp-lid"
       ],
       "tables": [
         "wa_contacts",
