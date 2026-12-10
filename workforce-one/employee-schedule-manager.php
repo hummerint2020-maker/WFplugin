@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Workforce One
  * Description: Workforce management platform for schedules, attendance, reporting and employee operations.
- * Version: 3.31.181
+ * Version: 3.31.182
  * Author: Wfoneapp.com
  * Author URI: https://wfoneapp.com
  * Text Domain: workforce-one
@@ -13,7 +13,7 @@
  * Copyright: (c) 2026 Wfoneapp.com. All rights reserved.
  */
 if (!defined('ABSPATH')) exit;
-if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.181');
+if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.182');
 // The version of the plugin's files in their addresses (?ver=) and in the app's offline cache (owner's test, 2026-11-30): the version
 // and the date of this file, so a build that keeps the version number (a test zip, a hotfix) still reaches every browser and the
 // installed app, instead of their copies of the old scripts. The version itself (the API, System Health) stays EWS_VERSION.
@@ -24,6 +24,14 @@ if (version_compare(PHP_VERSION, '7.4', '<')) {
         echo '<div class="notice notice-error"><p><strong>Workforce One:</strong> PHP 7.4 or newer is required.</p></div>';
     });
     return;
+}
+
+// The installed app's offline screen asks "are you back?" with ?ews_pwa=ping (3.31.182, review): answered here, while the plugins load,
+// so it never waits for the rest of WordPress (init jobs, the front page's query). The same empty answer as before.
+if (($_GET['ews_pwa'] ?? '') === 'ping' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && !is_admin() && !(defined('WP_CLI') && WP_CLI)) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a public "is the server up" check, no data
+    nocache_headers();
+    status_header(204);
+    exit;
 }
 
 require_once __DIR__ . '/src/autoload.php';

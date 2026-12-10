@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.31.182
+### The offline screen comes back as soon as the internet does (owner, 2026-12-10)
+Reported: on some phones, after the internet came back, the installed app kept showing "not responding" for a minute or two, and it
+looked as if the server was down. The server was answering; the phone was waiting on a dead connection.
+
+- The offline screen asks the server "are you back?" every 5 seconds. One question sent on a connection that died when the network
+  dropped could wait for a minute or two, and no new question was sent while it waited, not even when the phone said it was back online.
+- Now each question has a time limit (4 s, then 8, then 15 while the server stays slow), and "back online" from the phone (or Try
+  again) starts a new one at once. A working but busy server still brings the page back.
+- The question is answered as soon as the plugin loads, before the rest of WordPress (it waited for every daily job and the front
+  page), and it is sent without the login cookie.
+- Once the page is opening, no new question restarts it (a slow page load is never cancelled every 5 seconds).
+- An app page opened online also keeps the offline page on the phone, when an update could not fetch it.
+- Only the offline screen changes (it is on only where Features → Installed App turns it on). A Sign In sent while the
+  network is weak still has no time limit, as before: the server may already have recorded it.
+
 ## 3.31.181
 ### WhatsApp: hidden numbers link by the code alone (owner, 2026-12-09; docs/tasks/whatsapp-lid.md, mockups docs/mockups/whatsapp/lid-*)
 **Off by default**, with its own switch under WhatsApp on Feature Configuration. While it is off nothing changes: a message from a
