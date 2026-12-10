@@ -461,3 +461,17 @@ Out of scope. `presence_qr_signin` and kiosk forms are disabled offline with "Ne
 - **Q13.** The native app's REST API (`trait-api-*.php`) is not covered here; this release is the installed web app only. Confirm.
 - **Q14.** Should presses accepted automatically be marked "Offline" to the employee too (in their history), or only to managers and in reports?
 - **Q15.** Monthly cap: count by the month of the work date (proposal) or by the calendar month of arrival? And does a press later approved by the manager count toward the next automatic ones? Proposal: no.
+## 13. Owner's answers (cards, 2026-12-10) — binding
+- **Q1:** turning offline mode on **requires** the Offline screen and Attendance Corrections to be on (refused with `offline_mode_needs` otherwise).
+- **Q2:** automatic acceptance also needs the press to be **within 2 hours of the device's last server contact** (anchor or refresh). Otherwise → manager.
+- **Q3:** an offline press sent to the manager does **not** count toward the employee's monthly correction limit; it has its own cap.
+- **Q4:** **one phone** per employee for offline presses; registering a new one revokes the old (audited).
+- **Q5:** same as online: Sign In must be inside the place; **Sign Out does not**; days whose status needs no location ignore location.
+- **Q6:** a Sign Out with no Sign In that day and none arriving within the max delay is **kept as an attempt only** (not attendance, no correction); the employee is told to ask for a full-day correction.
+- **Q7:** saved pages: a per-person **"don't keep my pages on this phone"** choice on My Profile; copies expire after 14 days and on logout.
+- **Q8:** after a restart / reload offline (new `doc_id`), **automatic acceptance is allowed when the phone clock agreed with the server**: `|skew_upload − skew_anchor| ≤ 120 s` and the wall-clock time is used (with Q2's 2-hour rule, the delay and the cap). Otherwise → manager.
+- **Q9:** saved pages: Sign In (`time`), schedule, requests, leave (`vacation`), profile, notifications **and the Dashboard**. Never pay/advances/approvals/admin.
+- **Q10:** face data and the small photo kept encrypted on the phone until sent: **accepted**; deleted once sent; the match stays on the server.
+- **Q11:** automatic acceptances are visible to the manager **in reports only** ("Offline" source), no extra notice.
+- **Q15:** the monthly cap counts by the **work date's month**; presses later approved by the manager do not count toward it.
+- Not asked separately (proposal kept, the owner may change): Q12 the accuracy (100 m), drift (90 s) and fix age (2 min) stay fixed constants; Q13 this release covers the installed web app only, not the native API; Q14 the employee also sees "Offline" on such records in their own history.
