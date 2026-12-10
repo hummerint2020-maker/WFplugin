@@ -839,7 +839,8 @@ trait EWS_Corrections_Trait {
         $types=array_column($live,'type');
         return ['events'=>$events,'has_in'=>(bool)array_intersect($types,['sign_in','late_sign_in']),'has_out'=>in_array('sign_out',$types,true),'last'=>$last?['time'=>substr((string)$last->event_at,11,5),'status'=>(string)$last->location_status,'distance'=>$last->distance_meters!==null?(int)round((float)$last->distance_meters):null]:null,
             'presence'=>$presence,'schedule'=>$sch?(string)$sch->status:'','shift'=>$h['start'].' – '.$h['end'],'month_count'=>$this->cx_month_count($eid,$date),'limit'=>(int)$s['monthly_limit'],
-            'photo_url'=>$this->cx_photo_url($c)];
+            'photo_url'=>$this->cx_photo_url($c)]
+            +((string)($c->source??'')==='offline'?['offline'=>$this->offline_press_evidence((int)$c->id)]:[]);   // an offline press (3.31.183)
     }
 
     private function corrections_content(){

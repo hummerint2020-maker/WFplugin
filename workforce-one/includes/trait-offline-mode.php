@@ -377,4 +377,21 @@ trait EWS_Offline_Mode_Trait {
         if(!$uid||!(bool)$this->option('ews_offline_mode')||!$this->offline_store()->exists())return;
         if($this->offline_store()->revokeDevices($uid,(string)$why,current_time('mysql')))$this->audit('offline_device_revoked','user',$uid,'Offline phone key revoked: '.$why);
     }
+
+    /** The offline presses behind a correction, as the manager's card shows them (§1 Phase 2). @return list<array<string,mixed>> */
+    private function offline_press_evidence($correction_id){
+        if(!$this->offline_store()->exists())return [];
+        $labels=['time'=>__('Time proven','workforce-one'),'location'=>__('Location','workforce-one'),'face'=>__('Face check','workforce-one'),
+            'delay'=>__('Arrived within the longest delay','workforce-one'),'contact'=>__('Within 2 hours of the last connection','workforce-one')];
+        $out=[];
+        foreach($this->offline_store()->pressesForCorrections([(int)$correction_id])[(int)$correction_id]??[] as $p){
+            $c=json_decode((string)$p->checks,true);$checks=[];
+            foreach((array)($c['checks']??[]) as $ck)if(is_array($ck)&&isset($labels[$ck[0]??'']))$checks[]=[$labels[$ck[0]],!empty($ck[1])];
+            $loc=$p->latitude!==null?($p->location_status==='inside'?__('inside the work location','workforce-one'):($p->location_status==='outside'?__('outside the work location','workforce-one'):__('recorded','workforce-one')))
+                .($p->accuracy!==null?' · '.sprintf(/* translators: %d: metres */__('accuracy %d m','workforce-one'),(int)round((float)$p->accuracy)):''):__('none','workforce-one');
+            $out[]=['title'=>sprintf(/* translators: 1: Sign In / Sign Out, 2: reason */__('Offline %1$s to review: %2$s','workforce-one'),$p->event_type==='sign_out'?__('Sign Out','workforce-one'):__('Sign In','workforce-one'),$this->offline_reason_label((string)$p->reason)),
+                'pressed'=>substr((string)$p->press_at,0,16),'received'=>substr((string)$p->received_at,0,16),'location'=>$loc,'device'=>(string)$p->device,'checks'=>$checks];
+        }
+        return $out;
+    }
 }

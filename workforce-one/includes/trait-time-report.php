@@ -230,7 +230,7 @@ trait EWS_Time_Report_Trait {
 
     /** "App", "QR", "Correction"… for the Source column (3.31.74; older rows have none and came from the app). */
     private function time_source_label($source){
-        $l=['app'=>'App','qr'=>'QR','kiosk'=>'Kiosk','auto'=>'Automatic','import'=>'Import','correction'=>'Correction','admin'=>'Admin'];
+        $l=['app'=>'App','qr'=>'QR','kiosk'=>'Kiosk','auto'=>'Automatic','import'=>'Import','correction'=>'Correction','admin'=>'Admin','offline'=>'Offline'];
         return $l[$source]??($source===''?'App':ucfirst($source));
     }
 }
