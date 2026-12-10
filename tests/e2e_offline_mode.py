@@ -325,5 +325,9 @@ c2, pg2, h4 = config(emp2)
 check('...the app page as before', c2 is None and 'X-WFO-Offline-User' not in h4)
 check('...the presses and devices are kept (switching back on keeps the history)', q("SELECT COUNT(*) n FROM {p}ews_offline_presses")[0]['n'] not in (0, '0'))
 
+# Leave the site as the next tests expect it (the Offline screen, Corrections and offline mode off, their tables gone).
+php("""delete_option('ews_offline_mode'); delete_option('ews_offline_screen'); update_option('ews_feature_corrections',0,false);
+    foreach(['ews_offline_devices','ews_offline_presses'] as $t)$wpdb->query("DROP TABLE IF EXISTS {$p}$t");""")
+
 print('%d/%d passed' % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)
