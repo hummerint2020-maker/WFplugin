@@ -1,9 +1,15 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
+use WorkforceOne\Attendance\AttendanceCommand;
+use WorkforceOne\Attendance\AttendanceResult;
 use WorkforceOne\Attendance\Data\OfflineStore;
+use WorkforceOne\Attendance\FaceMatch;
+use WorkforceOne\Attendance\OfflinePressRules as Rules;
+use WorkforceOne\Attendance\SignInRules;
 use WorkforceOne\Attendance\Data\WordPressOfflineStore;
 use WorkforceOne\Settings\OfflineMode;
+use WorkforceOne\Support\EcdsaVerify;
 
 /**
  * Offline mode of the installed app (3.31.183, docs/tasks/offline-mode.md, owner 2026-12-10): saved pages open offline, and a Sign In /
@@ -66,5 +72,309 @@ trait EWS_Offline_Mode_Trait {
         update_option('ews_offline_mode',$v,false);
         $this->ews_offline_mode=null;
         $this->audit('offline_mode_update','settings',0,OfflineMode::summary($v));
+    }
+
+    // ------------------------------------------------------------------ the phone: its key and the server's time
+
+    /** JSON for the phone; an offline-mode answer is never cached. */
+    private function offline_json($data,$status=200){
+        nocache_headers();
+        wp_send_json($data,$status);
+    }
+
+    /** The phone's own key (3.31.183): the public half is kept, the private half never leaves the phone. One phone per employee (owner Q4). */
+    public function offline_device_register(){
+        if(!is_user_logged_in())$this->offline_json(['ok'=>false,'error'=>'login'],401);
+        check_ajax_referer('ews_offline','_wpnonce');
+        if(!$this->offline_mode_enabled())$this->offline_json(['ok'=>false,'error'=>'off']);
+        $emp=$this->current_employee();
+        if(!$emp)$this->offline_json(['ok'=>false,'error'=>'employee'],403);
+        $uuid=strtolower(sanitize_text_field(wp_unslash($_POST['device_uuid']??'')));
+        $key=preg_replace('/[^A-Za-z0-9+\/=]/','',(string)wp_unslash($_POST['public_key']??''));
+        if(!preg_match('/^[0-9a-f-]{36}$/',$uuid)||EcdsaVerify::spkiPem((string)$key)==='')$this->offline_json(['ok'=>false,'error'=>'key'],400);
+        $uid=get_current_user_id();$was=$this->offline_store()->activeDevice($uid);
+        $label=\WorkforceOne\Attendance\DeviceLabel::from(isset($_SERVER["HTTP_USER_AGENT"])?sanitize_text_field(wp_unslash($_SERVER["HTTP_USER_AGENT"])):"");
+        $id=$this->offline_store()->registerDevice($uid,(int)$emp->id,$uuid,(string)$key,$label,current_time('mysql'));
+        if(!$id)$this->offline_json(['ok'=>false,'error'=>'save'],500);
+        if(!$was||(int)$was->id!==$id)$this->audit('offline_device_registered','employee',(int)$emp->id,$emp->name.' / '.$label.($was?' (replaces '.$was->label.')':''));
+        $this->offline_json(['ok'=>true,'device_id'=>$id]+$this->offline_anchor_for($uid,$id,(string)wp_unslash($_POST['doc']??'')));
+    }
+
+    /** A server-signed time for the phone (§5.2): presses offline count from it. Each one is also a contact (owner Q2). */
+    public function offline_anchor(){
+        if(!is_user_logged_in())$this->offline_json(['ok'=>false,'error'=>'login'],401);
+        check_ajax_referer('ews_offline','_wpnonce');
+        if(!$this->offline_mode_enabled())$this->offline_json(['ok'=>false,'error'=>'off']);
+        $uid=get_current_user_id();$dev=$this->offline_store()->activeDevice($uid);
+        if(!$dev||(int)$dev->id!==absint($_POST['device_id']??0))$this->offline_json(['ok'=>false,'error'=>'device'],403);
+        $doc=preg_replace('/[^0-9a-f-]/','',strtolower((string)wp_unslash($_POST['doc']??'')));
+        $this->offline_store()->touchDevice((int)$dev->id,current_time('mysql'),substr($doc,0,36),(int)($_POST['perf']??0));
+        $this->offline_json(['ok'=>true]+$this->offline_anchor_for($uid,(int)$dev->id,$doc));
+    }
+
+    /** @return array{anchor:array<string,mixed>} */
+    private function offline_anchor_for($uid,$device_id,$doc){
+        $doc=substr(preg_replace('/[^0-9a-f-]/','',strtolower((string)$doc)),0,36);
+        $ms=(int)floor(microtime(true)*1000);
+        $a=['uid'=>(int)$uid,'device_id'=>(int)$device_id,'server_ms'=>$ms,'doc'=>$doc,'exp'=>$ms+2*DAY_IN_SECONDS*1000];
+        $a['sig']=$this->offline_anchor_sig($a);
+        return ['anchor'=>$a];
+    }
+
+    private function offline_anchor_sig(array $a){
+        return hash_hmac('sha256',(int)$a['uid'].'|'.(int)$a['device_id'].'|'.(int)$a['server_ms'].'|'.(string)$a['doc'].'|'.(int)$a['exp'],wp_salt('auth').'|wfo-offline');
+    }
+
+    // ------------------------------------------------------------------ the presses
+
+    /** Not logged in (the session ended): 401, so the phone keeps the presses until the same person logs in again. */
+    public function offline_press_nopriv(){
+        $this->offline_json(['ok'=>false,'error'=>'login'],401);
+    }
+
+    /**
+     * The presses a phone kept offline (§5.5): each signed by the phone's key over its own JSON. No nonce (it may be days old): the
+     * signature, the session and a header a cross-site form cannot send stand for it. Each press is answered once, whatever the retries.
+     */
+    public function offline_press_receive(){
+        if(!is_user_logged_in())$this->offline_json(['ok'=>false,'error'=>'login'],401);
+        if(($_SERVER['HTTP_X_WFO_OFFLINE']??'')!=='1')$this->offline_json(['ok'=>false,'error'=>'header'],400);
+        $body=json_decode((string)file_get_contents('php://input'),true);
+        if(!is_array($body)||!is_array($body['presses']??null))$this->offline_json(['ok'=>false,'error'=>'body'],400);
+        $uid=get_current_user_id();
+        if(!$this->offline_mode_enabled()){
+            // Switched off while a phone held presses (§5.9): the phone forgets them; nothing becomes attendance.
+            $this->audit('offline_press_off','employee',0,'Offline presses received while offline mode is off: '.count($body['presses']).' dropped');
+            $this->offline_json(['ok'=>true,'results'=>array_map(function($p){$pl=json_decode((string)($p['payload']??''),true);return ['uuid'=>(string)($pl['uuid']??''),'outcome'=>'off','message'=>__('Offline mode is off: this press was not recorded. Sign In again with the internet on.','workforce-one')];},array_slice($body['presses'],0,Rules::QUEUE))]);
+        }
+        $emp=$this->current_employee();
+        $dev=$this->offline_store()->activeDevice($uid);
+        $receivedMs=(int)floor(microtime(true)*1000);
+        $uploadMs=(int)($body['phone_upload_ms']??0);
+        $items=[];
+        foreach(array_slice($body['presses'],0,Rules::QUEUE) as $p){
+            $raw=(string)($p['payload']??'');$pl=json_decode($raw,true);
+            if(is_array($pl))$items[]=['raw'=>$raw,'sig'=>(string)($p['sig']??''),'pl'=>$pl];
+        }
+        usort($items,function($a,$b){return (int)($a['pl']['phone_press_ms']??0)<=>(int)($b['pl']['phone_press_ms']??0);});
+        $out=[];
+        foreach($items as $it)$out[]=$this->offline_press_one($emp,$dev,$it['pl'],$it['sig'],$it['raw'],$receivedMs,$uploadMs);
+        $this->offline_json(['ok'=>true,'results'=>$out]);
+    }
+
+    /** @param array<string,mixed> $pl @return array{uuid:string,outcome:string,message:string} */
+    private function offline_press_one($emp,$dev,array $pl,$sig,$raw,$receivedMs,$uploadMs){
+        $uid=get_current_user_id();
+        $uuid=strtolower(preg_replace('/[^0-9a-fA-F-]/','',(string)($pl['uuid']??'')));
+        $type=($pl['type']??'')==='sign_out'?'sign_out':'sign_in';
+        $answer=function($outcome,$message)use($uuid){return ['uuid'=>$uuid,'outcome'=>$outcome,'message'=>$message];};
+        $a=is_array($pl['anchor']??null)?$pl['anchor']:[];
+        $valid=$emp&&$dev&&strlen($uuid)===36&&EcdsaVerify::verify((string)$raw,(string)$sig,(string)$dev->public_key)
+            &&isset($a['sig'])&&hash_equals($this->offline_anchor_sig($a),(string)$a['sig'])&&(int)($a['uid']??0)===$uid&&(int)($a['device_id']??0)===(int)$dev->id;
+        if(!$valid){
+            $this->audit('offline_press_invalid','employee',$emp?(int)$emp->id:0,($emp?$emp->name:'user #'.$uid).' / a press that could not be verified (device, signature or anchor) was dropped');
+            return $answer('invalid',__('This press could not be checked and was not recorded. Sign In again.','workforce-one'));
+        }
+        $store=$this->offline_store();
+        $known=$store->pressByUuid($uid,$uuid);
+        if($known)return $answer($known->decision==='processing'?'in_progress':(string)$known->decision,$this->offline_press_message($known));
+        $s=$this->offline_mode_settings();
+        $lastContactMs=$dev->last_contact_at?(int)strtotime((string)$dev->last_contact_at)*1000-($this->offline_local_offset()*1000):0;
+        $t=Rules::time(['anchor_server_ms'=>(int)$a['server_ms'],'anchor_phone_ms'=>(int)($pl['anchor_phone_ms']??0),'anchor_doc'=>(string)($a['doc']??''),
+            'press_doc'=>(string)($pl['press_doc']??''),'mono_ms'=>(int)($pl['mono_ms']??0),'wall_ms'=>(int)($pl['wall_ms']??0),'phone_press_ms'=>(int)($pl['phone_press_ms']??0),
+            'phone_upload_ms'=>$uploadMs],$receivedMs,(int)$s['max_delay_hours']*3600,$lastContactMs,$type,OfflineMode::LAST_CONTACT_SECONDS);
+        $unix=(int)floor($t['ms']/1000);$local=$unix+$this->offline_local_offset();
+        $num=function($k)use($pl){return isset($pl[$k])&&is_numeric($pl[$k])?(float)$pl[$k]:null;};
+        $id=$store->claim(['user_id'=>$uid,'employee_id'=>(int)$emp->id,'device_id'=>(int)$dev->id,'press_uuid'=>$uuid,'event_type'=>$type,
+            'press_at'=>date('Y-m-d H:i:s',$local),'press_unix'=>$unix,'received_at'=>current_time('mysql'),'delay_s'=>(int)floor($t['delay_ms']/1000),'time_sure'=>$t['sure']?1:0,
+            'anchor_server_ms'=>(int)$a['server_ms'],'anchor_doc'=>substr((string)($a['doc']??''),0,36),'press_doc'=>substr((string)($pl['press_doc']??''),0,36),
+            'mono_ms'=>(int)($pl['mono_ms']??0),'wall_ms'=>(int)($pl['wall_ms']??0),'phone_press_ms'=>(int)($pl['phone_press_ms']??0),'phone_upload_ms'=>$uploadMs,
+            'latitude'=>$num('lat'),'longitude'=>$num('lng'),'accuracy'=>$num('acc'),'location_ts'=>isset($pl['loc_ts'])&&is_numeric($pl['loc_ts'])?(int)$pl['loc_ts']:null,
+            'ip_address'=>isset($_SERVER['REMOTE_ADDR'])?sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])):'','device'=>substr((string)$dev->label,0,190)]);
+        if(!$id){$k=$store->pressByUuid($uid,$uuid);return $answer($k?(string)$k->decision:'in_progress',$k?$this->offline_press_message($k):'');}
+        // The face, matched on the server as online (§5.4): the descriptor is not kept.
+        $face=$this->offline_face_state($emp,$pl['face']??null);
+        $press=$store->press($id);
+        $press->checks_extra=['time_reasons'=>$t['reasons'],'face'=>$face];
+        return $answer(...$this->offline_press_decide($emp,$press,$t['reasons'],$t['sure'],$face));
+    }
+
+    /** Seconds the site's local time is ahead of Unix time (current_time('timestamp') - time()). */
+    private function offline_local_offset(){
+        return (int)current_time('timestamp')-time();
+    }
+
+    /** not_required | matched | failed | replay | missing */
+    private function offline_face_state($emp,$face){
+        if(!$this->face_signin_enabled())return 'not_required';
+        $tpl=is_array($face)&&is_array($face['d']??null)?array_map('floatval',array_values($face['d'])):[];
+        if(!$tpl)return 'missing';
+        $stored=$this->face_template_for_employee($emp->id);
+        if(!$stored)return 'missing';
+        $ok=FaceMatch::matches($tpl,$stored,(float)$this->face_signin_setting('face_match_threshold',.60));
+        if($ok!==true)return 'failed';
+        $uid=get_current_user_id();
+        if(FaceMatch::isReplay($tpl,array_merge([$stored],array_map(function($x){return $x['d'];},$this->face_recent($uid))))){
+            $this->audit('face_replay','employee',(int)$emp->id,$emp->name.' / an offline press sent a face descriptor already used (to the manager)');
+            return 'replay';
+        }
+        $this->face_remember($uid,$tpl);
+        return 'matched';
+    }
+
+    /**
+     * Decides a press (and again a waiting one): the rules as of its time, then automatic, the manager, waiting or refused (§5.5).
+     * @param list<string> $timeReasons @return array{0:string,1:string} outcome, message
+     */
+    private function offline_press_decide($emp,$press,array $timeReasons,$sure,$face){
+        $store=$this->offline_store();$s=$this->offline_mode_settings();
+        $local=(int)$press->press_unix+$this->offline_local_offset();
+        $cmd=new AttendanceCommand($press->event_type==='sign_out'?AttendanceCommand::SIGN_OUT:AttendanceCommand::SIGN_IN);
+        $cmd->latitude=$press->latitude!==null?(float)$press->latitude:null;$cmd->longitude=$press->longitude!==null?(float)$press->longitude:null;
+        $cmd->accuracy=$press->accuracy!==null?(float)$press->accuracy:null;$cmd->locationTimestampMs=$press->location_ts!==null?(int)$press->location_ts:null;
+        $cmd->faceOk=true;   // the face is judged here, not by the online rule
+        $svc=$this->services()->attendance($this->attendance_site_at($local,(int)$press->press_unix));
+        $chk=$svc->check($cmd);
+        $rule=$chk->ok||$chk->code===AttendanceResult::OUTSIDE_LOCATION?'':(string)$chk->code;
+        $d=$chk->details;
+        $workDate=(string)$this->attendance_day((int)$emp->id,$local);
+        [$locOk,$locWhy]=$chk->code===AttendanceResult::OUTSIDE_LOCATION?[false,'outside']:Rules::locationSound((string)$press->event_type,!empty($d['requires_location']),!empty($d['enforced']),
+            $cmd->latitude,$cmd->longitude,$cmd->accuracy,$cmd->locationTimestampMs,(int)$press->press_unix*1000,(string)($d['integrity_status']??''),(string)($d['location_status']??''));
+        // A Sign In / Out already there: a later Sign In or an earlier Sign Out changes nothing; otherwise the manager may move it.
+        $day=$this->cx_day((int)$emp->id,$workDate);$at=date('Y-m-d H:i:s',$local);$fix='';
+        if($rule===SignInRules::ALREADY_SIGNED_IN){if($day['in']&&$at>=(string)$day['in']->event_at)$rule='duplicate';else $fix='time_in';}
+        if($rule===SignInRules::ALREADY_SIGNED_OUT){if($day['out']&&$at<=(string)$day['out']->event_at)$rule='duplicate';else $fix='time_out';}
+        [$from,$to]=Rules::month($workDate);
+        $f=['rule'=>$rule==='duplicate'?'':$rule,'time_sure'=>$sure,'time_reasons'=>$timeReasons,'location_ok'=>$locOk,'location_reason'=>$locWhy,'face'=>$face,
+            'auto_count'=>$store->autoCount((int)$emp->id,$from,$to),'cap'=>(int)$s['monthly_cap'],
+            'month_closed'=>in_array(substr($workDate,0,7),$this->payroll_closed_months($workDate,$workDate),true),
+            'pending_correction'=>(bool)$this->cx_pending_for_day((int)$emp->id,$workDate)];
+        $dec=$rule==='duplicate'?['decision'=>Rules::DUPLICATE,'reason'=>'duplicate']:Rules::decide($f);
+        if($fix!==''&&$dec['decision']!==Rules::REFUSED)$dec=['decision'=>Rules::MANAGER,'reason'=>$fix];
+        $fields=['work_date'=>$workDate,'distance_meters'=>isset($d['distance'])&&$d['distance']!==null?(float)$d['distance']:null,'location_status'=>substr((string)($d['location_status']??''),0,20),
+            'integrity_status'=>substr((string)($d['integrity_status']??''),0,30),'integrity_reason'=>substr((string)($d['integrity_reason']??''),0,190),'face'=>$face,
+            'checks'=>wp_json_encode(['time_reasons'=>$timeReasons,'location'=>$locWhy,'checks'=>Rules::checks($f)])];
+        if($dec['decision']===Rules::AUTO){
+            $cmd->source='offline';
+            $r=$svc->record($cmd);
+            if($r->ok){
+                $store->finish((int)$press->id,$fields+['decision'=>'auto','reason'=>'','time_log_id'=>(int)($r->details['event_id']??0)]);
+                $this->audit('offline_press_auto','time_log',(int)($r->details['event_id']??0),$emp->name.' / '.$press->event_type.' '.$at.' (offline, arrived '.$press->received_at.', '.(int)$press->delay_s.' s later)');
+                if((int)$f['auto_count']+1===(int)$s['monthly_cap'])$this->audit('offline_cap_reached','employee',(int)$emp->id,$emp->name.' / '.$s['monthly_cap'].' automatic offline presses in '.substr($workDate,0,7));
+                return $this->offline_press_result($emp,$store->press((int)$press->id));
+            }
+            $dec=['decision'=>Rules::MANAGER,'reason'=>(string)$r->code];   // a Sign In recorded meanwhile: the manager decides
+        }
+        if($dec['decision']===Rules::MANAGER){
+            $cx=$this->offline_press_correction($emp,$press,$workDate,$at,$dec['reason'],$fix);
+            if(is_int($cx)){
+                $store->finish((int)$press->id,$fields+['decision'=>'manager','reason'=>substr($dec['reason'],0,40),'correction_id'=>$cx]);
+                $this->audit('offline_press_manager','employee',(int)$emp->id,$emp->name.' / '.$press->event_type.' '.$at.' (offline) → correction #'.$cx.' / '.$dec['reason']);
+                return $this->offline_press_result($emp,$store->press((int)$press->id));
+            }
+            $dec=['decision'=>Rules::REFUSED,'reason'=>'cx_'.$cx];
+        }
+        if($dec['decision']===Rules::WAITING){
+            $store->finish((int)$press->id,$fields+['decision'=>'waiting','reason'=>'not_signed_in']);
+            return $this->offline_press_result($emp,$store->press((int)$press->id));
+        }
+        $store->finish((int)$press->id,$fields+['decision'=>$dec['decision']===Rules::DUPLICATE?'duplicate':'refused','reason'=>substr((string)$dec['reason'],0,40)]);
+        $this->audit($dec['decision']===Rules::DUPLICATE?'offline_press_duplicate':'offline_press_refused','employee',(int)$emp->id,$emp->name.' / '.$press->event_type.' '.$at.' (offline) / '.$dec['reason']);
+        return $this->offline_press_result($emp,$store->press((int)$press->id));
+    }
+
+    /** The correction for the manager (§5.5 step 6). @return int|string its id, or CorrectionRules' error */
+    private function offline_press_correction($emp,$press,$workDate,$at,$reason,$fix){
+        $hm=substr($at,11,5);$in=($press->event_type==='sign_in');
+        $input=['date'=>$workDate,'reason'=>$this->offline_reason_text($press,$reason)];
+        if($fix==='time_in')$input+=['type'=>'time','target'=>'sign_in','time_in'=>$hm];
+        elseif($fix==='time_out')$input+=['type'=>'time','target'=>'sign_out','time_out'=>$hm];
+        elseif($in)$input+=['type'=>'in','time_in'=>$hm];
+        else $input+=['type'=>'out','time_out'=>$hm];
+        $r=$this->cx_create($emp,$input,'offline');
+        return !empty($r['id'])?(int)$r['id']:(string)($r['error']??'save');
+    }
+
+    /** The manager's reason line (English in the record; the panel shows each check in the reader's language). */
+    private function offline_reason_text($press,$reason){
+        $what=$press->event_type==='sign_out'?'Sign Out':'Sign In';
+        return sprintf('Offline %s %s, arrived %s. Not accepted automatically: %s.',$what,substr((string)$press->press_at,11,5),substr((string)$press->received_at,11,5),$this->offline_reason_label($reason));
+    }
+
+    private function offline_reason_label($reason){
+        $map=['clock_changed'=>__('the phone clock was changed','workforce-one'),'restarted'=>__('the app was restarted and the phone clock cannot be trusted','workforce-one'),
+            'time_unproven'=>__('the time cannot be proven','workforce-one'),'was_online'=>__('the phone was online after the press','workforce-one'),
+            'late'=>__('it arrived after the longest delay','workforce-one'),'stale_contact'=>__('more than 2 hours after the phone was last online','workforce-one'),
+            'no_location'=>__('no location','workforce-one'),'accuracy'=>__('the location was not precise enough','workforce-one'),'fix_age'=>__('the location was too old','workforce-one'),
+            'integrity'=>__('the location looked unreliable','workforce-one'),'outside'=>__('outside the work location','workforce-one'),
+            'face_failed'=>__('the face did not match','workforce-one'),'face_replay'=>__('the face check was not a live capture','workforce-one'),'face_missing'=>__('no face check','workforce-one'),
+            'month_closed'=>__('the payroll month is closed','workforce-one'),'pending_correction'=>__('a correction for that day is waiting','workforce-one'),
+            'cap'=>__('the monthly number of automatic offline presses was reached','workforce-one'),'time_in'=>__('it is earlier than the Sign In recorded','workforce-one'),
+            'time_out'=>__('it is later than the Sign Out recorded','workforce-one'),'too_early'=>__('outside the Sign In window','workforce-one'),'too_late'=>__('outside the Sign In window','workforce-one')];
+        return $map[$reason]??str_replace('_',' ',(string)$reason);
+    }
+
+    /** What the employee is told, and the notice when the phone did not show it live. @return array{0:string,1:string} */
+    private function offline_press_result($emp,$press){
+        $msg=$this->offline_press_message($press);
+        if(in_array($press->decision,['auto','manager','refused'],true)&&(int)$emp->wp_user_id)
+            $this->notify((int)$emp->wp_user_id,'correction',$press->decision==='auto'?__('Offline press recorded','workforce-one'):($press->decision==='manager'?__('Offline press sent to your manager','workforce-one'):__('Offline press not recorded','workforce-one')),
+                $msg,['url'=>add_query_arg('ews_view',$press->decision==='manager'?'corrections':'time',$this->app_home_url()),'push'=>false,'whatsapp'=>false]);
+        return [(string)$press->decision,$msg];
+    }
+
+    private function offline_press_message($press){
+        $what=$press->event_type==='sign_out'?__('Sign Out','workforce-one'):__('Sign In','workforce-one');$hm=substr((string)$press->press_at,11,5);
+        switch($press->decision){
+            /* translators: 1: Sign In / Sign Out, 2: time */
+            case 'auto': return sprintf(__('Your %1$s at %2$s was recorded (offline).','workforce-one'),$what,$hm);
+            /* translators: 1: Sign In / Sign Out, 2: time, 3: reason */
+            case 'manager': return sprintf(__('Your %1$s at %2$s was sent to your manager: %3$s.','workforce-one'),$what,$hm,$this->offline_reason_label((string)$press->reason));
+            /* translators: 1: Sign In / Sign Out, 2: time */
+            case 'waiting': return sprintf(__('Your %1$s at %2$s is waiting for your Sign In of that day.','workforce-one'),$what,$hm);
+            case 'duplicate': return '';
+            /* translators: 1: Sign In / Sign Out, 2: time, 3: reason */
+            default: return sprintf(__('Your %1$s at %2$s was not recorded: %3$s.','workforce-one'),$what,$hm,$this->offline_refusal_label((string)$press->reason));
+        }
+    }
+
+    private function offline_refusal_label($reason){
+        $map=['not_working_day'=>__('it is not a working day for you','workforce-one'),'general_leave'=>__('it is a company holiday','workforce-one'),
+            'attendance_disabled'=>__('attendance is not tracked for you','workforce-one'),'no_employee'=>__('no employee profile','workforce-one'),
+            'too_early'=>__('it was before the Sign In window','workforce-one'),'too_late'=>__('it was after the Sign In window','workforce-one'),
+            'no_sign_in'=>__('there is no Sign In that day; ask for a correction of the whole day','workforce-one')];
+        return $map[$reason]??str_replace('_',' ',(string)$reason);
+    }
+
+    /**
+     * Waiting Sign Outs (owner Q6), every 5 minutes with the corrections job: decided again once the day has a Sign In; after the longest
+     * delay without one, kept as not recorded (no correction), and the employee is told to ask for the whole day.
+     */
+    private function offline_mode_tick(){
+        if(!$this->offline_mode_enabled()||!$this->offline_store()->exists())return;
+        $store=$this->offline_store();$s=$this->offline_mode_settings();
+        foreach($store->expiredWaiting(date('Y-m-d H:i:s',current_time('timestamp')+60),50) as $p){
+            $emp=$this->people_employee((int)$p->employee_id,true);
+            if(!$emp){$store->finish((int)$p->id,['decision'=>'refused','reason'=>'no_employee']);continue;}
+            $day=$this->cx_day((int)$emp->id,(string)$p->work_date);
+            $expired=strtotime((string)$p->received_at)<current_time('timestamp')-(int)$s['max_delay_hours']*3600;
+            if($day['in']){
+                $prev=wp_get_current_user();wp_set_current_user((int)$emp->wp_user_id);
+                $c=json_decode((string)$p->checks,true);
+                $this->offline_press_decide($emp,$p,(array)($c['time_reasons']??[]),(bool)$p->time_sure,(string)$p->face);
+                wp_set_current_user($prev?(int)$prev->ID:0);
+            }elseif($expired){
+                $store->finish((int)$p->id,['decision'=>'refused','reason'=>'no_sign_in']);
+                $this->audit('offline_press_waiting_expired','employee',(int)$emp->id,$emp->name.' / Sign Out '.$p->press_at.' (offline): no Sign In arrived');
+                $this->offline_press_result($emp,$store->press((int)$p->id));
+            }
+        }
+    }
+
+    /** Logging out, a new password: the phone's key is no longer valid (§5.1). */
+    public function offline_mode_revoke_user($user_id,$why='logout'){
+        $uid=is_object($user_id)?(int)$user_id->ID:(int)$user_id;
+        if(!$uid||!(bool)$this->option('ews_offline_mode')||!$this->offline_store()->exists())return;
+        if($this->offline_store()->revokeDevices($uid,(string)$why,current_time('mysql')))$this->audit('offline_device_revoked','user',$uid,'Offline phone key revoked: '.$why);
     }
 }

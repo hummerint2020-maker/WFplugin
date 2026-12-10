@@ -237,6 +237,13 @@ class EWS_Manager_V31_1 {
             // The service worker's pushsubscriptionchange (3.31.87): proven by the old endpoint, no nonce.
             add_action('admin_post_ews_push_resubscribe',[$this,'push_resubscribe']);
             add_action('admin_post_nopriv_ews_push_resubscribe',[$this,'push_resubscribe']);
+            // Offline mode (3.31.183): the phone's key, the server's time, and the presses kept offline (each answers "off" while it is off).
+            add_action('admin_post_ews_offline_device',[$this,'offline_device_register']);
+            add_action('admin_post_ews_offline_anchor',[$this,'offline_anchor']);
+            add_action('admin_post_ews_offline_press',[$this,'offline_press_receive']);
+            add_action('admin_post_nopriv_ews_offline_press',[$this,'offline_press_nopriv']);
+            add_action('wp_logout',[$this,'offline_mode_revoke_user']);
+            add_action('after_password_reset',function($user){$this->offline_mode_revoke_user($user,'password');});
             add_action('admin_post_ews_push_test',[$this,'push_test']);
             add_action('admin_post_ews_push_send_test',[$this,'push_send_test']);
             add_action('ews_push_deliver',[$this,'push_deliver'],10,2);

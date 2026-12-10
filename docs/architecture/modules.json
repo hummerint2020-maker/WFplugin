@@ -52,7 +52,9 @@
         "occasion_admin_data",
         "occasions_validate",
         "occasions_store",
-        "occasions_enabled"
+        "occasions_enabled",
+        "face_recent",
+        "face_remember"
       ]
     },
     "people": {
@@ -349,7 +351,10 @@
         "sp_features_validate",
         "sp_features_save",
         "swap_approver_decide",
-        "swap_peer_answer"
+        "swap_peer_answer",
+        "today_schedule_for_employee",
+        "sign_in_window_open",
+        "sign_in_window_bounds"
       ],
       "layered": [
         {
