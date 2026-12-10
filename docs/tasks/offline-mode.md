@@ -495,3 +495,7 @@ Out of scope. `presence_qr_signin` and kiosk forms are disabled offline with "Ne
 - Phones remove the saved pages, face files and the offline database after sending what they hold. The service worker carries this
   only on a site where offline mode was on before (never on: byte-for-byte as before).
 
+## 16. The offline mark (owner, 2026-12-10)
+The grey strip above the header looked bad on a real phone. Of three looks (docs/mockups/offline-mode/look-a/b/c), the owner chose
+**C**: a dark chip floating above the tab bar ("Offline · last updated 8:23 PM"), green "Back online" when the network returns.
+

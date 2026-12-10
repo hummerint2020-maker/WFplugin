@@ -172,10 +172,13 @@
     }, true);
 
     /* ---------------------------------------------------------------- what the employee sees */
-    // The bar sits under the page header as a quiet line (owner: the grey strip above the header looked bad; mockup time-saved).
-    var css = '.wfo-om-bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;max-width:760px;margin:12px auto 2px;padding:0 16px;box-sizing:border-box;background:none;color:#5A5F73;font-size:13px;line-height:1.5;text-align:center}'
-        + '.wfo-om-bar b{color:#13235B;font-weight:700}.wfo-om-bar svg{flex:none;opacity:.8}'
-        + '.wfo-om-bar.is-back,.wfo-om-bar.is-back b{color:#1E6B3A}'
+    // The offline mark: a chip floating above the tab bar (owner's choice C, docs/mockups/offline-mode/look-c).
+    var css = '.wfo-om-bar{position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom,0px));margin:0 auto;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;'
+        + 'display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(19,35,91,.94);color:#fff;font-size:13px;line-height:1.4;'
+        + 'box-shadow:0 10px 24px rgba(19,35,91,.28);z-index:9990;pointer-events:none;font-family:var(--wfo-font,Alexandria,system-ui,-apple-system,Arial,sans-serif)}'
+        + '.wfo-om-bar b{font-weight:700}.wfo-om-bar span{opacity:.75}.wfo-om-bar svg{flex:none}'
+        + '.wfo-om-bar.is-back{background:#1E6B3A}'
+        + '@media (min-width:900px){.wfo-om-bar{bottom:24px}}'
         + '.wfo-om-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#FFF4D6;color:#7A5200;font-size:12px;font-weight:600;margin:8px auto;}'
         + '.wfo-om-needs{display:block;font-size:12px;color:#7A7F92;margin-block-start:6px}'
         + '.wfo-om-off{opacity:.45;pointer-events:none;filter:grayscale(1)}'
@@ -240,9 +243,10 @@
     function readOnly() {
         style();
         var bar = document.createElement('div'); bar.id = 'wfo-om-bar'; bar.className = 'wfo-om-bar'; bar.setAttribute('role', 'status');
-        barText(bar, fmt(T.bar, when(Number(C.rendered) || COPY)));
-        var head = document.querySelector('.ews-main > .wfo-header'), m = main();
-        if (head && head.parentNode) head.parentNode.insertBefore(bar, head.nextSibling); else m.insertBefore(bar, m.firstChild);
+        var at = Number(C.rendered) || COPY;
+        // Today: the time only, so the chip stays short; another day: the date too.
+        barText(bar, fmt(T.bar, new Date(at).toDateString() === new Date().toDateString() ? hm(at) : when(at)));
+        (document.querySelector('.wfo-app') || document.body).appendChild(bar);   // inside the app: its font and colours
         Array.prototype.forEach.call(document.querySelectorAll('form'), function (f) {
             if (isTimeForm(f)) { if (installed && !document.getElementById('ews-location-gate')) { var b = f.querySelector('button'); if (b && !f.hidden) b.disabled = false; } return; }
             f.classList.add('wfo-om-off'); f.setAttribute('aria-disabled', 'true');

@@ -234,6 +234,32 @@ def report():
     return make
 
 
+# ---------------------------------------------------------------- the offline mark: three looks for the owner (2026-12-10, "the grey strip looks bad")
+
+LOOK_CSS = (
+    '.om-a{display:inline-flex;align-items:center;gap:7px;margin-block-start:8px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.14);'
+    'color:#fff;font-size:12px;font-weight:600;line-height:1.3}.om-a i{width:8px;height:8px;border-radius:50%;background:#F5B544;box-shadow:0 0 0 3px rgba(245,181,68,.25)}'
+    '.om-a span{opacity:.8;font-weight:500}'
+    '.wfo-header{position:relative;z-index:1}.om-b{display:flex;align-items:center;justify-content:center;gap:8px;margin:-28px 22px 14px;padding:36px 14px 10px;border-radius:0 0 18px 18px;'
+    'background:#FFF4D6;color:#7A5200;font-size:13px;position:relative;z-index:0}.om-b b{color:#5C3D00}'
+    '.om-c{position:fixed;inset-inline:0;bottom:calc(96px + env(safe-area-inset-bottom,0px));margin:auto;width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:8px;'
+    'padding:9px 14px;border-radius:999px;background:rgba(19,35,91,.94);color:#fff;font-size:13px;box-shadow:0 10px 24px rgba(19,35,91,.28);z-index:40}'
+    '.om-c span{opacity:.75}')
+
+
+def look(kind):
+    def make():
+        when = T('آخر تحديث 8:23 م', 'updated 8:23 PM')
+        off = T('أوف لاين', 'Offline')
+        page = app_page(T('الحضور / الانصراف', 'Sign In / Out'), '<style>%s</style>' % LOOK_CSS + time_card(''), active='time', css_files=APP_CSS, feature_css=CSS)
+        if kind == 'a':
+            return page.replace('</h1>', '</h1><span class="om-a"><i></i>%s <span>· %s</span></span>' % (esc(off), esc(when)), 1)
+        if kind == 'b':
+            return page.replace('</header>', '</header><div class="om-b">%s<span><b>%s</b> · %s</span></div>' % (icon('alert', 16, 2), esc(off), esc(when)), 1)
+        return page.replace('<nav class="wfo-tabbar">', '<div class="om-c">%s<b>%s</b><span>· %s</span></div><nav class="wfo-tabbar">' % (icon('alert', 16, 2), esc(off), esc(when)), 1)
+    return make
+
+
 def build():
     write_css()
     write(F, 'features', features('on'))
@@ -245,6 +271,8 @@ def build():
     write(F, 'profile-device', profile_device())
     write(F, 'manager', manager())
     write(F, 'report', report())
+    for k in 'abc':
+        write(F, 'look-' + k, look(k))
     gallery(F, 'Offline mode — mockups', (
         '<p><b>Owner request (2026-12-10):</b> the installed app works offline. Read saved pages offline, and Sign In / Out offline sent when back online. '
         'Off by default; one switch; needs the Offline screen and Attendance Corrections. Automatic when every check passes; otherwise the manager decides.</p>'
@@ -256,4 +284,6 @@ def build():
                           ('logout-guard', 'Logging out with a Sign In not sent', 'phone'),
                           ('profile-device', 'My Profile: this phone, "don\'t keep my pages"', 'phone')]),
         ('Manager and reports', '', [('manager', 'An offline Sign In to review, with every check', 'phone'),
-                                     ('report', 'Sign In/Out Report: the Offline source and its details', 'desk')])])
+                                     ('report', 'Sign In/Out Report: the Offline source and its details', 'desk')]),
+        ('The offline mark (owner: choose one)', '', [('look-a', 'A: a small pill in the header', 'phone'), ('look-b', 'B: an amber strip under the header', 'phone'),
+                                                      ('look-c', 'C: a floating chip above the menu (chosen by the owner)', 'phone')])])
