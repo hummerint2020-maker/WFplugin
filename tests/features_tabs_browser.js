@@ -71,6 +71,9 @@ let loads = 0;   // a new query string each time: a link that changes only the #
     await p.goto(PAGE + '&n=' + (++loads) + '#ews-advances');
     await p.waitForTimeout(150);
     check('a link to a card (#ews-advances) opens its tab and shows it', await selected() === 'requests' && await p.locator('#ews-advances').isVisible());
+    // (CI once found the search box not visible here: wait for it, and say why if it stays hidden.)
+    const box = await p.waitForSelector('#fl-q', { state: 'visible', timeout: 10000 }).catch(() => null);
+    if (!box) check('the search box shows', false, await p.evaluate(() => { const t = document.querySelector('.fl-tools'); return { hidden: t && t.hidden, display: t && getComputedStyle(t).display, js: document.getElementById('wfo-ftabs').className, url: location.href }; }));
     await p.fill('#fl-q', 'offline');
     const rows = await p.locator('#fl-result-list .fl-row').allTextContents();
     check('search: "offline" finds the offline cards across tabs', rows.length >= 2 && rows.some(r => r.includes('Offline Mode')) && rows.some(r => r.includes('Offline Screen')), rows);
