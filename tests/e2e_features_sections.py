@@ -103,7 +103,7 @@ def audits(action):
 
 
 def others_same(before, after, key):
-    mine = set(REG[key]['options'])
+    mine = set(REG[key]['options']) if key in REG else set()
     return {o: (before[o], after[o]) for o in OPTIONS if o not in mine and before[o] != after[o]}
 
 
