@@ -113,6 +113,7 @@ php("$wpdb->query(\"DELETE FROM {$p}ews_audit_log\"); update_option('ews_feature
     "update_option('ews_feature_recognition',1,false); update_option('ews_confirm_global',1,false); update_option('ews_location_retention_days',90,false);"
     "update_option('ews_signin_evidence',['attempts'=>1,'attempt_days'=>60,'alert'=>3,'photo'=>1,'photo_days'=>30,'photo_viewers'=>'hr_manager'],false);")
 adm = Session('admin', 'admin')
+ORIGINAL = snap()   # every section's settings as found: put back at the end, so the suites after this one see the same site
 fields = page_fields(adm)
 check('the page posts fields of every section it shows', len({owner(k) for k, _ in fields if owner(k)}) >= 30, len({owner(k) for k, _ in fields}))
 check('...and no field without a section', [k for k, _ in fields if not owner(k) and k not in ('_wpnonce', '_wp_http_referer', 'action')] == [],
@@ -213,8 +214,10 @@ st, body, h = adm.req(POST, urllib.parse.urlencode(fields).encode())
 check('the page\'s full post still saves and comes back', 'features_saved=1' in h.get('Location', '') and 'section=' not in h.get('Location', ''), h.get('Location'))
 check('...with its own Audit Log row as before', audits('feature_update'))
 
-# Leave the site as the next tests expect it.
-php("$u=username_exists('fsmgr'); if($u){require_once ABSPATH.'wp-admin/includes/user.php'; wp_delete_user($u);} delete_option('ews_offline_screen'); delete_option('ews_offline_mode');")
+# Leave the site as the next tests expect it: every section's settings as found, no test user.
+php("$o=json_decode(base64_decode('%s'),true); foreach($o as $k=>$v){ if($v===null)delete_option($k); else update_option($k,$v,false); }"
+    "$u=username_exists('fsmgr'); if($u){require_once ABSPATH.'wp-admin/includes/user.php'; wp_delete_user($u);}" % __import__('base64').b64encode(json.dumps(ORIGINAL).encode()).decode())
+check('the site is left as found', snap() == ORIGINAL, others_same(ORIGINAL, snap(), ''))
 
 print('%d/%d passed' % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)
