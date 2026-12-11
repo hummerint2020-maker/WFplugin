@@ -78,6 +78,10 @@ let loads = 0;   // a new query string each time: a link that changes only the #
     await p.fill('#fl-q', 'واتساب');
     const ar = await p.locator('#fl-result-list .fl-row').allTextContents();
     check('...and in Arabic: "واتساب" finds WhatsApp', ar.length >= 1 && ar[0].includes('WhatsApp'), ar);
+    await p.fill('#fl-q', 'اوف لاين');
+    const nh = await p.locator('#fl-result-list .fl-row').allTextContents();
+    check('...written without the hamza ("اوف لاين"), it still finds offline mode', nh.some(r => r.includes('Offline Mode')), nh);
+    await p.fill('#fl-q', 'واتساب');
     await p.locator('#fl-result-list .fl-row').first().click();
     check('...a result opens its tab at the card', await selected() === 'people' && await p.locator('#wfo-wa').isVisible() && await p.inputValue('#fl-q') === '');
     await p.fill('#fl-q', 'breaks');
@@ -124,7 +128,7 @@ let loads = 0;   // a new query string each time: a link that changes only the #
       update_option('ews_offline_mode',['enabled'=>1,'max_delay_hours'=>12,'monthly_cap'=>8],false);`);
     await p.goto(PAGE + '&n=' + (++loads) + '#tab-attendance');
     let boxes = 0;   // a browser box (alert / confirm) never shows
-    p.on('dialog', d => { boxes++; d.dismiss().catch(() => {}); });
+    p.on('dialog', d => { if (d.type() === 'beforeunload') { d.accept().catch(() => {}); return; } boxes++; d.dismiss().catch(() => {}); });
     const cx = p.locator('form.fl-card[data-section="corrections"]');
     await cx.locator('input[name="corrections_enabled"]').uncheck();
     await cx.locator('button[name="section"]').click();
@@ -165,8 +169,37 @@ let loads = 0;   // a new query string each time: a link that changes only the #
     await p.waitForFunction(() => /Saved/.test(document.querySelector('form.fl-card[data-section="overtime"] .fl-state').textContent));
     check('an expired nonce is renewed and the save goes through', !Number(opt('ews_feature_overtime')), [opt('ews_feature_overtime'), await ot.locator('.fl-state').textContent()]);
 
+    // Two cards with changes, both saved by someone else meanwhile: loading one card's saved values keeps the other one protected (review).
+    await p.goto(PAGE + '&n=' + (++loads) + '#tab-requests');
+    const hub = p.locator('form.fl-card[data-section="hub_reports"]');
+    const hubWas = await hub.locator('input[name="hub_reports_enabled"]').isChecked();
+    await hub.locator('input[name="hub_reports_enabled"]').setChecked(!hubWas);
+    await ot.locator('input[name="overtime_enabled"]').check();
+    php(`update_option('ews_feature_overtime',1,false); update_option('ews_feature_hub_reports',${hubWas ? 0 : 1},false);`);
+    await ot.locator('button[name="section"]').click();
+    await p.waitForFunction(() => document.querySelector('form.fl-card[data-section="overtime"] .fl-state.is-err'));
+    await ot.locator('.fl-state button').click();
+    await p.waitForSelector('#fl-dialog[open]');
+    await p.click('#fl-dialog button[value="ok"]');
+    await p.waitForFunction(() => !document.querySelector('form.fl-card[data-section="overtime"] .fl-state.is-err'));
+    await p.waitForTimeout(300);
+    await hub.locator('button[name="section"]').click();
+    await p.waitForFunction(() => document.querySelector('form.fl-card[data-section="hub_reports"] .fl-state.is-err'));
+    check('...loading one card\'s saved values does not lift the other card\'s protection', /Someone else changed/.test(await hub.locator('.fl-state').textContent()));
+    php(`update_option('ews_feature_hub_reports',${hubWas ? 1 : 0},false);`);
+
+    // A card saved twice in a row: the second save uses the fingerprint the first returned (review).
+    await p.goto(PAGE + '&n=' + (++loads) + '#tab-people');
+    const tk = p.locator('form.fl-card[data-section="tasks"]');
+    for (let i = 0; i < 2; i++) {
+      await tk.locator('input[name="tasks_enabled"]').setChecked(!(await tk.locator('input[name="tasks_enabled"]').isChecked()));
+      await tk.locator('button[name="section"]').click();
+      await p.waitForFunction(() => /Saved|Someone else/.test(document.querySelector('form.fl-card[data-section="tasks"] .fl-state').textContent));
+    }
+    check('a card saved twice in a row: both saved', /Saved/.test(await tk.locator('.fl-state').textContent()), await tk.locator('.fl-state').textContent());
+
     // ------------------------------------------------------------ leaving with unsaved changes
-    await p.locator('form.fl-card[data-section="overtime"] input[name="overtime_enabled"]').check();
+    await tk.locator('input[name="tasks_enabled"]').setChecked(!(await tk.locator('input[name="tasks_enabled"]').isChecked()));
     let warned = false;
     p.removeAllListeners('dialog');
     p.on('dialog', d => { if (d.type() === 'beforeunload') warned = true; d.dismiss().catch(() => {}); });

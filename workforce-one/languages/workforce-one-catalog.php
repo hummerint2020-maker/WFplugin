@@ -2416,7 +2416,7 @@ return [
 'Save this section'=>['m'=>'platform','r'=>['templates/admin/features-tabs.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Save today\'s day sheet first: paying locks the period, today included.'=>['m'=>'daily_workers','r'=>['includes/trait-daily-workers.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
 'Save view'=>['m'=>'reports','r'=>['templates/app/reports.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
-'Saved'=>['m'=>'platform','r'=>['templates/admin/features-tabs.php'],'n'=>2,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'Saved'=>['m'=>'platform','r'=>['templates/admin/features-tabs.php'],'n'=>3,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Saved Successfully'=>['m'=>'shell','r'=>['includes/trait-frontend.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Saved at %1$s by %2$s. Changing a saved day is a request with a reason and an approval.'=>['m'=>'daily_workers','r'=>['templates/app/dw-day.php'],'n'=>1,'c'=>'translators: 1: time, 2: foreman','p'=>0,'j'=>0,'k'=>'ui'],
 'Saved views'=>['m'=>'reports','r'=>['templates/app/reports.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

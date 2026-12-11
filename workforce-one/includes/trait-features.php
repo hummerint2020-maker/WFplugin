@@ -133,14 +133,15 @@ trait EWS_Features_Trait {
     private function features_layout_offer(){
         return '<div class="notice notice-info wfo-layout-offer"><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><p>'
             .esc_html__('A new layout of this page is ready: tabs, search and a Save per section.','workforce-one')
-            .' <input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="tabs"><input type="hidden" name="_wpnonce" value="'.esc_attr(wp_create_nonce('ews_features_layout')).'">'
+            .' <input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="tabs"><input type="hidden" name="_wfo_layout_nonce" value="'.esc_attr(wp_create_nonce('ews_features_layout')).'">'
             .'<button type="submit" class="button button-primary">'.esc_html__('Switch to it','workforce-one').'</button></p></form></div>';
     }
 
     /** Switches the page's layout for the site (anyone with Settings permission; Audit Log). */
     public function features_layout_handler(){
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
-        check_admin_referer('ews_features_layout');
+        // Its own field name: the page's other forms carry _wpnonce (and scripts read the first one on the page).
+        check_admin_referer('ews_features_layout','_wfo_layout_nonce');
         $to=sanitize_key(wp_unslash($_POST['to']??''))==='tabs'?'tabs':'classic';
         if($this->features_layout()!==$to){
             update_option('ews_feature_features_tabs',$to==='tabs'?1:0,false);
@@ -162,7 +163,7 @@ trait EWS_Features_Trait {
         $chunks=[];
         for($i=0,$n=count($cuts);$i<$n-1;$i++){[$k,$at]=$cuts[$i];if($k!=='')$chunks[$k]=substr($html,$at,$cuts[$i+1][1]-$at);}
         $sections=FeatureSections::all();
-        foreach(array_keys($sections) as $k)if($k!=='schedule_change'&&$k!=='uninstall'&&!isset($chunks[$k]))return '';
+        foreach(array_merge(array_keys($sections),['gemini','vacation']) as $k)if($k!=='schedule_change'&&$k!=='uninstall'&&!isset($chunks[$k]))return '';
         $chunks['uninstall']=$this->privacy_settings_section('uninstall');
         $states=$this->features_states($d);
         $can=[];$revs=[];
@@ -172,7 +173,9 @@ trait EWS_Features_Trait {
         $confirm=sanitize_key(wp_unslash($req['features_confirm']??''));
         return $this->render_template('admin/features-tabs',[
             'chunks'=>$chunks,'sections'=>$sections,'states'=>$states,'counts'=>FeatureSections::tabCounts($states),'can'=>$can,'revs'=>$revs,
-            'saved'=>isset($req['features_saved'])?$at:'','error'=>$d['error'],'error_section'=>$at,
+            'saved'=>isset($req['features_saved'])?$at:'','saved_page'=>isset($req['features_saved'])&&$at==='',
+            // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- FeatureSettings::errorMessage's texts, in the .po
+            'error'=>$d['error']!==null?translate((string)$d['error'],'workforce-one'):null,'error_section'=>$at,
             'confirm'=>$confirm!==''&&isset($sections[$confirm])?['section'=>$confirm,'closed'=>$this->features_closed_texts($this->features_section_dependents_list($confirm,[]))]:null,
             'post_url'=>$d['post_url'],'refresh_url'=>add_query_arg($d['om_dept']?['page'=>'ews31-features','om_dept'=>$d['om_dept']]:['page'=>'ews31-features'],admin_url('admin.php')),
             'om_dept'=>$d['om_dept'],
@@ -546,7 +549,7 @@ trait EWS_Features_Trait {
             $refresh=array_values(array_unique(array_merge([$key],$also_off,$this->ews_fs_closed?['schedule_change']:[])));
             $revs=[];foreach($refresh as $r)$revs[$r]=$this->features_rev($r);
             nocache_headers();
-            wp_send_json(['ok'=>true,'section'=>$key,'changed'=>$changed,'also_off'=>$also_off,'closed'=>$this->ews_fs_closed,'refresh'=>$refresh,'rev'=>$revs]);
+            wp_send_json(['ok'=>true,'section'=>$key,'changed'=>$changed,'also_off'=>$also_off,'closed_count'=>$this->ews_fs_closed,'refresh'=>$refresh,'rev'=>$revs]);
         }
         $om=$key==='office_minimum'&&isset($post['om_dept_present'])?absint($post['om_dept']??0):0;
         wp_safe_redirect(add_query_arg(['features_saved'=>1,'section'=>$key]+($om?['om_dept'=>$om]:[]),admin_url('admin.php?page=ews31-features')).($sec['card']!==''?'#'.$sec['card']:''));
@@ -646,6 +649,9 @@ trait EWS_Features_Trait {
         $v=[];
         foreach($sec?(array)$sec['options']:[] as $o){
             $v[$o]=get_option($o,null);
+            // As the database gives it back (review): right after update_option() the cache holds true / 1, a later request reads "1".
+            if(is_bool($v[$o]))$v[$o]=$v[$o]?'1':'';
+            elseif(is_int($v[$o])||is_float($v[$o]))$v[$o]=(string)$v[$o];
             if($o==='ews_signin_evidence'){
                 $part=$key==='face'?\WorkforceOne\Settings\SignInEvidence::PHOTO_KEYS:\WorkforceOne\Settings\SignInEvidence::ATTEMPT_KEYS;
                 $v[$o]=array_intersect_key(\WorkforceOne\Settings\SignInEvidence::config($v[$o]),array_flip($part));

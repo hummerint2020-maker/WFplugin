@@ -12,6 +12,7 @@
  * @var array<string,bool> $can who may save each section
  * @var array<string,string> $revs each section's fingerprint (a save over a newer one is refused)
  * @var string $saved the section just saved without JavaScript ('' none)
+ * @var bool $saved_page saved from a link of a card (WhatsApp's test, the numbers) rather than a card's Save
  * @var string|null $error the refused save's message
  * @var string $error_section its section
  * @var array{section:string,closed:list<array{section:string,label:string,text:string}>}|null $confirm a save to confirm (no JavaScript)
@@ -64,13 +65,14 @@ $card_ids = [];
 ?>
 <div class="wrap wfo-ftabs" id="wfo-ftabs" data-owners="<?php echo esc_attr((string) wp_json_encode($owners)); ?>" data-refresh-url="<?php echo esc_url($refresh_url); ?>" data-i18n="<?php echo esc_attr((string) wp_json_encode($i18n)); ?>">
 <h1><?php esc_html_e('Feature Configuration', 'workforce-one'); ?></h1>
+<?php if (!empty($saved_page)): ?><div class="notice notice-success is-dismissible fl-nojs-keep"><p><?php esc_html_e('Saved', 'workforce-one'); ?></p></div><?php endif; ?>
 <?php if ($error && $error_section === ''): ?><div class="notice notice-error"><p><?php echo esc_html($error); ?></p></div><?php endif; ?>
 <?php if ($error && $error_section !== ''): ?><div class="notice notice-error fl-nojs-note"><p><?php echo esc_html(sprintf(/* translators: %s: a section's name */ __('"%s" was not saved: see the message in its card.', 'workforce-one'), $sections[$error_section]['label'] ?? $error_section)); ?></p></div><?php endif; ?>
 
 <div class="fl-sum" id="fl-sum">
     <div class="fl-sum-big"><span dir="ltr"><?php echo (int) $on; ?> / <?php echo (int) $total; ?></span><small><?php esc_html_e('features on', 'workforce-one'); ?></small></div>
     <div class="fl-sum-bar" aria-hidden="true"><i style="width:<?php echo (int) ($total ? round(100 * $on / $total) : 0); ?>%"></i></div>
-    <form method="post" action="<?php echo esc_url($post_url); ?>" class="fl-back"><input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="classic"><input type="hidden" name="_wpnonce" value="<?php echo esc_attr(wp_create_nonce('ews_features_layout')); ?>"><button type="submit" class="button-link"><?php esc_html_e('Back to the classic layout', 'workforce-one'); ?></button></form>
+    <form method="post" action="<?php echo esc_url($post_url); ?>" class="fl-back"><input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="classic"><input type="hidden" name="_wfo_layout_nonce" value="<?php echo esc_attr(wp_create_nonce('ews_features_layout')); ?>"><button type="submit" class="button-link"><?php esc_html_e('Back to the classic layout', 'workforce-one'); ?></button></form>
     <?php if ($attention): ?><div class="fl-attn"><?php foreach ($attention as [$k, $text]): ?><a class="fl-chip is-warn" href="#<?php echo esc_attr($sections[$k]['card']); ?>" data-card="<?php echo esc_attr($k); ?>"><span class="dashicons dashicons-warning" aria-hidden="true"></span><?php echo esc_html($text); ?></a><?php endforeach; ?></div><?php endif; ?>
 </div>
 
@@ -95,12 +97,12 @@ $card_ids = [];
     $two = $k === 'week_lock';
     $ro = empty($can[$k]);
     $st = $states[$k];
-    $search = trim(FeatureSections::SEARCH[$k] ?? '') . ' ' . $s['label'] . ($k === 'schedule_planner' ? ' ' . FeatureSections::SEARCH['schedule_planner'] : '') . ($two ? ' ' . FeatureSections::SEARCH['schedule_change'] . ' ' . $sections['schedule_change']['label'] : '');
+    $search = trim(FeatureSections::SEARCH[$k] ?? '') . ' ' . $s['label'] . ($two ? ' ' . FeatureSections::SEARCH['schedule_change'] . ' ' . $sections['schedule_change']['label'] : '');
     $mine = $saved === $k || ($two && $saved === 'schedule_change');
     $err = $error && ($error_section === $k || ($two && $error_section === 'schedule_change'));
     $conf = $confirm && ($confirm['section'] === $k || ($two && $confirm['section'] === 'schedule_change')) ? $confirm : null;
     ?>
-<form method="post" action="<?php echo esc_url($post_url); ?>" class="fl-card<?php echo $err ? ' is-err' : ''; ?>"<?php echo $has_id ? '' : ' id="' . esc_attr($s['card']) . '"'; ?> data-section="<?php echo esc_attr($k); ?>" data-tab="<?php echo esc_attr($t); ?>" data-label="<?php echo esc_attr($s['label']); ?>" data-on="<?php echo $st['on'] === null ? '' : ($st['on'] ? '1' : '0'); ?>" data-search="<?php echo esc_attr($search); ?>" data-card-id="<?php echo esc_attr($s['card']); ?>">
+<form method="post" autocomplete="off" action="<?php echo esc_url($post_url); ?>" class="fl-card<?php echo $err ? ' is-err' : ''; ?>"<?php echo $has_id ? '' : ' id="' . esc_attr($s['card']) . '"'; ?> data-section="<?php echo esc_attr($k); ?>" data-tab="<?php echo esc_attr($t); ?>" data-label="<?php echo esc_attr($s['label']); ?>" data-on="<?php echo $st['on'] === null ? '' : ($st['on'] ? '1' : '0'); ?>" data-search="<?php echo esc_attr($search); ?>" data-card-id="<?php echo esc_attr($s['card']); ?>">
 <input type="hidden" name="action" value="ews31_features_save"><input type="hidden" name="_wpnonce" value="<?php echo esc_attr($nonce); ?>">
 <input type="hidden" name="rev[<?php echo esc_attr($k); ?>]" value="<?php echo esc_attr($revs[$k]); ?>"><?php if ($two): ?><input type="hidden" name="rev[schedule_change]" value="<?php echo esc_attr($revs['schedule_change']); ?>"><?php endif; ?>
 <?php foreach (FeatureSections::PAGE_HIDDEN as $h) if (in_array($h, $s['fields'], true)) echo '<input type="hidden" name="' . esc_attr($h) . '" value="1">'; ?>

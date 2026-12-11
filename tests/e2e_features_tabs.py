@@ -26,7 +26,7 @@ adm = Session('admin', 'admin')
 def cards(page):
     """section => the fields its card's form sends (as a browser would), for each card form on the page."""
     out = {}
-    for m in re.finditer(r'<form method="post" action="[^"]+" class="fl-card[^"]*"[^>]*data-section="([a-z_]+)"', page):
+    for m in re.finditer(r'<form method="post"[^>]*class="fl-card[^"]*"[^>]*data-section="([a-z_]+)"', page):
         end = page.index('</form>', m.start())
         f = Form()
         f.feed(page[m.start():end + 7])
@@ -50,20 +50,22 @@ classic = Form()
 at = page.find('value="ews31_features_save"')
 classic.feed(page[page.rindex('<form method="post"', 0, at):])
 classic_names = {k.split('[')[0] for k, _ in classic.data} - {'_wpnonce', '_wp_http_referer', 'action'}
-nonce = re.search(r'name="action" value="ews31_features_layout">.*?name="_wpnonce" value="([0-9a-f]+)"', page, re.S)
+nonce = re.search(r'name="action" value="ews31_features_layout">.*?name="_wfo_layout_nonce" value="([0-9a-f]+)"', page, re.S)
 
 # ---------------------------------------------------------------- the switch
 php("$u=username_exists('ftsub')?:wp_create_user('ftsub','ftsubpass','ftsub@example.com'); (new WP_User($u))->set_role('subscriber');")
 sub = Session('ftsub', 'ftsubpass')
-st, _, _ = post(sub, [('action', 'ews31_features_layout'), ('to', 'tabs'), ('_wpnonce', nonce.group(1) if nonce else '')])
+st, _, _ = post(sub, [('action', 'ews31_features_layout'), ('to', 'tabs'), ('_wfo_layout_nonce', nonce.group(1) if nonce else '')])
 check('the switch: refused without the Settings permission', php("echo (int)get_option('ews_feature_features_tabs');").splitlines()[-1] == '0', st)
-st, _, h = post(adm, [('action', 'ews31_features_layout'), ('to', 'tabs'), ('_wpnonce', 'bad')])
+st, _, h = post(adm, [('action', 'ews31_features_layout'), ('to', 'tabs'), ('_wfo_layout_nonce', 'bad')])
 check('...and without its nonce', php("echo (int)get_option('ews_feature_features_tabs');").splitlines()[-1] == '0', st)
-st, _, h = post(adm, [('action', 'ews31_features_layout'), ('to', 'tabs'), ('_wpnonce', nonce.group(1) if nonce else '')])
+st, _, h = post(adm, [('action', 'ews31_features_layout'), ('to', 'tabs'), ('_wfo_layout_nonce', nonce.group(1) if nonce else '')])
 check('...switched on, back on the page, one Audit Log row', php("echo (int)get_option('ews_feature_features_tabs');").splitlines()[-1] == '1'
       and h.get('Location', '').endswith('page=ews31-features') and len(q("SELECT id FROM {p}ews_audit_log WHERE action='features_layout_update' AND details='layout=tabs'")) == 1, h.get('Location'))
 
 # ---------------------------------------------------------------- the new layout: the same fields, a form per card
+# Occasions keeps the people it names; one removed since (another suite's data) is dropped by any save, as it should be.
+php("$o=get_option('ews_occasions'); if(is_array($o)){ $o['people']=[]; update_option('ews_occasions',$o,false); }")
 st, page, _ = adm.req(PAGE)
 c = cards(page)
 check('on: the tabs, a form per card, and its files', 'role="tablist"' in page and len(c) == len(REG) - 1 and 'admin-features-tabs.js' in page and 'admin-features-tabs.css' in page, sorted(c))
@@ -79,7 +81,7 @@ tab_names = {k.split('[')[0] for d in c.values() for k, _ in d} - {'_wpnonce', '
 check('...and together exactly the classic page\'s (nothing lost; "Delete all data" now has its own card)', tab_names == classic_names | {'uninstall_present'},
       (sorted(classic_names - tab_names), sorted(tab_names - classic_names)))
 one = page.count('name="_wpnonce" value="')
-check('...one nonce field per card, none with an id (no duplicate ids)', one == len(c) + 1 and 'id="_wpnonce"' not in page, one)
+check('...one nonce field per card, none with an id (no duplicate ids)', one == len(c) and 'id="_wpnonce"' not in page, one)
 
 before = snap()
 changed = {}
@@ -106,8 +108,10 @@ on = len(re.findall(r'class="fl-card[^"]*"[^>]*data-on="1"', page))
 total = len(re.findall(r'class="fl-card[^"]*"[^>]*data-on="[01]"', page)) + (1 if re.search(r'data-section="week_lock"', page) else 0)
 big = re.search(r'<div class="fl-sum-big"><span dir="ltr">(\d+) / (\d+)</span>', page)
 counts = [tuple(map(int, x)) for x in re.findall(r'<span class="fl-count" dir="ltr">(\d+)/(\d+)</span>', page)]
-check('the summary: N of 33 sections with a switch; the tabs add up to it', big and int(big.group(2)) == 33 and sum(a for a, _ in counts) == int(big.group(1)) and sum(b for _, b in counts) == 33,
-      (big.groups() if big else None, counts, on, total))
+sc_on = int(php("echo (int)get_option('ews_feature_schedule_change');").splitlines()[-1])   # inside the week lock's card
+check('the summary: N of 33 sections with a switch, as the cards show them; the tabs add up to it',
+      big and int(big.group(2)) == 33 and int(big.group(1)) == on + sc_on and total == 33 and sum(a for a, _ in counts) == int(big.group(1)) and sum(b for _, b in counts) == 33,
+      (big.groups() if big else None, counts, on, sc_on, total))
 
 # ---------------------------------------------------------------- without JavaScript
 tasks = c['tasks']
@@ -135,7 +139,7 @@ php("$u=username_exists('ftmgr2')?:wp_create_user('ftmgr2','ftmgr2pass','ftmgr2@
 mgr = Session('ftmgr2', 'ftmgr2pass')
 st, page, _ = mgr.req(PAGE)
 ro = {}
-for key in ('offline_mode', 'whatsapp', 'ai_reports', 'leave_files', 'schedule_planner', 'uninstall'):
+for key in ('offline_mode', 'whatsapp', 'ai_reports', 'leave_files', 'schedule_planner', 'uninstall', 'week_lock'):   # week lock: "Edit a locked week" 
     m = re.search(r'data-section="%s".*?</form>' % key, page, re.S)
     ro[key] = bool(m) and 'fieldset class="fl-ro" disabled' in m.group(0) and 'name="section"' not in m.group(0) and 'View only' in m.group(0)
 check('a Settings manager (not a site administrator): admin-only cards are view-only', all(ro.values()), ro)
@@ -147,8 +151,8 @@ check('a saved key is never in the page', 'E2E-SECRET' not in page)
 
 # ---------------------------------------------------------------- back
 st, page, _ = adm.req(PAGE)
-back = re.search(r'name="action" value="ews31_features_layout"><input type="hidden" name="to" value="classic">.*?name="_wpnonce" value="([0-9a-f]+)"', page, re.S)
-st, _, h = post(adm, [('action', 'ews31_features_layout'), ('to', 'classic'), ('_wpnonce', back.group(1) if back else '')])
+back = re.search(r'name="action" value="ews31_features_layout"><input type="hidden" name="to" value="classic">.*?name="_wfo_layout_nonce" value="([0-9a-f]+)"', page, re.S)
+st, _, h = post(adm, [('action', 'ews31_features_layout'), ('to', 'classic'), ('_wfo_layout_nonce', back.group(1) if back else '')])
 check('"Back to the classic layout" switches it off', php("echo (int)get_option('ews_feature_features_tabs');").splitlines()[-1] == '0' and 'wfo-savebar' in adm.req(PAGE)[1])
 
 php("$o=json_decode(base64_decode('%s'),true); foreach($o as $k=>$v){ if($v===null)delete_option($k); else update_option($k,$v,false); }"

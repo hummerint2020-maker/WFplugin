@@ -30,12 +30,13 @@ class Form(HTMLParser):
         elif tag == 'textarea' and a.get('name'):
             self.area = [a['name'], '']
         elif tag == 'select' and a.get('name'):
-            self.select = [a['name'], None, None]
+            self.select = [a['name'], None, None, 'multiple' in a, []]   # a multiple list sends each chosen option, or nothing
         elif tag == 'option' and self.select:
             if self.select[2] is None:
                 self.select[2] = a.get('value', '')
             if 'selected' in a:
                 self.select[1] = a.get('value', '')
+                self.select[4].append(a.get('value', ''))
 
     def handle_data(self, d):
         if self.area is not None:
@@ -46,7 +47,10 @@ class Form(HTMLParser):
             self.data.append((self.area[0], html.unescape(self.area[1])))
             self.area = None
         elif tag == 'select' and self.select:
-            self.data.append((self.select[0], self.select[1] if self.select[1] is not None else self.select[2]))
+            if self.select[3]:
+                self.data += [(self.select[0], v) for v in self.select[4]]
+            else:
+                self.data.append((self.select[0], self.select[1] if self.select[1] is not None else self.select[2]))
             self.select = None
         elif tag == 'form':
             self.inside = False

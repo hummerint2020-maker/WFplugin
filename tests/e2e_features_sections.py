@@ -165,6 +165,11 @@ rev = re.search(r'name="rev\[tasks\]" value="([0-9a-f]{32})"', (php("update_opti
 php("delete_option('ews_feature_features_tabs');")
 st, r, _ = section_post(adm, 'tasks', fields, **{'rev[tasks]': rev.group(1) if rev else 'x'})
 check('...the fingerprint the page shows is the saved one: saved, with the new one back', st == 200 and r['rev']['tasks'] == (rev.group(1) if rev else '') and r['refresh'] == ['tasks'], (st, r))
+tasks_on = any(k == 'tasks_enabled' for k, _ in fields)
+st, r, _ = section_post(adm, 'tasks', with_field(fields, 'tasks_enabled', None if tasks_on else '1'), **{'rev[tasks]': r['rev']['tasks'] if isinstance(r, dict) else ''})
+st2, r2, _ = section_post(adm, 'tasks', with_field(fields, 'tasks_enabled', '1' if tasks_on else None), **{'rev[tasks]': r['rev']['tasks'] if isinstance(r, dict) else ''})
+check('...a switch flipped, then saved again with the fingerprint that save returned: accepted (review: the cache held true, the next request reads "1")',
+      st == 200 and st2 == 200 and r2.get('ok'), (st, r, st2, r2))
 
 # "Delete all data" (owner: its own card, a site administrator only).
 st, r, _ = section_post(mgr, 'uninstall', page_fields(mgr) + [('uninstall_present', '1'), ('delete_data_on_uninstall', '1')])
@@ -192,7 +197,7 @@ st, r, _ = section_post(adm, 'week_lock', with_field(fields, 'week_lock_enabled'
 check('...the week lock off: asked too', st == 409 and r['closed'] and r['closed'][0]['section'] == 'schedule_change', (st, r))
 check('...nothing changed yet', q("SELECT status FROM {p}ews_schedule_change_requests")[0]['status'] == 'pending' and php("echo (int)get_option('ews_feature_my_approvals');").splitlines()[-1] == '1')
 st, r, _ = section_post(adm, 'my_approvals', with_field(fields, 'my_approvals_enabled', None), confirm_dependents='1')
-check('...confirmed: My approvals off, the request closed, the answer says how many', st == 200 and r['closed'] == 1 and 'schedule_change' in r['refresh']
+check('...confirmed: My approvals off, the request closed, the answer says how many', st == 200 and r['closed_count'] == 1 and 'schedule_change' in r['refresh']
       and q("SELECT status FROM {p}ews_schedule_change_requests")[0]['status'] != 'pending', (st, r))
 php("update_option('ews_feature_my_approvals',1,false); update_option('ews_feature_schedule_change',0,false); $wpdb->query(\"DELETE FROM {$p}ews_schedule_change_requests\");")
 

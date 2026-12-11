@@ -158,16 +158,21 @@
 
     // One save at a time across the page; a confirmation or a fresh nonce sends it again inside the same turn.
     function save(form, section) {
+        if (form.getAttribute('aria-busy') === 'true') return;   // already saving (Enter pressed twice)
+        form.flOpener = document.activeElement;                  // focus goes back here after a confirmation
+        form.setAttribute('aria-busy', 'true');
         busy(form, true);
         state(form, '', T.saving);
         queue = queue.then(function () { return post(form, section, false, false); })
-            .catch(function () { busy(form, false); state(form, 'is-err', T.network); });   // never left stuck
+            .catch(function () { busy(form, false); state(form, 'is-err', T.network); })   // never left stuck
+            .then(function () { form.removeAttribute('aria-busy'); });
     }
     function post(form, section, confirmed, retried) {
         var fd = new FormData(form);
         fd.set('section', section);
         fd.set('format', 'json');
         if (confirmed) fd.set('confirm_dependents', '1');
+        form.flSent = sig(form, section);   // a field changed while the request is on its way stays "not saved"
         busy(form, true);
         // getAttribute: the form's field named "action" hides form.action.
         return fetch(form.getAttribute('action'), { method: 'POST', body: fd, credentials: 'same-origin', headers: { Accept: 'application/json' } })
@@ -177,19 +182,21 @@
     function answer(form, section, res, confirmed, retried) {
         var j = res.j;
         busy(form, false);
-        if (!j || typeof j !== 'object') { state(form, 'is-err', T.network); return; }
+        if (!j || typeof j !== 'object' || !('ok' in j)) {
+            return fetchPage().then(function (doc) { state(form, 'is-err', doc ? T.network : T.signedout); });
+        }
         clearErrors(form);
         if (j.ok) {
             var d = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
             [].forEach.call(form.querySelectorAll('input[type="password"]'), function (p) { p.value = ''; });
-            setRev(j.rev || {});
-            base[section] = sig(form, section);
+            setRev(j.rev || {}, section);
+            base[section] = form.flSent;
             state(form, 'is-saved', fmt(T.saved, hm));
             paint(form);
             return refresh(j.refresh || [section]);
         }
         if (j.error === 'section_confirm') {
-            return ask(j).then(function (ok) { if (ok) return post(form, section, true, retried); state(form, 'is-dirty', T.dirty); paint(form); });
+            return ask(j, form.flOpener).then(function (ok) { if (ok) return post(form, section, true, retried); state(form, 'is-dirty', T.dirty); paint(form); });
         }
         if (j.error === 'nonce' && !retried) {
             return fetchPage().then(function (doc) { if (!doc) { state(form, 'is-err', T.signedout); return; } setNonce(doc); return post(form, section, confirmed, true); });
@@ -198,7 +205,7 @@
         if (j.error === 'section_stale') {
             state(form, 'is-err', j.message, button(T.load, function () {
                 var go2 = function () { refresh([section], true); };
-                if (dirtyOf(form).length) ask({ title: T.load, message: T.load_warn, closed: [], ok: T.load }).then(function (ok) { if (ok) go2(); });
+                if (dirtyOf(form).length) ask({ title: T.load, message: T.load_warn, closed: [], ok: T.load }, document.activeElement).then(function (ok) { if (ok) go2(); });
                 else go2();
             }));
             return;
@@ -207,10 +214,11 @@
         state(form, 'is-err', j.message || T.nothing);
         if (res.status === 422) markFields(form, j.fields, j.message || T.nothing);
     }
-    function setRev(revs) {
+    function setRev(revs, saved) {
         Object.keys(revs).forEach(function (k) {
-            var i = root.querySelector('input[name="rev[' + k + ']"]');
-            if (i) i.value = revs[k];
+            var i = root.querySelector('input[name="rev[' + k + ']"]'), f = i && i.form;
+            // The saved section's own is always new; another card's only while it has nothing unsaved (else its 409 must stay).
+            if (i && (k === saved || !f || dirtyOf(f).indexOf(k) < 0)) i.value = revs[k];
         });
     }
     function setNonce(doc) {
@@ -245,8 +253,8 @@
                 var k = f.getAttribute('data-section'), nf = doc.querySelector('form.fl-card[data-section="' + k + '"]');
                 if (!nf) return;
                 f.setAttribute('data-on', nf.getAttribute('data-on'));
-                [].forEach.call(nf.querySelectorAll('input[name^="rev["]'), function (r) { var i = f.querySelector('input[name="' + r.name + '"]'); if (i && (force || !dirtyOf(f).length)) i.value = r.value; });
-                var forced = force && sections.indexOf(k) >= 0;
+                var forced = !!force && sectionsOf(f).some(function (s) { return sections.indexOf(s) >= 0; });
+                [].forEach.call(nf.querySelectorAll('input[name^="rev["]'), function (r) { var i = f.querySelector('input[name="' + r.name + '"]'); if (i && (forced || !dirtyOf(f).length)) i.value = r.value; });
                 if (dirtyOf(f).length && !forced) return;
                 var html = nf.querySelector('.fl-body').innerHTML;
                 if (html === server[k] && !forced) return;
@@ -288,9 +296,9 @@
     });
 
     // ---------------------------------------------------------------- the confirmation, inside the page
-    function ask(j) {
+    function ask(j, from) {
         return new Promise(function (resolve) {
-            var opener = document.activeElement;
+            var opener = from || document.activeElement;
             dialog.querySelector('#fl-dialog-title').textContent = j.title || T.confirm_title;
             dialog.querySelector('.fl-dialog-msg').textContent = j.message || '';
             var ul = dialog.querySelector('.fl-dialog-list');
