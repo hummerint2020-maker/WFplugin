@@ -95,7 +95,7 @@ final class FeatureSections
         'office_minimum' => ['card' => 'ews-office-minimum', 'tab' => 'schedules', 'label' => 'Office minimum',
             'fields' => ['office_minimum_present', 'office_minimum_enabled', 'om_dept_present', 'om_dept', 'om_dept_own', 'om_min', 'om_days', 'om_statuses',
                 'om_teams', 'om_reminder', 'om_reminder_day', 'om_reminder_time', 'om_mgr_present', 'om_mgr', 'om_mgr_min', 'om_mgr_days'],
-            'required' => ['office_minimum_present'],
+            'required' => ['office_minimum_present', 'om_min', 'om_reminder_day', 'om_reminder_time'],
             'options' => ['ews_office_minimum', 'ews_feature_office_minimum'], 'audited' => ['ews_office_minimum', 'ews_feature_office_minimum']],
         'ai_reports' => ['card' => 'ews-ai-reports', 'tab' => 'reports', 'label' => 'AI on reports', 'cap' => 'admin',
             'fields' => ['ai_reports_present', 'ai_report_provider', 'ai_groq_key', 'ai_groq_remove', 'ai_reports_enabled', 'ai_requests_enabled',
@@ -173,6 +173,12 @@ final class FeatureSections
     {
         $out = [];
         foreach (self::ALL as $k => $s) $out[$k] = $s + ['cap' => 'settings', 'audited' => [], 'dependents' => []];
+        // Value fields whose absence would reset a setting to its default (review 3.31.184): a post without them is refused.
+        // Arrays are named key by key ("base[key]").
+        $out['whatsapp']['required'] = array_merge($out['whatsapp']['required'], array_map(function ($k) { return 'wa_' . $k; }, array_keys(\WorkforceOne\WhatsApp\WhatsAppSettings::BOUNDS)), ['wa_quiet_from', 'wa_quiet_until']);
+        $out['offline_screen']['required'] = array_merge($out['offline_screen']['required'], array_map(function ($k) { return 'offline_texts[' . $k . ']'; }, array_keys(OfflineScreen::TEXTS)));
+        $out['face']['required'] = array_map(function ($k) { return 'face_signin_settings[' . $k . ']'; }, array_merge(array_keys(FeatureSettings::FACE_FIELDS), ['detector_input_size']));
+        $out['splash']['required'] = array_map(function ($k) { return 'pwa_splash[' . $k . ']'; }, array_values(array_diff(array_keys(FeatureSettings::SPLASH_DEFAULTS), ['enabled'])));
         return $out;
     }
 
@@ -210,7 +216,10 @@ final class FeatureSections
     public static function missing(array $post, string $key): array
     {
         $s = self::get($key);
-        return $s ? array_values(array_filter($s['required'], function ($f) use ($post) { return !array_key_exists($f, $post); })) : [];
+        return $s ? array_values(array_filter($s['required'], function ($f) use ($post) {
+            if (preg_match('/^([a-z0-9_]+)\\[([a-z0-9_]+)\\]$/', $f, $m)) return !is_array($post[$m[1]] ?? null) || !array_key_exists($m[2], $post[$m[1]]);
+            return !array_key_exists($f, $post);
+        })) : [];
     }
 
     /**
@@ -254,7 +263,9 @@ final class FeatureSections
     /** @param mixed $a @param mixed $b */
     private static function same($a, $b): bool
     {
-        if (is_bool($a) || is_bool($b) || (is_numeric($a) && is_numeric($b))) return (string) (is_bool($a) ? (int) $a : $a) === (string) (is_bool($b) ? (int) $b : $b);
+        if (is_bool($a)) $a = (int) $a;
+        if (is_bool($b)) $b = (int) $b;
+        if (is_numeric($a) && is_numeric($b)) return abs((float) $a - (float) $b) < 1e-9;   // 0.5 and "0.50" are the same
         return $a === $b;
     }
 

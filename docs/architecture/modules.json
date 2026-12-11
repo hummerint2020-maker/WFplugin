@@ -497,9 +497,7 @@
         "offline_mode_app_config",
         "offline_mode_gone",
         "offline_mode_feature_view",
-        "offline_mode_requirements_changed",
-        "ensure_evidence_schema",
-        "evidence_settings"
+        "offline_mode_requirements_changed"
       ],
       "layered": [
         {

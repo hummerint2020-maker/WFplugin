@@ -82,7 +82,8 @@ def snap():
 
 
 def section_post(sess, key, fields, json_mode=True, **extra):
-    data = [(k, v) for k, v in fields if owner(k) == key or k in ('_wpnonce', '_wp_http_referer', 'action')]
+    # The whole page's fields with the section named (review): the server must keep only that section's own.
+    data = list(fields)
     data += [('section', key)] + ([('format', 'json')] if json_mode else []) + list(extra.items())
     st, body, h = sess.req(POST, urllib.parse.urlencode(data).encode())
     try:
@@ -211,6 +212,9 @@ fields = page_fields(adm)
 st, body, h = adm.req(POST, urllib.parse.urlencode(fields).encode())
 check('the page\'s full post still saves and comes back', 'features_saved=1' in h.get('Location', '') and 'section=' not in h.get('Location', ''), h.get('Location'))
 check('...with its own Audit Log row as before', audits('feature_update'))
+
+# Leave the site as the next tests expect it.
+php("$u=username_exists('fsmgr'); if($u){require_once ABSPATH.'wp-admin/includes/user.php'; wp_delete_user($u);} delete_option('ews_offline_screen'); delete_option('ews_offline_mode');")
 
 print('%d/%d passed' % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)

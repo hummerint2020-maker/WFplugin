@@ -296,10 +296,7 @@ trait EWS_Features_Trait {
         // Sign In evidence (3.31.92): refused attempts and the photo with Face Sign In.
         if(isset($post['evidence_present'])){
             // Its own section (3.31.184) replaces only the attempts part: the photo part belongs to Face Verification.
-            $ev_before=$this->evidence_settings();$ev=$key===''?\WorkforceOne\Settings\SignInEvidence::fromPost($post):\WorkforceOne\Settings\SignInEvidence::mergePart(get_option('ews_signin_evidence'),$post,'attempts');
-            update_option('ews_signin_evidence',$ev,false);
-            if($ev['attempts']||$ev['photo'])$this->ensure_evidence_schema();
-            if($ev!==$ev_before)$this->audit('signin_evidence_update','settings',0,'attempts='.($ev['attempts']?'on':'off').' '.$ev['attempt_days'].'d alert='.$ev['alert'].'; photo='.($ev['photo']?'on':'off').' '.$ev['photo_days'].'d viewers='.$ev['photo_viewers']);
+            $this->features_evidence_save($key===''?\WorkforceOne\Settings\SignInEvidence::fromPost($post):\WorkforceOne\Settings\SignInEvidence::mergePart(get_option('ews_signin_evidence'),$post,'attempts'));
         }
         // Offline screen of the installed app (3.31.93).
         if(isset($post['offline_present'])){
@@ -324,12 +321,8 @@ trait EWS_Features_Trait {
             update_option('ews_face_signin_settings',FeatureSettings::face($post['face_signin_settings']??[]),false);
         }
         // Face Verification's own section (3.31.184) also saves its photo part of the Sign In evidence.
-        if($key==='face'&&isset($post['evidence_photo_days'])){
-            $ev_before=$this->evidence_settings();$ev=\WorkforceOne\Settings\SignInEvidence::mergePart(get_option('ews_signin_evidence'),$post,'photo');
-            update_option('ews_signin_evidence',$ev,false);
-            if($ev['attempts']||$ev['photo'])$this->ensure_evidence_schema();
-            if($ev!==$ev_before)$this->audit('signin_evidence_update','settings',0,'attempts='.($ev['attempts']?'on':'off').' '.$ev['attempt_days'].'d alert='.$ev['alert'].'; photo='.($ev['photo']?'on':'off').' '.$ev['photo_days'].'d viewers='.$ev['photo_viewers']);
-        }
+        if($key==='face'&&isset($post['evidence_photo_days'],$post['evidence_photo_viewers']))
+            $this->features_evidence_save(\WorkforceOne\Settings\SignInEvidence::mergePart(get_option('ews_signin_evidence'),$post,'photo'));
         if($in('breaks')){
             update_option('ews_feature_breaks',$flag('break_enabled'),false);
             update_option('ews_breaks_per_day',$breaks['per_day'],false);
@@ -427,16 +420,24 @@ trait EWS_Features_Trait {
         if($missing)$this->features_section_fail('section_missing',400,['missing'=>$missing]);
         $this->features_section_dependents($key,$post);
         $own=array_values(array_diff($sec['options'],$sec['audited']));
-        $before=[];foreach($own as $o)$before[$o]=get_option($o,null);
+        // Compared with what the site uses when nothing is stored, so a first save of an untouched card logs nothing (review).
+        $read=function()use($own){$v=[];foreach($own as $o)$v[$o]=get_option($o,\WorkforceOne\Settings\Options::has($o)?\WorkforceOne\Settings\Options::defaultOf($o):null);return $v;};
+        $before=$read();
+        $was_on=$key==='corrections'?$this->corrections_enabled():($key==='offline_screen'?$this->offline_enabled():null);
         $this->features_save_run($post,$key);
-        // After the save: what needed this section and is now without it.
-        if(in_array($key,['corrections','offline_screen'],true))$this->offline_mode_requirements_changed($key==='corrections'?'Attendance Corrections':'the Offline Screen');
-        $after=[];foreach($own as $o)$after[$o]=get_option($o,null);
+        // After the save: offline mode needs this section, and only this save switching it from on to off turns offline mode off (review:
+        // a save that switched nothing never does).
+        $also_off=[];
+        if($was_on&&!($key==='corrections'?$this->corrections_enabled():$this->offline_enabled())&&!empty($this->offline_mode_settings()['enabled'])){
+            $this->offline_mode_requirements_changed($key==='corrections'?'Attendance Corrections':'the Offline Screen');
+            $also_off[]='offline_mode';
+        }
+        $after=$read();
         $secrets=array_values(array_filter($own,function($o){return (\WorkforceOne\Settings\Options::all()[$o]['kind']??'')==='secret';}));
         $changed=FeatureSections::changes($before,$after,function($name,$v){return \WorkforceOne\Settings\Options::has($name)?\WorkforceOne\Settings\Options::display($name,$v):(is_scalar($v)?(string)$v:'');},$secrets);
         // One Audit Log row per setting that changed (owner); settings with a row of their own are logged by their save as before.
-        foreach($changed as $c)$this->audit('feature_setting_update','settings',0,'section='.$key.'; '.$sec['label'].' · '.$c['setting'].': '.$c['before'].' → '.$c['after']);
-        if($json){nocache_headers();wp_send_json(['ok'=>true,'section'=>$key,'changed'=>$changed]);}
+        foreach($changed as $c)$this->audit('feature_setting_update','settings',0,'section='.$key.'; setting='.$c['setting'].'; '.$sec['label'].': '.$c['before'].' → '.$c['after']);
+        if($json){nocache_headers();wp_send_json(['ok'=>true,'section'=>$key,'changed'=>$changed,'also_off'=>$also_off]);}
         $om=$key==='office_minimum'&&isset($post['om_dept_present'])?absint($post['om_dept']??0):0;
         wp_safe_redirect(add_query_arg(['features_saved'=>1,'section'=>$key]+($om?['om_dept'=>$om]:[]),admin_url('admin.php?page=ews31-features')).($sec['card']!==''?'#'.$sec['card']:''));
         exit;
@@ -459,16 +460,18 @@ trait EWS_Features_Trait {
      */
     private function features_section_dependents($key,array $post){
         $sec=FeatureSections::get($key);$found=[];
+        $on=['corrections_enabled'=>$this->corrections_enabled(),'offline_enabled'=>$this->offline_enabled(),'my_approvals_enabled'=>$this->my_approvals_enabled(),'week_lock_enabled'=>$this->week_lock_enabled()];
         foreach((array)$sec['dependents'] as $d){
             [$other,$switch]=$d;
-            if(!empty($post[$switch]))continue;   // staying on
+            if(!empty($post[$switch])||empty($on[$switch]))continue;   // staying on, or off already: nothing goes off with it
             if($other==='offline_mode'&&!empty($this->offline_mode_settings()['enabled'])){
                 if(!current_user_can('manage_options'))$this->features_section_fail('section_offline_admin',403,[]);
                 $v=$this->offline_mode_feature_view();
                 $found[]=['section'=>'offline_mode','label'=>FeatureSections::get('offline_mode')['label'],'pending'=>['waiting'=>(int)$v['waiting'],'phones'=>(int)$v['phones']]];
             }
-            if($other==='schedule_change'&&$this->sc_enabled())
-                $found[]=['section'=>'schedule_change','label'=>FeatureSections::get('schedule_change')['label'],'pending'=>['open'=>(int)$this->sc_admin_view()['open']]];
+            // Owner (Q5): asked when change requests are waiting to be closed.
+            if($other==='schedule_change'&&$this->sc_enabled()&&($open=(int)$this->sc_admin_view()['open'])>0)
+                $found[]=['section'=>'schedule_change','label'=>FeatureSections::get('schedule_change')['label'],'pending'=>['open'=>$open]];
         }
         if($found&&(string)($post['confirm_dependents']??'')!=='1')$this->features_section_fail('section_confirm',409,['dependents'=>$found]);
     }
@@ -478,8 +481,17 @@ trait EWS_Features_Trait {
         $fs=$this->ews_fs?:['key'=>'','json'=>false,'card'=>''];
         if($fs['json']){nocache_headers();wp_send_json(['ok'=>false,'section'=>$fs['key'],'error'=>$code,'message'=>FeatureSettings::errorMessage($code)]+$extra,$status);}
         $args=['features_error'=>$code,'section'=>$fs['key']];
+        if($fs['key']==='office_minimum'&&isset($_POST['om_dept_present']))$args['om_dept']=absint($_POST['om_dept']??0); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- an error answer, nothing saved
         if($code==='section_confirm')$args=['features_confirm'=>$fs['key'],'section'=>$fs['key']];
         wp_safe_redirect(add_query_arg($args,admin_url('admin.php?page=ews31-features')).($fs['card']!==''?'#'.$fs['card']:''));
         exit;
+    }
+
+    /** Sign In evidence saved, with its tables and Audit Log row (the full post, and each of its two cards: 3.31.184). @param array<string,mixed> $ev */
+    private function features_evidence_save(array $ev){
+        $ev_before=$this->evidence_settings();
+        update_option('ews_signin_evidence',$ev,false);
+        if($ev['attempts']||$ev['photo'])$this->ensure_evidence_schema();
+        if($ev!==$ev_before)$this->audit('signin_evidence_update','settings',0,'attempts='.($ev['attempts']?'on':'off').' '.$ev['attempt_days'].'d alert='.$ev['alert'].'; photo='.($ev['photo']?'on':'off').' '.$ev['photo_days'].'d viewers='.$ev['photo_viewers']);
     }
 }

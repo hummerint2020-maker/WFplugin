@@ -29,7 +29,6 @@ final class SignInEvidence
         ];
     }
 
-    /** From the Features form. @param array<string,mixed> $post @return array{attempts:int,attempt_days:int,alert:int,photo:int,photo_days:int,photo_viewers:string} */
     /** The two parts of the setting, saved from two cards (3.31.184): refused attempts, and the photo with Face Sign In. */
     public const ATTEMPT_KEYS = ['attempts', 'attempt_days', 'alert'];
     public const PHOTO_KEYS = ['photo', 'photo_days', 'photo_viewers'];
@@ -44,6 +43,7 @@ final class SignInEvidence
         return self::config(array_intersect_key(self::fromPost($post), array_flip($keys)) + self::config($saved));
     }
 
+    /** From the Features form. @param array<string,mixed> $post @return array{attempts:int,attempt_days:int,alert:int,photo:int,photo_days:int,photo_viewers:string} */
     public static function fromPost(array $post): array
     {
         return self::config([

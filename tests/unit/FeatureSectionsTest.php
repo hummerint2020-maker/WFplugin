@@ -34,7 +34,7 @@ final class FeatureSectionsTest extends TestCase
             $this->assertContains($s['cap'], FS::CAPS, $k . ': who may save it');
             $this->assertNotSame('', $s['label'], $k);
             $this->assertNotEmpty($s['options'], $k . ': the options it writes');
-            foreach ($s['required'] as $r) $this->assertContains($r, $s['fields'], $k . ': required ' . $r . ' is its own field');
+            foreach ($s['required'] as $r) $this->assertSame($k, FS::ownerOf($r), $k . ': required ' . $r . ' is its own field');
             foreach ($s['audited'] as $a) $this->assertContains($a, $s['options'], $k . ': audited ' . $a . ' is its own option');
             foreach ($s['dependents'] as $d) {
                 $this->assertNotNull(FS::get($d[0]), $k . ': dependent ' . $d[0]);
@@ -84,6 +84,8 @@ final class FeatureSectionsTest extends TestCase
         $this->assertSame('face', FS::ownerOf('face_signin_settings[threshold]'), 'arrays by their base name');
         $this->assertSame(['breaks_per_day', 'break_duration', 'break_escalation'], FS::missing(['break_enabled' => '1'], 'breaks'));
         $this->assertSame([], FS::missing(['breaks_per_day' => 3, 'break_duration' => 30, 'break_escalation' => 45], 'breaks'));
+        $this->assertContains('pwa_splash[title]', FS::missing(['pwa_splash' => ['duration_ms' => 600]], 'splash'), 'an array field key by key');
+        $this->assertNotContains('pwa_splash[duration_ms]', FS::missing(['pwa_splash' => ['duration_ms' => 600]], 'splash'));
     }
 
     public function testChanges(): void
