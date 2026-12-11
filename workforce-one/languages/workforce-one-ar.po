@@ -13582,3 +13582,21 @@ msgstr[2] "%d طلب تغيير منتظر للموارد البشرية سيُ�
 msgstr[3] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
 msgstr[4] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
 msgstr[5] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
+
+msgid "Warning:"
+msgstr "تحذير:"
+
+msgid "when the plugin is deleted, every Workforce One table, setting, role and Kiosk key is deleted with it: attendance, leave, payroll, everything. This cannot be undone. Keep a backup."
+msgstr "عند حذف الإضافة يُحذف معها كل جداول Workforce One وإعداداته وأدواره ومفاتيح الكشك: الحضور والإجازات والمرتبات وكل شيء. لا يمكن التراجع عن ذلك. احتفظ بنسخة احتياطية."
+
+msgid "I understand: turning this on deletes everything with the plugin, and it cannot be brought back."
+msgstr "أفهم أن تفعيل هذا يحذف كل شيء مع الإضافة، ولا يمكن استرجاعه."
+
+msgid "Delete all data when the plugin is deleted?"
+msgstr "حذف كل البيانات عند حذف الإضافة؟"
+
+msgid "Yes, turn it on"
+msgstr "نعم، فعّله"
+
+msgid "When the plugin is deleted, every Workforce One table, setting, role and Kiosk key (attendance, leave, payroll: everything) is deleted with it. This cannot be undone. Confirm that you understand to turn it on. Nothing was saved."
+msgstr "عند حذف الإضافة يُحذف معها كل جداول Workforce One وإعداداته وأدواره ومفاتيح الكشك (الحضور والإجازات والمرتبات: كل شيء). لا يمكن التراجع عن ذلك. أكّد أنك تفهم ذلك لتفعيله. لم يُحفظ شيء."

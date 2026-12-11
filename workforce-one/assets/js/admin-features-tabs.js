@@ -195,7 +195,7 @@
             paint(form);
             return refresh(j.refresh || [section]);
         }
-        if (j.error === 'section_confirm') {
+        if (j.error === 'section_confirm' || j.error === 'uninstall_confirm') {   // the latter: "Delete all data" switched on
             return ask(j, form.flOpener).then(function (ok) { if (ok) return post(form, section, true, retried); state(form, 'is-dirty', T.dirty); paint(form); });
         }
         if (j.error === 'nonce' && !retried) {

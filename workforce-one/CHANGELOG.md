@@ -21,8 +21,13 @@ ready… [Switch to it]". The new layout has "Back to the classic layout"; the s
 - **Someone else saved the same section since the page was opened:** the save is refused, nothing is overwritten (owner), and
   "Load the saved values" shows theirs.
 - **A Settings manager who is not a site administrator** sees the site administrator's cards as view-only.
-- **"Delete all data when the plugin is deleted"** has its own card, for a site administrator only (owner). On the classic page it
-  stays inside Privacy, as before.
+- **"Delete all data when the plugin is deleted"** (owner, 2026-12-11), on both layouts:
+  - only a site administrator can change it (a Settings manager sees whether it is on; their save leaves it as it is);
+  - a red warning says what it deletes;
+  - switching it on is confirmed: on the classic page with a second box "I understand…", on the new one in the page's dialog.
+    Without it nothing is saved;
+  - every change has its own Audit Log row.
+  On the new layout it has its own card; on the classic page it stays inside Privacy.
 - **Without JavaScript** every card is shown and its Save comes back to it.
 - **Arabic:** the new page's words and every save message are translated (about 15 older cards are still in English: a later release).
 - **Fixed (owner, 2026-12-11), on both layouts:** a card's link to a page that is not there for this person is left out. Daily

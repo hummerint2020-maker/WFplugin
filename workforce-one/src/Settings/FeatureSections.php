@@ -55,7 +55,7 @@ final class FeatureSections
         'wa_quiet' => ['whatsapp', ['wa_quiet_from', 'wa_quiet_until']],
         'early_leave_monthly' => ['early_leave', ['early_leave_monthly']],
         'nonce' => ['', []], 'section_unknown' => ['', []], 'section_forbidden' => ['', []], 'section_missing' => ['', []], 'section_confirm' => ['', []],
-        'section_offline_admin' => ['', []], 'section_stale' => ['', []],
+        'section_offline_admin' => ['', []], 'section_stale' => ['', []], 'uninstall_confirm' => ['uninstall', ['delete_data_confirm']],
     ];
 
     /**
@@ -230,8 +230,8 @@ final class FeatureSections
             'options' => ['ews_location_retention_days', 'ews_face_delete_inactive']],
         // Its own card for a site administrator (owner, 2026-12-11, 3.31.185); the classic page keeps it inside Privacy (its full post).
         'uninstall' => ['card' => 'ews-uninstall', 'tab' => 'reports', 'label' => 'Delete all data when the plugin is deleted', 'cap' => 'admin',
-            'fields' => ['uninstall_present', 'delete_data_on_uninstall'], 'required' => ['uninstall_present'],
-            'options' => ['ews_delete_data_on_uninstall']],
+            'fields' => ['uninstall_present', 'delete_data_on_uninstall', 'delete_data_confirm'], 'required' => ['uninstall_present'],
+            'options' => ['ews_delete_data_on_uninstall'], 'audited' => ['ews_delete_data_on_uninstall']],
     ];
 
     /** @return array<string,array<string,mixed>> every section, with its defaults filled in */

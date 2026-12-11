@@ -179,7 +179,9 @@ trait EWS_Features_Trait {
             'saved'=>isset($req['features_saved'])?$at:'','saved_page'=>isset($req['features_saved'])&&$at==='',
             // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- FeatureSettings::errorMessage's texts, in the .po
             'error'=>$d['error']!==null?translate((string)$d['error'],'workforce-one'):null,'error_section'=>$at,
-            'confirm'=>$confirm!==''&&isset($sections[$confirm])?['section'=>$confirm,'closed'=>$this->features_closed_texts($this->features_section_dependents_list($confirm,[]))]:null,
+            'confirm'=>$confirm!==''&&isset($sections[$confirm])?['section'=>$confirm,'closed'=>$confirm==='uninstall'
+                ?[['section'=>'uninstall','label'=>'','text'=>translate(FeatureSettings::errorMessage('uninstall_confirm'),'workforce-one')]]   // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- in the .po
+                :$this->features_closed_texts($this->features_section_dependents_list($confirm,[]))]:null,
             'post_url'=>$d['post_url'],'refresh_url'=>add_query_arg($d['om_dept']?['page'=>'ews31-features','om_dept'=>$d['om_dept']]:['page'=>'ews31-features'],admin_url('admin.php')),
             'om_dept'=>$d['om_dept'],
         ]);
@@ -279,6 +281,16 @@ trait EWS_Features_Trait {
         // A section save asks about what goes off with it only once its values are valid (3.31.185: a post that is refused for a wrong
         // value is not asked to confirm first). Nothing has been written yet.
         if($key!=='')$this->features_section_dependents($key,$post);
+        // "Delete all data when the plugin is deleted" (owner, 2026-12-11): a site administrator only (someone else's save leaves it as
+        // it is, the full post too), and switching it on is confirmed. Asked here, before anything is written.
+        $del_can=current_user_can('manage_options');
+        $del_write=$del_can&&($key===''||$key==='uninstall');
+        $del_was=(int)get_option('ews_delete_data_on_uninstall',0)===1;
+        $del_on=$del_write?!empty($post['delete_data_on_uninstall']):$del_was;
+        if($del_on&&!$del_was&&(string)($post['delete_data_confirm']??'')!=='1'&&!($key==='uninstall'&&(string)($post['confirm_dependents']??'')==='1')){
+            if($key==='uninstall')$this->features_section_fail('uninstall_confirm',409,['closed'=>[],'title'=>__('Delete all data when the plugin is deleted?','workforce-one'),'ok'=>__('Yes, turn it on','workforce-one')]);
+            $this->features_redirect(['features_error'=>'uninstall_confirm']);
+        }
 
         $splash_post=is_array($post['pwa_splash']??null)?$post['pwa_splash']:[];
         foreach(['title','subtitle'] as $k)$splash_post[$k]=sanitize_text_field($splash_post[$k]??'');
@@ -295,8 +307,9 @@ trait EWS_Features_Trait {
         }
         // A form without the field (an older page) keeps the saved time.
         if(isset($post['presence_request_minutes']))update_option('ews_presence_request_minutes',FeatureSettings::presenceMinutes($post['presence_request_minutes']),false);
-        if($in('privacy'))$this->privacy_settings_save($key===''?null:$post,$key===''?['privacy','uninstall']:['privacy']);
+        if($in('privacy'))$this->privacy_settings_save($key===''?null:$post,$key===''&&$del_can?['privacy','uninstall']:['privacy']);
         if($key==='uninstall')$this->privacy_settings_save($post,['uninstall']);   // its own card, a site administrator only (3.31.185)
+        if($del_write&&$del_on!==$del_was)$this->audit('uninstall_delete_data_update','settings',0,$del_on?'on':'off');
         if($in('recognition')){
             update_option('ews_feature_recognition',$flag('recognition_enabled'),false);
             update_option('ews_recognition_allow_kudos',$flag('recognition_allow_kudos'),false);
@@ -674,7 +687,7 @@ trait EWS_Features_Trait {
         }
         $args=['features_error'=>$code,'section'=>$fs['key']];
         if($fs['key']==='office_minimum'&&isset($_POST['om_dept_present']))$args['om_dept']=absint($_POST['om_dept']??0); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- an error answer, nothing saved
-        if($code==='section_confirm')$args=['features_confirm'=>$fs['key'],'section'=>$fs['key']];
+        if($code==='section_confirm'||$code==='uninstall_confirm')$args=['features_confirm'=>$fs['key'],'section'=>$fs['key']];
         wp_safe_redirect(add_query_arg($args,admin_url('admin.php?page=ews31-features')).($fs['card']!==''?'#'.$fs['card']:''));
         exit;
     }

@@ -26,7 +26,10 @@
  ],
  "actions": {
   "features:section_tasks": "A section save (3.31.184) now asks about what goes off with it only once its values are valid (docs/tasks/features-page-ui.md §4, the 3.31.184 review): the same writes and answer, the dependents' reads come after the validation's (and not at all for a section with no dependents)",
-  "features:section_early_leave_wrong": "A section save (3.31.184) now asks about what goes off with it only once its values are valid (docs/tasks/features-page-ui.md §4, the 3.31.184 review): the same writes and answer, the dependents' reads come after the validation's (and not at all for a section with no dependents)"
+  "features:section_early_leave_wrong": "A section save (3.31.184) now asks about what goes off with it only once its values are valid (docs/tasks/features-page-ui.md §4, the 3.31.184 review): the same writes and answer, the dependents' reads come after the validation's (and not at all for a section with no dependents)",
+  "features:legacy_manager_admin_fields": "\"Delete all data when the plugin is deleted\" (owner, 2026-12-11): a site administrator only, on the classic page's full post too: a Settings manager's post leaves it as it is",
+  "features:_rows:options": "The same: the Settings manager's post no longer turns \"Delete all data\" on",
+  "features:_rows:audit": "The same: \"Delete all data\" changed by an administrator has its own Audit Log row (uninstall_delete_data_update)"
  },
  "hooks_added": [
   "admin_post_ews31_features_layout"

@@ -17119,3 +17119,21 @@ msgid "%d waiting change request to HR is closed and its manager told."
 msgid_plural "%d waiting change requests to HR are closed and their managers told."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Warning:"
+msgstr ""
+
+msgid "when the plugin is deleted, every Workforce One table, setting, role and Kiosk key is deleted with it: attendance, leave, payroll, everything. This cannot be undone. Keep a backup."
+msgstr ""
+
+msgid "I understand: turning this on deletes everything with the plugin, and it cannot be brought back."
+msgstr ""
+
+msgid "Delete all data when the plugin is deleted?"
+msgstr ""
+
+msgid "Yes, turn it on"
+msgstr ""
+
+msgid "When the plugin is deleted, every Workforce One table, setting, role and Kiosk key (attendance, leave, payroll: everything) is deleted with it. This cannot be undone. Confirm that you understand to turn it on. Nothing was saved."
+msgstr ""

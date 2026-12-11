@@ -178,6 +178,7 @@ final class FeatureSettings
             'section_missing' => 'Some of this section\'s fields were missing, so nothing was saved (an older page?). Reload it and save again.',
             'section_confirm' => 'Turning this off also turns off another feature that needs it. Confirm to go ahead.',
             'section_offline_admin' => 'Offline mode is on and needs this. Only a site administrator can turn it off. Nothing was saved.',
+            'uninstall_confirm' => 'When the plugin is deleted, every Workforce One table, setting, role and Kiosk key (attendance, leave, payroll: everything) is deleted with it. This cannot be undone. Confirm that you understand to turn it on. Nothing was saved.',
             'section_stale' => 'Someone else changed this section since you opened the page. Nothing was saved, so their change is not overwritten: load the saved values and make your change again.',
             'offline_mode_needs' => 'Offline mode needs the Offline Screen and Attendance Corrections on first. Nothing was saved.',
             'offline_mode_table' => 'Offline mode could not be turned on: its tables could not be made. Nothing was saved.',

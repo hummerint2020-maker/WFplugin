@@ -207,6 +207,30 @@ let loads = 0;   // a new query string each time: a link that changes only the #
     await new Promise(r => setTimeout(r, 400));
     check('leaving with a change not saved asks first', warned);
 
+    // ------------------------------------------------------------ "Delete all data" (owner): a warning, and switching it on is asked first
+    {
+      const q = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await ctx.storageState() })).newPage();
+      watch(q);
+      await q.goto(PAGE + '&n=' + (++loads) + '#tab-reports');
+      const un = q.locator('form.fl-card[data-section="uninstall"]');
+      check('"Delete all data": its red warning is on the card', /cannot be undone/.test(await un.locator('.wfo-uninstall-warn').textContent()));
+      await un.locator('input[name="delete_data_on_uninstall"]').check();
+      await un.locator('button[name="section"]').click();
+      await q.waitForSelector('#fl-dialog[open]');
+      check('...switching it on asks first, saying what it deletes', /Delete all data/.test(await q.locator('#fl-dialog h2').textContent()) && /cannot be undone/.test(await q.locator('#fl-dialog').textContent()));
+      await shot(q, 'uninstall-confirm');
+      await q.click('#fl-dialog button[value="cancel"]');
+      await q.waitForTimeout(300);
+      check('...Cancel: still off', String(opt('ews_delete_data_on_uninstall') || 0) === '0');
+      await un.locator('button[name="section"]').click();
+      await q.waitForSelector('#fl-dialog[open]');
+      await q.click('#fl-dialog button[value="ok"]');
+      await q.waitForFunction(() => /Saved/.test(document.querySelector('form.fl-card[data-section="uninstall"] .fl-state').textContent));
+      check('...confirmed: on', String(opt('ews_delete_data_on_uninstall')) === '1');
+      php(`update_option('ews_delete_data_on_uninstall',0,false);`);
+      await q.context().close();
+    }
+
     // ------------------------------------------------------------ a Settings manager (not a site administrator)
     php(`$u=username_exists('ftmgr')?:wp_create_user('ftmgr','ftmgrpass','ftmgr@example.com'); $o=new WP_User($u); $o->set_role('editor'); $o->add_cap('ews_manage_settings'); update_user_meta($u,'locale','en_US');`);
     const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });

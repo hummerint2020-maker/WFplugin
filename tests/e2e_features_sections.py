@@ -175,11 +175,29 @@ check('...a switch flipped, then saved again with the fingerprint that save retu
 st, r, _ = section_post(mgr, 'uninstall', page_fields(mgr) + [('uninstall_present', '1'), ('delete_data_on_uninstall', '1')])
 check('"Delete all data": refused for a Settings manager who is not a site administrator', st == 403 and r['error'] == 'section_forbidden' and not int(php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1]), (st, r))
 st, r, _ = section_post(adm, 'uninstall', page_fields(adm) + [('uninstall_present', '1'), ('delete_data_on_uninstall', '1')])
+check('...an administrator switching it on is asked first, with the warning (owner), nothing saved', st == 409 and r['error'] == 'uninstall_confirm' and 'cannot be undone' in r['message']
+      and r.get('title') and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '0', (st, r))
+php("$wpdb->query(\"DELETE FROM {$p}ews_audit_log WHERE action='uninstall_delete_data_update'\");")
+st, r, _ = section_post(adm, 'uninstall', page_fields(adm) + [('uninstall_present', '1'), ('delete_data_on_uninstall', '1')], confirm_dependents='1')
+check('...confirmed: its own Audit Log row', st == 200 and [a['details'] for a in audits('uninstall_delete_data_update')] == ['on'], (st, r, audits('uninstall_delete_data_update')))
 check('...saved by an administrator, and Privacy\'s other settings untouched', st == 200 and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '1'
       and php("echo (int)get_option('ews_location_retention_days');").splitlines()[-1] == '90', (st, r))
 st, r, _ = section_post(adm, 'privacy', with_field(page_fields(adm), 'delete_data_on_uninstall', None))
 check('...and a Privacy save no longer turns it off', st == 200 and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '1', (st, r))
 php("update_option('ews_delete_data_on_uninstall',0,false);")
+# The classic page's full post (owner, 2026-12-11): a Settings manager cannot change it; an administrator confirms switching it on.
+st, body, h = mgr.req(POST, urllib.parse.urlencode(page_fields(mgr) + [('delete_data_on_uninstall', '1'), ('delete_data_confirm', '1')]).encode())
+check('the full post by a Settings manager leaves "Delete all data" as it is (the rest saved)', 'features_saved=1' in h.get('Location', '')
+      and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '0', h.get('Location'))
+check('...their page shows it without a box to tick', 'name="delete_data_on_uninstall"' not in mgr.req(PAGE)[1])
+st, body, h = adm.req(POST, urllib.parse.urlencode(page_fields(adm) + [('delete_data_on_uninstall', '1')]).encode())
+check('...an administrator without the confirmation: refused, nothing saved', 'features_error=uninstall_confirm' in h.get('Location', '')
+      and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '0', h.get('Location'))
+st, body, h = adm.req(POST, urllib.parse.urlencode(page_fields(adm) + [('delete_data_on_uninstall', '1'), ('delete_data_confirm', '1')]).encode())
+check('...with it ticked: on, with its Audit Log row', 'features_saved=1' in h.get('Location', '') and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '1'
+      and audits('uninstall_delete_data_update')[-1]['details'] == 'on', h.get('Location'))
+st, body, h = adm.req(POST, urllib.parse.urlencode(with_field(page_fields(adm), 'delete_data_on_uninstall', None)).encode())
+check('...and switching it off needs no confirmation', php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '0' and audits('uninstall_delete_data_update')[-1]['details'] == 'off')
 
 # Change requests to HR waiting (owner Q5): My approvals or the week lock off asks first, naming them; confirmed, they are closed.
 php("update_option('ews_feature_my_approvals',1,false); update_option('ews_feature_week_lock',1,false); update_option('ews_feature_schedule_change',1,false);"

@@ -67,14 +67,11 @@ trait EWS_Privacy_Trait {
      */
     private function privacy_settings_section($part='all'){
         if($part==='uninstall'){
-            $delete_all=(int)$this->option('ews_delete_data_on_uninstall');
             return '<div class="wfo-feature-section"><div><div class="wfo-feature-title">'.esc_html__('Delete all data when the plugin is deleted','workforce-one').'</div><div class="wfo-feature-desc">'.esc_html__('Only a site administrator can change this.','workforce-one').'</div></div>'
-                .'<input type="hidden" name="uninstall_present" value="1">'
-                .'<p><label><input type="checkbox" name="delete_data_on_uninstall" value="1" '.checked($delete_all,1,false).'> <strong>'.esc_html__('Delete all Workforce One data when the plugin is deleted','workforce-one').'</strong></label><br><span class="description">'.esc_html__('Removes all tables, settings, roles and Kiosk keys. This cannot be undone.','workforce-one').'</span></p></div>';
+                .'<input type="hidden" name="uninstall_present" value="1">'.$this->privacy_uninstall_field(false).'</div>';
         }
         $days=$this->privacy_location_retention_days();
         $face=$this->privacy_face_delete_inactive()?1:0;
-        $delete_all=(int)$this->option('ews_delete_data_on_uninstall');
         $last=$this->option('ews_privacy_cleanup_last_run');
         $choices=[0=>__('Keep indefinitely','workforce-one'),30=>__('30 days','workforce-one'),90=>__('90 days','workforce-one'),180=>__('180 days','workforce-one'),365=>__('1 year','workforce-one'),730=>__('2 years','workforce-one')];
         /* translators: %d: number of days */
@@ -84,9 +81,23 @@ trait EWS_Privacy_Trait {
         foreach($choices as $v=>$label)$html.='<option value="'.(int)$v.'" '.selected($days,$v,false).'>'.esc_html($label).'</option>';
         $html.='</select></label><br><span class="description">'.esc_html__('The attendance record, time and inside/outside status are kept.','workforce-one').'</span></p>';
         $html.='<p><label><input type="checkbox" name="face_delete_inactive" value="1" '.checked($face,1,false).'> '.esc_html__('Delete face templates of inactive (archived) employees','workforce-one').'</label></p>';
-        if($part==='all')$html.='<p><label><input type="checkbox" name="delete_data_on_uninstall" value="1" '.checked($delete_all,1,false).'> <strong>'.esc_html__('Delete all Workforce One data when the plugin is deleted','workforce-one').'</strong></label><br><span class="description">'.esc_html__('Removes all tables, settings, roles and Kiosk keys. This cannot be undone.','workforce-one').'</span></p>';
+        if($part==='all')$html.=$this->privacy_uninstall_field(true);
         if($last)$html.='<p class="description">'.esc_html__('Last cleanup run:','workforce-one').' '.esc_html($last).'</p>';
         $html.='</div>';
+        return $html;
+    }
+
+    /**
+     * "Delete all data when the plugin is deleted" (owner, 2026-12-11): a site administrator only, with a warning, and switching it on is
+     * confirmed. $box: the classic page's own confirmation box (the new layout asks in its dialog instead). Someone else sees its state.
+     */
+    private function privacy_uninstall_field($box){
+        $on=(int)$this->option('ews_delete_data_on_uninstall')===1;
+        $warn='<div class="notice notice-error inline wfo-uninstall-warn"><p><strong>'.esc_html__('Warning:','workforce-one').'</strong> '.esc_html__('when the plugin is deleted, every Workforce One table, setting, role and Kiosk key is deleted with it: attendance, leave, payroll, everything. This cannot be undone. Keep a backup.','workforce-one').'</p></div>';
+        if(!current_user_can('manage_options'))
+            return '<p><strong>'.esc_html__('Delete all Workforce One data when the plugin is deleted','workforce-one').':</strong> '.($on?esc_html__('On','workforce-one'):esc_html__('Turned off','workforce-one')).' · '.esc_html__('Only a site administrator can change this.','workforce-one').'</p>'.($on?$warn:'');
+        $html='<p><label><input type="checkbox" name="delete_data_on_uninstall" value="1" '.checked($on,true,false).'> <strong>'.esc_html__('Delete all Workforce One data when the plugin is deleted','workforce-one').'</strong></label></p>'.$warn;
+        if($box&&!$on)$html.='<p><label><input type="checkbox" name="delete_data_confirm" value="1"> '.esc_html__('I understand: turning this on deletes everything with the plugin, and it cannot be brought back.','workforce-one').'</label></p>';
         return $html;
     }
 
