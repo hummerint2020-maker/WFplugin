@@ -133,7 +133,7 @@ trait EWS_Features_Trait {
     private function features_layout_offer(){
         return '<div class="notice notice-info wfo-layout-offer"><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><p>'
             .esc_html__('A new layout of this page is ready: tabs, search and a Save per section.','workforce-one')
-            .' <input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="tabs">'.wp_nonce_field('ews_features_layout','_wpnonce',false,false)
+            .' <input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="tabs"><input type="hidden" name="_wpnonce" value="'.esc_attr(wp_create_nonce('ews_features_layout')).'">'
             .'<button type="submit" class="button button-primary">'.esc_html__('Switch to it','workforce-one').'</button></p></form></div>';
     }
 
@@ -526,7 +526,7 @@ trait EWS_Features_Trait {
         if(is_string($rev)&&$rev!==''&&!hash_equals($this->features_rev($key),$rev))$this->features_section_fail('section_stale',409,[]);
         $own=array_values(array_diff($sec['options'],$sec['audited']));
         // Compared with what the site uses when nothing is stored, so a first save of an untouched card logs nothing (review).
-        $read=function()use($own){$v=[];foreach($own as $o)$v[$o]=get_option($o,\WorkforceOne\Settings\Options::has($o)?\WorkforceOne\Settings\Options::defaultOf($o):null);return $v;};
+        $read=function()use($own){$v=[];foreach($own as $o){$x=get_option($o,$this);$v[$o]=$x===$this?$this->features_effective($o):$x;}return $v;};
         $before=$read();
         $was_on=$key==='corrections'?$this->corrections_enabled():($key==='offline_screen'?$this->offline_enabled():null);
         $this->features_save_run($post,$key);
@@ -619,11 +619,38 @@ trait EWS_Features_Trait {
         return $out;
     }
 
-    /** A fingerprint of a section's saved settings: the page sends it back, so a save over someone else's newer one is refused (3.31.185). */
+    /**
+     * What the site uses for a setting that was never saved: its default, or for the settings kept as one array, what their getter
+     * fills in (so a card saved untouched for the first time logs no "(none) → …" rows: 3.31.185 test).
+     * @return mixed
+     */
+    private function features_effective($o){
+        switch($o){
+            case 'ews_advance_settings': return $this->advance_settings();
+            case 'ews_hr_letters': return $this->hr_letter_settings();
+            case 'ews_substitute_settings': return $this->substitute_settings();
+            case 'ews_face_signin_settings': return $this->face_signin_settings();
+            case 'ews_pwa_splash_settings': return $this->pwa_splash_settings();
+            case 'ews_confirmation_actions': return FeatureSettings::confirmState([]);
+        }
+        return \WorkforceOne\Settings\Options::has($o)?\WorkforceOne\Settings\Options::defaultOf($o):null;
+    }
+
+    /**
+     * A fingerprint of a section's saved settings: the page sends it back, so a save over someone else's newer one is refused (3.31.185).
+     * Sign In evidence is one setting shared by two cards: each card's fingerprint covers its own part only, so saving one never makes
+     * the other look changed by someone else.
+     */
     private function features_rev($key){
         $sec=FeatureSections::get($key);
         $v=[];
-        foreach($sec?(array)$sec['options']:[] as $o)$v[$o]=get_option($o,null);
+        foreach($sec?(array)$sec['options']:[] as $o){
+            $v[$o]=get_option($o,null);
+            if($o==='ews_signin_evidence'){
+                $part=$key==='face'?\WorkforceOne\Settings\SignInEvidence::PHOTO_KEYS:\WorkforceOne\Settings\SignInEvidence::ATTEMPT_KEYS;
+                $v[$o]=array_intersect_key($this->evidence_settings(),array_flip($part));
+            }
+        }
         return md5((string)wp_json_encode($v));
     }
 

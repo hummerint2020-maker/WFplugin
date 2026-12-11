@@ -11,76 +11,10 @@ from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import Session, check, php, q, results, wp, HERE  # noqa: E402
+from e2e_features_forms import Form, REG, OPTIONS, owner, snap, page_fields, page_fields_url  # noqa: E402,F401
 
 PAGE = '/wp-admin/admin.php?page=ews31-features'
 POST = '/wp-admin/admin-post.php'
-
-
-class Form(HTMLParser):
-    """The Features form's fields as the browser would send them."""
-    def __init__(self):
-        super().__init__()
-        self.inside, self.data, self.area, self.select = False, [], None, None
-
-    def handle_starttag(self, tag, a):
-        a = dict(a)
-        if tag == 'form':
-            self.inside = True
-        if not self.inside:
-            return
-        if tag == 'input' and a.get('name'):
-            t = a.get('type', 'text')
-            if t in ('checkbox', 'radio') and 'checked' not in a:
-                return
-            self.data.append((a['name'], a.get('value', 'on' if t == 'checkbox' else '')))
-        elif tag == 'textarea' and a.get('name'):
-            self.area = [a['name'], '']
-        elif tag == 'select' and a.get('name'):
-            self.select = [a['name'], None, None]
-        elif tag == 'option' and self.select:
-            if self.select[2] is None:
-                self.select[2] = a.get('value', '')
-            if 'selected' in a:
-                self.select[1] = a.get('value', '')
-
-    def handle_data(self, d):
-        if self.area is not None:
-            self.area[1] += d
-
-    def handle_endtag(self, tag):
-        if tag == 'textarea' and self.area is not None:
-            self.data.append((self.area[0], html.unescape(self.area[1])))
-            self.area = None
-        elif tag == 'select' and self.select:
-            self.data.append((self.select[0], self.select[1] if self.select[1] is not None else self.select[2]))
-            self.select = None
-        elif tag == 'form':
-            self.inside = False
-
-
-def page_fields(sess):
-    st, page, _ = sess.req(PAGE)
-    f = Form()
-    # The page's own form (3.31.185: the classic page may show the new layout's offer, a small form of its own, above it).
-    at = page.find('value="ews31_features_save"')
-    f.feed(page[page.rindex('<form method="post"', 0, at):] if at > 0 else '')
-    return f.data
-
-
-REG = json.loads(php("echo wp_json_encode(\\WorkforceOne\\Settings\\FeatureSections::all());").splitlines()[-1])
-OPTIONS = sorted({o for s in REG.values() for o in s['options']})
-
-
-def owner(name):
-    base = name.split('[')[0]
-    for k, s in REG.items():
-        if base in s['fields']:
-            return k
-    return 'whatsapp' if base.startswith('wa_') else ''
-
-
-def snap():
-    return json.loads(php("$n=json_decode('%s',true); $o=[]; foreach($n as $x)$o[$x]=get_option($x,null); echo wp_json_encode($o);" % json.dumps(OPTIONS)).splitlines()[-1])
 
 
 def section_post(sess, key, fields, json_mode=True, **extra):
@@ -218,6 +152,63 @@ fields = page_fields(adm)
 st, body, h = adm.req(POST, urllib.parse.urlencode(fields).encode())
 check('the page\'s full post still saves and comes back', 'features_saved=1' in h.get('Location', '') and 'section=' not in h.get('Location', ''), h.get('Location'))
 check('...with its own Audit Log row as before', audits('feature_update'))
+
+# ---------------------------------------------------------------- 3.31.185: what the new page needs from a refused save
+fields = page_fields(adm)
+st, r, _ = section_post(adm, 'early_leave', with_field(with_field(fields, 'early_leave_max', '120'), 'early_leave_monthly', '60'))
+check('a wrong value names its field for the page to mark (3.31.185)', st == 422 and r['field'] == 'early_leave_monthly' and r['fields'] == ['early_leave_monthly'], (st, r))
+st, r, _ = section_post(adm, 'office_minimum', with_field(with_field(fields, 'office_minimum_enabled', '1'), 'om_min', '0'))
+check('...Office minimum: the minimum', st == 422 and r['error'] == 'om_min' and r['field'] == 'om_min', (st, r))
+st, r, _ = section_post(adm, 'tasks', fields, **{'rev[tasks]': 'not-what-is-saved'})
+check('a save over someone else\'s newer one is refused, nothing written (owner)', st == 409 and r['error'] == 'section_stale' and r['field'] == '', (st, r))
+rev = re.search(r'name="rev\[tasks\]" value="([0-9a-f]{32})"', (php("update_option('ews_feature_features_tabs',1,false);") or '') + adm.req(PAGE)[1])
+php("delete_option('ews_feature_features_tabs');")
+st, r, _ = section_post(adm, 'tasks', fields, **{'rev[tasks]': rev.group(1) if rev else 'x'})
+check('...the fingerprint the page shows is the saved one: saved, with the new one back', st == 200 and r['rev']['tasks'] == (rev.group(1) if rev else '') and r['refresh'] == ['tasks'], (st, r))
+
+# "Delete all data" (owner: its own card, a site administrator only).
+st, r, _ = section_post(mgr, 'uninstall', page_fields(mgr) + [('uninstall_present', '1'), ('delete_data_on_uninstall', '1')])
+check('"Delete all data": refused for a Settings manager who is not a site administrator', st == 403 and r['error'] == 'section_forbidden' and not int(php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1]), (st, r))
+st, r, _ = section_post(adm, 'uninstall', page_fields(adm) + [('uninstall_present', '1'), ('delete_data_on_uninstall', '1')])
+check('...saved by an administrator, and Privacy\'s other settings untouched', st == 200 and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '1'
+      and php("echo (int)get_option('ews_location_retention_days');").splitlines()[-1] == '90', (st, r))
+st, r, _ = section_post(adm, 'privacy', with_field(page_fields(adm), 'delete_data_on_uninstall', None))
+check('...and a Privacy save no longer turns it off', st == 200 and php("echo (int)get_option('ews_delete_data_on_uninstall');").splitlines()[-1] == '1', (st, r))
+php("update_option('ews_delete_data_on_uninstall',0,false);")
+
+# Change requests to HR waiting (owner Q5): My approvals or the week lock off asks first, naming them; confirmed, they are closed.
+php("update_option('ews_feature_my_approvals',1,false); update_option('ews_feature_week_lock',1,false); update_option('ews_feature_schedule_change',1,false);"
+    "$m=new EWS_Manager_V31_1(); $r=new ReflectionMethod($m,'ensure_schedule_change_schema'); $r->setAccessible(true); $r->invoke($m);"
+    "$wpdb->query(\"DELETE FROM {$p}ews_schedule_change_requests\");"
+    "$wpdb->insert($p.'ews_schedule_change_requests',['requester_employee_id'=>(int)json_decode(file_get_contents(getenv('S').'/ids.json'))->eid,'reason'=>'e2e','status'=>'pending','days'=>1,"
+    "'first_date'=>current_time('Y-m-d'),'last_date'=>current_time('Y-m-d'),'requested_at'=>current_time('mysql')]);")
+fields = page_fields(adm)
+st, r, _ = section_post(adm, 'my_approvals', with_field(fields, 'my_approvals_enabled', None))
+check('Q5: My approvals off while a change request to HR waits: asked first, naming it', st == 409 and r['error'] == 'section_confirm'
+      and r['closed'] and r['closed'][0]['section'] == 'schedule_change' and r['closed'][0]['text'].startswith('1 waiting change request'), (st, r))
+st, r, _ = section_post(adm, 'week_lock', with_field(with_field(fields, 'week_lock_enabled', None), 'wl_cutoff_time', '99:99'))
+check('...the week lock off with a wrong time: the wrong time is said first (no question before the values are right)', st == 422 and r['error'] == 'wl_time' and r['field'] == 'wl_cutoff_time', (st, r))
+st, r, _ = section_post(adm, 'week_lock', with_field(fields, 'week_lock_enabled', None))
+check('...the week lock off: asked too', st == 409 and r['closed'] and r['closed'][0]['section'] == 'schedule_change', (st, r))
+check('...nothing changed yet', q("SELECT status FROM {p}ews_schedule_change_requests")[0]['status'] == 'pending' and php("echo (int)get_option('ews_feature_my_approvals');").splitlines()[-1] == '1')
+st, r, _ = section_post(adm, 'my_approvals', with_field(fields, 'my_approvals_enabled', None), confirm_dependents='1')
+check('...confirmed: My approvals off, the request closed, the answer says how many', st == 200 and r['closed'] == 1 and 'schedule_change' in r['refresh']
+      and q("SELECT status FROM {p}ews_schedule_change_requests")[0]['status'] != 'pending', (st, r))
+php("update_option('ews_feature_my_approvals',1,false); update_option('ews_feature_schedule_change',0,false); $wpdb->query(\"DELETE FROM {$p}ews_schedule_change_requests\");")
+
+# A department's tab through the section save: that department only; back on its tab; a department archived meanwhile refused.
+dept = int(php("$wpdb->query(\"DELETE FROM {$p}ews_departments WHERE code='fs-dept'\"); $wpdb->insert($p.'ews_departments',['name'=>'FS Dept','code'=>'fs-dept','active'=>1]); echo (int)$wpdb->insert_id;").splitlines()[-1])
+company = json.loads(php("echo wp_json_encode(get_option('ews_office_minimum',[]));").splitlines()[-1])
+dfields = page_fields_url(adm, PAGE + '&om_dept=%d' % dept)
+dpost = with_field(with_field(with_field(dfields, 'om_dept_own', '1'), 'om_min', '2'), 'office_minimum_enabled', '1')
+st, body, h = section_post(adm, 'office_minimum', dpost, json_mode=False)
+om = json.loads(php("echo wp_json_encode(get_option('ews_office_minimum',[]));").splitlines()[-1])
+check('a department tab saves that department only (section save), back on its tab', 'om_dept=%d' % dept in h.get('Location', '') and str(dept) in (om.get('depts') or {})
+      and {k: v for k, v in om.items() if k != 'depts'} == {k: v for k, v in company.items() if k != 'depts'}, (h.get('Location'), om))
+php("$wpdb->update($p.'ews_departments',['active'=>0],['code'=>'fs-dept']);")
+st, r, _ = section_post(adm, 'office_minimum', dpost)
+check('...a department archived meanwhile: refused (422), nothing saved', st == 422 and r['error'] == 'om_dept' and r['fields'] == [], (st, r))
+php("$wpdb->query(\"DELETE FROM {$p}ews_departments WHERE code='fs-dept'\");")
 
 # Leave the site as the next tests expect it: every section's settings as found, no test user.
 php("$o=json_decode(base64_decode('%s'),true); foreach($o as $k=>$v){ if($v===null)delete_option($k); else update_option($k,$v,false); }"

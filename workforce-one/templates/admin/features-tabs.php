@@ -70,7 +70,7 @@ $card_ids = [];
 <div class="fl-sum" id="fl-sum">
     <div class="fl-sum-big"><span dir="ltr"><?php echo (int) $on; ?> / <?php echo (int) $total; ?></span><small><?php esc_html_e('features on', 'workforce-one'); ?></small></div>
     <div class="fl-sum-bar" aria-hidden="true"><i style="width:<?php echo (int) ($total ? round(100 * $on / $total) : 0); ?>%"></i></div>
-    <form method="post" action="<?php echo esc_url($post_url); ?>" class="fl-back"><input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="classic"><?php wp_nonce_field('ews_features_layout', '_wpnonce', false); ?><button type="submit" class="button-link"><?php esc_html_e('Back to the classic layout', 'workforce-one'); ?></button></form>
+    <form method="post" action="<?php echo esc_url($post_url); ?>" class="fl-back"><input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="classic"><input type="hidden" name="_wpnonce" value="<?php echo esc_attr(wp_create_nonce('ews_features_layout')); ?>"><button type="submit" class="button-link"><?php esc_html_e('Back to the classic layout', 'workforce-one'); ?></button></form>
     <?php if ($attention): ?><div class="fl-attn"><?php foreach ($attention as [$k, $text]): ?><a class="fl-chip is-warn" href="#<?php echo esc_attr($sections[$k]['card']); ?>" data-card="<?php echo esc_attr($k); ?>"><span class="dashicons dashicons-warning" aria-hidden="true"></span><?php echo esc_html($text); ?></a><?php endforeach; ?></div><?php endif; ?>
 </div>
 
