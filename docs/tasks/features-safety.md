@@ -213,3 +213,19 @@ Cross-section reads always see the **saved** state, because the post has been st
 11. Are the tab assignments in §1.2 right (for 185)?
 12. Should WhatsApp approvals and hidden numbers be saved with the WhatsApp card (proposed)?
 13. Should an office minimum department tab keep writing the company-wide switch (today)?
+
+## 10. Owner's answers (cards, 2026-12-11) — binding
+- **Q1 Audit:** keep today's specific rows (week_lock_update, whatsapp_key_saved, offline_mode_update, …) and add the generic
+  "section · setting: before → after" row only for settings that have none (registry flag `audited`). Nothing is logged twice.
+- **Q4 Non-admin and offline mode:** someone who may not change offline mode (no `manage_options`) switching Corrections or the
+  Offline Screen off while offline mode is on: **the save is refused** ("offline mode is on; only a site administrator can turn this
+  off"), nothing changes.
+- **Q5 Change requests:** switching My approvals or Week lock off while schedule change has requests waiting **needs the
+  confirmation too** (409 naming the requests to be closed). Schedule change keeps today's behaviour when they come back on (it does
+  not stay off).
+- **Q9 Off features with a wrong field:** unchanged in 184 (they still refuse their own save); revisited with the page in 185.
+- **The other questions keep the design's proposals** (no visible change in 184): Q2 the legacy full post keeps its `feature_update`
+  row and stays for now; Q3 a partial post without `section` behaves as today; Q6 one Save for the My approvals card; Q7 the Gemini
+  key belongs to the Schedule planner section; Q8 schedule change is its own section inside the Week lock card; Q10
+  `delete_data_on_uninstall` unchanged (open for 185); Q11 the tabs as in §1.2, confirmed with the page in 185; Q12 WhatsApp
+  approvals and hidden numbers save with the WhatsApp card; Q13 department tabs keep writing the company switch.
