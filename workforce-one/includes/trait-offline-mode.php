@@ -610,4 +610,18 @@ trait EWS_Offline_Mode_Trait {
                 'off'=>__('Offline mode is off: this press was not recorded. Sign In again with the internet on.','workforce-one'),
             ]];
     }
+
+    /**
+     * Attendance Corrections or the Offline Screen saved on their own (3.31.184): offline mode, which needs both, is turned off with
+     * them and stays off (owner, 3.31.183), with its switch-off (waiting Sign Outs kept as attempts). Nothing while it is off.
+     */
+    public function offline_mode_requirements_changed($by){
+        $s=$this->offline_mode_settings();
+        if(empty($s['enabled'])||($this->offline_enabled()&&$this->corrections_enabled()))return;
+        $v=$s;$v['enabled']=0;
+        update_option('ews_offline_mode',$v,false);
+        $this->ews_offline_mode=null;
+        $this->audit('offline_mode_update','settings',0,OfflineMode::summary($v).' (turned off because '.$by.' was turned off)');
+        $this->offline_mode_switched_off();
+    }
 }

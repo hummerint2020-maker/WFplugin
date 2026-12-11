@@ -496,7 +496,8 @@
         "offline_mode_sw_config",
         "offline_mode_app_config",
         "offline_mode_gone",
-        "offline_mode_feature_view"
+        "offline_mode_feature_view",
+        "offline_mode_requirements_changed"
       ],
       "layered": [
         {
