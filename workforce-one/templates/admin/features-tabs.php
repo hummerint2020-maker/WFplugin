@@ -53,8 +53,8 @@ $i18n = [
     'cancel' => __('Cancel', 'workforce-one'),
     'turn_off' => __('Turn them off', 'workforce-one'),
     'confirm_title' => __('Turn this off?', 'workforce-one'),
-    'on' => __('On', 'workforce-one'),
-    'off' => __('Off', 'workforce-one'),
+    'on' => __('Turned on', 'workforce-one'),
+    'off' => __('Turned off', 'workforce-one'),
     /* translators: 1: results found, 2: tabs they are in */
     'results' => __('Results: %1$s · Tabs: %2$s', 'workforce-one'),
     'none' => __('No feature matches. Try another word.', 'workforce-one'),

@@ -581,7 +581,7 @@ trait EWS_Features_Trait {
      */
     private function features_section_dependents_list($key,array $post){
         $sec=FeatureSections::get($key);$found=[];
-        if(!$sec)return [];
+        if(!$sec||!$sec['dependents'])return [];
         $on=['corrections_enabled'=>$this->corrections_enabled(),'offline_enabled'=>$this->offline_enabled(),'my_approvals_enabled'=>$this->my_approvals_enabled(),'week_lock_enabled'=>$this->week_lock_enabled()];
         foreach((array)$sec['dependents'] as $d){
             [$other,$switch]=$d;
@@ -629,7 +629,7 @@ trait EWS_Features_Trait {
             case 'ews_advance_settings': return $this->advance_settings();
             case 'ews_hr_letters': return $this->hr_letter_settings();
             case 'ews_substitute_settings': return $this->substitute_settings();
-            case 'ews_face_signin_settings': return $this->face_signin_settings();
+            case 'ews_face_signin_settings': return FeatureSettings::FACE_DEFAULTS;   // what face_signin_settings() fills in
             case 'ews_pwa_splash_settings': return $this->pwa_splash_settings();
             case 'ews_confirmation_actions': return FeatureSettings::confirmState([]);
         }
@@ -648,7 +648,7 @@ trait EWS_Features_Trait {
             $v[$o]=get_option($o,null);
             if($o==='ews_signin_evidence'){
                 $part=$key==='face'?\WorkforceOne\Settings\SignInEvidence::PHOTO_KEYS:\WorkforceOne\Settings\SignInEvidence::ATTEMPT_KEYS;
-                $v[$o]=array_intersect_key($this->evidence_settings(),array_flip($part));
+                $v[$o]=array_intersect_key(\WorkforceOne\Settings\SignInEvidence::config($v[$o]),array_flip($part));
             }
         }
         return md5((string)wp_json_encode($v));

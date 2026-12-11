@@ -17,6 +17,7 @@ catch (e) { ({ chromium } = require(path.join(require('child_process').execSync(
 const B = 'http://127.0.0.1:8080';
 const PAGE = B + '/wp-admin/admin.php?page=ews31-features';
 const SHOTS = process.env.FT_SHOTS || '';
+let loads = 0;   // a new query string each time: a link that changes only the # part does not load the page again
 (async () => {
   const { execFileSync } = require('child_process');
   const wp = (process.env.WP_CLI || 'wp').split(' ').filter(Boolean);
@@ -67,7 +68,7 @@ const SHOTS = process.env.FT_SHOTS || '';
     check('...and by the arrow keys', await selected() === 'reports' && await p.evaluate(() => document.activeElement.id) === 'fl-tab-reports');
     await p.keyboard.press('Home');
     check('...Home goes to the first', await selected() === 'attendance');
-    await p.goto(PAGE + '#ews-advances');
+    await p.goto(PAGE + '&n=' + (++loads) + '#ews-advances');
     await p.waitForTimeout(150);
     check('a link to a card (#ews-advances) opens its tab and shows it', await selected() === 'requests' && await p.locator('#ews-advances').isVisible());
     await p.fill('#fl-q', 'offline');
@@ -84,7 +85,7 @@ const SHOTS = process.env.FT_SHOTS || '';
     check('...Esc clears it and the tabs are back', await p.inputValue('#fl-q') === '' && await p.locator('#fl-result-list').isHidden() && (await visibleCards()).length > 0);
 
     // ------------------------------------------------------------ a Save per card, without leaving the page
-    await p.goto(PAGE + '#tab-people');
+    await p.goto(PAGE + '&n=' + (++loads) + '#tab-people');
     const tasks = p.locator('form.fl-card[data-section="tasks"]');
     const before = await p.locator('#fl-sum .fl-sum-big span').textContent();
     await tasks.locator('input[name="tasks_enabled"]').check();
@@ -121,7 +122,7 @@ const SHOTS = process.env.FT_SHOTS || '';
     php(`update_option('ews_offline_screen',array_merge((array)get_option('ews_offline_screen',[]),['enabled'=>1]),false); update_option('ews_feature_corrections',1,false);
       $m=new EWS_Manager_V31_1(); $r=new ReflectionMethod($m,'ensure_offline_mode_schema'); $r->setAccessible(true); $r->invoke($m);
       update_option('ews_offline_mode',['enabled'=>1,'max_delay_hours'=>12,'monthly_cap'=>8],false);`);
-    await p.goto(PAGE + '#tab-attendance');
+    await p.goto(PAGE + '&n=' + (++loads) + '#tab-attendance');
     let boxes = 0;   // a browser box (alert / confirm) never shows
     p.on('dialog', d => { boxes++; d.dismiss().catch(() => {}); });
     const cx = p.locator('form.fl-card[data-section="corrections"]');
@@ -143,7 +144,7 @@ const SHOTS = process.env.FT_SHOTS || '';
     check('...and the Offline Mode card shows it without a reload', !(await p.locator('form.fl-card[data-section="offline_mode"] input[name="offline_mode_enabled"]').isChecked()) && boxes === 0);
 
     // ------------------------------------------------------------ changed by someone else; an expired nonce
-    await p.goto(PAGE + '#tab-requests');
+    await p.goto(PAGE + '&n=' + (++loads) + '#tab-requests');
     const ot = p.locator('form.fl-card[data-section="overtime"]');
     php(`update_option('ews_feature_overtime',1,false);`);   // someone else, meanwhile
     await ot.locator('input[name="overtime_enabled"]').check();
@@ -177,7 +178,7 @@ const SHOTS = process.env.FT_SHOTS || '';
     php(`$u=username_exists('ftmgr')?:wp_create_user('ftmgr','ftmgrpass','ftmgr@example.com'); $o=new WP_User($u); $o->set_role('editor'); $o->add_cap('ews_manage_settings'); update_user_meta($u,'locale','en_US');`);
     const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const m = await login(mctx, 'ftmgr', 'ftmgrpass');
-    await m.goto(PAGE + '#tab-app');
+    await m.goto(PAGE + '&n=' + (++loads) + '#tab-app');
     const om = m.locator('form.fl-card[data-section="offline_mode"]');
     check('a Settings manager: admin-only cards are view-only (no Save, fields off)', await om.locator('button[name="section"]').count() === 0 && await om.locator('fieldset.fl-ro[disabled]').count() === 1 && /View only/.test(await om.locator('.fl-card-foot').textContent()));
     check('...the "Delete all data" card too', await m.locator('form.fl-card[data-section="uninstall"] button[name="section"]').count() === 0);

@@ -150,6 +150,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_features.py "$S"
       - name: Feature Configuration one section at a time (only its own settings, refused posts change nothing, dependents confirmed, audit per change)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_features_sections.py "$S"
+      - name: Feature Configuration's new layout over HTTP (off by default, the switch, a form per card with its own fields, nothing changed by an untouched card, view-only cards)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_features_tabs.py "$S"
       - name: Employees page behaviour tests
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_employees.py "$S"
       - name: Sign In / Out Report behaviour tests
@@ -377,6 +379,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" node tests/org_chart_browser.js
       - name: My approvals in a browser (approve several at once, a reason to reject, Arabic on a phone, My requests)
         run: WP_CLI="wp --path=$WP" node tests/my_approvals_browser.js
+      - name: Feature Configuration's new layout in a browser (tabs, search, a Save per card without a reload, the confirmation inside the page, someone else's save, view-only, no JavaScript, Arabic on a phone)
+        run: WP_CLI="wp --path=$WP" FT_SHOTS="$S" node tests/features_tabs_browser.js
       - name: HR letters in a browser (the request sheet, approve and download, template chips, a phone)
         run: WP_CLI="wp --path=$WP" HL_SHOTS="$S" node tests/hr_letters_browser.js
       - name: Occasions in a browser (Sign In / Out reachable during a moment, never a tap, reduced motion, the kiosk's code uncovered)
