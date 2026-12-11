@@ -108,12 +108,12 @@ def others_same(before, after, key):
 
 
 # ---------------------------------------------------------------- set-up: a known state, saved once by the full page
+ORIGINAL = snap()   # every section's settings as found, before this test changes any: put back at the end for the suites after it
 wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))
 php("$wpdb->query(\"DELETE FROM {$p}ews_audit_log\"); update_option('ews_feature_tasks',1,false); update_option('ews_feature_overtime',1,false); update_option('ews_feature_breaks',1,false);"
     "update_option('ews_feature_recognition',1,false); update_option('ews_confirm_global',1,false); update_option('ews_location_retention_days',90,false);"
     "update_option('ews_signin_evidence',['attempts'=>1,'attempt_days'=>60,'alert'=>3,'photo'=>1,'photo_days'=>30,'photo_viewers'=>'hr_manager'],false);")
 adm = Session('admin', 'admin')
-ORIGINAL = snap()   # every section's settings as found: put back at the end, so the suites after this one see the same site
 fields = page_fields(adm)
 check('the page posts fields of every section it shows', len({owner(k) for k, _ in fields if owner(k)}) >= 30, len({owner(k) for k, _ in fields}))
 check('...and no field without a section', [k for k, _ in fields if not owner(k) and k not in ('_wpnonce', '_wp_http_referer', 'action')] == [],
