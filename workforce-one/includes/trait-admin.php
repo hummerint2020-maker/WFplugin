@@ -21,6 +21,12 @@ trait EWS_Admin_Trait {
                 $occ_css='';foreach(\WorkforceOne\Settings\OccasionArt::VARS as $k=>$v)$occ_css.='.wfo-occ-'.$k.'{'.$v.'}';
                 wp_add_inline_style('workforce-one-occasions', $occ_css);
                 wp_enqueue_script('workforce-one-admin-occasions', $this->plugin_url('assets/js/admin-occasions.js'), [], EWS_ASSET_VERSION, true);
+                // The new layout (3.31.185, off by default): tabs, search and a Save per section. Off: nothing more loads.
+                if($this->features_layout()==='tabs'){
+                    wp_enqueue_style('workforce-one-admin-features-tabs', $this->plugin_url('assets/css/admin-features-tabs.css'), ['workforce-one-admin-features'], EWS_ASSET_VERSION);
+                    wp_style_add_data('workforce-one-admin-features-tabs', 'rtl', 'replace');
+                    wp_enqueue_script('workforce-one-admin-features-tabs', $this->plugin_url('assets/js/admin-features-tabs.js'), [], EWS_ASSET_VERSION, true);
+                }
             }
         }
         if(substr((string)$hook_suffix,-strlen('ews31-requests'))==='ews31-requests'&&$this->hub_reports_enabled()){   // Requests Hub reports (3.31.159); off: nothing more loads

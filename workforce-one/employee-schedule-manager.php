@@ -256,6 +256,7 @@ class EWS_Manager_V31_1 {
             \WorkforceOne\Schedule\PlannerHooks::register($this);
             \WorkforceOne\Ai\AiHooks::register($this);   // AI on reports (3.31.172): refuses while off
             add_action('admin_post_ews31_features_save',[$this,'features_save_handler']);
+            add_action('admin_post_ews31_features_layout',[$this,'features_layout_handler']);   // the new layout's switch (3.31.185)
             \WorkforceOne\Requests\Hooks::register($this);
             \WorkforceOne\Approvals\Hooks::register($this);
             \WorkforceOne\Locations\Hooks::register($this);

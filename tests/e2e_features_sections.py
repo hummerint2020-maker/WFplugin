@@ -61,7 +61,9 @@ class Form(HTMLParser):
 def page_fields(sess):
     st, page, _ = sess.req(PAGE)
     f = Form()
-    f.feed(page[page.index('<form method="post"'):] if '<form method="post"' in page else '')
+    # The page's own form (3.31.185: the classic page may show the new layout's offer, a small form of its own, above it).
+    at = page.find('value="ews31_features_save"')
+    f.feed(page[page.rindex('<form method="post"', 0, at):] if at > 0 else '')
     return f.data
 
 
@@ -123,6 +125,9 @@ check('...and no field without a section', [k for k, _ in fields if not owner(k)
 SKIP_FLIP = {'whatsapp', 'leave_files', 'ai_reports', 'offline_mode', 'schedule_planner', 'health', 'office_minimum', 'week_lock', 'schedule_change'}
 for key in REG:
     fields = page_fields(adm)
+    # "Delete all data" (3.31.185): its own card on the new layout only; the classic page keeps its box inside Privacy.
+    if key == 'uninstall':
+        fields = fields + [('uninstall_present', '1')]
     if not any(owner(k) == key for k, _ in fields):
         check('section %s is on the page' % key, False)
         continue

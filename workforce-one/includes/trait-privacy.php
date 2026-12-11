@@ -61,7 +61,17 @@ trait EWS_Privacy_Trait {
         update_option('ews_privacy_cleanup_last_run',current_time('mysql'),false);
     }
 
-    private function privacy_settings_section(){
+    /**
+     * The Privacy card's HTML. $part 'all': as the classic page shows it (unchanged); 'privacy': without "Delete all data" (the new page,
+     * 3.31.185, gives that its own card for a site administrator: 'uninstall').
+     */
+    private function privacy_settings_section($part='all'){
+        if($part==='uninstall'){
+            $delete_all=(int)$this->option('ews_delete_data_on_uninstall');
+            return '<div class="wfo-feature-section"><div><div class="wfo-feature-title">'.esc_html__('Delete all data when the plugin is deleted','workforce-one').'</div><div class="wfo-feature-desc">'.esc_html__('Only a site administrator can change this.','workforce-one').'</div></div>'
+                .'<input type="hidden" name="uninstall_present" value="1">'
+                .'<p><label><input type="checkbox" name="delete_data_on_uninstall" value="1" '.checked($delete_all,1,false).'> <strong>'.esc_html__('Delete all Workforce One data when the plugin is deleted','workforce-one').'</strong></label><br><span class="description">'.esc_html__('Removes all tables, settings, roles and Kiosk keys. This cannot be undone.','workforce-one').'</span></p></div>';
+        }
         $days=$this->privacy_location_retention_days();
         $face=$this->privacy_face_delete_inactive()?1:0;
         $delete_all=(int)$this->option('ews_delete_data_on_uninstall');
@@ -74,20 +84,23 @@ trait EWS_Privacy_Trait {
         foreach($choices as $v=>$label)$html.='<option value="'.(int)$v.'" '.selected($days,$v,false).'>'.esc_html($label).'</option>';
         $html.='</select></label><br><span class="description">'.esc_html__('The attendance record, time and inside/outside status are kept.','workforce-one').'</span></p>';
         $html.='<p><label><input type="checkbox" name="face_delete_inactive" value="1" '.checked($face,1,false).'> '.esc_html__('Delete face templates of inactive (archived) employees','workforce-one').'</label></p>';
-        $html.='<p><label><input type="checkbox" name="delete_data_on_uninstall" value="1" '.checked($delete_all,1,false).'> <strong>'.esc_html__('Delete all Workforce One data when the plugin is deleted','workforce-one').'</strong></label><br><span class="description">'.esc_html__('Removes all tables, settings, roles and Kiosk keys. This cannot be undone.','workforce-one').'</span></p>';
+        if($part==='all')$html.='<p><label><input type="checkbox" name="delete_data_on_uninstall" value="1" '.checked($delete_all,1,false).'> <strong>'.esc_html__('Delete all Workforce One data when the plugin is deleted','workforce-one').'</strong></label><br><span class="description">'.esc_html__('Removes all tables, settings, roles and Kiosk keys. This cannot be undone.','workforce-one').'</span></p>';
         if($last)$html.='<p class="description">'.esc_html__('Last cleanup run:','workforce-one').' '.esc_html($last).'</p>';
         $html.='</div>';
         return $html;
     }
 
     /** @param array<string,mixed>|null $post a section's own fields (3.31.184); null = the request (the page's full post, as before) */
-    private function privacy_settings_save($post=null){
+    /** @param list<string> $parts what to write: privacy (retention, face) and/or uninstall (3.31.185: its own card); the full post writes both */
+    private function privacy_settings_save($post=null,array $parts=['privacy','uninstall']){
         $post=is_array($post)?$post:$_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by the Features save handler
-        $allowed=[0,30,90,180,365,730];
-        $days=(int)($post['location_retention_days']??0);
-        if(!in_array($days,$allowed,true))$days=$this->privacy_location_retention_days();
-        update_option('ews_location_retention_days',$days,false);
-        update_option('ews_face_delete_inactive',!empty($post['face_delete_inactive'])?1:0,false);
-        update_option('ews_delete_data_on_uninstall',!empty($post['delete_data_on_uninstall'])?1:0,false);
+        if(in_array('privacy',$parts,true)){
+            $allowed=[0,30,90,180,365,730];
+            $days=(int)($post['location_retention_days']??0);
+            if(!in_array($days,$allowed,true))$days=$this->privacy_location_retention_days();
+            update_option('ews_location_retention_days',$days,false);
+            update_option('ews_face_delete_inactive',!empty($post['face_delete_inactive'])?1:0,false);
+        }
+        if(in_array('uninstall',$parts,true))update_option('ews_delete_data_on_uninstall',!empty($post['delete_data_on_uninstall'])?1:0,false);
     }
 }
