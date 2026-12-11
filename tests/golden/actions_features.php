@@ -17,8 +17,10 @@ $o = new EWS_Manager_V31_1();
 // ---------------------------------------------------------------- recording
 $D0 = current_time('Y-m-d');
 $sql = [];
-add_filter('query', function ($q) use (&$sql, $D0) {
+$mgrId = 0;   // the test manager's user id differs between the two runs: shown as MGR
+add_filter('query', function ($q) use (&$sql, $D0, &$mgrId) {
     $n = preg_replace('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', 'T', $q);
+    if ($mgrId) $n = preg_replace('/(INSERT INTO `\w+ews_audit_log` \(`user_id`.*?VALUES \()' . $mgrId . ',/', '$1MGR,', $n);
     $n = preg_replace("/(_transient_timeout_\w+', ')\d+/", '$1TS', $n);
     $n = preg_replace('/\b\d{10,13}\b/', 'TS', $n);
     $n = preg_replace("/SET `option_value` = '.*?' WHERE `option_name` = 'cron'/s", "SET `option_value` = 'CRON' WHERE `option_name` = 'cron'", $n);
@@ -76,6 +78,7 @@ $run('legacy_corrections_off_offline_on', $off);
 
 // A Settings manager who is not a site administrator posting a site administrator's fields.
 $u = username_exists('gdfsmgr') ?: wp_create_user('gdfsmgr', 'gdfsmgrpass', 'gdfsmgr@example.com');
+$mgrId = (int) $u;
 $mgr = new WP_User($u);
 $mgr->set_role('editor');
 $mgr->add_cap('ews_manage_settings');
@@ -97,7 +100,10 @@ $opts = [];
 foreach (\WorkforceOne\Settings\FeatureSections::all() as $s) foreach ($s['options'] as $n) $opts[$n] = get_option($n, null);
 ksort($opts);
 $trace['_rows:options'] = json_decode(preg_replace('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', 'T', (string) wp_json_encode($opts)), true);
-$trace['_rows:audit'] = json_decode(str_replace((string) $dept, 'DEPT', (string) wp_json_encode($wpdb->get_results("SELECT user_id,action,entity,entity_id,details FROM {$p}ews_audit_log ORDER BY id", ARRAY_A))), true);
+$audit = $wpdb->get_results("SELECT user_id,action,entity,entity_id,details FROM {$p}ews_audit_log ORDER BY id", ARRAY_A);
+foreach ($audit as &$a) if ((int) $a['user_id'] === $mgrId) $a['user_id'] = 'MGR';
+unset($a);
+$trace['_rows:audit'] = json_decode(str_replace((string) $dept, 'DEPT', (string) wp_json_encode($audit)), true);
 require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user($u);
 echo "\n" . wp_json_encode($trace);

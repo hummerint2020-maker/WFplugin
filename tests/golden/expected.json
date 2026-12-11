@@ -11,7 +11,10 @@
    "reason": "Feature Configuration's new layout (docs/tasks/features-page-ui.md): with its switch on (off by default) the page is the new one; the classic page is compared as before, its one-line offer left out (pages.json normalise)"
   }
  ],
- "actions": {},
+ "actions": {
+  "features:section_tasks": "A section save (3.31.184) now asks about what goes off with it only once its values are valid (docs/tasks/features-page-ui.md §4, the 3.31.184 review): the same writes and answer, the dependents' reads come after the validation's (and not at all for a section with no dependents)",
+  "features:section_early_leave_wrong": "A section save (3.31.184) now asks about what goes off with it only once its values are valid (docs/tasks/features-page-ui.md §4, the 3.31.184 review): the same writes and answer, the dependents' reads come after the validation's (and not at all for a section with no dependents)"
+ },
  "hooks_added": [
   "admin_post_ews31_features_layout"
  ]
