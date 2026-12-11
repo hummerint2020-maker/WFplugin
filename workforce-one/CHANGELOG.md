@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.31.184
+### Feature Configuration: each section can be saved on its own (owner, 2026-12-10/11; docs/tasks/features-page.md, docs/tasks/features-safety.md)
+First of two releases. **Nothing on the page changes yet**: it still saves everything at once, exactly as before. This release
+prepares the server for the new page (3.31.185: tabs, search, a Save per section, a summary).
+
+- **A register of the page's 36 sections** (`src/Settings/FeatureSections.php`): for each, its fields, who may save it, and the
+  settings it writes. A test checks that every field on the page and every setting the save writes belongs to exactly one section.
+- **Saving one section** (a post that names it) reads only that section's fields and checks and saves only that section. Before,
+  ten groups of settings (tasks, overtime, face, breaks, early leave, presence, recognition, splash, confirmations, privacy) had no
+  guard and were reset by any save that did not carry them.
+- **Refused without writing anything:**
+  - a section post missing some of its fields (an older page);
+  - a section the user may not change (site administrator only: offline mode, WhatsApp, AI, leave attachments, the schedule
+    planner; the week-lock permission: week lock and change requests);
+  - a wrong value, which is now reported with its section.
+  A wrong value in one section no longer stops another section from saving.
+- **What depends on a section is confirmed first** (owner):
+  - Turning off Attendance Corrections or the Offline Screen while offline mode is on also turns offline mode off, with its
+    switch-off, after a confirmation. It is refused for someone who may not change offline mode.
+  - Turning off My approvals or the week lock while change requests are on is confirmed too, naming the requests that will be closed.
+- **Sign In evidence:** the Refused Sign In Attempts card and Face Verification's photo each save only their own part of the
+  setting.
+- **Audit Log:** a section save writes one row per setting that changed, before → after (never a key's value). Settings that already
+  had their own row keep it.
+- The page's full save keeps its single "feature_update" row, as before.
+
 ## 3.31.183
 ### Offline mode for the installed app (owner, 2026-12-10; docs/tasks/offline-mode.md, mockups docs/mockups/offline-mode/)
 **Off by default**, with its own switch on Feature Configuration → "Installed App: Offline Mode". It needs the Offline Screen and

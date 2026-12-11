@@ -80,12 +80,14 @@ trait EWS_Privacy_Trait {
         return $html;
     }
 
-    private function privacy_settings_save(){
+    /** @param array<string,mixed>|null $post a section's own fields (3.31.184); null = the request (the page's full post, as before) */
+    private function privacy_settings_save($post=null){
+        $post=is_array($post)?$post:$_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by the Features save handler
         $allowed=[0,30,90,180,365,730];
-        $days=(int)($_POST['location_retention_days']??0);
+        $days=(int)($post['location_retention_days']??0);
         if(!in_array($days,$allowed,true))$days=$this->privacy_location_retention_days();
         update_option('ews_location_retention_days',$days,false);
-        update_option('ews_face_delete_inactive',!empty($_POST['face_delete_inactive'])?1:0,false);
-        update_option('ews_delete_data_on_uninstall',!empty($_POST['delete_data_on_uninstall'])?1:0,false);
+        update_option('ews_face_delete_inactive',!empty($post['face_delete_inactive'])?1:0,false);
+        update_option('ews_delete_data_on_uninstall',!empty($post['delete_data_on_uninstall'])?1:0,false);
     }
 }

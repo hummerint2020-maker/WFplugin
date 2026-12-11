@@ -2,6 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 use WorkforceOne\Settings\FeatureSettings;
+use WorkforceOne\Settings\FeatureSections;
 
 /**
  * wp-admin "Feature Configuration": optional features and their settings. Option names are
@@ -9,7 +10,12 @@ use WorkforceOne\Settings\FeatureSettings;
  */
 trait EWS_Features_Trait {
 
+    /** @var array{key:string,json:bool,card:string}|null the section being saved (3.31.184); null = the page's full post */
+    private $ews_fs=null;
+
     private function features_redirect($args){
+        // A section save (3.31.184): an error names its section, as JSON for the page's own save or back to its card.
+        if($this->ews_fs!==null&&isset($args['features_error']))$this->features_section_fail((string)$args['features_error'],422,[]);
         wp_safe_redirect(add_query_arg($args,admin_url('admin.php?page=ews31-features')));
         exit;
     }
@@ -107,15 +113,27 @@ trait EWS_Features_Trait {
     }
 
     public function features_save_handler(){
+        // One section (3.31.184, docs/tasks/features-safety.md): only its fields are read, checked and saved.
+        $section=sanitize_key(wp_unslash($_POST['section']??''));
+        if($section!==''){$this->features_save_section($section);return;}
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         check_admin_referer('ews_features_save');
-        $post=wp_unslash($_POST);
+        $this->features_save_run(wp_unslash($_POST),'');
+    }
+
+    /**
+     * Checks then saves. $key '': the page's full post, every section as before; a section key: the post holds only that section's
+     * fields (FeatureSections::strip), so the sections guarded by their own fields skip themselves, and the others are gated here.
+     * @param array<string,mixed> $post
+     */
+    private function features_save_run(array $post,$key){
         $flag=function($key)use($post){return !empty($post[$key]);};
+        $in=function($section)use($key){return $key===''||$key===$section;};
 
         // Validate everything before saving anything.
         $om=null;
         $om_dept=0;
-        if(isset($post['office_minimum_present'])){
+        if(isset($post['office_minimum_present'])&&$in('office_minimum')){
             // A department's tab (3.31.154) saves that department's settings only; the company's stay as they are.
             $om_dept=isset($post['om_dept_present'])?absint($post['om_dept']??0):0;
             // A department tab whose department is gone (archived meanwhile): never saved as the company's (review 4).
@@ -128,25 +146,26 @@ trait EWS_Features_Trait {
         $wl=null;$sc=null;
         $sc_was=$this->sc_enabled();
         // Only someone who may edit a final week may move the cutoff or switch the lock off, or a week could be reopened unaudited.
-        if(isset($post['week_lock_present'])&&$this->week_lock_can_override()){
+        $wl_ok=isset($post['week_lock_present'])&&$in('week_lock')&&$this->week_lock_can_override();
+        if($wl_ok){
             [$wl,$wl_error]=\WorkforceOne\Settings\WeekLockSettings::fromPost($post,get_option('ews_week_lock',[]));
             if($wl_error!=='')$this->features_redirect(['features_error'=>'wl_'.$wl_error]);
-            // Change requests to HR (3.31.169), in the same card and by the same people.
-            if(isset($post['sc_present'])){
-                [$sc,$sc_error]=$this->sc_settings_from_post($post);
-                // Off and staying off: a field left wrong in the block does not stop the rest of the page (and is not saved).
-                if($sc_error!==''&&!$flag('sc_enabled')&&!$this->option('ews_feature_schedule_change'))$sc=null;
-                elseif($sc_error!=='')$this->features_redirect(['features_error'=>'sc_'.$sc_error]);
-                $apv=isset($post['my_approvals_present'])?$flag('my_approvals_enabled'):$this->my_approvals_enabled();
-                // Only switching it on needs My approvals; switching My approvals off later closes the waiting requests (below).
-                if($flag('sc_enabled')&&!$this->option('ews_feature_schedule_change')&&!$apv)$this->features_redirect(['features_error'=>'sc_my_approvals']);
-            }
+        }
+        // Change requests to HR (3.31.169), in the same card and by the same people; saved on its own as its own section (3.31.184).
+        if(($key===''?$wl_ok:$key==='schedule_change'&&$this->week_lock_can_override())&&isset($post['sc_present'])){
+            [$sc,$sc_error]=$this->sc_settings_from_post($post);
+            // Off and staying off: a field left wrong in the block does not stop the rest of the page (and is not saved).
+            if($sc_error!==''&&!$flag('sc_enabled')&&!$this->option('ews_feature_schedule_change'))$sc=null;
+            elseif($sc_error!=='')$this->features_redirect(['features_error'=>'sc_'.$sc_error]);
+            $apv=isset($post['my_approvals_present'])?$flag('my_approvals_enabled'):$this->my_approvals_enabled();
+            // Only switching it on needs My approvals; switching My approvals off later closes the waiting requests (below).
+            if($flag('sc_enabled')&&!$this->option('ews_feature_schedule_change')&&!$apv)$this->features_redirect(['features_error'=>'sc_my_approvals']);
         }
         $occ=$this->occasions_validate($post);   // Occasions (3.31.145)
         $sp=$this->sp_features_validate($post);   // Schedule planner (3.31.170)
         $ai=$this->ai_features_validate($post);   // AI on reports (3.31.172)
         [$early,$error]=FeatureSettings::earlyLeave($post['early_leave_max']??120,$post['early_leave_monthly']??240);
-        if($error)$this->features_redirect(['features_error'=>$error]);
+        if($error&&$in('early_leave'))$this->features_redirect(['features_error'=>$error]);
         // Leave attachments (3.31.174), checked last: turning it on asks the site about private files and makes its table.
         $lf=$this->leave_files_features_validate($post);
         // WhatsApp (3.31.178), checked after everything else: turning it on asks Unlimited Messaging whether the number works.
@@ -161,17 +180,22 @@ trait EWS_Features_Trait {
         $breaks=FeatureSettings::breaks($post['breaks_per_day']??3,$post['break_duration']??30,$post['break_escalation']??45);
         $recognition=FeatureSettings::recognition(sanitize_key($post['recognition_weekly_limit_mode']??'limited'),$post['recognition_weekly_limit']??5);
 
-        update_option('ews_pwa_splash_settings',$splash,false);
-        update_option('ews_presence_qr_signin',$flag('presence_qr_signin')?1:0,false);
-        update_option('ews_presence_verification',$flag('presence_verification')?1:0,false);
+        // The sections with no guard field of their own are written only by the full post or their own section (3.31.184).
+        if($in('splash'))update_option('ews_pwa_splash_settings',$splash,false);
+        if($in('presence')){
+            update_option('ews_presence_qr_signin',$flag('presence_qr_signin')?1:0,false);
+            update_option('ews_presence_verification',$flag('presence_verification')?1:0,false);
+        }
         // A form without the field (an older page) keeps the saved time.
         if(isset($post['presence_request_minutes']))update_option('ews_presence_request_minutes',FeatureSettings::presenceMinutes($post['presence_request_minutes']),false);
-        $this->privacy_settings_save();
-        update_option('ews_feature_recognition',$flag('recognition_enabled'),false);
-        update_option('ews_recognition_allow_kudos',$flag('recognition_allow_kudos'),false);
-        update_option('ews_recognition_weekly_limit_mode',$recognition['mode'],false);
-        update_option('ews_recognition_weekly_limit',$recognition['limit'],false);
-        update_option('ews_feature_tasks',$flag('tasks_enabled'),false);
+        if($in('privacy'))$this->privacy_settings_save($key===''?null:$post);
+        if($in('recognition')){
+            update_option('ews_feature_recognition',$flag('recognition_enabled'),false);
+            update_option('ews_recognition_allow_kudos',$flag('recognition_allow_kudos'),false);
+            update_option('ews_recognition_weekly_limit_mode',$recognition['mode'],false);
+            update_option('ews_recognition_weekly_limit',$recognition['limit'],false);
+        }
+        if($in('tasks'))update_option('ews_feature_tasks',$flag('tasks_enabled'),false);
         // A form without the field (an older page) keeps the saved state.
         if(isset($post['corrections_present']))update_option('ews_feature_corrections',$flag('corrections_enabled')?1:0,false);
         // My approvals and My requests (3.31.103).
@@ -271,7 +295,8 @@ trait EWS_Features_Trait {
         }
         // Sign In evidence (3.31.92): refused attempts and the photo with Face Sign In.
         if(isset($post['evidence_present'])){
-            $ev_before=$this->evidence_settings();$ev=\WorkforceOne\Settings\SignInEvidence::fromPost($post);
+            // Its own section (3.31.184) replaces only the attempts part: the photo part belongs to Face Verification.
+            $ev_before=$this->evidence_settings();$ev=$key===''?\WorkforceOne\Settings\SignInEvidence::fromPost($post):\WorkforceOne\Settings\SignInEvidence::mergePart(get_option('ews_signin_evidence'),$post,'attempts');
             update_option('ews_signin_evidence',$ev,false);
             if($ev['attempts']||$ev['photo'])$this->ensure_evidence_schema();
             if($ev!==$ev_before)$this->audit('signin_evidence_update','settings',0,'attempts='.($ev['attempts']?'on':'off').' '.$ev['attempt_days'].'d alert='.$ev['alert'].'; photo='.($ev['photo']?'on':'off').' '.$ev['photo_days'].'d viewers='.$ev['photo_viewers']);
@@ -293,18 +318,31 @@ trait EWS_Features_Trait {
             update_option('ews_feature_daily_workers',$flag('daily_workers_enabled')?1:0,false);
             if($this->dw_enabled())$this->ensure_dw_schema();
         }
-        update_option('ews_feature_overtime',$flag('overtime_enabled'),false);
-        update_option('ews_feature_face_signin',$flag('face_signin_enabled'),false);
-        update_option('ews_face_signin_settings',FeatureSettings::face($post['face_signin_settings']??[]),false);
-        update_option('ews_feature_breaks',$flag('break_enabled'),false);
-        update_option('ews_breaks_per_day',$breaks['per_day'],false);
-        update_option('ews_break_duration_minutes',$breaks['duration'],false);
-        update_option('ews_break_manager_alert_minutes',$breaks['escalation'],false);
-        update_option('ews_early_leave_max_minutes',$early['max'],false);
-        update_option('ews_early_leave_monthly_minutes',$early['monthly'],false);
-        update_option('ews_early_leave_office_only',$flag('early_leave_office_only')?1:0,false);
+        if($in('overtime'))update_option('ews_feature_overtime',$flag('overtime_enabled'),false);
+        if($in('face')){
+            update_option('ews_feature_face_signin',$flag('face_signin_enabled'),false);
+            update_option('ews_face_signin_settings',FeatureSettings::face($post['face_signin_settings']??[]),false);
+        }
+        // Face Verification's own section (3.31.184) also saves its photo part of the Sign In evidence.
+        if($key==='face'&&isset($post['evidence_photo_days'])){
+            $ev_before=$this->evidence_settings();$ev=\WorkforceOne\Settings\SignInEvidence::mergePart(get_option('ews_signin_evidence'),$post,'photo');
+            update_option('ews_signin_evidence',$ev,false);
+            if($ev['attempts']||$ev['photo'])$this->ensure_evidence_schema();
+            if($ev!==$ev_before)$this->audit('signin_evidence_update','settings',0,'attempts='.($ev['attempts']?'on':'off').' '.$ev['attempt_days'].'d alert='.$ev['alert'].'; photo='.($ev['photo']?'on':'off').' '.$ev['photo_days'].'d viewers='.$ev['photo_viewers']);
+        }
+        if($in('breaks')){
+            update_option('ews_feature_breaks',$flag('break_enabled'),false);
+            update_option('ews_breaks_per_day',$breaks['per_day'],false);
+            update_option('ews_break_duration_minutes',$breaks['duration'],false);
+            update_option('ews_break_manager_alert_minutes',$breaks['escalation'],false);
+        }
+        if($in('early_leave')){
+            update_option('ews_early_leave_max_minutes',$early['max'],false);
+            update_option('ews_early_leave_monthly_minutes',$early['monthly'],false);
+            update_option('ews_early_leave_office_only',$flag('early_leave_office_only')?1:0,false);
+        }
         if(isset($post['early_leave_self_shown']))update_option('ews_early_leave_self',$flag('early_leave_self')?1:0,false);   // an older form without the field keeps the saved value
-        update_option('ews_confirm_global',$flag('confirm_global')?1:0,false);
+        if($in('confirm'))update_option('ews_confirm_global',$flag('confirm_global')?1:0,false);
         // A form without the field (an older page) keeps the saved branch settings.
         if(isset($post['branch_mode'])){
             $branch_before=$this->branch_settings();$branch=\WorkforceOne\Settings\BranchSettings::fromPost($post);
@@ -355,7 +393,8 @@ trait EWS_Features_Trait {
         }
         // Switched off here (its own switch, the week lock or My approvals): the waiting requests close and their managers are told.
         if($sc_was&&!$this->sc_enabled())$this->sc_close_all('off');
-        update_option('ews_confirmation_actions',FeatureSettings::confirmActions($post['confirm_actions']??[]),false);
+        if($in('confirm'))update_option('ews_confirmation_actions',FeatureSettings::confirmActions($post['confirm_actions']??[]),false);
+        if($key!=='')return;   // a section save: its own audit rows and answer (features_save_section)
 
         $state=function($on){return $on?'enabled':'disabled';};
         $this->audit('feature_update','settings',0,implode(';',[
@@ -367,5 +406,80 @@ trait EWS_Features_Trait {
             'kudos_weekly='.($recognition['mode']==='unlimited'?'unlimited':$recognition['limit']),
         ]));
         $this->features_redirect(['features_saved'=>1]+($om_dept?['om_dept'=>$om_dept]:[]));
+    }
+
+    // ------------------------------------------------------------------ one section (3.31.184, docs/tasks/features-safety.md)
+
+    /**
+     * Saves one section: its fields only, checked and written alone, with what depends on it confirmed first. format=json answers
+     * the page's own save (3.31.185); otherwise it comes back to the section's card.
+     */
+    private function features_save_section($key){
+        $json=(string)($_POST['format']??'')==='json'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked below
+        $sec=FeatureSections::get($key);
+        $this->ews_fs=['key'=>$key,'json'=>$json,'card'=>$sec?(string)$sec['card']:''];
+        if(!$this->can('ews_manage_settings'))$this->features_section_fail('section_forbidden',403,[]);
+        if(!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce']??'')),'ews_features_save'))$this->features_section_fail('nonce',403,[]);
+        if(!$sec)$this->features_section_fail('section_unknown',400,[]);
+        if(!$this->features_section_can((string)$sec['cap']))$this->features_section_fail('section_forbidden',403,[]);
+        $post=FeatureSections::strip(wp_unslash($_POST),$key);
+        $missing=FeatureSections::missing($post,$key);
+        if($missing)$this->features_section_fail('section_missing',400,['missing'=>$missing]);
+        $this->features_section_dependents($key,$post);
+        $own=array_values(array_diff($sec['options'],$sec['audited']));
+        $before=[];foreach($own as $o)$before[$o]=get_option($o,null);
+        $this->features_save_run($post,$key);
+        // After the save: what needed this section and is now without it.
+        if(in_array($key,['corrections','offline_screen'],true))$this->offline_mode_requirements_changed($key==='corrections'?'Attendance Corrections':'the Offline Screen');
+        $after=[];foreach($own as $o)$after[$o]=get_option($o,null);
+        $secrets=array_values(array_filter($own,function($o){return (\WorkforceOne\Settings\Options::all()[$o]['kind']??'')==='secret';}));
+        $changed=FeatureSections::changes($before,$after,function($name,$v){return \WorkforceOne\Settings\Options::has($name)?\WorkforceOne\Settings\Options::display($name,$v):(is_scalar($v)?(string)$v:'');},$secrets);
+        // One Audit Log row per setting that changed (owner); settings with a row of their own are logged by their save as before.
+        foreach($changed as $c)$this->audit('feature_setting_update','settings',0,'section='.$key.'; '.$sec['label'].' · '.$c['setting'].': '.$c['before'].' → '.$c['after']);
+        if($json){nocache_headers();wp_send_json(['ok'=>true,'section'=>$key,'changed'=>$changed]);}
+        $om=$key==='office_minimum'&&isset($post['om_dept_present'])?absint($post['om_dept']??0):0;
+        wp_safe_redirect(add_query_arg(['features_saved'=>1,'section'=>$key]+($om?['om_dept'=>$om]:[]),admin_url('admin.php?page=ews31-features')).($sec['card']!==''?'#'.$sec['card']:''));
+        exit;
+    }
+
+    /** settings | admin | week_lock | network (FeatureSections::CAPS) */
+    private function features_section_can($cap){
+        switch($cap){
+            case 'admin': return current_user_can('manage_options');
+            case 'week_lock': return $this->week_lock_can_override();
+            case 'network': return !is_multisite()||is_super_admin();
+            default: return $this->can('ews_manage_settings');
+        }
+    }
+
+    /**
+     * A section switched off that another one needs (owner, cards 2026-12-10/11): refused for someone who may not change the other one,
+     * and otherwise asked first (confirm_dependents=1 goes ahead). Nothing is written before the answer.
+     * @param array<string,mixed> $post
+     */
+    private function features_section_dependents($key,array $post){
+        $sec=FeatureSections::get($key);$found=[];
+        foreach((array)$sec['dependents'] as $d){
+            [$other,$switch]=$d;
+            if(!empty($post[$switch]))continue;   // staying on
+            if($other==='offline_mode'&&!empty($this->offline_mode_settings()['enabled'])){
+                if(!current_user_can('manage_options'))$this->features_section_fail('section_offline_admin',403,[]);
+                $v=$this->offline_mode_feature_view();
+                $found[]=['section'=>'offline_mode','label'=>FeatureSections::get('offline_mode')['label'],'pending'=>['waiting'=>(int)$v['waiting'],'phones'=>(int)$v['phones']]];
+            }
+            if($other==='schedule_change'&&$this->sc_enabled())
+                $found[]=['section'=>'schedule_change','label'=>FeatureSections::get('schedule_change')['label'],'pending'=>['open'=>(int)$this->sc_admin_view()['open']]];
+        }
+        if($found&&(string)($post['confirm_dependents']??'')!=='1')$this->features_section_fail('section_confirm',409,['dependents'=>$found]);
+    }
+
+    /** A section save that stops: JSON for the page's own save, or back to the section's card with the error. @param array<string,mixed> $extra */
+    private function features_section_fail($code,$status,array $extra){
+        $fs=$this->ews_fs?:['key'=>'','json'=>false,'card'=>''];
+        if($fs['json']){nocache_headers();wp_send_json(['ok'=>false,'section'=>$fs['key'],'error'=>$code,'message'=>FeatureSettings::errorMessage($code)]+$extra,$status);}
+        $args=['features_error'=>$code,'section'=>$fs['key']];
+        if($code==='section_confirm')$args=['features_confirm'=>$fs['key'],'section'=>$fs['key']];
+        wp_safe_redirect(add_query_arg($args,admin_url('admin.php?page=ews31-features')).($fs['card']!==''?'#'.$fs['card']:''));
+        exit;
     }
 }

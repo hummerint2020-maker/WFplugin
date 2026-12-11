@@ -1,0 +1,268 @@
+<?php
+namespace WorkforceOne\Settings;
+
+if (!defined('ABSPATH')) exit;
+
+/**
+ * The sections of Feature Configuration (3.31.184, docs/tasks/features-safety.md): for each, the form fields it owns, who may save
+ * it, the options it writes, and (for 3.31.185) its card and tab. A post that names a section is stripped to that section's fields
+ * and saves only it; the page's full post (no section) saves everything as before.
+ *
+ * Pure: no WordPress calls.
+ */
+final class FeatureSections
+{
+    /** Tabs of the page (3.31.185). */
+    public const TABS = ['attendance' => 'Attendance', 'requests' => 'Requests & approvals', 'schedules' => 'Schedules',
+        'app' => 'The app', 'people' => 'People & messages', 'reports' => 'Reports & AI'];
+
+    /** Who may save a section: settings = ews_manage_settings, admin = manage_options, week_lock = ews_week_lock_override, network = a super admin on a network. */
+    public const CAPS = ['settings', 'admin', 'week_lock', 'network'];
+
+    /** Fields every post carries besides the section's own. */
+    public const FORM = ['_wpnonce', '_wp_http_referer', 'action', 'section', 'format', 'confirm_dependents'];
+
+    /** Field-name prefixes owned by one section (WhatsApp's limits are named after WhatsAppSettings::BOUNDS). */
+    public const PREFIXES = ['wa_' => 'whatsapp'];
+
+    /**
+     * key => card (its id on the page), tab, label, fields (POST names; arrays by their base name), required (absent: the post is
+     * refused, nothing is reset), cap, options (written by the section), audited (those with an Audit Log row of their own; the others
+     * get a generic "before → after" row on a section save), dependents (another section that goes off with it: [section, own switch]).
+     */
+    private const ALL = [
+        'tasks' => ['card' => 'ews-tasks', 'tab' => 'people', 'label' => 'Tasks', 'fields' => ['tasks_enabled'], 'required' => [],
+            'options' => ['ews_feature_tasks']],
+        'corrections' => ['card' => 'ews-corrections', 'tab' => 'attendance', 'label' => 'Attendance Corrections',
+            'fields' => ['corrections_present', 'corrections_enabled'], 'required' => ['corrections_present'],
+            'options' => ['ews_feature_corrections'], 'dependents' => [['offline_mode', 'corrections_enabled']]],
+        'attendance_cards' => ['card' => 'ews-attendance-cards', 'tab' => 'attendance', 'label' => 'Attendance cards',
+            'fields' => ['attendance_cards_present', 'attendance_cards_enabled'], 'required' => ['attendance_cards_present'],
+            'options' => ['ews_feature_attendance_cards']],
+        'leave_type' => ['card' => 'ews-leave-type', 'tab' => 'requests', 'label' => 'Leave type',
+            'fields' => ['leave_type_present', 'leave_type_enabled'], 'required' => ['leave_type_present'],
+            'options' => ['ews_feature_leave_type'], 'audited' => ['ews_feature_leave_type']],
+        'att_page_cards' => ['card' => 'ews-attendance-page-cards', 'tab' => 'attendance', 'label' => 'Attendance page cards',
+            'fields' => ['att_page_cards_present', 'att_page_cards'], 'required' => ['att_page_cards_present'],
+            'options' => ['ews_attendance_page_cards'], 'audited' => ['ews_attendance_page_cards']],
+        'my_approvals' => ['card' => 'ews-my-approvals', 'tab' => 'requests', 'label' => 'My approvals and My requests',
+            'fields' => ['my_approvals_present', 'my_approvals_enabled', 'my_requests_leave_present', 'my_requests_leave_enabled', 'leave_page_enabled',
+                'leave_return_present', 'leave_return_enabled', 'leave_holidays_present', 'leave_holidays_enabled',
+                'my_requests_cx_balance_present', 'my_requests_cx_balance_enabled'],
+            'required' => ['my_approvals_present'],
+            'options' => ['ews_feature_my_approvals', 'ews_feature_my_requests_leave', 'ews_feature_leave_page', 'ews_feature_leave_return',
+                'ews_feature_leave_holidays', 'ews_feature_my_requests_cx_balance'],
+            'audited' => ['ews_feature_my_requests_leave', 'ews_feature_leave_page', 'ews_feature_leave_return', 'ews_feature_leave_holidays', 'ews_feature_my_requests_cx_balance'],
+            'dependents' => [['schedule_change', 'my_approvals_enabled']]],
+        'hub_reports' => ['card' => 'ews-hub-reports', 'tab' => 'requests', 'label' => 'Requests Hub reports',
+            'fields' => ['hub_reports_present', 'hub_reports_enabled'], 'required' => ['hub_reports_present'],
+            'options' => ['ews_feature_hub_reports'], 'audited' => ['ews_feature_hub_reports']],
+        'advances' => ['card' => 'ews-advances', 'tab' => 'requests', 'label' => 'Salary advances',
+            'fields' => ['advances_present', 'advances_enabled', 'advance_months_salary', 'advance_max_amount', 'advance_max_instalments',
+                'advance_min_service', 'advance_max_moves', 'advance_one_open'],
+            'required' => ['advances_present', 'advance_months_salary', 'advance_max_amount', 'advance_max_instalments', 'advance_min_service', 'advance_max_moves'],
+            'options' => ['ews_feature_advances', 'ews_advance_settings']],
+        'hr_letters' => ['card' => 'ews-hr-letters', 'tab' => 'requests', 'label' => 'HR letters',
+            'fields' => ['hr_letters_present', 'hr_letters_enabled', 'hl_languages', 'hl_addressee_ar', 'hl_addressee_en', 'hl_currency_ar', 'hl_currency_en', 'hl_other', 'hl_one_open'],
+            'required' => ['hr_letters_present', 'hl_addressee_ar', 'hl_addressee_en', 'hl_currency_ar', 'hl_currency_en'],
+            'options' => ['ews_feature_hr_letters', 'ews_hr_letters']],
+        'occasions' => ['card' => 'ews-occasions', 'tab' => 'people', 'label' => 'Occasions',
+            'fields' => ['occasions_present', 'occasions_enabled', 'occ_active', 'occ_mode', 'occ_until', 'occ_founded', 'occ_kiosk', 'occ_birthdays',
+                'occ_people', 'occ_cake_self', 'occ_cake_everyone', 'occ_text'],
+            'required' => ['occasions_present', 'occ_mode'], 'options' => ['ews_feature_occasions', 'ews_occasions'],
+            'audited' => ['ews_feature_occasions', 'ews_occasions']],
+        'app_api' => ['card' => 'ews-app-api', 'tab' => 'app', 'label' => 'App API',
+            'fields' => ['app_api_present', 'app_api_enabled', 'api_refresh_safe'], 'required' => ['app_api_present'],
+            'options' => ['ews_feature_app_api', 'ews_feature_api_refresh_safe']],
+        'health' => ['card' => 'ews-system-health', 'tab' => 'reports', 'label' => 'System health', 'cap' => 'network',
+            'fields' => ['health_present', 'health_enabled', 'health_sample_rate', 'health_retention_days'],
+            'required' => ['health_present', 'health_sample_rate', 'health_retention_days'],
+            'options' => ['ews_feature_health', 'ews_health_sample_rate', 'ews_health_retention_days'], 'audited' => ['ews_feature_health']],
+        'skeleton' => ['card' => 'ews-skeleton', 'tab' => 'app', 'label' => 'Page skeleton',
+            'fields' => ['skeleton_present', 'skeleton_enabled'], 'required' => ['skeleton_present'],
+            'options' => ['ews_feature_skeleton'], 'audited' => ['ews_feature_skeleton']],
+        'system_messages' => ['card' => 'ews-system-messages', 'tab' => 'reports', 'label' => 'System messages',
+            'fields' => ['system_messages_present', 'system_messages_enabled'], 'required' => ['system_messages_present'],
+            'options' => ['ews_feature_system_messages'], 'audited' => ['ews_feature_system_messages']],
+        'substitutes' => ['card' => 'ews-substitutes', 'tab' => 'requests', 'label' => 'Substitutes',
+            'fields' => ['substitutes_present', 'substitutes_enabled', 'substitute_manager_decides', 'substitute_on_return', 'substitute_who', 'substitute_ask'],
+            'required' => ['substitutes_present', 'substitute_on_return', 'substitute_who', 'substitute_ask'],
+            'options' => ['ews_feature_substitutes', 'ews_substitute_settings']],
+        'signin_attempts' => ['card' => 'ews-signin-attempts', 'tab' => 'attendance', 'label' => 'Refused Sign In Attempts',
+            'fields' => ['evidence_present', 'evidence_attempts', 'evidence_attempt_days', 'evidence_alert'],
+            'required' => ['evidence_present', 'evidence_attempt_days', 'evidence_alert'],
+            'options' => ['ews_signin_evidence'], 'audited' => ['ews_signin_evidence']],
+        'office_minimum' => ['card' => 'ews-office-minimum', 'tab' => 'schedules', 'label' => 'Office minimum',
+            'fields' => ['office_minimum_present', 'office_minimum_enabled', 'om_dept_present', 'om_dept', 'om_dept_own', 'om_min', 'om_days', 'om_statuses',
+                'om_teams', 'om_reminder', 'om_reminder_day', 'om_reminder_time', 'om_mgr_present', 'om_mgr', 'om_mgr_min', 'om_mgr_days'],
+            'required' => ['office_minimum_present'],
+            'options' => ['ews_office_minimum', 'ews_feature_office_minimum'], 'audited' => ['ews_office_minimum', 'ews_feature_office_minimum']],
+        'ai_reports' => ['card' => 'ews-ai-reports', 'tab' => 'reports', 'label' => 'AI on reports', 'cap' => 'admin',
+            'fields' => ['ai_reports_present', 'ai_report_provider', 'ai_groq_key', 'ai_groq_remove', 'ai_reports_enabled', 'ai_requests_enabled',
+                'ai_schedule_enabled', 'ai_summary_enabled', 'ai_per_user_day', 'ai_site_day', 'ai_summary_hour'],
+            'required' => ['ai_reports_present', 'ai_per_user_day', 'ai_site_day', 'ai_summary_hour'],
+            'options' => ['ews_ai_groq_key', 'ews_ai_report_provider', 'ews_feature_ai_reports', 'ews_feature_ai_summary', 'ews_ai_reports'],
+            'audited' => ['ews_ai_groq_key', 'ews_ai_report_provider', 'ews_feature_ai_reports', 'ews_feature_ai_summary', 'ews_ai_reports']],
+        'leave_files' => ['card' => 'ews-leave-files', 'tab' => 'requests', 'label' => 'Leave attachments', 'cap' => 'admin',
+            'fields' => ['leave_files_present', 'leave_files_enabled', 'lf_months'], 'required' => ['leave_files_present', 'lf_months'],
+            'options' => ['ews_feature_leave_files', 'ews_leave_files'], 'audited' => ['ews_feature_leave_files', 'ews_leave_files']],
+        'whatsapp' => ['card' => 'wfo-wa', 'tab' => 'people', 'label' => 'WhatsApp notifications', 'cap' => 'admin',
+            'fields' => ['whatsapp_present', 'whatsapp_enabled'], 'required' => ['whatsapp_present'],
+            'options' => ['ews_whatsapp_key', 'ews_whatsapp_gateway', 'ews_whatsapp_settings', 'ews_whatsapp_approvals', 'ews_whatsapp_lid', 'ews_feature_whatsapp'],
+            'audited' => ['ews_whatsapp_key', 'ews_whatsapp_gateway', 'ews_whatsapp_settings', 'ews_whatsapp_approvals', 'ews_whatsapp_lid', 'ews_feature_whatsapp']],
+        'schedule_planner' => ['card' => 'ews-schedule-planner', 'tab' => 'schedules', 'label' => 'Schedule planner', 'cap' => 'admin',
+            'fields' => ['schedule_planner_present', 'schedule_planner_enabled', 'sp_office_days', 'sp_prefs', 'sp_rotation', 'planner_gemini_enabled', 'sp_gemini_key', 'sp_gemini_remove'],
+            'required' => ['schedule_planner_present', 'sp_office_days'],
+            'options' => ['ews_feature_schedule_planner', 'ews_schedule_planner', 'ews_feature_planner_gemini', 'ews_planner_gemini_key'],
+            'audited' => ['ews_feature_schedule_planner', 'ews_schedule_planner', 'ews_feature_planner_gemini', 'ews_planner_gemini_key']],
+        'week_lock' => ['card' => 'ews-week-lock', 'tab' => 'schedules', 'label' => 'Week lock', 'cap' => 'week_lock',
+            'fields' => ['week_lock_present', 'week_lock_enabled', 'wl_cutoff_day', 'wl_cutoff_time', 'wl_notify', 'wl_banner_title_ar', 'wl_banner_text_ar', 'wl_banner_title_en', 'wl_banner_text_en'],
+            'required' => ['week_lock_present', 'wl_cutoff_day', 'wl_cutoff_time'],
+            'options' => ['ews_week_lock', 'ews_feature_week_lock'], 'audited' => ['ews_week_lock', 'ews_feature_week_lock'],
+            'dependents' => [['schedule_change', 'week_lock_enabled']]],
+        'schedule_change' => ['card' => 'ews-schedule-change', 'tab' => 'schedules', 'label' => 'Schedule change requests', 'cap' => 'week_lock',
+            'fields' => ['sc_present', 'sc_enabled', 'sc_statuses', 'sc_allow_leave', 'sc_reason_min', 'sc_max_days', 'sc_past_days', 'sc_changed_day', 'sc_expire_days', 'sc_import', 'sc_notify_on_request'],
+            'required' => ['sc_present', 'sc_reason_min', 'sc_max_days', 'sc_past_days', 'sc_expire_days', 'sc_changed_day'],
+            'options' => ['ews_schedule_change', 'ews_feature_schedule_change'], 'audited' => ['ews_schedule_change', 'ews_feature_schedule_change']],
+        'daily_workers' => ['card' => 'ews-daily-workers', 'tab' => 'schedules', 'label' => 'Daily Workers',
+            'fields' => ['daily_workers_present', 'daily_workers_enabled'], 'required' => ['daily_workers_present'],
+            'options' => ['ews_feature_daily_workers']],
+        'presence' => ['card' => 'ews-presence', 'tab' => 'attendance', 'label' => 'Presence Layer',
+            'fields' => ['presence_qr_signin', 'presence_verification', 'presence_request_minutes'], 'required' => [],
+            'options' => ['ews_presence_qr_signin', 'ews_presence_verification', 'ews_presence_request_minutes']],
+        'breaks' => ['card' => 'ews-breaks', 'tab' => 'attendance', 'label' => 'Break Management',
+            'fields' => ['break_enabled', 'breaks_per_day', 'break_duration', 'break_escalation'], 'required' => ['breaks_per_day', 'break_duration', 'break_escalation'],
+            'options' => ['ews_feature_breaks', 'ews_breaks_per_day', 'ews_break_duration_minutes', 'ews_break_manager_alert_minutes']],
+        'early_leave' => ['card' => 'ews-early-leave', 'tab' => 'attendance', 'label' => 'Early Leave',
+            'fields' => ['early_leave_max', 'early_leave_monthly', 'early_leave_office_only', 'early_leave_self_shown', 'early_leave_self'],
+            'required' => ['early_leave_max', 'early_leave_monthly'],
+            'options' => ['ews_early_leave_max_minutes', 'ews_early_leave_monthly_minutes', 'ews_early_leave_office_only', 'ews_early_leave_self']],
+        'face' => ['card' => 'ews-face', 'tab' => 'attendance', 'label' => 'Face Verification for Sign In',
+            'fields' => ['face_signin_enabled', 'face_signin_settings', 'evidence_photo', 'evidence_photo_days', 'evidence_photo_viewers'], 'required' => ['face_signin_settings'],
+            'options' => ['ews_feature_face_signin', 'ews_face_signin_settings', 'ews_signin_evidence'], 'audited' => ['ews_signin_evidence']],
+        'offline_screen' => ['card' => 'ews-offline-screen', 'tab' => 'app', 'label' => 'Installed App: Offline Screen',
+            'fields' => ['offline_present', 'offline_enabled', 'offline_timeout', 'offline_schedule', 'offline_keep_note', 'offline_texts'],
+            'required' => ['offline_present', 'offline_timeout'], 'options' => ['ews_offline_screen'], 'audited' => ['ews_offline_screen'],
+            'dependents' => [['offline_mode', 'offline_enabled']]],
+        'offline_mode' => ['card' => 'ews-offline-mode', 'tab' => 'app', 'label' => 'Installed App: Offline Mode', 'cap' => 'admin',
+            'fields' => ['offline_mode_present', 'offline_mode_enabled', 'offline_mode_delay', 'offline_mode_cap'], 'required' => ['offline_mode_present'],
+            'options' => ['ews_offline_mode'], 'audited' => ['ews_offline_mode']],
+        'org_chart' => ['card' => 'ews-org-chart', 'tab' => 'people', 'label' => 'Organization Chart',
+            'fields' => ['org_present', 'org_enabled', 'org_audience', 'org_employee_view', 'org_wide_span', 'org_title_required'],
+            'required' => ['org_present', 'org_audience', 'org_employee_view', 'org_wide_span'], 'options' => ['ews_org_chart'], 'audited' => ['ews_org_chart']],
+        'splash' => ['card' => 'ews-pwa-splash', 'tab' => 'app', 'label' => 'PWA Splash Screen',
+            'fields' => ['pwa_splash'], 'required' => ['pwa_splash'], 'options' => ['ews_pwa_splash_settings']],
+        'recognition' => ['card' => 'ews-recognition', 'tab' => 'people', 'label' => 'Recognition & Kudos',
+            'fields' => ['recognition_enabled', 'recognition_allow_kudos', 'recognition_weekly_limit_mode', 'recognition_weekly_limit'],
+            'required' => ['recognition_weekly_limit_mode', 'recognition_weekly_limit'],
+            'options' => ['ews_feature_recognition', 'ews_recognition_allow_kudos', 'ews_recognition_weekly_limit_mode', 'ews_recognition_weekly_limit']],
+        'branches' => ['card' => 'ews-branches', 'tab' => 'schedules', 'label' => 'Branches',
+            'fields' => ['branch_mode', 'branch_allow_others', 'branch_kiosk_any', 'branch_show_branch', 'branch_manager_scope'], 'required' => ['branch_mode'],
+            'options' => ['ews_branch_settings'], 'audited' => ['ews_branch_settings']],
+        'overtime' => ['card' => 'ews-overtime', 'tab' => 'requests', 'label' => 'Overtime Requests', 'fields' => ['overtime_enabled'], 'required' => [],
+            'options' => ['ews_feature_overtime']],
+        'confirm' => ['card' => 'ews-confirm', 'tab' => 'app', 'label' => 'Confirmation Dialogs', 'fields' => ['confirm_global', 'confirm_actions'], 'required' => [],
+            'options' => ['ews_confirm_global', 'ews_confirmation_actions']],
+        'privacy' => ['card' => 'ews-privacy', 'tab' => 'reports', 'label' => 'Privacy & Data Retention',
+            'fields' => ['location_retention_days', 'face_delete_inactive', 'delete_data_on_uninstall'], 'required' => ['location_retention_days'],
+            'options' => ['ews_location_retention_days', 'ews_face_delete_inactive', 'ews_delete_data_on_uninstall']],
+    ];
+
+    /** @return array<string,array<string,mixed>> every section, with its defaults filled in */
+    public static function all(): array
+    {
+        $out = [];
+        foreach (self::ALL as $k => $s) $out[$k] = $s + ['cap' => 'settings', 'audited' => [], 'dependents' => []];
+        return $out;
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function get(string $key): ?array
+    {
+        return self::all()[$key] ?? null;
+    }
+
+    /** The section that owns a POST field ('' = none). */
+    public static function ownerOf(string $field): string
+    {
+        $base = strstr($field, '[', true);
+        $base = $base === false ? $field : $base;
+        foreach (self::all() as $k => $s) if (in_array($base, $s['fields'], true)) return $k;
+        foreach (self::PREFIXES as $p => $k) if (strpos($base, $p) === 0) return $k;
+        return '';
+    }
+
+    /**
+     * The post reduced to the section's own fields (and the form's own), so nothing else in it is read or saved.
+     * @param array<string,mixed> $post @return array<string,mixed>
+     */
+    public static function strip(array $post, string $key): array
+    {
+        $out = [];
+        foreach ($post as $name => $value) {
+            $name = (string) $name;
+            if (in_array($name, self::FORM, true) || self::ownerOf($name) === $key) $out[$name] = $value;
+        }
+        return $out;
+    }
+
+    /** Required fields the post lacks: such a post would reset settings, so it is refused. @param array<string,mixed> $post @return list<string> */
+    public static function missing(array $post, string $key): array
+    {
+        $s = self::get($key);
+        return $s ? array_values(array_filter($s['required'], function ($f) use ($post) { return !array_key_exists($f, $post); })) : [];
+    }
+
+    /**
+     * The settings a section save changed, for the Audit Log: one row each, before → after, never a secret's value. Arrays are compared
+     * key by key (dot paths). $label: option => display function for plain values.
+     * @param array<string,mixed> $before @param array<string,mixed> $after @param callable(string,mixed):string $display
+     * @param list<string> $secrets @return list<array{setting:string,before:string,after:string}>
+     */
+    public static function changes(array $before, array $after, callable $display, array $secrets = []): array
+    {
+        $out = [];
+        foreach ($after as $name => $value) {
+            $was = $before[$name] ?? null;
+            if (in_array($name, $secrets, true)) {
+                if ((string) $was !== (string) $value) $out[] = ['setting' => $name, 'before' => $was ? 'Set' : 'Not set', 'after' => $value ? ((string) $was !== '' ? 'Replaced' : 'Set') : 'Not set'];
+                continue;
+            }
+            foreach (self::flat($name, $was) + array_fill_keys(array_keys(self::flat($name, $value)), null) as $path => $_) {
+                $b = self::flat($name, $was)[$path] ?? null;
+                $a = self::flat($name, $value)[$path] ?? null;
+                if (self::same($b, $a)) continue;
+                $out[] = ['setting' => $path, 'before' => $b === null ? '(none)' : (is_array($was) ? self::text($b) : $display($name, $b)),
+                    'after' => $a === null ? '(none)' : (is_array($value) ? self::text($a) : $display($name, $a))];
+            }
+        }
+        return $out;
+    }
+
+    /** @param mixed $v @return array<string,mixed> */
+    private static function flat(string $prefix, $v): array
+    {
+        if (!is_array($v)) return [$prefix => $v];
+        if ($v === []) return [];
+        $list = array_keys($v) === range(0, count($v) - 1);
+        if ($list && !array_filter($v, 'is_array')) { $s = array_map('strval', $v); sort($s); return [$prefix => implode(', ', $s)]; }
+        $out = [];
+        foreach ($v as $k => $x) $out += self::flat($prefix . '.' . $k, $x);
+        return $out;
+    }
+
+    /** @param mixed $a @param mixed $b */
+    private static function same($a, $b): bool
+    {
+        if (is_bool($a) || is_bool($b) || (is_numeric($a) && is_numeric($b))) return (string) (is_bool($a) ? (int) $a : $a) === (string) (is_bool($b) ? (int) $b : $b);
+        return $a === $b;
+    }
+
+    /** @param mixed $v */
+    private static function text($v): string
+    {
+        $s = is_bool($v) ? ($v ? 'On' : 'Off') : (is_scalar($v) ? (string) $v : '');
+        if ($s === '') return '(empty)';
+        return strlen($s) > 120 ? substr($s, 0, 117) . '...' : $s;
+    }
+}

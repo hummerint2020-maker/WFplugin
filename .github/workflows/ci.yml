@@ -148,6 +148,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_schedule_config.py "$S"
       - name: Feature Configuration page behaviour tests
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_features.py "$S"
+      - name: Feature Configuration one section at a time (only its own settings, refused posts change nothing, dependents confirmed, audit per change)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_features_sections.py "$S"
       - name: Employees page behaviour tests
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_employees.py "$S"
       - name: Sign In / Out Report behaviour tests
