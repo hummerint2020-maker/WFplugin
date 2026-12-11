@@ -5,6 +5,19 @@
   {
    "url": "/wp-admin/admin.php?page=ews31-features",
    "user": "admin",
+   "reason": "A card's link to a page that is not there for this person is left out (owner, 2026-12-11: Daily Workers' \"Settings\" answered \"not found\" while it was off; also Attendance Corrections, HR letters, Advances, System health)"
+  },
+  {
+   "url": "/wp-admin/admin.php?page=ews31-features",
+   "user": "admin",
+   "options": {
+    "ews_feature_week_lock": 1
+   },
+   "reason": "A card's link to a page that is not there for this person is left out (owner, 2026-12-11: Daily Workers' \"Settings\" answered \"not found\" while it was off; also Attendance Corrections, HR letters, Advances, System health)"
+  },
+  {
+   "url": "/wp-admin/admin.php?page=ews31-features",
+   "user": "admin",
    "options": {
     "ews_feature_features_tabs": 1
    },

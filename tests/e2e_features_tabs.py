@@ -9,7 +9,7 @@
 Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_features_tabs.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin) at http://127.0.0.1:8080. Never run against a real site.
 """
-import json, os, re, sys, urllib.parse
+import html, json, os, re, sys, urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import Session, check, php, q, results  # noqa: E402
@@ -46,6 +46,24 @@ def post(sess, data, **extra):
 st, page, _ = adm.req(PAGE)
 check('off by default: the classic page with its one Save', st == 200 and 'wfo-savebar' in page and 'role="tablist"' not in page)
 check('...the offer above it, and none of the new layout\'s files', 'wfo-layout-offer' in page and 'admin-features-tabs' not in page)
+
+
+def links_open(page, who):
+    """Every link on the page to a Workforce One admin page opens for this person (owner, 2026-12-11: Daily Workers' "Settings"
+    answered "not found" while the feature was off: its page exists only while it is on)."""
+    bad = []
+    for href in sorted(set(re.findall(r'href="(?:http://127\.0\.0\.1:8080)?(/wp-admin/admin\.php\?page=ews31-[^"#]*)', page))):
+        if 'page=ews31-features' in href:
+            continue
+        st2, body2, _ = who.req(html.unescape(href))
+        if st2 != 200 or 'not allowed to access this page' in body2 or 'id="loginform"' in body2:
+            bad.append((href, st2))
+    return bad
+
+
+php("update_option('ews_feature_corrections',0,false); update_option('ews_feature_daily_workers',0,false);")
+st, page, _ = adm.req(PAGE)
+check('every link on the classic page opens (features off: no link to a page that is not there)', not links_open(page, adm), links_open(page, adm))
 classic = Form()
 at = page.find('value="ews31_features_save"')
 classic.feed(page[page.rindex('<form method="post"', 0, at):])
@@ -70,6 +88,7 @@ st, page, _ = adm.req(PAGE)
 c = cards(page)
 check('on: the tabs, a form per card, and its files', 'role="tablist"' in page and len(c) == len(REG) - 1 and 'admin-features-tabs.js' in page and 'admin-features-tabs.css' in page, sorted(c))
 check('...no classic Save at the bottom, no offer', 'wfo-savebar' not in page and 'wfo-layout-offer' not in page)
+check('...and every link on it opens', not links_open(page, adm), links_open(page, adm))
 wrong = {}
 for key, data in c.items():
     mine = {key, 'schedule_change'} if key == 'week_lock' else {key}

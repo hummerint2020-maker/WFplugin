@@ -25,7 +25,9 @@ ready… [Switch to it]". The new layout has "Back to the classic layout"; the s
   stays inside Privacy, as before.
 - **Without JavaScript** every card is shown and its Save comes back to it.
 - **Arabic:** the new page's words and every save message are translated (about 15 older cards are still in English: a later release).
-- **Tests:** tests/e2e_features_tabs.py, tests/features_tabs_browser.js, and Golden's Feature Configuration save trace
+- **Fixed (owner, 2026-12-11), on both layouts:** a card's link to a page that is not there for this person is left out. Daily
+  Workers' "Settings" answered "not found" while it was off; so did Attendance Corrections' and HR letters' links.
+- **Tests:** tests/e2e_features_tabs.py (it follows every link on the page), tests/features_tabs_browser.js, and Golden's Feature Configuration save trace
   (tests/golden/actions_features.php).
 
 ## 3.31.184

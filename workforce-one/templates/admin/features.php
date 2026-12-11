@@ -60,6 +60,8 @@
  * @var string $post_url
  * @var callable(string):void $mark a card starts here (3.31.185: the new layout cuts the page into its cards; the classic one prints nothing)
  * @var string $layout_offer the new layout's offer, '' when not shown (3.31.185)
+ * @var callable(string):bool $opens whether a page this card links to is there for this person (3.31.185: a page that exists only
+ *      while its feature is on, or for some people, is not linked to otherwise; it answered "not found")
  */
 if (!defined('ABSPATH')) exit;
 $switch = static function (string $name, bool $checked, string $label = 'Enabled') {
@@ -100,7 +102,7 @@ $switch = static function (string $name, bool $checked, string $label = 'Enabled
 </div></div>
 
 <?php $mark('corrections'); ?><div class="wfo-feature-section" id="ews-corrections"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title">Attendance Corrections</div><div class="wfo-feature-desc">Employees ask to correct a forgotten Sign In / Sign Out or a wrong time; the manager decides with the day's evidence; HR can correct directly. Recorded events are never changed. <a href="<?php echo esc_url(admin_url('admin.php?page=ews31-corrections&tab=settings')); ?>">Settings</a></div></div>
+    <div><div class="wfo-feature-title">Attendance Corrections</div><div class="wfo-feature-desc">Employees ask to correct a forgotten Sign In / Sign Out or a wrong time; the manager decides with the day's evidence; HR can correct directly. Recorded events are never changed.<?php if ($opens('ews31-corrections')): ?> <a href="<?php echo esc_url(admin_url('admin.php?page=ews31-corrections&tab=settings')); ?>">Settings</a><?php endif; ?></div></div>
     <?php $switch('corrections_enabled', $on['corrections']); ?>
 </div></div>
 
@@ -157,7 +159,7 @@ $switch = static function (string $name, bool $checked, string $label = 'Enabled
 </div></div>
 
 <?php $mark('advances'); ?><div class="wfo-feature-section" id="ews-advances"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title"><?php esc_html_e('Salary advances', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Employees ask for an advance from My requests → New request and choose how many months to pay it back over. It is decided on the approval engine (by default the direct manager, then Finance); Finance records it as paid, and the instalments come off the pay from the month after.', 'workforce-one'); ?> <a href="<?php echo esc_url($advances_url); ?>"><?php esc_html_e('Advances', 'workforce-one'); ?></a></div></div>
+    <div><div class="wfo-feature-title"><?php esc_html_e('Salary advances', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Employees ask for an advance from My requests → New request and choose how many months to pay it back over. It is decided on the approval engine (by default the direct manager, then Finance); Finance records it as paid, and the instalments come off the pay from the month after.', 'workforce-one'); ?><?php if ($opens('ews31-advances')): ?> <a href="<?php echo esc_url($advances_url); ?>"><?php esc_html_e('Advances', 'workforce-one'); ?></a><?php endif; ?></div></div>
     <?php $switch('advances_enabled', $on['advances']); ?>
 </div>
 <div class="wfo-feature-fields">
@@ -170,7 +172,7 @@ $switch = static function (string $name, bool $checked, string $label = 'Enabled
 </div></div>
 
 <?php $mark('hr_letters'); ?><div class="wfo-feature-section" id="ews-hr-letters"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title"><?php esc_html_e('HR letters', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Employees ask HR for a letter from My requests; it goes through the "HR Letter" approval workflow (HR at one level by default). Each type is a PDF made from its template, a file HR uploads, or the request only.', 'workforce-one'); ?> <a href="<?php echo esc_url($hr_letters['page_url']); ?>"><?php esc_html_e('Types & templates', 'workforce-one'); ?></a> · <a href="<?php echo esc_url($hr_letters['workflow_url']); ?>"><?php esc_html_e('The "HR Letter" workflow', 'workforce-one'); ?></a></div></div>
+    <div><div class="wfo-feature-title"><?php esc_html_e('HR letters', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Employees ask HR for a letter from My requests; it goes through the "HR Letter" approval workflow (HR at one level by default). Each type is a PDF made from its template, a file HR uploads, or the request only.', 'workforce-one'); ?><?php if ($opens('ews31-hr-letters')): ?> <a href="<?php echo esc_url($hr_letters['page_url']); ?>"><?php esc_html_e('Types & templates', 'workforce-one'); ?></a><?php endif; ?> · <a href="<?php echo esc_url($hr_letters['workflow_url']); ?>"><?php esc_html_e('The "HR Letter" workflow', 'workforce-one'); ?></a></div></div>
     <?php $switch('hr_letters_enabled', $on['hr_letters']); ?>
 </div>
 <?php if ($on['hr_letters'] && !$hr_letters['hr_set']): ?><div class="notice notice-warning inline"><p><?php esc_html_e('HR is not set in Approval Workflows: requests will go to the administrators.', 'workforce-one'); ?></p></div><?php endif; ?>
@@ -251,7 +253,7 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </div></div>
 
 <?php $mark('health'); ?><div class="wfo-feature-section" id="ews-system-health"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title"><?php esc_html_e('System health', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Measures how long Workforce One’s pages, actions and scheduled jobs take, their database queries, memory and PHP errors, and lists what to look at first. The data stays in this site’s database; nothing is sent anywhere. Adds about 1 ms to a Workforce One request.', 'workforce-one'); ?> <a href="<?php echo esc_url($health_url); ?>"><?php esc_html_e('System health', 'workforce-one'); ?></a></div></div>
+    <div><div class="wfo-feature-title"><?php esc_html_e('System health', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('Measures how long Workforce One’s pages, actions and scheduled jobs take, their database queries, memory and PHP errors, and lists what to look at first. The data stays in this site’s database; nothing is sent anywhere. Adds about 1 ms to a Workforce One request.', 'workforce-one'); ?><?php if ($opens('ews31-system-health')): ?> <a href="<?php echo esc_url($health_url); ?>"><?php esc_html_e('System health', 'workforce-one'); ?></a><?php endif; ?></div></div>
     <?php $switch('health_enabled', $on['health']); ?>
 </div>
 <?php if (is_multisite() && !is_super_admin()): ?><p class="description"><?php esc_html_e('On a network only a super admin can change this.', 'workforce-one'); ?></p><?php endif; ?>
@@ -491,7 +493,7 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </div></fieldset></div>
 
 <?php $mark('daily_workers'); ?><div class="wfo-feature-section" id="ews-daily-workers"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title">Daily Workers</div><div class="wfo-feature-desc">Day labourers without an email or an account: foremen record each site's day from inside the site with a group photo, workers can sign in with their mobile and a PIN, payout sheets and labour cost per project. Never mixed with staff. <a href="<?php echo esc_url(admin_url('admin.php?page=ews31-daily-workers&tab=settings')); ?>">Settings</a></div></div>
+    <div><div class="wfo-feature-title">Daily Workers</div><div class="wfo-feature-desc">Day labourers without an email or an account: foremen record each site's day from inside the site with a group photo, workers can sign in with their mobile and a PIN, payout sheets and labour cost per project. Never mixed with staff.<?php if ($opens('ews31-daily-workers')): ?> <a href="<?php echo esc_url(admin_url('admin.php?page=ews31-daily-workers&tab=settings')); ?>">Settings</a><?php endif; ?></div></div>
     <?php $switch('daily_workers_enabled', $on['daily_workers']); ?>
 </div></div>
 

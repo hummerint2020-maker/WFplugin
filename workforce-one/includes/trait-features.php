@@ -119,6 +119,9 @@ trait EWS_Features_Trait {
             'saved'=>isset($_GET['features_saved']),
             'error'=>$error!==''?FeatureSettings::errorMessage($error):null,
             'post_url'=>admin_url('admin-post.php'),
+            'opens'=>static function($slug){   // the page is registered for this person (WordPress registers it only when they may open it)
+                return function_exists('get_plugin_page_hookname')&&isset($GLOBALS['_registered_pages'][get_plugin_page_hookname((string)$slug,'ews31')]);
+            },
         ];
     }
 
