@@ -74,15 +74,15 @@ trait EWS_Corrections_Trait {
         ) $c;");
         // ews_time_logs: where an event came from, and which correction added it / which event it replaces.
         if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$this->time_logs))===$this->time_logs){
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             $have=(array)$wpdb->get_col("SHOW COLUMNS FROM {$this->time_logs}",0);
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             foreach(['source'=>'VARCHAR(20) NULL','corrects_id'=>'BIGINT UNSIGNED NULL','correction_id'=>'BIGINT UNSIGNED NULL'] as $col=>$def){
-                // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+                // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
                 if(!in_array($col,$have,true))$wpdb->query("ALTER TABLE {$this->time_logs} ADD COLUMN {$col} {$def}");
                 // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             if(!$wpdb->get_var("SHOW INDEX FROM {$this->time_logs} WHERE Key_name='corrects_id'"))$wpdb->query("ALTER TABLE {$this->time_logs} ADD KEY corrects_id (corrects_id)");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }

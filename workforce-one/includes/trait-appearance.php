@@ -53,7 +53,7 @@ trait EWS_Appearance_Trait {
     }
 
     public function admin_appearance(){
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); the only write clears a one-time notice
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         $stored=get_option('ews_appearance',null);
         $errors=get_transient('ews_appearance_errors_'.get_current_user_id());

@@ -115,29 +115,29 @@ trait EWS_Approvals_Trait {
         // that person was the requester, and steps sent to administrators because the approver was the
         // requester and the workflow does not allow self-approval.
         foreach(['acted_by_wp_user_id'=>"BIGINT UNSIGNED NULL AFTER acted_at",'self_decision'=>"TINYINT(1) NOT NULL DEFAULT 0 AFTER acted_by_wp_user_id",'rerouted'=>"TINYINT(1) NOT NULL DEFAULT 0 AFTER self_decision"] as $col=>$def){
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             if(!$wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$t['instances']} LIKE %s",$col)))$wpdb->query("ALTER TABLE {$t['instances']} ADD COLUMN {$col} {$def}");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
         // 3.31.100: a level's condition (only when the request's amount is above it); on each step why it
         // was skipped, since when it waits, when its approver was reminded, how often it moved up and from whom.
-        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
         if(!$wpdb->get_var("SHOW COLUMNS FROM {$t['steps']} LIKE 'min_amount'"))$wpdb->query("ALTER TABLE {$t['steps']} ADD COLUMN min_amount DECIMAL(12,2) NULL AFTER resolver_value");
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         foreach(['skip_reason'=>"VARCHAR(20) NULL AFTER rerouted",'pending_since'=>"DATETIME NULL AFTER skip_reason",'reminded_at'=>"DATETIME NULL AFTER pending_since",'escalations'=>"TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER reminded_at",'escalated_from_wp_user_id'=>"BIGINT UNSIGNED NULL AFTER escalations"] as $col=>$def){
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             if(!$wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$t['instances']} LIKE %s",$col)))$wpdb->query("ALTER TABLE {$t['instances']} ADD COLUMN {$col} {$def}");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
 
         // 3.31.107: a level decided by a substitute while its approver is away: for whom (the manager), and which substitute row.
         foreach(['for_employee_id'=>"BIGINT UNSIGNED NULL AFTER escalated_from_wp_user_id",'substitute_id'=>"BIGINT UNSIGNED NULL AFTER for_employee_id"] as $col=>$def){
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             if(!$wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$t['instances']} LIKE %s",$col)))$wpdb->query("ALTER TABLE {$t['instances']} ADD COLUMN {$col} {$def}");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
         // 3.31.148: "who decided" is asked by person (the menu's My approvals check, the week's count). The column is added just above, so the key is too, here and not in the CREATE TABLE.
-        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
         $index_names=(array)$wpdb->get_col("SHOW INDEX FROM {$t['instances']}",2);
         if(!in_array('acted_by',$index_names,true))$wpdb->query("ALTER TABLE {$t['instances']} ADD KEY acted_by (acted_by_wp_user_id,acted_at)");
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -145,7 +145,7 @@ trait EWS_Approvals_Trait {
         // unique per round. Every existing row is round 1. dbDelta never drops a key, so the old one goes here, once the new one
         // is in place (not on SQLite, whose composite keys cannot be swapped: a second round is then refused there).
         if(!(defined('DB_ENGINE') && DB_ENGINE==='sqlite')){
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             $req_keys=(array)$wpdb->get_col("SHOW INDEX FROM {$t['requests']}",2);
             if(in_array('entity_round',$req_keys,true) && in_array('entity_workflow',$req_keys,true))$wpdb->query("ALTER TABLE {$t['requests']} DROP INDEX entity_workflow");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared

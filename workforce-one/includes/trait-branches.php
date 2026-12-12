@@ -36,7 +36,7 @@ trait EWS_Branches_Trait {
         ) $c;");
         foreach([$this->schedule=>['location_id'=>'BIGINT UNSIGNED NULL'],$this->time_logs=>['location_id'=>'BIGINT UNSIGNED NULL','branch_flag'=>'VARCHAR(20) NULL']] as $table=>$cols){
             if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$table))!==$table)continue;
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             $have=$wpdb->get_col("SHOW COLUMNS FROM {$table}",0);
             foreach($cols as $col=>$def)if(!in_array($col,$have,true))$wpdb->query("ALTER TABLE {$table} ADD COLUMN {$col} {$def}");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared

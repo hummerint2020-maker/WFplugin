@@ -70,7 +70,7 @@ trait EWS_Signin_Evidence_Trait {
             KEY result (result)
         ) $c;");
         if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$this->time_logs))===$this->time_logs){
-            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             $have=(array)$wpdb->get_col("SHOW COLUMNS FROM {$this->time_logs}",0);
             if(!in_array('photo_key',$have,true))$wpdb->query("ALTER TABLE {$this->time_logs} ADD COLUMN photo_key VARCHAR(64) NULL");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared

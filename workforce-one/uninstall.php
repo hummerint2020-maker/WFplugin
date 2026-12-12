@@ -39,7 +39,7 @@ function ews_uninstall_site() {
 
     // Uploaded employee profile photos (only files inside the uploads directory).
     $employees = $wpdb->prefix . 'ews_employees';
-    // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+    // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
     if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $employees)) === $employees
         && $wpdb->get_var("SHOW COLUMNS FROM `{$employees}` LIKE 'profile_image_url'")) {
     // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -65,7 +65,7 @@ function ews_uninstall_site() {
         'ews_vacation_requests', 'ews_planner_people', 'ews_leave_files', 'ews_wa_contacts', 'ews_wa_outbox', 'ews_wa_inbound', 'ews_wa_daily', 'ews_wa_tokens',
     ];
     foreach ($tables as $t) {
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
         $wpdb->query("DROP TABLE IF EXISTS `{$wpdb->prefix}{$t}`");
         // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     }

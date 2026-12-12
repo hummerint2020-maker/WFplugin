@@ -182,7 +182,7 @@ trait EWS_Schedule_Planner_Trait {
      * @return array<string,mixed>|null
      */
     private function sp_attendance_view(array $dates,array $page_ids){
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show; the only write clears this user's own planner draft when its days no longer match
         if(!$this->sp_enabled()||!$this->sp_admin()||!$dates)return null;
         $wk=$this->sp_week($dates[0]);
         $uid=get_current_user_id();

@@ -320,7 +320,6 @@ trait EWS_My_Approvals_Trait {
             elseif(isset($it['cancel']) && $it['path'] && $it['path']['note']!=='' && $it['path']['note']!==$it['note'])$it['note'].=' '.$it['path']['note'];   // a leave's note and the decider's reason (3.31.158)
         }
         unset($it);
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only
         $notice=null;
         if(isset($_GET['adv_sent']))$notice=['type'=>'success','text'=>__('Advance asked. You will be told when it is decided.','workforce-one')];
         elseif(isset($_GET['adv_error']))$notice=['type'=>'error','text'=>$this->advance_error_text(sanitize_key($_GET['adv_error']))];
@@ -331,8 +330,6 @@ trait EWS_My_Approvals_Trait {
         elseif(isset($_GET['req_done']))$notice=['type'=>'success','text'=>sanitize_key($_GET['req_done'])==='face'?__('Face reset asked. Your current face is used until it is approved.','workforce-one'):__('Withdrawn. Nobody needs to decide it any more.','workforce-one')];
         elseif(isset($_GET['req_error']))$notice=['type'=>'error','text'=>sanitize_key($_GET['req_error'])==='face'?__('The face reset could not be asked. Register your face first on the Sign In page.','workforce-one'):(sanitize_key($_GET['req_error'])==='done'?__('It was already decided, so it can no longer be withdrawn.','workforce-one'):__('It could not be withdrawn. Try again.','workforce-one'))];
         elseif($this->leave_files_on() && ($lfn=$this->leave_files_notice()))$notice=$lfn;   // leave attachments (3.31.174): a file added or removed
-        // phpcs:enable
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $new=$this->my_requests_new($emp);
         $this->leave_files_assets();   // leave attachments (3.31.174): the files field and tiles, only while on
         $base=$this->my_approvals_clean_url('requests');

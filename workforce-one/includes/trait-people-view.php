@@ -41,7 +41,7 @@ trait EWS_People_View_Trait {
     }
 
     private function employee_profile_content($employee_id=0){
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); the only write clears a one-time notice
         $cfg=$this->employee_profile_settings();
         if(!$this->can('ews_view_people') || empty($cfg['enabled']))return $this->ews_empty_state('Profiles unavailable','Employee profiles are not available for your account.');
         if(!$employee_id)return $this->ews_empty_state('Employee not found','No employee was selected.');
