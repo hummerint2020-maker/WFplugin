@@ -555,7 +555,7 @@ final class ReportQueries
         return (int) round((strtotime($e . ' 12:00') - strtotime($s . ' 12:00')) / 86400) + 1;
     }
 
-    private static function gmdate(string $d): bool
+    private static function date(string $d): bool
     {
         if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m)) return false;
         return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);

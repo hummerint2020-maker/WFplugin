@@ -39,7 +39,7 @@ final class LogFilter
             'before' => max(0, (int) ($get['before'] ?? 0)), 'after' => max(0, (int) ($get['after'] ?? 0))];
     }
 
-    private static function gmdate(string $d): ?string
+    private static function date(string $d): ?string
     {
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4)) ? $d : null;
     }

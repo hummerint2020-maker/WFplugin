@@ -4,8 +4,8 @@
 ### Plugin Check, batch 2: dates, PDF text without mbstring, a diagnostic log (owner, 2026-12-12; Plugin Check report items 12, 13, 20)
 **Nothing changes in what the plugin shows, counts or saves** (Golden compares every page and write with 3.31.186).
 
-- **`date()` → `gmdate()`** (160 calls in 52 files). WordPress always runs PHP in UTC, so the two give the same result; `gmdate()`
-  keeps it so if another plugin changes PHP's time zone. The plugin's times are the site's local time stored the same way
+- **`date()` → `gmdate()`** (154 calls in 47 files). WordPress always runs PHP in UTC (it sets it before any plugin loads), so the
+  two give exactly the same result. The plugin's times are the site's local time stored the same way
   everywhere (`current_time('timestamp')`, local dates), so `wp_date()` and `time()` were not used: they would move times by the
   site's offset (2 or 3 hours in Egypt). Daylight saving and Ramadan hours behave as before.
 - **PDF text without mbstring:** `mb_ord`, `mb_chr` and `mb_convert_encoding` in the PDF code have a fallback written in PHP
