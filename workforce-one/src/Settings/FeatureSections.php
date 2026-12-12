@@ -54,6 +54,8 @@ final class FeatureSections
         'wa_limits' => ['whatsapp', ['wa_person_daily', 'wa_person_hourly', 'wa_site_daily', 'wa_site_per_minute', 'wa_warmup_days', 'wa_warmup_daily', 'wa_notify_ttl_hours', 'wa_alert_failed_daily']],
         'wa_quiet' => ['whatsapp', ['wa_quiet_from', 'wa_quiet_until']],
         'early_leave_monthly' => ['early_leave', ['early_leave_monthly']],
+        'ramadan_first' => ['ramadan', ['ramadan_first']], 'ramadan_last' => ['ramadan', ['ramadan_last']], 'ramadan_length' => ['ramadan', ['ramadan_first', 'ramadan_last']],
+        'ramadan_started' => ['ramadan', ['ramadan_first', 'ramadan_last']], 'ramadan_busy' => ['ramadan', ['ramadan_enabled']],
         'nonce' => ['', []], 'section_unknown' => ['', []], 'section_forbidden' => ['', []], 'section_missing' => ['', []], 'section_confirm' => ['', []],
         'section_offline_admin' => ['', []], 'section_stale' => ['', []], 'uninstall_confirm' => ['uninstall', ['delete_data_confirm']],
     ];
@@ -81,6 +83,7 @@ final class FeatureSections
         'org_chart' => 'الهيكل التنظيمي المديرين organization chart org', 'splash' => 'شاشة البداية سبلاش splash screen pwa logo',
         'recognition' => 'التقدير والشكر شكر تقدير recognition kudos', 'branches' => 'الفروع فرع branches locations',
         'overtime' => 'الأوفرتايم الوقت الإضافي overtime', 'confirm' => 'رسائل التأكيد تأكيد confirmation dialogs',
+        'ramadan' => 'رمضان مواعيد رمضان الصيام هجري ramadan hours fasting hijri',
         'privacy' => 'الخصوصية الاحتفاظ بالبيانات الموقع privacy data retention location', 'uninstall' => 'مسح كل البيانات حذف البلجن delete all data uninstall',
     ];
 
@@ -186,6 +189,10 @@ final class FeatureSections
             'fields' => ['sc_present', 'sc_enabled', 'sc_statuses', 'sc_allow_leave', 'sc_reason_min', 'sc_max_days', 'sc_past_days', 'sc_changed_day', 'sc_expire_days', 'sc_import', 'sc_notify_on_request'],
             'required' => ['sc_present', 'sc_reason_min', 'sc_max_days', 'sc_past_days', 'sc_expire_days', 'sc_changed_day'],
             'options' => ['ews_schedule_change', 'ews_feature_schedule_change'], 'audited' => ['ews_schedule_change', 'ews_feature_schedule_change']],
+        // Ramadan working hours (3.31.186, docs/tasks/ramadan-hours.md). Each shift's Ramadan times are saved in Schedule Configuration.
+        'ramadan' => ['card' => 'ews-ramadan', 'tab' => 'schedules', 'label' => 'Ramadan working hours',
+            'fields' => ['ramadan_present', 'ramadan_enabled', 'ramadan_first', 'ramadan_last', 'ramadan_except_present', 'ramadan_except', 'ramadan_except_dept'],
+            'required' => ['ramadan_present'], 'options' => ['ews_feature_ramadan', 'ews_ramadan'], 'audited' => ['ews_feature_ramadan', 'ews_ramadan']],
         'daily_workers' => ['card' => 'ews-daily-workers', 'tab' => 'schedules', 'label' => 'Daily Workers',
             'fields' => ['daily_workers_present', 'daily_workers_enabled'], 'required' => ['daily_workers_present'],
             'options' => ['ews_feature_daily_workers']],

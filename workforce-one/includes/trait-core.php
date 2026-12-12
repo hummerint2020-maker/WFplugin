@@ -65,6 +65,7 @@ trait EWS_Core_Trait {
 
     private function invalidate_working_hours_runtime_cache(){
             self::$ews_working_hours_cache=[];
+            self::$ews_ramadan_state=null;   // Ramadan working hours (3.31.186)
             self::$ews_shift_versions_cache=null;
         }
 

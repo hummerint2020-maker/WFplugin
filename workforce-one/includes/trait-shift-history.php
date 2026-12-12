@@ -392,6 +392,7 @@ trait EWS_Shift_History_Trait {
         $today=current_time('Y-m-d');$rows=[];
         foreach(array_reverse($this->shift_periods_of((int)$employee_id)) as $p){
             $h=$this->working_hours((int)$employee_id,$p['to']!==null&&$p['to']<$today?$p['to']:max($p['from'],$today));
+            if(!empty($h['ramadan'])){$h['start']=$h['base_start'];$h['end']=$h['base_end'];}   // the shift's own times, not Ramadan's (3.31.186)
             $rows[]=['id'=>$p['id'],'from'=>$p['from']===ShiftPeriods::BEGINNING?'':$p['from'],'to'=>(string)$p['to'],'shift'=>$names[$p['shift_id']]??('#'.$p['shift_id']),
                 'times'=>$this->format_time_label($h['start']).' – '.$this->format_time_label($h['end']).' · '.sprintf(/* translators: %d: minutes */__('grace %d min','workforce-one'),(int)$h['grace']),
                 'by'=>$p['created_by']&&($u=get_userdata($p['created_by']))?(string)$u->display_name:'','when'=>$p['created_by']?date_i18n(get_option('date_format'),strtotime($p['created_at'])):'',

@@ -60,6 +60,7 @@
  * @var string $post_url
  * @var callable(string):void $mark a card starts here (3.31.185: the new layout cuts the page into its cards; the classic one prints nothing)
  * @var string $layout_offer the new layout's offer, '' when not shown (3.31.185)
+ * @var array<string,mixed> $ramadan Ramadan working hours (3.31.186): ramadan_features_view()
  * @var callable(string):bool $opens whether a page this card links to is there for this person (3.31.185: a page that exists only
  *      while its feature is on, or for some people, is not linked to otherwise; it answered "not found")
  */
@@ -491,6 +492,41 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </table>
 <?php if ($sc['open'] > 0): ?><p class="wfo-sc-warn"><?php echo esc_html(sprintf(/* translators: %d: requests */ _n('If you switch this off now: %d waiting request will be closed automatically and its manager told.', 'If you switch this off now: %d waiting requests will be closed automatically and their managers told.', $sc['open'], 'workforce-one'), $sc['open'])); ?></p><?php endif; ?>
 </div></fieldset></div>
+
+<?php $mark('ramadan'); ?><div class="wfo-feature-section" id="ews-ramadan"><div class="wfo-feature-head">
+    <div><div class="wfo-feature-title"><?php esc_html_e('Ramadan working hours', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('In Ramadan each shift works its own Ramadan times. Lateness and early leave are measured from them; work after them is overtime when a request is approved. The pay minute value stays as the rest of the year.', 'workforce-one'); ?></div></div>
+    <?php $switch('ramadan_enabled', !empty($ramadan['on']), __('Enabled', 'workforce-one')); ?>
+</div>
+<input type="hidden" name="ramadan_present" value="1">
+<?php $rmp = $ramadan['period']; $rmf = static function ($d) { return date_i18n('D j M Y', strtotime($d . ' 12:00:00')); }; ?>
+<div class="wfo-rm-period"><strong><?php echo esc_html(sprintf(/* translators: 1: Hijri year, 2: first day, 3: last day, 4: days */ __('Ramadan %1$d: %2$s – %3$s · %4$d days', 'workforce-one'), (int) $ramadan['year'], $rmf($rmp['first']), $rmf($rmp['last']), (int) $ramadan['length'])); ?></strong>
+<span class="wfo-rm-tag<?php echo $ramadan['review'] ? ' is-warn' : ($ramadan['status'][0] === 'now' ? ' is-now' : ''); ?>"><?php
+if ($ramadan['status'][0] === 'now') echo esc_html(sprintf(/* translators: 1: day, 2: days */ __('Day %1$d of %2$d', 'workforce-one'), (int) $ramadan['status'][1], (int) $ramadan['length']));
+elseif ($ramadan['status'][0] === 'ahead' && $ramadan['review']) echo esc_html(sprintf(/* translators: %d: days */ _n('Starts in %d day: review the dates', 'Starts in %d days: review the dates', (int) $ramadan['status'][1], 'workforce-one'), (int) $ramadan['status'][1]));
+elseif ($ramadan['status'][0] === 'ahead') echo esc_html(sprintf(/* translators: %d: days */ _n('Starts in %d day', 'Starts in %d days', (int) $ramadan['status'][1], 'workforce-one'), (int) $ramadan['status'][1]));
+else esc_html_e('Ended', 'workforce-one');
+?></span></div>
+<?php if (empty($ramadan['on'])): ?>
+<p class="description"><?php esc_html_e('Off: nothing changes. Once on, review the dates, choose who is excepted, and set each shift\'s Ramadan times in Schedule Configuration.', 'workforce-one'); ?></p>
+<?php else: ?>
+<div class="wfo-rm-grid">
+    <?php if (!empty($ramadan['first_locked'])): ?><div><strong><?php esc_html_e('First day', 'workforce-one'); ?></strong><p><?php echo esc_html($rmf($rmp['first'])); ?> · <?php esc_html_e('started: it cannot change', 'workforce-one'); ?></p><input type="hidden" name="ramadan_first" value="<?php echo esc_attr($rmp['first']); ?>"></div>
+    <?php else: ?><label><strong><?php esc_html_e('First day', 'workforce-one'); ?></strong><br><select name="ramadan_first"><?php foreach ($ramadan['first_choices'] as $d => $locked): ?><option value="<?php echo esc_attr($d); ?>" <?php selected($rmp['first'], $d); disabled($locked); ?>><?php echo esc_html($rmf($d)); ?></option><?php endforeach; ?></select><br><span class="description"><?php esc_html_e('A day either side of the calculation, if the sighting differs.', 'workforce-one'); ?></span></label><?php endif; ?>
+    <label><strong><?php esc_html_e('Last day', 'workforce-one'); ?></strong><br><select name="ramadan_last"><?php foreach ($ramadan['last_choices'] as $d => $locked): ?><option value="<?php echo esc_attr($d); ?>" <?php selected($rmp['last'], $d); disabled($locked); ?>><?php echo esc_html($rmf($d)); ?></option><?php endforeach; ?></select><br><span class="description"><?php esc_html_e('Ramadan is 29 or 30 days; which one is known on the evening of the 29th.', 'workforce-one'); ?></span></label>
+</div>
+<input type="hidden" name="ramadan_except_present" value="1">
+<p><label><strong><?php esc_html_e('Everyone has Ramadan hours, except:', 'workforce-one'); ?></strong><br>
+<select name="ramadan_except[]" multiple size="6" class="wfo-rm-people"><?php foreach ($ramadan['people'] as $p): ?><option value="<?php echo (int) $p->id; ?>" <?php selected(in_array((int) $p->id, $ramadan['except'], true)); ?>><?php echo esc_html($p->name); ?></option><?php endforeach; ?></select></label></p>
+<?php if ($ramadan['departments']): ?><p><label><?php esc_html_e('Also except a department\'s people:', 'workforce-one'); ?> <select name="ramadan_except_dept"><option value="0">—</option><?php foreach ($ramadan['departments'] as $did => $dname): ?><option value="<?php echo (int) $did; ?>"><?php echo esc_html($dname); ?></option><?php endforeach; ?></select></label> <span class="description"><?php esc_html_e('Added when you save.', 'workforce-one'); ?></span></p><?php endif; ?>
+<p class="description"><?php esc_html_e('Changes count from today. People stay excepted next year until removed.', 'workforce-one'); ?></p>
+<table class="widefat striped wfo-rm-shifts"><thead><tr><th><?php esc_html_e('Shift', 'workforce-one'); ?></th><th><?php esc_html_e('Normal', 'workforce-one'); ?></th><th><?php esc_html_e('In Ramadan', 'workforce-one'); ?></th></tr></thead><tbody>
+<?php foreach ($ramadan['shifts'] as $s): ?><tr><td><?php echo esc_html($s['name']); ?></td><td dir="ltr"><?php echo esc_html($s['start'] . ' – ' . $s['end']); ?></td><td dir="ltr"><?php echo $s['ramadan'] ? '<strong>' . esc_html($s['ramadan']['start'] . ' – ' . $s['ramadan']['end']) . '</strong>' : '<span class="description">' . esc_html__('As normal (no Ramadan times)', 'workforce-one') . '</span>'; ?></td></tr><?php endforeach; ?>
+</tbody></table>
+<?php if (empty($ramadan['any_times'])): ?><div class="notice notice-warning inline"><p><?php esc_html_e('No shift has Ramadan times yet: until one does, nothing changes.', 'workforce-one'); ?></p></div><?php endif; ?>
+<p class="description"><?php esc_html_e('Each shift\'s Ramadan times are set in', 'workforce-one'); ?> <a href="<?php echo esc_url($ramadan['config_url']); ?>"><?php esc_html_e('Schedule Configuration → Shifts', 'workforce-one'); ?></a>. <?php esc_html_e('Employees are told the day before, with their own times (and on WhatsApp when it is on), and again the day before normal hours come back.', 'workforce-one'); ?></p>
+<?php endif; ?>
+<style>#ews-ramadan .wfo-rm-period{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 6px;padding:12px 14px;border-radius:10px;background:#f6f7fb;border:1px solid #e3e5ee}#ews-ramadan .wfo-rm-tag{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#e9f0fb;color:#1d4f91}#ews-ramadan .wfo-rm-tag.is-now{background:#e6f4ea;color:#1e6b3a}#ews-ramadan .wfo-rm-tag.is-warn{background:#fcf0d9;color:#7a4b00}#ews-ramadan .wfo-rm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:12px 0}#ews-ramadan select.wfo-rm-people{min-width:min(420px,100%)}@media (max-width:782px){#ews-ramadan .wfo-rm-grid{grid-template-columns:minmax(0,1fr)}}</style>
+</div>
 
 <?php $mark('daily_workers'); ?><div class="wfo-feature-section" id="ews-daily-workers"><div class="wfo-feature-head">
     <div><div class="wfo-feature-title">Daily Workers</div><div class="wfo-feature-desc">Day labourers without an email or an account: foremen record each site's day from inside the site with a group photo, workers can sign in with their mobile and a PIN, payout sheets and labour cost per project. Never mixed with staff.<?php if ($opens('ews31-daily-workers')): ?> <a href="<?php echo esc_url(admin_url('admin.php?page=ews31-daily-workers&tab=settings')); ?>">Settings</a><?php endif; ?></div></div>

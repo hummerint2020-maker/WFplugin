@@ -41,6 +41,16 @@ trait EWS_Attendance_Trait {
             $key=$eid.'|'.$today.'|'.$hm;
             if(isset($cache[$key]))return $cache[$key];
             $h=$at===null?$this->working_hours($eid):$this->working_hours($eid,$today);
+            // Ramadan working hours (3.31.186): the night before its first day or after its last, yesterday's own hours decide.
+            if($eid&&$this->ramadan_boundary($today)){
+                $yesterday=date('Y-m-d',strtotime($today.' -1 day'));
+                $y=$this->working_hours($eid,$yesterday);
+                if([$y['start'],$y['end'],(int)$y['overnight']]!==[$h['start'],$h['end'],(int)$h['overnight']]){
+                    $y_over=!empty($y['overnight'])&&$y['start']>$y['end'];
+                    $open=$y_over&&$this->services()->attendanceLog()->shiftOpenOn($eid,$yesterday);
+                    return $cache[$key]=\WorkforceOne\Attendance\ShiftDay::resolveAcross($today,$hm,['start'=>(string)$y['start'],'end'=>(string)$y['end'],'overnight'=>$y_over],['start'=>(string)$h['start'],'end'=>(string)$h['end'],'overnight'=>!empty($h['overnight'])],$open);
+                }
+            }
             $overnight=!empty($h['overnight']) && $h['start']>$h['end'];
             $open=false;
             if($overnight && $eid){

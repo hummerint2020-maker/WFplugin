@@ -147,6 +147,8 @@ trait EWS_Work_Time_Trait {
             $key=$employee_id.'|'.$date;
             if(array_key_exists($key,self::$ews_working_hours_cache))return self::$ews_working_hours_cache[$key];
             $shift=$employee_id?($date===$today?$this->shift_for_employee($employee_id):$this->shift_for_employee_on($employee_id,$date)):null;
+            // Ramadan working hours (3.31.186): the shift's Ramadan times on a Ramadan day; unchanged otherwise (and always while never on).
+            if($shift)$shift=$this->ramadan_apply($shift,$employee_id,$date);
             if($shift){
                 // A no-show counts as Absent today this long after the shift starts (Schedule
                 // Configuration; 2 hours by default). Past days are Absent whatever this is.
@@ -155,7 +157,8 @@ trait EWS_Work_Time_Trait {
                 $end_ts=strtotime('1970-01-01 '.$shift['end'].':00');
                 if($cutoff_ts!==false && $end_ts!==false && empty($shift['overnight']) && $cutoff_ts>$end_ts)$cutoff_ts=$end_ts;
                 $normal_until=$cutoff_ts!==false?date('H:i',$cutoff_ts):$shift['end'];
-                return self::$ews_working_hours_cache[$key]=['start'=>$shift['start'],'normal_until'=>$normal_until,'end'=>$shift['end'],'grace'=>$shift['grace'],'sign_in_cutoff_minutes'=>$shift['sign_in_cutoff_minutes'],'overnight'=>$shift['overnight'],'shift_id'=>$shift['id'],'shift_name'=>$shift['name']];
+                return self::$ews_working_hours_cache[$key]=['start'=>$shift['start'],'normal_until'=>$normal_until,'end'=>$shift['end'],'grace'=>$shift['grace'],'sign_in_cutoff_minutes'=>$shift['sign_in_cutoff_minutes'],'overnight'=>$shift['overnight'],'shift_id'=>$shift['id'],'shift_name'=>$shift['name']]
+                    +(!empty($shift['ramadan'])?['ramadan'=>1,'base_start'=>$shift['base_start'],'base_end'=>$shift['base_end'],'base_overnight'=>$shift['base_overnight']]:[]);
             }
             $cfg=$this->option('ews_working_hours'); $defaults=$this->default_working_hours(); if(!is_array($cfg))$cfg=[];
             $start=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',$cfg['start']??'')?$cfg['start']:$defaults['start'];
@@ -165,7 +168,10 @@ trait EWS_Work_Time_Trait {
             // The company hours of that day (their history: shift 0).
             $v=$this->shift_times_on(0,$date);
             if($v){$start=$v['start'];$end=$v['end'];$normal_until=$v['end'];$grace=(int)$v['grace'];$overnight=(int)$v['overnight'];}
-            return self::$ews_working_hours_cache[$key]=['start'=>$start,'normal_until'=>$normal_until,'end'=>$end,'grace'=>$grace,'sign_in_cutoff_minutes'=>240,'overnight'=>$overnight,'shift_id'=>0,'shift_name'=>'Company Default'];
+            $extra=[];
+            $rm=$this->ramadan_apply(['id'=>0,'start'=>$start,'end'=>$end,'overnight'=>$overnight],$employee_id,$date);   // Ramadan working hours (3.31.186)
+            if(!empty($rm['ramadan'])){$extra=['ramadan'=>1,'base_start'=>$start,'base_end'=>$end,'base_overnight'=>$overnight];$start=$rm['start'];$end=$rm['end'];$normal_until=$rm['end'];$overnight=(int)$rm['overnight'];}
+            return self::$ews_working_hours_cache[$key]=['start'=>$start,'normal_until'=>$normal_until,'end'=>$end,'grace'=>$grace,'sign_in_cutoff_minutes'=>240,'overnight'=>$overnight,'shift_id'=>0,'shift_name'=>'Company Default']+$extra;
         }
 
     private function global_grace_period(){ return max(0,min(180,(int)$this->option('ews_grace_period'))); }
@@ -184,7 +190,17 @@ trait EWS_Work_Time_Trait {
             $start=strtotime($today.' '.$start_time.':00');
             if($start===false)return ['start'=>0,'cutoff'=>0,'end'=>0,'cutoff_minutes'=>$cutoff_minutes];
             $overnight=!empty($cfg['overnight']) && $start_time>$end_time;
-            if($overnight && date('H:i',$now)<=$end_time)$start=strtotime(date('Y-m-d',strtotime($today.' -1 day')).' '.$start_time.':00');
+            $back=$overnight && date('H:i',$now)<=$end_time;   // after midnight: still yesterday's shift
+            // Ramadan working hours (3.31.186): when yesterday's hours differ from today's (the night before its first day or after its
+            // last), yesterday's own hours decide whether now is still yesterday's shift. Only on those two nights (no query to know).
+            if($this->ramadan_boundary($today)){
+                $y=$this->working_hours($employee_id,date('Y-m-d',strtotime($today.' -1 day')));
+                if([(string)$y['start'],(string)$y['end'],(int)!empty($y['overnight'])]!==[$start_time,$end_time,(int)!empty($cfg['overnight'])]){
+                    $back=!empty($y['overnight'])&&$y['start']>$y['end']&&date('H:i',$now)<=$y['end'];
+                    if($back){$start_time=(string)$y['start'];$end_time=(string)$y['end'];$overnight=true;$cutoff_minutes=max(0,min(1440,(int)($y['sign_in_cutoff_minutes']??240)));}
+                }
+            }
+            if($back)$start=strtotime(date('Y-m-d',strtotime($today.' -1 day')).' '.$start_time.':00');
             $end=strtotime(date('Y-m-d',$start).' '.$end_time.':00');
             if($end!==false && $overnight && $end<=$start)$end=strtotime('+1 day',$end);
             $cutoff=$start+($cutoff_minutes*60);

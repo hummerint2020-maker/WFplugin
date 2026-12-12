@@ -13600,3 +13600,127 @@ msgstr "نعم، فعّله"
 
 msgid "When the plugin is deleted, every Workforce One table, setting, role and Kiosk key (attendance, leave, payroll: everything) is deleted with it. This cannot be undone. Confirm that you understand to turn it on. Nothing was saved."
 msgstr "عند حذف الإضافة يُحذف معها كل جداول Workforce One وإعداداته وأدواره ومفاتيح الكشك (الحضور والإجازات والمرتبات: كل شيء). لا يمكن التراجع عن ذلك. أكّد أنك تفهم ذلك لتفعيله. لم يُحفظ شيء."
+
+msgid "Ramadan hours"
+msgstr "مواعيد رمضان"
+
+msgid "Ramadan: review the dates"
+msgstr "رمضان: راجع التواريخ"
+
+msgid "Ramadan: no shift has Ramadan times yet"
+msgstr "رمضان: لا توجد وردية لها مواعيد رمضان بعد"
+
+msgid "Ramadan hours start on %1$s and end on %2$s (calculated). Check the dates in Feature Configuration if the sighting differs."
+msgstr "مواعيد رمضان تبدأ يوم %1$s وتنتهي يوم %2$s (محسوبة). راجع التواريخ في إعدادات الميزات إذا اختلفت الرؤية."
+
+msgid "Review the Ramadan dates"
+msgstr "راجع تواريخ رمضان"
+
+msgid "Ramadan hours from tomorrow"
+msgstr "مواعيد رمضان من الغد"
+
+msgid "Normal hours are back tomorrow"
+msgstr "المواعيد العادية تعود من الغد"
+
+msgid "From tomorrow your hours are %1$s – %2$s. Ramadan Kareem."
+msgstr "من الغد مواعيدك %1$s – %2$s. رمضان كريم."
+
+msgid "From tomorrow your hours are %1$s – %2$s again."
+msgstr "من الغد تعود مواعيدك %1$s – %2$s."
+
+msgid "Ramadan working hours"
+msgstr "مواعيد رمضان"
+
+msgid "In Ramadan each shift works its own Ramadan times. Lateness and early leave are measured from them; work after them is overtime when a request is approved. The pay minute value stays as the rest of the year."
+msgstr "في رمضان تعمل كل وردية بمواعيد رمضان الخاصة بها. يُحسب التأخير والانصراف المبكر منها، والعمل بعدها وقت إضافي عند الموافقة على طلبه. قيمة دقيقة الأجر تبقى كباقي السنة."
+
+msgid "Ramadan %1$d: %2$s – %3$s · %4$d days"
+msgstr "رمضان %1$d: %2$s – %3$s · %4$d يومًا"
+
+msgid "Day %1$d of %2$d"
+msgstr "اليوم %1$d من %2$d"
+
+
+
+msgid "Off: nothing changes. Once on, review the dates, choose who is excepted, and set each shift's Ramadan times in Schedule Configuration."
+msgstr "معطّلة: لا يتغير شيء. بعد التفعيل راجع التواريخ، واختر المستثنين، وحدد مواعيد رمضان لكل وردية في إعدادات الجداول."
+
+msgid "First day"
+msgstr "أول يوم"
+
+msgid "started: it cannot change"
+msgstr "بدأ: لا يمكن تغييره"
+
+msgid "A day either side of the calculation, if the sighting differs."
+msgstr "يومًا قبل الحساب أو بعده، إذا اختلفت الرؤية."
+
+msgid "Last day"
+msgstr "آخر يوم"
+
+msgid "Ramadan is 29 or 30 days; which one is known on the evening of the 29th."
+msgstr "رمضان 29 أو 30 يومًا؛ ويُعرف أيهما مساء يوم 29."
+
+msgid "Everyone has Ramadan hours, except:"
+msgstr "الجميع بمواعيد رمضان، ما عدا:"
+
+msgid "Also except a department's people:"
+msgstr "استثنِ أيضًا موظفي قسم:"
+
+msgid "Added when you save."
+msgstr "يُضافون عند الحفظ."
+
+msgid "Changes count from today. People stay excepted next year until removed."
+msgstr "التغييرات تُحسب من اليوم. يبقى المستثنون مستثنين في العام القادم حتى يُزالوا."
+
+msgid "In Ramadan"
+msgstr "في رمضان"
+
+msgid "As normal (no Ramadan times)"
+msgstr "كالعادة (بلا مواعيد رمضان)"
+
+msgid "No shift has Ramadan times yet: until one does, nothing changes."
+msgstr "لا توجد وردية لها مواعيد رمضان بعد: حتى يحدث ذلك لا يتغير شيء."
+
+msgid "Each shift's Ramadan times are set in"
+msgstr "مواعيد رمضان لكل وردية تُحدد في"
+
+msgid "Schedule Configuration → Shifts"
+msgstr "إعدادات الجداول ← الورديات"
+
+msgid "Employees are told the day before, with their own times (and on WhatsApp when it is on), and again the day before normal hours come back."
+msgstr "يُبلَّغ الموظفون قبلها بيوم بمواعيدهم (وعلى واتساب إذا كان مفعّلًا)، ومرة أخرى قبل عودة المواعيد العادية بيوم."
+
+msgid "Ramadan: the first day can move by a day either side of the calculation only. Nothing was saved."
+msgstr "رمضان: يمكن تحريك أول يوم يومًا واحدًا قبل الحساب أو بعده فقط. لم يُحفظ شيء."
+
+msgid "Ramadan: the last day can move by a day either side of the calculation only. Nothing was saved."
+msgstr "رمضان: يمكن تحريك آخر يوم يومًا واحدًا قبل الحساب أو بعده فقط. لم يُحفظ شيء."
+
+msgid "Ramadan: it is 29 or 30 days. Nothing was saved."
+msgstr "رمضان: 29 أو 30 يومًا. لم يُحفظ شيء."
+
+msgid "Ramadan: a day that has begun cannot change; only days after today can. Nothing was saved."
+msgstr "رمضان: لا يمكن تغيير يوم بدأ؛ يمكن تغيير الأيام بعد اليوم فقط. لم يُحفظ شيء."
+
+#. translators: %d: days
+msgid "Starts in %d day: review the dates"
+msgid_plural "Starts in %d days: review the dates"
+msgstr[0] "يبدأ بعد %d يوم: راجع التواريخ"
+msgstr[1] "يبدأ بعد %d يوم: راجع التواريخ"
+msgstr[2] "يبدأ بعد %d يوم: راجع التواريخ"
+msgstr[3] "يبدأ بعد %d يوم: راجع التواريخ"
+msgstr[4] "يبدأ بعد %d يوم: راجع التواريخ"
+msgstr[5] "يبدأ بعد %d يوم: راجع التواريخ"
+
+#. translators: %d: days
+msgid "Starts in %d day"
+msgid_plural "Starts in %d days"
+msgstr[0] "يبدأ بعد %d يوم"
+msgstr[1] "يبدأ بعد %d يوم"
+msgstr[2] "يبدأ بعد %d يوم"
+msgstr[3] "يبدأ بعد %d يوم"
+msgstr[4] "يبدأ بعد %d يوم"
+msgstr[5] "يبدأ بعد %d يوم"
+
+msgid "Ramadan working hours were not saved: another save of them was running. Try again."
+msgstr "لم تُحفظ مواعيد رمضان: كان هناك حفظ آخر لها جارٍ. حاول مرة أخرى."

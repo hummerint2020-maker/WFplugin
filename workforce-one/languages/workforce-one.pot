@@ -17137,3 +17137,119 @@ msgstr ""
 
 msgid "When the plugin is deleted, every Workforce One table, setting, role and Kiosk key (attendance, leave, payroll: everything) is deleted with it. This cannot be undone. Confirm that you understand to turn it on. Nothing was saved."
 msgstr ""
+
+msgid "Ramadan hours"
+msgstr ""
+
+msgid "Ramadan: review the dates"
+msgstr ""
+
+msgid "Ramadan: no shift has Ramadan times yet"
+msgstr ""
+
+msgid "Ramadan hours start on %1$s and end on %2$s (calculated). Check the dates in Feature Configuration if the sighting differs."
+msgstr ""
+
+msgid "Review the Ramadan dates"
+msgstr ""
+
+msgid "Ramadan hours from tomorrow"
+msgstr ""
+
+msgid "Normal hours are back tomorrow"
+msgstr ""
+
+msgid "From tomorrow your hours are %1$s – %2$s. Ramadan Kareem."
+msgstr ""
+
+msgid "From tomorrow your hours are %1$s – %2$s again."
+msgstr ""
+
+msgid "Ramadan working hours"
+msgstr ""
+
+msgid "In Ramadan each shift works its own Ramadan times. Lateness and early leave are measured from them; work after them is overtime when a request is approved. The pay minute value stays as the rest of the year."
+msgstr ""
+
+msgid "Ramadan %1$d: %2$s – %3$s · %4$d days"
+msgstr ""
+
+msgid "Day %1$d of %2$d"
+msgstr ""
+
+
+
+msgid "Off: nothing changes. Once on, review the dates, choose who is excepted, and set each shift's Ramadan times in Schedule Configuration."
+msgstr ""
+
+msgid "First day"
+msgstr ""
+
+msgid "started: it cannot change"
+msgstr ""
+
+msgid "A day either side of the calculation, if the sighting differs."
+msgstr ""
+
+msgid "Last day"
+msgstr ""
+
+msgid "Ramadan is 29 or 30 days; which one is known on the evening of the 29th."
+msgstr ""
+
+msgid "Everyone has Ramadan hours, except:"
+msgstr ""
+
+msgid "Also except a department's people:"
+msgstr ""
+
+msgid "Added when you save."
+msgstr ""
+
+msgid "Changes count from today. People stay excepted next year until removed."
+msgstr ""
+
+msgid "In Ramadan"
+msgstr ""
+
+msgid "As normal (no Ramadan times)"
+msgstr ""
+
+msgid "No shift has Ramadan times yet: until one does, nothing changes."
+msgstr ""
+
+msgid "Each shift's Ramadan times are set in"
+msgstr ""
+
+msgid "Schedule Configuration → Shifts"
+msgstr ""
+
+msgid "Employees are told the day before, with their own times (and on WhatsApp when it is on), and again the day before normal hours come back."
+msgstr ""
+
+msgid "Ramadan: the first day can move by a day either side of the calculation only. Nothing was saved."
+msgstr ""
+
+msgid "Ramadan: the last day can move by a day either side of the calculation only. Nothing was saved."
+msgstr ""
+
+msgid "Ramadan: it is 29 or 30 days. Nothing was saved."
+msgstr ""
+
+msgid "Ramadan: a day that has begun cannot change; only days after today can. Nothing was saved."
+msgstr ""
+
+#. translators: %d: days
+msgid "Starts in %d day: review the dates"
+msgid_plural "Starts in %d days: review the dates"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: days
+msgid "Starts in %d day"
+msgid_plural "Starts in %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Ramadan working hours were not saved: another save of them was running. Try again."
+msgstr ""

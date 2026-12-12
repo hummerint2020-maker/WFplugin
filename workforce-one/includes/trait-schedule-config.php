@@ -43,6 +43,8 @@ trait EWS_Schedule_Config_Trait {
             'notice'=>ConfigRules::noticeMessage(sanitize_key($_GET['schedule_notice']??'')),
             'error'=>isset($_GET['schedule_error'])?ConfigRules::errorMessage(sanitize_key($_GET['schedule_error'])):null,
             'post_url'=>admin_url('admin-post.php'),
+            // Ramadan working hours (3.31.186): each shift's Ramadan times, shown only while it is on.
+            'ramadan'=>$this->ramadan_on()?$this->ramadan_times_now():null,
         ]);
     }
 
@@ -55,6 +57,7 @@ trait EWS_Schedule_Config_Trait {
         $absent=isset($_POST['absent_after'])?ConfigRules::absentAfterMinutes($_POST['absent_after']):null;
         // Every check first, so a refused change saves nothing (3.31.116: grace and overnight were saved before the day was checked).
         if($error=ConfigRules::hoursError($start,$end,$overnight))$this->schedule_config_redirect(['schedule_error'=>$error]);
+        $ramadan=$this->ramadan_times_posted([0]);
         // The new times count from a day (today by default); the days before keep the old ones (3.31.108).
         $from=$this->shift_times_from();
         if($from===null)$this->schedule_config_redirect(['schedule_error'=>'times_from']);
@@ -76,6 +79,7 @@ trait EWS_Schedule_Config_Trait {
             update_option('ews_grace_period',$grace,false);
         }
         if($absent!==null)update_option('ews_absent_after_minutes',$absent,false);
+        if($ramadan!==null)$this->ramadan_times_save($ramadan);
         $this->invalidate_working_hours_runtime_cache();
         $this->audit('working_hours_update','settings',0,$start.' - '.$end.' · grace '.$grace.' · overnight '.($overnight?'on':'off').($changed?' · from '.$from:''));
         $this->schedule_config_redirect(['schedule_notice'=>'hours_saved']);
@@ -101,6 +105,7 @@ trait EWS_Schedule_Config_Trait {
         if($error)$this->schedule_config_redirect(['schedule_error'=>$error]);
         foreach($clean as &$shift)$shift['name']=sanitize_text_field($shift['name']);
         unset($shift);
+        $ramadan=$this->ramadan_times_posted(array_values(array_intersect($stored,array_map('intval',array_column($clean,'id')))));
         // Each shift as saved (the option, which may hold a change saved for a later day) and as it counts on $from (3.31.116).
         $live=[];$on=[];
         foreach($clean as $c){$id=(int)$c['id'];$v=$this->shift_saved($id);if($v){$live[$id]=$v;$on[$id]=$this->shift_times_on($id,$from)?:$v;}}
@@ -119,6 +124,7 @@ trait EWS_Schedule_Config_Trait {
         // Shifts whose times changed get them from $from; the days before keep the old ones (3.31.108).
         $changed=$this->shift_versions_record($live,$on,$posted,$from);
         update_option('ews_shifts_highest_id',max(array_merge([$highest],array_column($clean,'id'))),false);
+        if($ramadan!==null)$this->ramadan_times_save($ramadan);
         $this->invalidate_schedule_runtime_cache();
         $this->audit('shifts_update','settings',0,'Shifts updated'.($changed?' · new times for '.$changed.' shift(s) from '.$from:''));
         $this->schedule_config_redirect(['schedule_notice'=>'shifts_saved']);

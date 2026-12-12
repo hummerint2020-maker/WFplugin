@@ -152,6 +152,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_features_sections.py "$S"
       - name: Feature Configuration's new layout over HTTP (off by default, the switch, a form per card with its own fields, nothing changed by an untouched card, view-only cards)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_features_tabs.py "$S"
+      - name: Ramadan working hours (off changes nothing, the switch, Ramadan times, exceptions, the dates, the chip, the day-before notices)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_ramadan.py "$S"
       - name: Employees page behaviour tests
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_employees.py "$S"
       - name: Sign In / Out Report behaviour tests
