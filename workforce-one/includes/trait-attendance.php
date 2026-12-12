@@ -16,7 +16,7 @@ trait EWS_Attendance_Trait {
      * @return array{0:?float,1:?float,2:?float,3:?int}
      */
     private function posted_device_location(){
-            $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]:null;}; // phpcs:ignore WordPress.Security.NonceVerification -- the callers check the nonce
+            $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]:null;}; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- the callers check the nonce; only a number is kept
             $lat=$num('latitude');$lng=$num('longitude');$acc=$num('accuracy');$ts=$num('location_timestamp');
             return [$lat!==null?(float)$lat:null,$lng!==null?(float)$lng:null,$acc!==null?(float)$acc:null,$ts!==null?(int)$ts:null];
         }
@@ -70,7 +70,7 @@ trait EWS_Attendance_Trait {
             $type=sanitize_key($_POST['event_type']??'');
             if(!in_array($type,['sign_in','sign_out'],true))wp_die('Invalid event.');
             check_admin_referer('ews_time_event_'.$type);
-            $this->record_time_event($type,['face_ok'=>$this->face_consume_token(wp_unslash($_POST['face_token']??''))]);
+            $this->record_time_event($type,['face_ok'=>$this->face_consume_token(wp_unslash($_POST['face_token']??''))]); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a token compared with the stored one
         }
 
     /*
@@ -92,7 +92,7 @@ trait EWS_Attendance_Trait {
             if(!$r->ok){
                 $message=$this->attendance_error_message($r,$cmd->type);
                 $this->evidence_refused($cmd->type,$cmd,$r,$message);   // kept with its reason when turned on (3.31.92)
-                $this->redirect(['ews_view'=>'time','time_error'=>rawurlencode($message)]);return;
+                $this->redirect(['ews_view'=>'time']+$this->flash_args('time_error',$message));return;
             }
             // The photo of the face check that allowed it, when kept (3.31.92).
             $photo=$cmd->faceOk?$this->face_photo_take():null;
@@ -101,7 +101,7 @@ trait EWS_Attendance_Trait {
             $success=$type==='sign_in'&&$classification==='Late Arrival'?__('Late Arrival recorded successfully.','workforce-one'):($type==='sign_out'?__('Sign Out recorded successfully.','workforce-one'):__('Sign In recorded successfully.','workforce-one'));
             // At another of their branches than the one planned for today (3.31.72): say so; the manager sees it too.
             if(($r->details['branch_flag']??'')===\WorkforceOne\Attendance\BranchRules::OTHER){$l=$this->branch_locations()[(int)($r->details['branch_id']??0)]??null;if($l)$success.=' '.sprintf(/* translators: %s: branch */__('You were at %s, not the branch planned for today; your manager will see this.','workforce-one'),(string)$l->name);}
-            $this->redirect(['ews_view'=>'time','time_success'=>rawurlencode($success)]);
+            $this->redirect(['ews_view'=>'time']+$this->flash_args('time_success',$success));
         }
 
     /** The Web message for an AttendanceService failure on Sign In / Sign Out (the texts of 3.31.45). */
@@ -250,7 +250,7 @@ trait EWS_Attendance_Trait {
              *
              * Keep the legacy full-grid path below as a no-JavaScript fallback.
              */
-            $changes_raw=isset($_POST['att_changes_json'])?wp_unslash($_POST['att_changes_json']):'';
+            $changes_raw=isset($_POST['att_changes_json'])?wp_unslash($_POST['att_changes_json']):''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, each change is validated below
             $changes=[];
             $use_concurrent_grid=($changes_raw!=='');
             if($use_concurrent_grid){
@@ -344,7 +344,7 @@ trait EWS_Attendance_Trait {
                  * Legacy fallback for clients without the new JS payload.
                  * Modern Attendance pages always use the concurrent path.
                  */
-                $grid=$_POST['att']??[];
+                $grid=wp_unslash($_POST['att']??[]);   // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each cell is sanitized below: statuses with sanitize_text_field and the list, notes with sanitize_textarea_field (keeps their line breaks)
                 if(!is_array($grid))$grid=[];
                 /*
                  * Desktop and mobile render the same schedule twice in one form.
@@ -352,8 +352,8 @@ trait EWS_Attendance_Trait {
                  * never let it overwrite desktop edits. On mobile, the JS syncs the
                  * visible mobile values into att[...] before submit.
                  */
-                if(($_POST['attendance_client']??'desktop')==='mobile'){
-                    $mobile_grid=$_POST['mobile_att']??[];
+                if('mobile'===sanitize_key(wp_unslash($_POST['attendance_client']??'desktop'))){
+                    $mobile_grid=wp_unslash($_POST['mobile_att']??[]);   // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each cell is sanitized below: statuses with sanitize_text_field and the list, notes with sanitize_textarea_field (keeps their line breaks)
                     if(is_array($mobile_grid)){
                         foreach($mobile_grid as $eid=>$days){
                             if(!isset($grid[$eid])||!is_array($grid[$eid]))$grid[$eid]=[];
@@ -406,7 +406,7 @@ trait EWS_Attendance_Trait {
             $this->redirect($args);
         }
 
-    public function att_single(){if(!$this->can('ews_manage_attendance'))wp_die('Access denied');check_admin_referer('ews31_att_single');$eid=absint($_POST['employee_id']);$d=sanitize_text_field(wp_unslash($_POST['work_date']));$s=sanitize_text_field(wp_unslash($_POST['status']));$n=sanitize_textarea_field(wp_unslash($_POST['note']??''));if(!$eid||!$this->valid_date($d)||!in_array($s,$this->statuses(),true))wp_die('Invalid attendance.');if(!$this->employee_attendance_enabled($eid))wp_die('Attendance tracking is disabled for this employee.');if(!$this->department_scope_allows_employee($eid))wp_die('You cannot manage attendance outside your Department.');$lock=$this->week_lock_refusal($d);if($lock==='locked'){$this->week_lock_audit_refused(1,'single');wp_die(esc_html__('This week is final. To change a day, ask HR.','workforce-one'));}if($this->leave_held_days([$eid],$d,$d)){$this->leave_held_audit('single',[$eid.' '.$d]);wp_die(esc_html__('This day is an approved leave. A manager cannot change it; HR records a return from leave.','workforce-one'));}$old=$lock==='override'?$this->schedule_for_employee_date($eid,$d):null;$id=$this->save_att($eid,$d,$s,$n);$this->audit('attendance_single','schedule',$id,$d.' => '.$s);if($lock==='override')$this->week_lock_audit_edit($eid,$d,'single',$old?(string)$old->status:'',$s);$this->redirect(['ews_view'=>'attendance','saved'=>1]);}
+    public function att_single(){if(!$this->can('ews_manage_attendance'))wp_die('Access denied');check_admin_referer('ews31_att_single');$eid=absint($_POST['employee_id']??0);$d=sanitize_text_field(wp_unslash($_POST['work_date']??''));$s=sanitize_text_field(wp_unslash($_POST['status']??''));$n=sanitize_textarea_field(wp_unslash($_POST['note']??''));if(!$eid||!$this->valid_date($d)||!in_array($s,$this->statuses(),true))wp_die('Invalid attendance.');if(!$this->employee_attendance_enabled($eid))wp_die('Attendance tracking is disabled for this employee.');if(!$this->department_scope_allows_employee($eid))wp_die('You cannot manage attendance outside your Department.');$lock=$this->week_lock_refusal($d);if($lock==='locked'){$this->week_lock_audit_refused(1,'single');wp_die(esc_html__('This week is final. To change a day, ask HR.','workforce-one'));}if($this->leave_held_days([$eid],$d,$d)){$this->leave_held_audit('single',[$eid.' '.$d]);wp_die(esc_html__('This day is an approved leave. A manager cannot change it; HR records a return from leave.','workforce-one'));}$old=$lock==='override'?$this->schedule_for_employee_date($eid,$d):null;$id=$this->save_att($eid,$d,$s,$n);$this->audit('attendance_single','schedule',$id,$d.' => '.$s);if($lock==='override')$this->week_lock_audit_edit($eid,$d,'single',$old?(string)$old->status:'',$s);$this->redirect(['ews_view'=>'attendance','saved'=>1]);}
 
     /*
      * Parse and validate an attendance CSV (columns: domain_name, work_date, status, note —
@@ -467,9 +467,10 @@ trait EWS_Attendance_Trait {
             return ['rows'=>$rows];
         }
 
-    public function att_preview(){if(!$this->can('ews_manage_attendance'))wp_die('Access denied');check_admin_referer('ews31_att_preview');if(empty($_FILES['attendance_csv']['tmp_name']))wp_die('CSV required.');$p=$this->parse_csv($_FILES['attendance_csv']['tmp_name']);if(isset($p['error']))wp_die(esc_html($p['error']));$t=wp_generate_uuid4();set_transient('ews31_preview_'.$t.'_'.get_current_user_id(),$p['rows'],15*MINUTE_IN_SECONDS);$this->redirect(['ews_view'=>'attendance','preview'=>$t]);}
+    public function att_preview(){if(!$this->can('ews_manage_attendance'))wp_die('Access denied');check_admin_referer('ews31_att_preview');if(empty($_FILES['attendance_csv']['tmp_name']))wp_die('CSV required.');$p=$this->parse_csv($_FILES['attendance_csv']['tmp_name']); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the uploaded file's path; every row is validated
+            if(isset($p['error']))wp_die(esc_html($p['error']));$t=wp_generate_uuid4();set_transient('ews31_preview_'.$t.'_'.get_current_user_id(),$p['rows'],15*MINUTE_IN_SECONDS);$this->redirect(['ews_view'=>'attendance','preview'=>$t]);}
 
-    public function att_import(){if(!$this->can('ews_manage_attendance'))wp_die('Access denied');check_admin_referer('ews31_att_import');$t=sanitize_text_field(wp_unslash($_POST['token']));$rows=get_transient('ews31_preview_'.$t.'_'.get_current_user_id());if(!is_array($rows))wp_die('Preview expired.');$ok=0;$bad=0;$locked=0;$on_leave=[];
+    public function att_import(){if(!$this->can('ews_manage_attendance'))wp_die('Access denied');check_admin_referer('ews31_att_import');$t=sanitize_text_field(wp_unslash($_POST['token']??''));$rows=get_transient('ews31_preview_'.$t.'_'.get_current_user_id());if(!is_array($rows))wp_die('Preview expired.');$ok=0;$bad=0;$locked=0;$on_leave=[];
             // Leave return (3.31.161): read again, a leave may have been approved since the preview.
             $valid=array_filter($rows,function($x){return !empty($x['valid']);});$ds=array_column($valid,'normalized_date');
             $held=$valid?$this->leave_held_days(array_map('intval',array_column($valid,'eid')),min($ds),max($ds)):[];

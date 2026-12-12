@@ -265,7 +265,7 @@ trait EWS_Payroll_Trait {
         $emp=$eid?$this->people_employee($eid):null;
         if(!$month||!$emp)$this->payroll_redirect(['payroll_error'=>'employee']);
         if($this->payroll_run($month))$this->payroll_redirect($back+['payroll_error'=>'closed']);
-        [$adj,$error]=PayRules::adjustment(['kind'=>(string)($_POST['kind']??''),'amount'=>(string)($_POST['amount']??''),'reason'=>sanitize_text_field(wp_unslash((string)($_POST['reason']??'')))]);
+        [$adj,$error]=PayRules::adjustment(['kind'=>(string)wp_unslash($_POST['kind']??''),'amount'=>(string)wp_unslash($_POST['amount']??''),'reason'=>sanitize_text_field(wp_unslash((string)($_POST['reason']??'')))]);   // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PayRules::adjustment() checks the kind against its list and parses the amount, exactly as before
         if($error)$this->payroll_redirect($back+['payroll_error'=>$error]);
         $wpdb->insert($this->payroll_tables()['adjustments'],['employee_id'=>$eid,'month'=>$month,'kind'=>$adj['kind'],'amount'=>$adj['amount'],'reason'=>$adj['reason'],'created_by'=>get_current_user_id(),'created_at'=>current_time('mysql')],['%d','%s','%s','%f','%s','%d','%s']);
         $this->audit('pay_adjustment_added','employee',$eid,$emp->name.' '.$month.': '.($adj['kind']==='bonus'?'bonus':'deduction').' — '.$adj['reason']);

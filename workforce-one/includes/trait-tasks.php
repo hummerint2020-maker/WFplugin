@@ -129,7 +129,7 @@ trait EWS_Tasks_Trait {
         $remind=isset($_POST['remind_minutes'])&&$_POST['remind_minutes']!==''?(int)$_POST['remind_minutes']:-1;
         $kind=sanitize_key($_POST['assign_kind']??'');
         $team_id=absint($_POST['team_id']??0);
-        $team_mode=in_array($_POST['team_mode']??'',\WorkforceOne\Settings\TaskSettings::TEAM_MODES,true)?(string)$_POST['team_mode']:$cfg['team_mode'];
+        $team_mode=sanitize_key(wp_unslash($_POST['team_mode']??''));if(!in_array($team_mode,\WorkforceOne\Settings\TaskSettings::TEAM_MODES,true))$team_mode=$cfg['team_mode'];
         if($title==='')$this->tasks_redirect(['task_error'=>'title']);
         if(!$id && !$manage && !$cfg['personal'])$this->tasks_redirect(['task_error'=>'personal']);
         if(!in_array($priority,$this->task_allowed_priorities(),true))$priority='normal';

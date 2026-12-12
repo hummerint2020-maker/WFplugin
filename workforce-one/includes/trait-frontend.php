@@ -158,7 +158,7 @@ trait EWS_Frontend_Trait {
             private function app_view_dropped_keys($view){
             $keys=[
                 'leave_error','leave_sent','leave_done','leave_cancel_sent','leave_cancel_error',
-                'early_error','time_success','time_error','break_success','break_error','overtime_sent','overtime_error','saved','imported','grid_saved',
+                'early_error','time_success','time_error','break_success','break_error','ews_note_sig','overtime_sent','overtime_error','saved','imported','grid_saved',
                 'time_reset','time_saved','swap_error','swap_sent','swap_done','vacation_sent','vacation_error','vacation_done','vacation_rejected','profile_updated','profile_error','password_updated','password_error',
                 'cx','cx_date','dw_open'
             ];
@@ -239,11 +239,10 @@ trait EWS_Frontend_Trait {
                 'overtime_rejected'=>['success',__('Overtime Rejected','workforce-one'),__('The overtime request has been rejected.','workforce-one')],
             ];
             foreach($map as $key=>$v){if(isset($_GET[$key]))return $this->ux_modal($v[1],$v[2],$v[0]);}
-            // phpcs:enable WordPress.Security.NonceVerification.Recommended -- the next lines show text from the URL, which batch 3 leaves for its own fix
-            if(isset($_GET['time_error']))return $this->ux_modal(__('Attendance Action Not Completed','workforce-one'),rawurldecode(sanitize_text_field(wp_unslash($_GET['time_error']))),'error');
-            if(isset($_GET['break_error']))return $this->ux_modal(__('Break Action Not Completed','workforce-one'),rawurldecode(sanitize_text_field(wp_unslash($_GET['break_error']))),'error');
-            if(isset($_GET['break_success']))return $this->ux_modal(__('Break Updated','workforce-one'),rawurldecode(sanitize_text_field(wp_unslash($_GET['break_success']))),'success');
-            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
+            // The text of these three comes in the address; it is shown only when this site signed it for this person (3.31.188).
+            if(($n=$this->flash_text('time_error'))!=='')return $this->ux_modal(__('Attendance Action Not Completed','workforce-one'),$n,'error');
+            if(($n=$this->flash_text('break_error'))!=='')return $this->ux_modal(__('Break Action Not Completed','workforce-one'),$n,'error');
+            if(($n=$this->flash_text('break_success'))!=='')return $this->ux_modal(__('Break Updated','workforce-one'),$n,'success');
             if(isset($_GET['overtime_error'])){
                 $m=['self'=>__('You cannot decide your own request. Another approver must.','workforce-one'),'disabled'=>__('Overtime Requests are currently disabled.','workforce-one'),'access'=>__('You do not have permission to perform this action.','workforce-one'),'invalid'=>__('Please review the overtime request and try again.','workforce-one'),'not_found'=>__('The overtime request could not be found.','workforce-one'),'save'=>__('The overtime request could not be updated. Please try again.','workforce-one'),'employee'=>__('Your account is not linked to an active employee.','workforce-one'),'date'=>__('Please select a valid future date.','workforce-one'),'time'=>__('Please enter a valid overtime time range.','workforce-one'),'reason'=>__('Please enter a reason for the overtime request.','workforce-one'),'overlap'=>__('The requested overtime overlaps another overtime request.','workforce-one'),'busy'=>__('Another request of yours is being saved. Try again in a moment.','workforce-one'),'note'=>__('Write why you reject it, then reject it again.','workforce-one'),'moved'=>__('This request moved to another approval level since you opened the page, so nothing was changed. Open it again to see where it is.','workforce-one')];
                 return $this->ux_modal(__('Overtime Action Not Completed','workforce-one'),$m[sanitize_key($_GET['overtime_error'])]??__('Please review the overtime request and try again.','workforce-one'),'error');
@@ -281,7 +280,7 @@ trait EWS_Frontend_Trait {
             // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
         private function ux_clean_url(){
-            $url=remove_query_arg(['leave_error','leave_sent','leave_done','leave_cancel_sent','early_error','time_success','time_error','break_success','break_error','overtime_sent','overtime_error','saved','imported','grid_saved','time_reset','time_saved']);
+            $url=remove_query_arg(['leave_error','leave_sent','leave_done','leave_cancel_sent','early_error','time_success','time_error','break_success','break_error','ews_note_sig','overtime_sent','overtime_error','saved','imported','grid_saved','time_reset','time_saved']);
             return $url;
         }
         private function frontend_confirmation_config(){
@@ -693,6 +692,8 @@ trait EWS_Frontend_Trait {
             return $this->render_template('app/time',compact('emp','sch','ev','working','today','sign_in_open','hours','grace_period','face_signin_enabled','requires_location','break_data','branch_today',
                 'signin_bounds','hours_start_label','hours_end_label','sign_in_status_label','face_enrolled','face_settings','face_vendor_url','qr_enabled','presence_enabled','presence_url',
                 'clock_state','clock_progress','signed_in_at','picture','initials')+['corrections_html'=>$this->cx_time_panel($emp),
+                // The result of the last Sign In / Out, only when this site signed it (3.31.188).
+                'time_success_note'=>$this->flash_text('time_success'),'time_error_note'=>$this->flash_text('time_error'),
                 // A photo is kept with each face check (3.31.92): the camera screen says so.
                 'face_photo_days'=>$this->face_photo_enabled()?(int)$this->evidence_settings()['photo_days']:0,
                 'face_photo_viewers'=>$this->evidence_settings()['photo_viewers']]);
@@ -709,7 +710,7 @@ trait EWS_Frontend_Trait {
             $u=remove_query_arg(['preview','time_success','time_error','time_reset','time_saved',
                 'saved','imported','rejected','grid_saved','grid_skipped','grid_invalid','grid_conflict','grid_locked','grid_leave',
                 'leave_sent','leave_error','leave_done','leave_cancel_sent','early_error',
-                'break_success','break_error','overtime_sent','overtime_error','overtime_done','overtime_rejected',
+                'break_success','break_error','ews_note_sig','overtime_sent','overtime_error','overtime_done','overtime_rejected',
                 'swap_error','swap_sent','swap_done','sc_sent','sc_error',
                 'vacation_sent','vacation_error','vacation_done','vacation_rejected'], $u);
             wp_safe_redirect(add_query_arg($args,$u));exit;

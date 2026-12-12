@@ -39,7 +39,7 @@ trait EWS_Engagement_Admin_Trait {
             'cfg'=>$this->smart_nudge_settings(),
             'items'=>['tasks'=>'Task reminder — tasks due today or overdue.','leave'=>'Leave reminder — pending leave requests awaiting a decision.','schedule'=>'Schedule reminder — tomorrow\'s planned schedule.'],
             'last_run'=>(int)$this->option('ews_smart_nudges_last_run'),'last_result'=>$parts,
-            'notice'=>($_GET['nudges_notice']??'')==='saved'?'Smart Nudge settings saved.':null,
+            'notice'=>'saved'===sanitize_key(wp_unslash($_GET['nudges_notice']??''))?'Smart Nudge settings saved.':null,
             'test_ok'=>$test===''?null:$test==='test_sent',
             'post_url'=>admin_url('admin-post.php'),
         ]);
@@ -74,8 +74,8 @@ trait EWS_Engagement_Admin_Trait {
         foreach($employees as $e)if(!empty($saved[(int)$e->id]['birthday'])||!empty($saved[(int)$e->id]['join_date']))$configured++;
         $this->print_template('admin/moments',[
             'employees'=>$employees,'saved'=>$saved,'enabled'=>(bool)(int)$this->option('ews_employee_moments_enabled'),'configured'=>$configured,
-            'notice'=>($_GET['moments_notice']??'')==='saved'?'Employee Moments settings saved.':null,
-            'error'=>($_GET['moments_error']??'')==='date'?'Nothing was saved: a date is not valid, or a birthday is in the future.':null,
+            'notice'=>'saved'===sanitize_key(wp_unslash($_GET['moments_notice']??''))?'Employee Moments settings saved.':null,
+            'error'=>'date'===sanitize_key(wp_unslash($_GET['moments_error']??''))?'Nothing was saved: a date is not valid, or a birthday is in the future.':null,
             'post_url'=>admin_url('admin-post.php'),
         ]);
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
@@ -87,7 +87,7 @@ trait EWS_Engagement_Admin_Trait {
         global $wpdb;
         $stored=$this->option('ews_employee_moments');
         $form_ids=array_map('intval',$this->people_active_ids());
-        [$clean,$error]=Moments::merge(wp_unslash($_POST['moments']??[]),is_array($stored)?$stored:[],$form_ids,current_time('Y-m-d'));
+        [$clean,$error]=Moments::merge(wp_unslash($_POST['moments']??[]),is_array($stored)?$stored:[],$form_ids,current_time('Y-m-d')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Moments::merge() validates each row
         if($error)$this->engagement_redirect('ews31-moments',['moments_error'=>$error]);
         update_option('ews_employee_moments_enabled',!empty($_POST['enabled'])?1:0,false);
         update_option('ews_employee_moments',$clean,false);
@@ -107,7 +107,7 @@ trait EWS_Engagement_Admin_Trait {
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         $this->print_template('admin/profile-settings',[
             'cfg'=>$this->employee_profile_settings(),'labels'=>$this->profile_settings_labels(),
-            'saved'=>($_GET['profile_notice']??'')==='saved','post_url'=>admin_url('admin-post.php'),
+            'saved'=>'saved'===sanitize_key(wp_unslash($_GET['profile_notice']??'')),'post_url'=>admin_url('admin-post.php'),
         ]);
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
@@ -139,7 +139,7 @@ trait EWS_Engagement_Admin_Trait {
     public function navigation_save(){
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by engagement_guard() on the first line
         $this->engagement_guard('ews31_navigation_save');
-        $posted=wp_unslash($_POST['nav']??[]);
+        $posted=wp_unslash($_POST['nav']??[]); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- labels sanitized below, the rest by Navigation::fromPost()
         if(is_array($posted))foreach($posted as $k=>$row)if(is_array($row))foreach(['label','mobile_label'] as $f)if(isset($row[$f]))$posted[$k][$f]=sanitize_text_field($row[$f]);
         update_option('ews_frontend_navigation',Navigation::fromPost($posted),false);
         $this->audit('navigation_update','settings',0,'Frontend navigation updated');

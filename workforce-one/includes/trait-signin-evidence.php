@@ -144,12 +144,12 @@ trait EWS_Signin_Evidence_Trait {
         if(!$this->attempts_enabled())wp_send_json_success(['kept'=>false,'reason'=>'off']);
         // Only the account that pressed the button (3.31.118): a note left by another account on a shared phone, or saved before
         // 3.31.118 with no account, is dropped. A 200, so the phone clears it.
-        if(!SignInEvidence::noteBelongs($_POST['user']??null,get_current_user_id()))wp_send_json_success(['kept'=>false,'reason'=>'account']);
+        if(!SignInEvidence::noteBelongs(isset($_POST['user'])?sanitize_text_field(wp_unslash($_POST['user'])):null,get_current_user_id()))wp_send_json_success(['kept'=>false,'reason'=>'account']);
         $emp=$this->current_employee();
         if(!$emp)wp_send_json_success(['kept'=>false,'reason'=>'employee']);
         $type=sanitize_key($_POST['event_type']??'');
         if(!in_array($type,['sign_in','sign_out'],true))wp_send_json_error(['reason'=>'type'],400);
-        $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]+0:null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside evidence_offline_report(), after check_ajax_referer()
+        $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]+0:null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- inside evidence_offline_report(), after check_ajax_referer(); only a number is kept
         $now=current_time('timestamp');$offset=$now-time();   // local time = Unix + offset
         $t=SignInEvidence::offlineTime((int)$num('phone_ms'),(int)$num('server_ms'),(int)$num('elapsed_ms'),time());
         if($t['at']<time()-7*DAY_IN_SECONDS)wp_send_json_success(['kept'=>false,'reason'=>'old']);

@@ -44,15 +44,15 @@ trait EWS_Employee_Admin_Trait {
             'domain_name'=>sanitize_text_field(wp_unslash($_POST['domain_name']??'')),
             'email'=>sanitize_email(wp_unslash($_POST['email']??'')),
             // The page sends "Name · #id" from a pick list (3.31.71); other callers may still send the id.
-            'wp_user_id'=>isset($_POST['wp_user_ref'])?Picker::parse((string)wp_unslash($_POST['wp_user_ref'])):absint($_POST['wp_user_id']??0),
+            'wp_user_id'=>isset($_POST['wp_user_ref'])?Picker::parse((string)wp_unslash($_POST['wp_user_ref'])):absint($_POST['wp_user_id']??0), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Picker::parse() returns an id
             'default_shift_id'=>absint($_POST['default_shift_id']??0),
-            'supervisor_id'=>isset($_POST['supervisor_employee_ref'])?Picker::parse((string)wp_unslash($_POST['supervisor_employee_ref'])):absint($_POST['supervisor_employee_id']??0),
+            'supervisor_id'=>isset($_POST['supervisor_employee_ref'])?Picker::parse((string)wp_unslash($_POST['supervisor_employee_ref'])):absint($_POST['supervisor_employee_id']??0), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Picker::parse() returns an id
             'department_id'=>absint($_POST['department_id']??0),
             'attendance_enabled'=>isset($_POST['attendance_enabled'])?1:0,
             'team_ids'=>isset($_POST['team_ids'])&&is_array($_POST['team_ids'])?array_values(array_unique(array_filter(array_map('absint',$_POST['team_ids'])))):[],
             'active'=>isset($_POST['active'])&&in_array((string)$_POST['active'],['0','1'],true)?(int)$_POST['active']:1,
             // Job title (3.31.97, organization chart); a form without the field keeps the saved one (null).
-            'job_title'=>isset($_POST['job_title'])?\WorkforceOne\Settings\OrgChartSettings::title(wp_unslash($_POST['job_title'])):null,
+            'job_title'=>isset($_POST['job_title'])?\WorkforceOne\Settings\OrgChartSettings::title(wp_unslash($_POST['job_title'])):null, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- OrgChartSettings::title() cleans it
         ];
         $this->ensure_departments_schema();$this->ensure_teams_schema();$this->ensure_approval_schema();
         return [$in,$this->services()->employees()->check($in,$in['email']!==''&&is_email($in['email']),$id,$old_department)];

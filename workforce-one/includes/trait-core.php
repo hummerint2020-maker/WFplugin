@@ -256,6 +256,29 @@ function current_employee(){
 
     private function valid_date($d){if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$d))return false;[$y,$m,$day]=array_map('intval',explode('-',$d));return checkdate($m,$day,$y);}
 
+    /*
+     * Result notes whose text travels in the address (time_success, time_error, break_success, break_error; 3.31.188).
+     * The address also carries a signature over the key, the text and the person, so a link someone else wrote
+     * cannot put its own words on this site's Sign In page. The text in the address is unchanged.
+     */
+    /** @return array<string,string> the query args for the note $key saying $text */
+    private function flash_args($key,$text){
+            $text=sanitize_text_field((string)$text);
+            return [$key=>rawurlencode($text),'ews_note_sig'=>$this->flash_sig($key,$text)];
+        }
+    private function flash_sig($key,$text){
+            return substr(wp_hash('ews_note|'.$key.'|'.$text.'|'.get_current_user_id(),'nonce'),0,20);
+        }
+    /** The note $key in this address when this site signed it for the person signed in, else ''. */
+    private function flash_text($key){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only; the signature checks where the text came from
+            if(!isset($_GET[$key],$_GET['ews_note_sig']))return '';
+            $text=sanitize_text_field(wp_unslash($_GET[$key]));
+            $sig=sanitize_key(wp_unslash($_GET['ews_note_sig']));
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
+            return $text!=='' && hash_equals($this->flash_sig($key,$text),$sig)?$text:'';
+        }
+
     /** @var string " · from WhatsApp" while a decision from WhatsApp runs (3.31.179); '' otherwise, and the row is as before. */
     private $audit_channel='';
     private function audit($a,$e,$id=0,$d=''){global $wpdb;$wpdb->insert($this->audit,['user_id'=>get_current_user_id(),'action'=>$a,'entity'=>$e,'entity_id'=>$id,'details'=>$d.$this->audit_channel,'created_at'=>current_time('mysql')]);}

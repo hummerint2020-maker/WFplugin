@@ -512,7 +512,7 @@ trait EWS_Notifications_Trait {
     public function push_subscribe(){
         if(!is_user_logged_in())wp_die('You must be logged in.');
         check_admin_referer('ews_push_subscription');
-        [$row,$err]=$this->push_parse_subscription(wp_unslash($_POST['subscription']??''));
+        [$row,$err]=$this->push_parse_subscription(wp_unslash($_POST['subscription']??'')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, push_parse_subscription() validates each field
         if(!$row)wp_die(esc_html($err),'',['response'=>400]);
         $this->ensure_push_schema();
         global $wpdb;$table=$this->push_table();
@@ -534,7 +534,7 @@ trait EWS_Notifications_Trait {
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- sent by the service worker on pushsubscriptionchange, which has no page nonce; the old endpoint, known only to the device, identifies the row
         $old=esc_url_raw(wp_unslash((string)($_POST['old_endpoint']??'')));
         if(!$old)wp_send_json_error(['reason'=>'old_endpoint'],400);
-        [$row,$err]=$this->push_parse_subscription(wp_unslash($_POST['subscription']??''));
+        [$row,$err]=$this->push_parse_subscription(wp_unslash($_POST['subscription']??'')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, push_parse_subscription() validates each field
         if(!$row)wp_send_json_error(['reason'=>$err],400);
         $this->ensure_push_schema();
         global $wpdb;$table=$this->push_table();

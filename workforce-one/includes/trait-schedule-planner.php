@@ -415,7 +415,7 @@ trait EWS_Schedule_Planner_Trait {
         $result=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$wk,$eid,$date,$status){
             $draft=$this->sp_draft_get($uid,$week);
             if(!$draft)return 'expired';
-            if((int)($_POST['rev']??0)!==(int)$draft['rev'])return 'stale'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside sp_edit_handler(), after sp_guard()
+            if(intval(wp_unslash($_POST['rev']??0))!==(int)$draft['rev'])return 'stale'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside sp_edit_handler(), after sp_guard()
             if(!PlanDraft::has($draft,$eid,$date)){
                 // A day taken out of the draft ("Not set") may come back while it is still free (review 7).
                 $in=$this->sp_input($wk,(int)$draft['attempt']);
@@ -453,7 +453,7 @@ trait EWS_Schedule_Planner_Trait {
         $this->sp_guard();
         $wk=$this->sp_posted_week();
         $uid=get_current_user_id();$week=$wk['dates'][0];
-        $rev=(int)($_POST['rev']??0);
+        $rev=intval(wp_unslash($_POST['rev']??0));
         // The draft's lock too (review 6): a change saved in another tab meanwhile is never lost by applying an older draft.
         $result=$this->ews_with_lock('sp_apply_'.$week,function()use($uid,$wk,$week,$rev){return $this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$wk,$week,$rev){
             $draft=$this->sp_draft_get($uid,$week);
@@ -496,7 +496,7 @@ trait EWS_Schedule_Planner_Trait {
         if($text===''||mb_strlen($text)>GeminiContract::MAX_SENTENCE)$this->sp_done('ai_text',0,0,$json,400);
         $draft=$this->sp_draft_get($uid,$week);
         if(!$draft)$this->sp_done('expired',0,0,$json,409);
-        if((int)($_POST['rev']??0)!==(int)$draft['rev'])$this->sp_done('stale',0,0,$json,409);
+        if(intval(wp_unslash($_POST['rev']??0))!==(int)$draft['rev'])$this->sp_done('stale',0,0,$json,409);
         $out=$this->ews_with_lock('sp_ask_'.$uid,function()use($uid,$wk,$week,$draft,$text){
             $in=$this->sp_input($wk,(int)$draft['attempt']);
             $cells=PlanDraft::statuses($draft);
@@ -609,7 +609,7 @@ trait EWS_Schedule_Planner_Trait {
         $out=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week){
             $draft=$this->sp_draft_get($uid,$week);
             if(!$draft)return 'expired';
-            if((int)($_POST['rev']??0)!==(int)$draft['rev'])return 'stale'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside the planner handler, after sp_guard()
+            if(intval(wp_unslash($_POST['rev']??0))!==(int)$draft['rev'])return 'stale'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside the planner handler, after sp_guard()
             if(!$draft['batches'])return 'chat_cleared';
             $this->sp_draft_put($uid,PlanDraft::clearBatches($draft));
             $this->audit('planner_gemini_chat_cleared','schedule',0,$week.' | '.count($draft['batches']).' messages');
@@ -631,7 +631,7 @@ trait EWS_Schedule_Planner_Trait {
         $out=$this->ews_with_lock('sp_draft_'.$uid,function()use($uid,$week,$batch){
             $draft=$this->sp_draft_get($uid,$week);
             if(!$draft)return ['expired',0];
-            if((int)($_POST['rev']??0)!==(int)$draft['rev'])return ['stale',0]; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside sp_undo_handler(), after sp_guard()
+            if(intval(wp_unslash($_POST['rev']??0))!==(int)$draft['rev'])return ['stale',0]; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside sp_undo_handler(), after sp_guard()
             $r=PlanDraft::undoBatch($draft,$batch);
             if(!$r['found'])return ['expired',0];
             $this->sp_draft_put($uid,$r['draft']);

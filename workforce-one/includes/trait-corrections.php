@@ -693,7 +693,7 @@ trait EWS_Corrections_Trait {
             if($st==='pending_hr')return $this->ux_modal(__('Request sent','workforce-one'),__('Your request went to HR for approval. You will get a notification when it is decided.','workforce-one'),'success');
             return $this->ux_modal(__('Request sent','workforce-one'),__('Your manager will review it. You will get a notification when it is decided.','workforce-one'),'success');
         }
-        $done=sanitize_key($_GET['cx_done']);
+        $done=sanitize_key($_GET['cx_done']??'');
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $m=['approved'=>[__('Approved','workforce-one'),__('The day is corrected. The original record is kept, and the correction is in the Audit Log under your name.','workforce-one')],
             'rejected'=>[__('Rejected','workforce-one'),__('The employee will see your note.','workforce-one')],

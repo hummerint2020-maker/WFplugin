@@ -271,7 +271,7 @@ trait EWS_Locations_Trait {
     public function admin_capacity_settings_save(){
             if(!$this->can('ews_manage_locations'))wp_die('Access denied');
             check_admin_referer('ews_capacity_settings_save');
-            $pct=\WorkforceOne\Reports\Capacity::warnPercent($_POST['capacity_warn_percent']??90);
+            $pct=\WorkforceOne\Reports\Capacity::warnPercent(sanitize_text_field(wp_unslash($_POST['capacity_warn_percent']??90)));
             update_option('ews_capacity_warn_percent',$pct,false);
             $this->audit('capacity_warning_saved','settings',0,$pct.'%');
             wp_safe_redirect(admin_url('admin.php?page=ews31-multi-locations&capacity_saved=1'));

@@ -464,7 +464,7 @@ trait EWS_Daily_Workers_Trait {
         if(!preg_match('/^[A-Za-z0-9]{32}\.[a-z]{3,4}$/',$key))wp_die(esc_html__('File not found.','workforce-one'),'',['response'=>404]);
         $path=$this->private_files_path('workforce-one-daily-workers',$key);
         if(!is_readable($path))wp_die(esc_html__('File not found.','workforce-one'),'',['response'=>404]);
-        if(($_GET['size']??'')==='thumb')$path=$this->dw_thumb_path($key);
+        if('thumb'===sanitize_key(wp_unslash($_GET['size']??'')))$path=$this->dw_thumb_path($key);
         $ext=strtolower((string)pathinfo($key,PATHINFO_EXTENSION));
         $all=['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'];
         Download::image((string)file_get_contents($path),$all[$ext]??'application/octet-stream',$kind.'-'.$id.'.'.$ext); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
@@ -740,9 +740,9 @@ trait EWS_Daily_Workers_Trait {
         if(!is_user_logged_in())auth_redirect();
         check_admin_referer('ews_dw_sheet');
         $site=absint($_POST['site']??0);
-        $marks=array_map(function($v){return sanitize_key((string)$v);},(array)wp_unslash($_POST['mark']??[]));
-        $extra=array_map(function($v){return sanitize_text_field((string)$v);},(array)wp_unslash($_POST['extra']??[]));
-        $r=$this->dw_save_sheet($site,array_combine(array_map('intval',array_keys($marks)),$marks)?:[],array_combine(array_map('intval',array_keys($extra)),$extra)?:[],$this->dw_position($_POST),$_FILES['photo']??null);
+        $marks=array_map(function($v){return sanitize_key((string)$v);},(array)wp_unslash($_POST['mark']??[])); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in the callback
+        $extra=array_map(function($v){return sanitize_text_field((string)$v);},(array)wp_unslash($_POST['extra']??[])); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in the callback
+        $r=$this->dw_save_sheet($site,array_combine(array_map('intval',array_keys($marks)),$marks)?:[],array_combine(array_map('intval',array_keys($extra)),$extra)?:[],$this->dw_position($_POST),$_FILES['photo']??null); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the upload is checked by dw_save_photo()
         if(isset($r['error']))$this->dw_back(['dw_error'=>$r['error']]);
         $this->dw_back(['dw_saved'=>(int)$r['id']]);
     }
@@ -1007,7 +1007,7 @@ trait EWS_Daily_Workers_Trait {
     public function dw_paid_save(){
         if(!is_user_logged_in())auth_redirect();
         check_admin_referer('ews_dw_paid');
-        $r=$this->dw_mark_paid(absint($_POST['site']??0),sanitize_text_field(wp_unslash((string)($_POST['start']??''))),$_FILES['photo']??null);
+        $r=$this->dw_mark_paid(absint($_POST['site']??0),sanitize_text_field(wp_unslash((string)($_POST['start']??''))),$_FILES['photo']??null); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the upload is checked by dw_save_photo()
         if(isset($r['error']))$this->dw_back(['dw_error'=>$r['error']],'payout');
         $this->dw_back(['dw_paid'=>(int)$r['id']],'payout');
     }
@@ -1421,8 +1421,8 @@ trait EWS_Daily_Workers_Trait {
         $r=$this->dw_save_worker($in,$id,true);
         if(isset($r['error'])){wp_safe_redirect($this->dw_admin_url(['edit'=>$id,'dw_error'=>$r['error']]));exit;}
         $id=(int)$r['id'];
-        if(!empty($_FILES['photo']) && (int)($_FILES['photo']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){
-            [$key,$e]=$this->dw_save_photo($_FILES['photo']);
+        if(!empty($_FILES['photo']) && (int)($_FILES['photo']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){ // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- an error code
+            [$key,$e]=$this->dw_save_photo($_FILES['photo']); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- dw_save_photo() checks the type, size and content
             if($e===''){$old=$this->dw_worker($id);global $wpdb;$wpdb->update($this->dw_t('workers'),['photo_key'=>$key],['id'=>$id]);if($old)$this->dw_delete_file($old->photo_key);}
         }
         $site=absint($_POST['site']??0);
@@ -1507,8 +1507,8 @@ trait EWS_Daily_Workers_Trait {
         $this->ensure_dw_schema_once();
         $site=absint($_POST['site']??0);$day=sanitize_text_field(wp_unslash((string)($_POST['day']??'')));
         $marks=[];$extra=[];
-        foreach((array)wp_unslash($_POST['mark']??[]) as $k=>$v)$marks[(int)$k]=sanitize_key((string)$v);
-        foreach((array)wp_unslash($_POST['extra']??[]) as $k=>$v)$extra[(int)$k]=sanitize_text_field((string)$v);
+        foreach((array)wp_unslash($_POST['mark']??[]) as $k=>$v)$marks[(int)$k]=sanitize_key((string)$v); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value sanitized here
+        foreach((array)wp_unslash($_POST['extra']??[]) as $k=>$v)$extra[(int)$k]=sanitize_text_field((string)$v); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value sanitized here
         $r=$this->dw_admin_set_day($site,$day,$marks,$extra,sanitize_textarea_field(wp_unslash((string)($_POST['reason']??''))));
         $args=['tab'=>'days','site'=>$site,'day'=>$day];
         $args+=isset($r['error'])?['dw_error'=>$r['error']]:['done'=>'day_saved'];
@@ -1544,7 +1544,7 @@ trait EWS_Daily_Workers_Trait {
         global $wpdb;$now=current_time('mysql');
         $valid=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT id FROM %i WHERE active=1",$this->locations)));
         $allowed=array_map('intval',wp_list_pluck(get_users(['capability__in'=>['ews_dw_foreman','ews_dw_cashier'],'fields'=>['ID']]),'ID'));
-        foreach((array)($_POST['sites']??[]) as $loc=>$row){
+        foreach((array)($_POST['sites']??[]) as $loc=>$row){ // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- each field is unslashed and sanitized by $g below
             $loc=(int)$loc;
             if(!in_array($loc,$valid,true) || !is_array($row))continue;
             $g=function($k)use($row){return sanitize_text_field(wp_unslash((string)($row[$k]??'')));};

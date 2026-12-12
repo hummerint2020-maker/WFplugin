@@ -541,7 +541,7 @@ trait EWS_Features_Trait {
      * the page's own save (3.31.185); otherwise it comes back to the section's card.
      */
     private function features_save_section($key){
-        $json=(string)($_POST['format']??'')==='json'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked below
+        $json='json'===sanitize_key(wp_unslash($_POST['format']??'')); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked below
         $sec=FeatureSections::get($key);
         $this->ews_fs=['key'=>$key,'json'=>$json,'card'=>$sec?(string)$sec['card']:''];
         if(!$this->can('ews_manage_settings'))$this->features_section_fail('section_forbidden',403,[]);
