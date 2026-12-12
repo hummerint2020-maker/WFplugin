@@ -111,6 +111,7 @@ trait EWS_Features_Trait {
             'whatsapp'=>$this->whatsapp_features_view(),   // WhatsApp notifications (3.31.178)
             'office_minimum'=>$om_tab['settings'],'om_teams'=>$this->om_admin_teams($om_tab['dept']),'om_managers'=>$this->om_admin_managers($om_tab['dept']),'om_statuses'=>$this->schedule_type_names(true),
             'om_departments'=>$om_tab['departments'],'om_dept'=>$om_tab['dept'],'om_dept_own'=>$om_tab['own'],
+            'ramadan'=>$this->ramadan_features_view(),   // Ramadan working hours (3.31.186)
             'week_lock'=>$this->week_lock_settings(),'week_lock_next'=>$this->week_lock_next(),'timezone'=>wp_timezone_string(),'week_lock_can'=>$this->week_lock_can_override(),
             // Change requests to HR (3.31.169): the waiting ones are counted only while it is on (no query while off).
             'sc'=>$this->sc_admin_view(),
@@ -209,6 +210,8 @@ trait EWS_Features_Trait {
             'whatsapp'=>$st(!empty($wa['on']),[!empty($wa['on'])&&$wa_status!==''&&$wa_status!=='ACTIVE'?__('WhatsApp: the number is not connected','workforce-one'):'']),
             'schedule_planner'=>$st(!empty($pl['on']),[!empty($pl['on'])&&empty($pl['types_ok'])?__('Schedule planner: it needs an active Office and WFH schedule type','workforce-one'):'']),
             'week_lock'=>$st($on['week_lock']),
+            'ramadan'=>$st(!empty($d['ramadan']['on']),[!empty($d['ramadan']['review'])?__('Ramadan: review the dates','workforce-one'):'',
+                !empty($d['ramadan']['on'])&&empty($d['ramadan']['any_times'])?__('Ramadan: no shift has Ramadan times yet','workforce-one'):'']),
             'schedule_change'=>$st($on['schedule_change'],[$on['schedule_change']&&!$on['my_approvals']?__('Change requests to HR: My approvals is off','workforce-one'):'']),
             'daily_workers'=>$st($on['daily_workers']),'presence'=>$st($on['presence_qr']||$on['presence_verification']),'breaks'=>$st($on['breaks']),
             'early_leave'=>$st(null),'face'=>$st($on['face']),'offline_screen'=>$st(!empty($d['offline']['enabled'])),
@@ -278,6 +281,8 @@ trait EWS_Features_Trait {
         $wa=$this->whatsapp_features_validate($post);
         // Offline mode (3.31.183): turning it on needs the Offline screen and Attendance Corrections, and makes its tables.
         $om_off=$this->offline_mode_features_validate($post);
+        // Ramadan working hours (3.31.186): only a post that carries its card (null otherwise: nothing read, nothing written).
+        $rm=$in('ramadan')?$this->ramadan_features_validate($post):null;
         // A section save asks about what goes off with it only once its values are valid (3.31.185: a post that is refused for a wrong
         // value is not asked to confirm first). Nothing has been written yet.
         if($key!=='')$this->features_section_dependents($key,$post);
@@ -508,6 +513,7 @@ trait EWS_Features_Trait {
         // Switched off here (its own switch, the week lock or My approvals): the waiting requests close and their managers are told.
         if($sc_was&&!$this->sc_enabled())$this->ews_fs_closed=(int)$this->sc_close_all('off');
         if($in('confirm'))update_option('ews_confirmation_actions',FeatureSettings::confirmActions($post['confirm_actions']??[]),false);
+        if($rm!==null)$this->ramadan_features_save($rm);
         if($key!=='')return;   // a section save: its own audit rows and answer (features_save_section)
 
         $state=function($on){return $on?'enabled':'disabled';};
@@ -668,6 +674,8 @@ trait EWS_Features_Trait {
             // As the database gives it back (review): right after update_option() the cache holds true / 1, a later request reads "1".
             if(is_bool($v[$o]))$v[$o]=$v[$o]?'1':'';
             elseif(is_int($v[$o])||is_float($v[$o]))$v[$o]=(string)$v[$o];
+            // Ramadan (3.31.186): what the card edits (the year's days, the people excepted), so the daily check never looks like an edit.
+            if($o==='ews_ramadan'){[,$ry]=$this->ramadan_current();$re=[];foreach($this->ramadan_state()['except'] as $eid=>$r)if(\WorkforceOne\Schedule\RamadanRules::excepted([(int)$eid=>$r],(int)$eid,current_time('Y-m-d')))$re[]=(int)$eid;$v[$o]=[(string)$ry['first'],(string)$ry['last'],$re];continue;}
             if($o==='ews_signin_evidence'){
                 $part=$key==='face'?\WorkforceOne\Settings\SignInEvidence::PHOTO_KEYS:\WorkforceOne\Settings\SignInEvidence::ATTEMPT_KEYS;
                 $v[$o]=array_intersect_key(\WorkforceOne\Settings\SignInEvidence::config($v[$o]),array_flip($part));

@@ -101,6 +101,8 @@ trait EWS_Payroll_Trait {
     /** Minutes of an employee's working day: shift length less the allowed break (as the reports count it). */
     private function payroll_day_minutes($employee_id,$date=''){
         $h=$this->working_hours($employee_id,$date);   // the shift of that month (3.31.108), not of today
+        // Ramadan working hours (owner Q3): the minute value comes from the normal shift all year, not the shorter Ramadan day.
+        if(!empty($h['ramadan'])){$h['start']=$h['base_start'];$h['end']=$h['base_end'];}
         $s=strtotime('1970-01-01 '.$h['start'].':00');$e=strtotime('1970-01-01 '.$h['end'].':00');
         if($s===false||$e===false)return 480;
         if($e<=$s)$e+=86400;
