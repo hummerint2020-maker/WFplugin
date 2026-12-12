@@ -240,8 +240,10 @@ trait EWS_Payroll_Trait {
     }
 
     private function payroll_month_post(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- called only from payroll_adjust_save(), payroll_close() and payroll_reopen(), after check_admin_referer()
         $m=sanitize_text_field(wp_unslash($_POST['month']??''));
         return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$m)?$m:'';
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function payroll_adjust_save(){

@@ -155,7 +155,7 @@ trait EWS_Time_Report_Trait {
         $event_at=ManualRecordRules::eventAt(sanitize_text_field(wp_unslash($_POST['event_at']??'')));
         $date_valid=$this->valid_date($work_date);
         $back=['start'=>$date_valid?$work_date:current_time('Y-m-d')];$back['end']=$back['start'];
-        $num=function($key){$v=sanitize_text_field(wp_unslash($_POST[$key]??''));return ($v!==''&&is_numeric($v))?(float)$v:null;};
+        $num=function($key){$v=sanitize_text_field(wp_unslash($_POST[$key]??''));return ($v!==''&&is_numeric($v))?(float)$v:null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside admin_time_save(), after check_admin_referer()
         $lat=$num('latitude');$lng=$num('longitude');$acc=$num('accuracy');
         // The checks, the geofence and the write: ManualRecordService, in the order they always ran.
         $r=$this->services()->manualRecords()->save($id,$employee_id,$work_date,$type,$event_at,$date_valid,$lat,$lng,$acc,$this->time_event_label($type),get_current_user_id());

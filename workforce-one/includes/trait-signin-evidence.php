@@ -147,7 +147,7 @@ trait EWS_Signin_Evidence_Trait {
         if(!$emp)wp_send_json_success(['kept'=>false,'reason'=>'employee']);
         $type=sanitize_key($_POST['event_type']??'');
         if(!in_array($type,['sign_in','sign_out'],true))wp_send_json_error(['reason'=>'type'],400);
-        $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]+0:null;};
+        $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]+0:null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside evidence_offline_report(), after check_ajax_referer()
         $now=current_time('timestamp');$offset=$now-time();   // local time = Unix + offset
         $t=SignInEvidence::offlineTime((int)$num('phone_ms'),(int)$num('server_ms'),(int)$num('elapsed_ms'),time());
         if($t['at']<time()-7*DAY_IN_SECONDS)wp_send_json_success(['kept'=>false,'reason'=>'old']);

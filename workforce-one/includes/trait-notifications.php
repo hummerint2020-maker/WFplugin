@@ -527,6 +527,7 @@ trait EWS_Notifications_Trait {
      * subscription the next time it is opened.
      */
     public function push_resubscribe(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- sent by the service worker on pushsubscriptionchange, which has no page nonce; the old endpoint, known only to the device, identifies the row
         $old=esc_url_raw(wp_unslash((string)($_POST['old_endpoint']??'')));
         if(!$old)wp_send_json_error(['reason'=>'old_endpoint'],400);
         [$row,$err]=$this->push_parse_subscription(wp_unslash($_POST['subscription']??''));
@@ -539,6 +540,7 @@ trait EWS_Notifications_Trait {
         $wpdb->query($wpdb->prepare("DELETE FROM {$table} WHERE endpoint_hash=%s AND id<>%d",$row['endpoint_hash'],(int)$dev->id));
         $wpdb->update($table,$row,['id'=>(int)$dev->id]);
         wp_send_json_success(['subscribed'=>true]);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /** How many devices the signed-in user has for push (the app re-saves its subscription when 0). */

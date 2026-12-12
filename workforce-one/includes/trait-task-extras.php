@@ -98,6 +98,7 @@ trait EWS_Task_Extras_Trait {
     /* ------------------------------------------------------------------ checklist */
 
     public function task_item_add(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the id names the nonce that task_guard() checks on the same line
         $id=absint($_POST['task_id']??0);$this->task_guard('ews_task_item_'.$id);
         $t=$this->task_get($id);
         if(!$this->task_settings()['checklist'] || !$this->task_can_work($t))wp_die(esc_html__('Access denied','workforce-one'));
@@ -108,9 +109,11 @@ trait EWS_Task_Extras_Trait {
         $wpdb->insert($it,['task_id'=>$id,'title'=>mb_substr($title,0,255),'done'=>0,'position'=>$pos+1]);
         $this->task_log($id,'item_add',$title);
         $this->task_back($id);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function task_item_toggle(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the id names the nonce that task_guard() checks on the same line
         $item_id=absint($_POST['item_id']??0);$this->task_guard('ews_task_item_toggle_'.$item_id);
         global $wpdb;$it=$wpdb->prefix.'ews_task_items';
         $item=$wpdb->get_row($wpdb->prepare("SELECT * FROM $it WHERE id=%d",$item_id));
@@ -120,9 +123,11 @@ trait EWS_Task_Extras_Trait {
         $wpdb->update($it,['done'=>$done,'done_by'=>$done?get_current_user_id():null,'done_at'=>$done?current_time('mysql'):null],['id'=>$item_id]);
         $this->task_log((int)$item->task_id,$done?'item_done':'item_undone',(string)$item->title);
         $this->task_back((int)$item->task_id);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function task_item_delete(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the id names the nonce that task_guard() checks on the same line
         $item_id=absint($_POST['item_id']??0);$this->task_guard('ews_task_item_delete_'.$item_id);
         global $wpdb;$it=$wpdb->prefix.'ews_task_items';
         $item=$wpdb->get_row($wpdb->prepare("SELECT * FROM $it WHERE id=%d",$item_id));
@@ -131,6 +136,7 @@ trait EWS_Task_Extras_Trait {
         $wpdb->delete($it,['id'=>$item_id]);
         $this->task_log((int)$item->task_id,'item_delete',(string)$item->title);
         $this->task_back((int)$item->task_id);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /* ------------------------------------------------------------------ comments and files */
@@ -149,6 +155,7 @@ trait EWS_Task_Extras_Trait {
     }
 
     public function task_comment(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the id names the nonce that task_guard() checks on the same line
         $id=absint($_POST['task_id']??0);$this->task_guard('ews_task_comment_'.$id);
         $s=$this->task_settings();$t=$this->task_get($id);
         if(!$s['comments'] || !$this->task_can_view($t))wp_die(esc_html__('Access denied','workforce-one'));
@@ -175,6 +182,7 @@ trait EWS_Task_Extras_Trait {
             foreach($this->task_people($t,get_current_user_id()) as $u)$this->task_notify_user($u,__('New comment on a task','workforce-one'),sprintf(/* translators: 1: person, 2: task title */__('%1$s commented on %2$s.','workforce-one'),esc_html($who),'<strong>'.esc_html($t->title).'</strong>'),$id);
         }
         $this->task_back($id);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /** A comment's file, for people who may see the task. */
@@ -194,6 +202,7 @@ trait EWS_Task_Extras_Trait {
     /* ------------------------------------------------------------------ team tasks: take one */
 
     public function task_take(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the id names the nonce that task_guard() checks on the same line
         $id=absint($_POST['task_id']??0);$this->task_guard('ews_task_take_'.$id);
         $t=$this->task_get($id);$emp=$this->current_employee();
         if(!$t || !$emp || !$this->task_is_pool($t) || !in_array((int)$t->team_id,$this->task_my_team_ids(),true))$this->task_back($id,['task_error'=>'taken']);
@@ -203,11 +212,13 @@ trait EWS_Task_Extras_Trait {
         $this->task_log($id,'take',(string)$emp->name);
         if((int)$t->created_by && (int)$t->created_by!==get_current_user_id())$this->task_notify_user((int)$t->created_by,__('Task taken','workforce-one'),sprintf(/* translators: 1: person, 2: task title */__('%1$s took %2$s.','workforce-one'),esc_html($emp->name),'<strong>'.esc_html($t->title).'</strong>'),$id);
         $this->task_back($id,['task_updated'=>1]);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /* ------------------------------------------------------------------ repeating tasks */
 
     public function task_repeat_stop(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the id names the nonce that task_guard() checks on the same line
         $id=absint($_POST['template_id']??0);$this->task_guard('ews_task_repeat_stop_'.$id);
         global $wpdb;$tpl=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->task_table()} WHERE id=%d AND is_template=1",$id));
         if(!$tpl || !($this->task_can_manage_all() || (int)$tpl->created_by===get_current_user_id()))wp_die(esc_html__('Access denied','workforce-one'));
@@ -215,6 +226,7 @@ trait EWS_Task_Extras_Trait {
         $back=absint($_POST['task_id']??0);
         if($back)$this->task_log($back,'repeat_stop',(string)$tpl->repeat_rule);
         $this->task_back($back,['task_updated'=>1]);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /** Create the task(s) of one date from a template: one for a person, one copy per team member, or one for the team to take. @return int[] new ids */

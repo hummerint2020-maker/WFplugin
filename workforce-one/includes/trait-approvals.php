@@ -693,8 +693,10 @@ trait EWS_Approvals_Trait {
 
     /** A Specific Employee / User approver: "Name · #id" from the pick list (3.31.71), or the plain id. */
     private function approval_picked($field){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- called only from approval_workflow_save() and approval_settings_save(), after check_admin_referer()
         if(isset($_POST[$field.'_ref']))return max(0,\WorkforceOne\Support\Picker::parse((string)wp_unslash($_POST[$field.'_ref'])));
         return absint($_POST[$field]??0);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
 }

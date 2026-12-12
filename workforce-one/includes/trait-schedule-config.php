@@ -49,6 +49,7 @@ trait EWS_Schedule_Config_Trait {
     }
 
     public function working_hours_save_handler(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by schedule_config_guard() on the first line
         $this->schedule_config_guard('ews_working_hours_save');
         $start=sanitize_text_field(wp_unslash($_POST['work_start']??''));
         $end=sanitize_text_field(wp_unslash($_POST['work_end']??''));
@@ -83,18 +84,22 @@ trait EWS_Schedule_Config_Trait {
         $this->invalidate_working_hours_runtime_cache();
         $this->audit('working_hours_update','settings',0,$start.' - '.$end.' · grace '.$grace.' · overnight '.($overnight?'on':'off').($changed?' · from '.$from:''));
         $this->schedule_config_redirect(['schedule_notice'=>'hours_saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function working_days_save_handler(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by schedule_config_guard() on the first line
         $this->schedule_config_guard('ews_working_days_save');
         $days=ConfigRules::workingDays($_POST['working_days']??[]);
         if(!$days)$this->schedule_config_redirect(['schedule_error'=>'days_empty']);
         update_option('ews_working_days',$days,false);
         $this->audit('working_days_update','settings',0,implode(',',$days));
         $this->schedule_config_redirect(['schedule_notice'=>'days_saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function shifts_save_handler(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by schedule_config_guard() on the first line
         $this->schedule_config_guard('ews_shifts_save');
         $from=$this->shift_times_from();
         if($from===null)$this->schedule_config_redirect(['schedule_error'=>'times_from']);
@@ -128,9 +133,11 @@ trait EWS_Schedule_Config_Trait {
         $this->invalidate_schedule_runtime_cache();
         $this->audit('shifts_update','settings',0,'Shifts updated'.($changed?' · new times for '.$changed.' shift(s) from '.$from:''));
         $this->schedule_config_redirect(['schedule_notice'=>'shifts_saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function schedule_config_save(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by schedule_config_guard() on the first line
         $this->schedule_config_guard('ews_schedule_config_save');
         global $wpdb;
         $used=array_map('strval',(array)$wpdb->get_col("SELECT DISTINCT status FROM {$this->schedule}"));
@@ -142,9 +149,11 @@ trait EWS_Schedule_Config_Trait {
         $this->invalidate_schedule_runtime_cache();
         $this->audit('schedule_config_update','settings',0,'Schedule Types updated');
         $this->schedule_config_redirect(['schedule_notice'=>'types_saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function general_leave_save(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by schedule_config_guard() on the first line
         $this->schedule_config_guard('ews_general_leave_save');
         $date=$this->normalize_date($_POST['event_date']??'');
         $title=trim(sanitize_text_field(wp_unslash($_POST['title']??'')));
@@ -156,6 +165,7 @@ trait EWS_Schedule_Config_Trait {
         $this->invalidate_company_leave_runtime_cache();
         $this->audit('general_leave_add','company_calendar',(int)$wpdb->insert_id,$date.' => '.$title);
         $this->schedule_config_redirect(['schedule_notice'=>'holiday_added']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function general_leave_delete(){

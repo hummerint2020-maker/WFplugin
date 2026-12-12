@@ -225,19 +225,23 @@ trait EWS_App_Layout_Trait {
      * wp_login_failed for those two errors, so without this the person landed on wp-login.php.
      */
     public function app_login_empty($user){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- WordPress's own sign-in (wp_signon) has no nonce; only the app form's flag and its validated redirect are read
         if(empty($_POST['ews_app_login'])||!is_wp_error($user))return $user;
         if(!in_array($user->get_error_code(),['empty_username','empty_password'],true))return $user;   // the first code, as core's own wp_login_failed gate
         $back=wp_validate_redirect(esc_url_raw(wp_unslash($_POST['redirect_to']??'')),home_url('/'));
         wp_safe_redirect(add_query_arg('login_error','empty',remove_query_arg(['login_error','loggedout'],$back)));
         exit;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /** wp_login_failed: a failed login from the app's form goes back to the app with an error. */
     public function app_login_failed($username=''){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- WordPress's own sign-in (wp_signon) has no nonce; only the app form's flag and its validated redirect are read
         if(empty($_POST['ews_app_login']))return;
         $back=wp_validate_redirect(esc_url_raw(wp_unslash($_POST['redirect_to']??'')),home_url('/'));
         wp_safe_redirect(add_query_arg('login_error','1',remove_query_arg(['login_error','loggedout'],$back)));
         exit;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function after_logout(){

@@ -30,10 +30,11 @@ trait EWS_My_Approvals_Trait {
 
     /** The view a module's decision returns to: My approvals when the decision was taken there. */
     private function approvals_return_view($view){
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the module checked its own nonce
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- only picks the page to return to, from a fixed list; the calling handler checks its own nonce
         // My requests' New request sheet sends ews_return=requests (3.31.105).
         $back=sanitize_key($_POST['ews_return']??'');
         return $this->my_approvals_enabled() && in_array($back,['approvals','requests'],true)?$back:$view;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /** Whether the signed-in person sees My approvals: anyone with something to decide, managers, approvers and administrators. */

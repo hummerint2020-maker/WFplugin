@@ -45,10 +45,12 @@ trait EWS_Engagement_Admin_Trait {
     }
 
     public function smart_nudges_save(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by engagement_guard() on the first line
         $this->engagement_guard('ews_smart_nudges_save');
         update_option('ews_smart_nudges',SmartNudges::fromPost(wp_unslash($_POST)),false);
         $this->audit('smart_nudges_update','settings',0,'Updated Smart Nudge configuration.');
         $this->engagement_redirect('ews31-smart-nudges',['nudges_notice'=>'saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function smart_nudge_test_push(){
@@ -76,6 +78,7 @@ trait EWS_Engagement_Admin_Trait {
     }
 
     public function employee_moments_save(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by engagement_guard() on the first line
         $this->engagement_guard('ews31_employee_moments_save');
         global $wpdb;
         $stored=$this->option('ews_employee_moments');
@@ -86,6 +89,7 @@ trait EWS_Engagement_Admin_Trait {
         update_option('ews_employee_moments',$clean,false);
         $this->audit('employee_moments_update','employee_moments',0,'Updated Employee Moments configuration for '.count($clean).' employees.');
         $this->engagement_redirect('ews31-moments',['moments_notice'=>'saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /* ------------------------------------------------------------------ employee profile visibility */
@@ -103,12 +107,14 @@ trait EWS_Engagement_Admin_Trait {
     }
 
     public function profile_settings_save(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by engagement_guard() on the first line
         $this->engagement_guard('ews31_profile_settings_save');
         $cfg=['enabled'=>!empty($_POST['enabled'])?1:0];
         foreach(array_keys($this->profile_settings_labels()) as $key)$cfg[$key]=!empty($_POST[$key])?1:0;
         update_option('ews_employee_profile_settings',$cfg,false);
         $this->audit('employee_profile_settings_update','settings',0,'Employee Profile visibility settings updated');
         $this->engagement_redirect('ews31-employee-profile-settings',['profile_notice'=>'saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /* ------------------------------------------------------------------ view navigation */
@@ -123,12 +129,14 @@ trait EWS_Engagement_Admin_Trait {
     }
 
     public function navigation_save(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by engagement_guard() on the first line
         $this->engagement_guard('ews31_navigation_save');
         $posted=wp_unslash($_POST['nav']??[]);
         if(is_array($posted))foreach($posted as $k=>$row)if(is_array($row))foreach(['label','mobile_label'] as $f)if(isset($row[$f]))$posted[$k][$f]=sanitize_text_field($row[$f]);
         update_option('ews_frontend_navigation',Navigation::fromPost($posted),false);
         $this->audit('navigation_update','settings',0,'Frontend navigation updated');
         $this->engagement_redirect('ews31-navigation',['navigation_notice'=>'saved']);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function navigation_reset(){

@@ -156,7 +156,9 @@ trait EWS_Settings_Pages_Trait {
 
     /** The VAPID subject field sits in the test-push form: save it before sending. */
     private function notifications_save_vapid_subject(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- called only from push_send_test(), after check_admin_referer()
         $subject=NotificationSettings::vapidSubject(sanitize_text_field(wp_unslash($_POST['vapid_subject']??'')));
         if($subject!==null)update_option('ews_vapid_subject',$subject,false);
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 }
