@@ -35,12 +35,14 @@
  * Templates only display prepared values; they do not call back into the plugin.
  * @var int    $face_photo_days     a photo is kept with each face check for this many days (0 = off, 3.31.92)
  * @var string $face_photo_viewers  hr_manager | hr
+ * @var string $time_success_note   the last Sign In / Out result, '' unless this site signed it (3.31.188)
+ * @var string $time_error_note     the same for a refusal
  */
 if (!defined('ABSPATH')) exit;
 use WorkforceOne\Ui\Icons;
 // phpcs:disable WordPress.Security.EscapeOutput -- Icons::svg() is static markup.
-if(isset($_GET['time_success']))echo '<div id="ews-time-flash" class="ews-notice ews-time-success">'.esc_html(wp_unslash($_GET['time_success'])).'</div>';
-if(isset($_GET['time_error']))echo '<div id="ews-time-flash" class="ews-notice ews-time-error">'.esc_html(wp_unslash($_GET['time_error'])).'</div>';
+if($time_success_note!=='')echo '<div id="ews-time-flash" class="ews-notice ews-time-success">'.esc_html($time_success_note).'</div>';
+if($time_error_note!=='')echo '<div id="ews-time-flash" class="ews-notice ews-time-error">'.esc_html($time_error_note).'</div>';
 $signed_in = isset($ev['sign_in']) || isset($ev['late_sign_in']);
 $needs_location = $working && $requires_location && !$signed_in && !isset($ev['sign_out']);
 // One main action at a time: Sign In before, Sign Out after; the other form stays in the page, hidden.

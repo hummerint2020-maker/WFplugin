@@ -190,7 +190,7 @@ trait EWS_App_Layout_Trait {
             $url=remove_query_arg(['login','loggedout','login_error'])?:home_url('/');
             return $this->render_template('app/login',['occasion'=>$occ,'signed_in'=>true,'brand'=>$brand,'cfg'=>$cfg,'open_url'=>$url,'logout_url'=>wp_logout_url(add_query_arg('loggedout','1',$url)),'form'=>'','lost_password_url'=>'','error'=>'','message'=>'','worker_url'=>'']);
         }
-        $redirect=esc_url_raw(remove_query_arg(['login_error','loggedout'],wp_unslash($_GET['redirect_to']??(get_permalink()?:home_url('/')))));
+        $redirect=esc_url_raw(remove_query_arg(['login_error','loggedout'],isset($_GET['redirect_to'])?sanitize_url(wp_unslash($_GET['redirect_to'])):(get_permalink()?:home_url('/'))));
         // Mark this form so a failed login comes back here (app_login_failed) instead of wp-login.php.
         $marker=function($html){return $html.'<input type="hidden" name="ews_app_login" value="1">';};
         add_filter('login_form_bottom',$marker);

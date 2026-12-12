@@ -140,14 +140,14 @@ trait EWS_Offline_Mode_Trait {
         $emp=$this->current_employee();
         if(!$emp)$this->offline_json(['ok'=>false,'error'=>'employee'],403);
         $uuid=strtolower(sanitize_text_field(wp_unslash($_POST['device_uuid']??'')));
-        $key=preg_replace('/[^A-Za-z0-9+\/=]/','',(string)wp_unslash($_POST['public_key']??''));
+        $key=preg_replace('/[^A-Za-z0-9+\/=]/','',(string)wp_unslash($_POST['public_key']??'')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only base64 characters are kept
         if(!preg_match('/^[0-9a-f-]{36}$/',$uuid)||EcdsaVerify::spkiPem((string)$key)==='')$this->offline_json(['ok'=>false,'error'=>'key'],400);
         $uid=get_current_user_id();$was=$this->offline_store()->activeDevice($uid);
         $label=\WorkforceOne\Attendance\DeviceLabel::from(isset($_SERVER["HTTP_USER_AGENT"])?sanitize_text_field(wp_unslash($_SERVER["HTTP_USER_AGENT"])):"");
         $id=$this->offline_store()->registerDevice($uid,(int)$emp->id,$uuid,(string)$key,$label,current_time('mysql'));
         if(!$id)$this->offline_json(['ok'=>false,'error'=>'save'],500);
         if(!$was||(int)$was->id!==$id)$this->audit('offline_device_registered','employee',(int)$emp->id,$emp->name.' / '.$label.($was?' (replaces '.$was->label.')':''));
-        $an=$this->offline_anchor_for($uid,$id,(string)wp_unslash($_POST['doc']??''));
+        $an=$this->offline_anchor_for($uid,$id,(string)wp_unslash($_POST['doc']??'')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- an id compared with the stored one
         $this->offline_store()->touchDevice($id,current_time('mysql'),(string)$an['anchor']['doc'],0,(int)$an['anchor']['server_ms'],$this->offline_keep_ms());
         $this->offline_json(['ok'=>true,'device_id'=>$id]+$an);
     }
@@ -159,9 +159,9 @@ trait EWS_Offline_Mode_Trait {
         if(!$this->offline_mode_enabled())$this->offline_json(['ok'=>false,'error'=>'off']);
         $uid=get_current_user_id();$dev=$this->offline_store()->activeDevice($uid);
         if(!$dev||(int)$dev->id!==absint($_POST['device_id']??0))$this->offline_json(['ok'=>false,'error'=>'device'],403);
-        $doc=preg_replace('/[^0-9a-f-]/','',strtolower((string)wp_unslash($_POST['doc']??'')));
+        $doc=preg_replace('/[^0-9a-f-]/','',strtolower((string)wp_unslash($_POST['doc']??''))); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only hex and dashes are kept
         $an=$this->offline_anchor_for($uid,(int)$dev->id,$doc);
-        $this->offline_store()->touchDevice((int)$dev->id,current_time('mysql'),substr($doc,0,36),(int)($_POST['perf']??0),(int)$an['anchor']['server_ms'],$this->offline_keep_ms());
+        $this->offline_store()->touchDevice((int)$dev->id,current_time('mysql'),substr($doc,0,36),intval(wp_unslash($_POST['perf']??0)),(int)$an['anchor']['server_ms'],$this->offline_keep_ms());
         $this->offline_json(['ok'=>true]+$an);
     }
 
@@ -206,7 +206,7 @@ trait EWS_Offline_Mode_Trait {
      */
     public function offline_press_receive(){
         if(!is_user_logged_in())$this->offline_json(['ok'=>false,'error'=>'login'],401);
-        if(($_SERVER['HTTP_X_WFO_OFFLINE']??'')!=='1')$this->offline_json(['ok'=>false,'error'=>'header'],400);
+        if('1'!==sanitize_text_field(wp_unslash($_SERVER['HTTP_X_WFO_OFFLINE']??'')))$this->offline_json(['ok'=>false,'error'=>'header'],400);
         $body=json_decode((string)file_get_contents('php://input'),true);
         if(!is_array($body)||!is_array($body['presses']??null))$this->offline_json(['ok'=>false,'error'=>'body'],400);
         $uid=get_current_user_id();
@@ -547,7 +547,7 @@ trait EWS_Offline_Mode_Trait {
      * and a copy only of the pages in OfflineMode::PAGES (never money or approvals). Hooked on template_redirect.
      */
     public function offline_mode_headers(){
-        if(headers_sent()||!$this->offline_mode_enabled()||($_SERVER['REQUEST_METHOD']??'GET')!=='GET'||!$this->pwa_is_employee_app_page())return;
+        if(headers_sent()||!$this->offline_mode_enabled()||sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']??'GET'))!=='GET'||!$this->pwa_is_employee_app_page())return;
         $uid=get_current_user_id();
         header('X-WFO-Offline-User: '.(int)$uid);
         $view=sanitize_key(wp_unslash($_GET['ews_view']??'dashboard')); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page is shown, no change

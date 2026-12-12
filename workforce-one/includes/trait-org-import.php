@@ -75,7 +75,7 @@ trait EWS_Org_Import_Trait {
         if($plan['error'])$this->org_redirect($back+['org_error'=>$plan['error']]);
         $date=sanitize_text_field(wp_unslash($_POST['effective_date']??''));
         if(!MoveRules::validDate($date))$date=current_time('Y-m-d');
-        $reason=MoveRules::reason(wp_unslash($_POST['reason']??''));
+        $reason=MoveRules::reason(wp_unslash($_POST['reason']??'')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- MoveRules::reason() cleans it
         if($reason==='')$reason='Imported from Excel';
         set_transient($this->org_import_key(),['plan'=>$plan,'date'=>$date,'reason'=>$reason,'file'=>$name],30*MINUTE_IN_SECONDS);
         $this->org_redirect($back+['import'=>'preview']);

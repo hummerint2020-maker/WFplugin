@@ -30,7 +30,7 @@ trait EWS_Swap_Trait {
     private function swap_redirect($args=[]){
             $url=wp_get_referer();
             if(!$url || strpos($url,'admin-post.php')!==false)$url=$this->app_home_url();
-            $url=remove_query_arg(['action','apv_swap','swap_error','swap_sent','swap_done','leave_error','leave_sent','leave_done','leave_cancel_sent','early_error','time_success','time_error','break_success','break_error','overtime_sent','overtime_error','vacation_sent','vacation_error','vacation_done','vacation_rejected','saved','imported','grid_saved','time_reset','time_saved'],$url);
+            $url=remove_query_arg(['action','apv_swap','swap_error','swap_sent','swap_done','leave_error','leave_sent','leave_done','leave_cancel_sent','early_error','time_success','time_error','break_success','break_error','ews_note_sig','overtime_sent','overtime_error','vacation_sent','vacation_error','vacation_done','vacation_rejected','saved','imported','grid_saved','time_reset','time_saved'],$url);
             $url=add_query_arg('ews_view',$this->approvals_return_view('schedule'),$url);
             if($args)$url=add_query_arg($args,$url);
             wp_safe_redirect($url);
@@ -488,10 +488,10 @@ trait EWS_Swap_Trait {
             global $wpdb;$table=$this->ensure_swap_schema();$at=$this->approval_tables();
             $away=$this->approval_inbox_away();
             return (array)$wpdb->get_results($wpdb->prepare("SELECT s.*,a.name requester_name,b.name target_name,st.id approval_step FROM {$table} s
-                INNER JOIN {$at['requests']} ar ON ar.entity_type='schedule_swap' AND ar.entity_id=s.id AND ar.status LIKE 'WAITING%%'
+                INNER JOIN {$at['requests']} ar ON ar.entity_type='schedule_swap' AND ar.entity_id=s.id AND ar.status LIKE %s
                 INNER JOIN {$at['instances']} st ON st.approval_request_id=ar.id AND st.status='PENDING' AND (st.approver_wp_user_id=%d OR (%d>0 AND st.for_employee_id=%d))
                 LEFT JOIN {$this->employees} a ON a.id=s.requester_employee_id LEFT JOIN {$this->employees} b ON b.id=s.target_employee_id
-                WHERE s.status='Awaiting' ORDER BY s.work_date ASC LIMIT 50",get_current_user_id(),$away,$away));
+                WHERE s.status='Awaiting' ORDER BY s.work_date ASC LIMIT 50",$wpdb->esc_like('WAITING').'%',get_current_user_id(),$away,$away));
         }
 
     private function swap_requests_for_user($emp_id,$week_start=null,$week_end=null){

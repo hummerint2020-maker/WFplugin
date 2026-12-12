@@ -651,7 +651,7 @@ trait EWS_Approvals_Trait {
         $mode=strtoupper(sanitize_key($_POST['approval_mode']??'NONE'));$configs=[];$unit=$W::AMOUNT_UNITS[$workflow_key]??'';
         if($mode==='PEER'){$configs[1]=['resolver_type'=>'TARGET_EMPLOYEE','resolver_value'=>0];}else{for($i=1;$i<=$W::MAX_LEVELS;$i++){if(!isset($_POST['level_'.$i.'_type']))continue;$type=strtoupper(sanitize_key($_POST['level_'.$i.'_type']));$value=0;if($type==='SPECIFIC_EMPLOYEE')$value=$this->approval_picked('level_'.$i.'_employee');elseif($type==='SPECIFIC_USER'){$value=$this->approval_picked('level_'.$i.'_user');if($value && !$this->site_has_user($value))$value=0;} /* a network: not this site's user = none picked (3.31.147) */
             // A level's condition (3.31.100): only for the workflows with an amount, and only when "If above" is chosen.
-            $min=$unit!=='' && sanitize_key($_POST['level_'.$i.'_when']??'')==='above'?$W::minAmount(wp_unslash($_POST['level_'.$i.'_min']??'')):null;
+            $min=$unit!=='' && sanitize_key($_POST['level_'.$i.'_when']??'')==='above'?$W::minAmount(wp_unslash($_POST['level_'.$i.'_min']??'')):null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- minAmount() reads a number
             $configs[$i]=['resolver_type'=>$type,'resolver_value'=>$value,'min_amount'=>$min];}}
         $ok=$this->approval_configure_workflow($workflow_key,$mode,$configs,$in_use[$workflow_key][1]);
         if(!is_wp_error($ok)){
@@ -693,7 +693,7 @@ trait EWS_Approvals_Trait {
 
     /** A Specific Employee / User approver: "Name · #id" from the pick list (3.31.71), or the plain id. */
     private function approval_picked($field){
-        if(isset($_POST[$field.'_ref']))return max(0,\WorkforceOne\Support\Picker::parse((string)wp_unslash($_POST[$field.'_ref'])));
+        if(isset($_POST[$field.'_ref']))return max(0,\WorkforceOne\Support\Picker::parse((string)wp_unslash($_POST[$field.'_ref']))); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Picker::parse() returns an id
         return absint($_POST[$field]??0);
     }
 

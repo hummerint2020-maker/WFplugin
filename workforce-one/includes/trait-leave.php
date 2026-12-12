@@ -117,7 +117,7 @@ trait EWS_Leave_Trait {
     private function leave_redirect($args=[]){
             $url=wp_get_referer(); if(!$url||strpos($url,'admin-post.php')!==false)$url=$this->app_home_url();
             if($this->my_requests_leave_on())$url=remove_query_arg(['leave_cancel_error','req_done','req_error'],$url);   // 3.31.158: an old message is not shown again
-            $url=remove_query_arg(['leave_sent','leave_error','leave_done','leave_cancel_sent','early_error','break_success','break_error','overtime_sent','overtime_error','time_success','time_error','saved','imported','grid_saved','time_reset','time_saved'],$url);
+            $url=remove_query_arg(['leave_sent','leave_error','leave_done','leave_cancel_sent','early_error','break_success','break_error','overtime_sent','overtime_error','time_success','time_error','ews_note_sig','saved','imported','grid_saved','time_reset','time_saved'],$url);
             // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the handler checked its own nonce
             $decision=in_array(sanitize_key($_POST['action']??''),['ews_vacation_request_respond','ews_leave_cancel_respond','ews_early_leave_respond'],true);
             $url=add_query_arg('ews_view',$this->approvals_return_view($this->leave_page_view($decision)),$url); if($args)$url=add_query_arg($args,$url); wp_safe_redirect($url); exit;

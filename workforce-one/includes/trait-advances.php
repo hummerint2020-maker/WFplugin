@@ -392,7 +392,7 @@ trait EWS_Advances_Trait {
         if($me && (int)$me->id===(int)$a->employee_id){wp_safe_redirect(add_query_arg('adv_error','self',$back));exit;}
         $borrower=$this->people_employee((int)$a->employee_id);
         if(!$borrower || !(int)$borrower->active){wp_safe_redirect(add_query_arg('adv_error','inactive',$back));exit;}
-        $method=in_array($_POST['paid_method']??'',['cash','transfer'],true)?(string)$_POST['paid_method']:'cash';
+        $method=isset($_POST['paid_method']) && 'transfer'===$_POST['paid_method']?'transfer':'cash';   // exactly as before: anything but "transfer" is cash
         if($wpdb->query('START TRANSACTION')===false){wp_safe_redirect(add_query_arg('adv_error','save',$back));exit;}
         $ok=$wpdb->update($t['advances'],['status'=>'Paid','paid_on'=>$on,'paid_method'=>$method,'paid_note'=>mb_substr(sanitize_text_field(wp_unslash($_POST['paid_note']??'')),0,190),'paid_by'=>(int)get_current_user_id()],['id'=>$id,'status'=>'Approved'])===1;
         $parts=Advances::split((float)$a->amount,(int)$a->instalments);$months=Advances::months($on,(int)$a->instalments);

@@ -273,8 +273,8 @@ trait EWS_Substitutes_Trait {
             if(!$this->substitute_can_set_own($emp)){wp_safe_redirect($this->substitute_back(['sub_error'=>'access']));exit;}
             $manager_id=(int)$emp->id;$source='self';
         }
-        $starts=Substitutes::dateTime(wp_unslash($_POST['starts_at']??''));
-        $ends=Substitutes::dateTime(wp_unslash($_POST['ends_at']??''));
+        $starts=Substitutes::dateTime(sanitize_text_field(wp_unslash($_POST['starts_at']??'')));
+        $ends=Substitutes::dateTime(sanitize_text_field(wp_unslash($_POST['ends_at']??'')));
         $r=$this->substitute_create($manager_id,absint($_POST['substitute_employee_id']??0),$starts,$ends,$source,sanitize_text_field(wp_unslash($_POST['reason']??'')));
         wp_safe_redirect($this->substitute_back(is_int($r)?['sub_done'=>'saved']:['sub_error'=>$r]));exit;
     }

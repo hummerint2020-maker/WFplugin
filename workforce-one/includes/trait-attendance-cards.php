@@ -73,7 +73,7 @@ trait EWS_Attendance_Cards_Trait {
         if(!in_array($kind,CardLists::KINDS,true))wp_send_json_error(['reason'=>'kind'],400);
         if($kind==='leave'&&!$this->leave_type_enabled())wp_send_json_error(['reason'=>'off'],404);   // switched off since the page was opened: "Not available", no retry
         $order=sanitize_key($_GET['order']??'day')==='employee'?'employee':'day';
-        $offset=max(0,(int)($_GET['offset']??0));
+        $offset=max(0,intval(wp_unslash($_GET['offset']??0)));
         $sc=$this->attendance_scope(wp_unslash($_GET));
         $emps=$sc['matched'];$dates=$sc['dates'];$today=$sc['today'];$holidays=$sc['holidays'];
         // Shift times by day for everyone at once (late minutes, the end of today's shift): attendance_walk() primes them.
