@@ -576,7 +576,7 @@ trait EWS_System_Health_Trait {
         }
         $out=['refused'=>$refused,'batched'=>$batched];
         if(!$tx)return $out;
-        if($bad){$wpdb->query('ROLLBACK');error_log('Workforce One: the system health rows of '.$day.' could not be rebuilt; the previous ones are kept');}   // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- diagnostic data
+        if($bad){$wpdb->query('ROLLBACK');if(defined('WP_DEBUG')&&WP_DEBUG)error_log('Workforce One: the system health rows of '.$day.' could not be rebuilt; the previous ones are kept');}   // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- diagnostic data
         elseif($wpdb->query('COMMIT')===false)$wpdb->query('ROLLBACK');
         return $out;
     }

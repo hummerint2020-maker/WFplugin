@@ -45,9 +45,9 @@ trait EWS_Time_Report_Trait {
 
     public function admin_time_report(){
         if(!$this->can('ews_manage_time'))wp_die('Access denied');
-        $start=sanitize_text_field(wp_unslash($_GET['start']??date('Y-m-01',current_time('timestamp'))));
+        $start=sanitize_text_field(wp_unslash($_GET['start']??gmdate('Y-m-01',current_time('timestamp'))));
         $end=sanitize_text_field(wp_unslash($_GET['end']??current_time('Y-m-d')));
-        if(!$this->valid_date($start)||!$this->valid_date($end)){$start=date('Y-m-01',current_time('timestamp'));$end=current_time('Y-m-d');}
+        if(!$this->valid_date($start)||!$this->valid_date($end)){$start=gmdate('Y-m-01',current_time('timestamp'));$end=current_time('Y-m-d');}
         // 100 records a page, with a search by employee (3.31.71: a month for 3,000 people was 30,000 rows in one page).
         $search=sanitize_text_field(wp_unslash($_GET['s']??''));$per=100;
         $scope=$this->time_report_scope();

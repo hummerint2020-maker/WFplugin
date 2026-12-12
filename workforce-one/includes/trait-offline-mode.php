@@ -95,7 +95,7 @@ trait EWS_Offline_Mode_Trait {
     private function offline_mode_switched_off(){
         $store=$this->offline_store();
         if(!$store->exists())return;
-        foreach($store->expiredWaiting(date('Y-m-d H:i:s',current_time('timestamp')+60),500) as $p){
+        foreach($store->expiredWaiting(gmdate('Y-m-d H:i:s',current_time('timestamp')+60),500) as $p){
             if(!$store->claimWaiting((int)$p->id))continue;
             $emp=$this->people_employee((int)$p->employee_id,true);
             if(!$emp){$store->finish((int)$p->id,['decision'=>'refused','reason'=>'no_employee']);continue;}
@@ -265,7 +265,7 @@ trait EWS_Offline_Mode_Trait {
         $store=$this->offline_store();
         $known=$store->pressByUuid($uid,$uuid);
         // A press left half-way by a request that died (more than a minute ago) is taken again (review 3.31.183 #7).
-        $retake=$known&&$known->decision==='processing'&&$store->reclaim((int)$known->id,date('Y-m-d H:i:s',current_time('timestamp')-60),current_time('mysql'));
+        $retake=$known&&$known->decision==='processing'&&$store->reclaim((int)$known->id,gmdate('Y-m-d H:i:s',current_time('timestamp')-60),current_time('mysql'));
         if($known&&!$retake)return $answer($known->decision==='processing'?'in_progress':(string)$known->decision,$this->offline_press_message($known));
         $s=$this->offline_mode_settings();
         $contacts=json_decode((string)($dev->contacts??''),true);
@@ -345,7 +345,7 @@ trait EWS_Offline_Mode_Trait {
         [$locOk,$locWhy]=$chk->code===AttendanceResult::OUTSIDE_LOCATION?[false,'outside']:Rules::locationSound((string)$press->event_type,!empty($d['requires_location']),!empty($d['enforced']),
             $cmd->latitude,$cmd->longitude,$cmd->accuracy,$cmd->locationTimestampMs,(int)$press->press_unix*1000,(string)($d['integrity_status']??''),(string)($d['location_status']??''));
         // A Sign In / Out already there: a later Sign In or an earlier Sign Out changes nothing; otherwise the manager may move it.
-        $day=$this->cx_day((int)$emp->id,$workDate);$at=date('Y-m-d H:i:s',$local);$fix='';
+        $day=$this->cx_day((int)$emp->id,$workDate);$at=gmdate('Y-m-d H:i:s',$local);$fix='';
         if($rule===SignInRules::ALREADY_SIGNED_IN){if($day['in']&&$at>=(string)$day['in']->event_at)$rule='duplicate';else $fix='time_in';}
         if($rule===SignInRules::ALREADY_SIGNED_OUT){if($day['out']&&$at<=(string)$day['out']->event_at)$rule='duplicate';else $fix='time_out';}
         [$from,$to]=Rules::month($workDate);
@@ -460,7 +460,7 @@ trait EWS_Offline_Mode_Trait {
         if(!$this->offline_mode_enabled()){if($this->offline_mode_ever()&&$this->offline_store()->exists())$this->offline_mode_cleanup();return;}
         if(!$this->offline_store()->exists())return;
         $store=$this->offline_store();$s=$this->offline_mode_settings();
-        foreach($store->expiredWaiting(date('Y-m-d H:i:s',current_time('timestamp')+60),50) as $p){
+        foreach($store->expiredWaiting(gmdate('Y-m-d H:i:s',current_time('timestamp')+60),50) as $p){
             $emp=$this->people_employee((int)$p->employee_id,true);
             if(!$emp){$store->finish((int)$p->id,['decision'=>'refused','reason'=>'no_employee']);continue;}
             $day=$this->cx_day((int)$emp->id,(string)$p->work_date);
@@ -489,7 +489,7 @@ trait EWS_Offline_Mode_Trait {
         if(get_transient('ews_offline_cleanup'))return;
         set_transient('ews_offline_cleanup',1,DAY_IN_SECONDS);
         $ev=$this->evidence_settings();
-        $this->offline_store()->deleteBefore(date('Y-m-d H:i:s',current_time('timestamp')-(!empty($ev['attempts'])?(int)$ev['attempt_days']:90)*DAY_IN_SECONDS),500);
+        $this->offline_store()->deleteBefore(gmdate('Y-m-d H:i:s',current_time('timestamp')-(!empty($ev['attempts'])?(int)$ev['attempt_days']:90)*DAY_IN_SECONDS),500);
     }
 
     /** Was on, now off: the service worker removes what offline mode kept on phones (owner, 3.31.183). Never on: false (no change). */

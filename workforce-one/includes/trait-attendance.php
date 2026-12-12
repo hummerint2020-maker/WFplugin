@@ -43,7 +43,7 @@ trait EWS_Attendance_Trait {
             $h=$at===null?$this->working_hours($eid):$this->working_hours($eid,$today);
             // Ramadan working hours (3.31.186): the night before its first day or after its last, yesterday's own hours decide.
             if($eid&&$this->ramadan_boundary($today)){
-                $yesterday=date('Y-m-d',strtotime($today.' -1 day'));
+                $yesterday=gmdate('Y-m-d',strtotime($today.' -1 day'));
                 $y=$this->working_hours($eid,$yesterday);
                 if([$y['start'],$y['end'],(int)$y['overnight']]!==[$h['start'],$h['end'],(int)$h['overnight']]){
                     $y_over=!empty($y['overnight'])&&$y['start']>$y['end'];
@@ -54,7 +54,7 @@ trait EWS_Attendance_Trait {
             $overnight=!empty($h['overnight']) && $h['start']>$h['end'];
             $open=false;
             if($overnight && $eid){
-                $yesterday=date('Y-m-d',strtotime($today.' -1 day'));
+                $yesterday=gmdate('Y-m-d',strtotime($today.' -1 day'));
                 $open=$this->services()->attendanceLog()->shiftOpenOn($eid,$yesterday);
             }
             return $cache[$key]=\WorkforceOne\Attendance\ShiftDay::resolve($today,$hm,(string)$h['start'],(string)$h['end'],$overnight,$open);
@@ -137,7 +137,7 @@ trait EWS_Attendance_Trait {
                 'windowOpen'=>function($eid)use($local){return $this->sign_in_window_open($eid,$local);},
                 'windowBounds'=>function($eid)use($local){return $this->sign_in_window_bounds($eid,$local);},
                 'localTime'=>function()use($local){return $local;},
-                'localMysql'=>function()use($local){return date('Y-m-d H:i:s',$local);},
+                'localMysql'=>function()use($local){return gmdate('Y-m-d H:i:s',$local);},
                 'unixTime'=>function()use($unix){return $unix;},
             ]);
         }

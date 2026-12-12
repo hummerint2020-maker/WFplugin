@@ -117,7 +117,7 @@ trait EWS_Payroll_Trait {
     private function payroll_month($month,$only_employee=0){
         global $wpdb;
         $this->ensure_payroll_schema();
-        $first=$month.'-01';$last=date('Y-m-t',strtotime($first));
+        $first=$month.'-01';$last=gmdate('Y-m-t',strtotime($first));
         $where=$only_employee?$wpdb->prepare(' AND id=%d',$only_employee):'';
         // Archived employees are paid up to their last working day (3.31.90): someone who left on the 20th
         // and was archived on the 21st still gets that month's payslip, for the days to the 20th.
@@ -162,7 +162,7 @@ trait EWS_Payroll_Trait {
 
     private function payroll_month_param(){
         $m=sanitize_text_field(wp_unslash($_GET['month']??''));
-        if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$m))$m=date('Y-m',strtotime('first day of last month',current_time('timestamp')));
+        if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$m))$m=gmdate('Y-m',strtotime('first day of last month',current_time('timestamp')));
         return $m;
     }
 
@@ -191,7 +191,7 @@ trait EWS_Payroll_Trait {
             if(!$run){
                 global $wpdb;
                 $first=$month.'-01';
-                $vars['no_last_day']=(array)$wpdb->get_results($wpdb->prepare("SELECT e.id,e.name FROM {$this->employees} e WHERE e.active=0 AND e.last_working_day IS NULL AND EXISTS (SELECT 1 FROM {$this->time_logs} l WHERE l.employee_id=e.id AND l.work_date BETWEEN %s AND %s) ORDER BY e.name ASC LIMIT 50",$first,date('Y-m-t',strtotime($first))));
+                $vars['no_last_day']=(array)$wpdb->get_results($wpdb->prepare("SELECT e.id,e.name FROM {$this->employees} e WHERE e.active=0 AND e.last_working_day IS NULL AND EXISTS (SELECT 1 FROM {$this->time_logs} l WHERE l.employee_id=e.id AND l.work_date BETWEEN %s AND %s) ORDER BY e.name ASC LIMIT 50",$first,gmdate('Y-m-t',strtotime($first))));
             }
             $vars['export_url']=wp_nonce_url(add_query_arg(['action'=>'ews_payroll_export','month'=>$month],admin_url('admin-post.php')),'ews_payroll_export');
             $vars['pdf_url']=$run&&$employee?wp_nonce_url(add_query_arg(['action'=>'ews_payroll_pdf','month'=>$month,'employee'=>$employee],admin_url('admin-post.php')),'ews_payroll_pdf'):'';
@@ -394,13 +394,13 @@ trait EWS_Payroll_Trait {
             $slip=$rows[0]['pay']??null;
         }
         $i=array_search($month,$months,true);
-        $previous=date('Y-m',strtotime('first day of last month',current_time('timestamp')));
+        $previous=gmdate('Y-m',strtotime('first day of last month',current_time('timestamp')));
         wp_enqueue_style('workforce-one-pay');
         return $this->render_template('app/pay',[
             'month'=>$month,'month_label'=>date('F Y',strtotime($month.'-01')),'slip'=>$slip,'final'=>$final,'closed_at'=>$closed_at,'currency'=>$currency,'rules'=>$used_rules,
             'older_url'=>$i!==false&&isset($months[$i+1])?add_query_arg(['ews_view'=>'pay','month'=>$months[$i+1]],$this->app_home_url()):'',
             'newer_url'=>$i!==false&&$i>0?add_query_arg(['ews_view'=>'pay','month'=>$months[$i-1]],$this->app_home_url()):'',
-            'preparing'=>$month===$current&&!isset($closed[$previous])?date('F Y',strtotime($previous.'-01')):'',
+            'preparing'=>$month===$current&&!isset($closed[$previous])?gmdate('F Y',strtotime($previous.'-01')):'',
             'pdf_url'=>isset($closed[$month])?wp_nonce_url(add_query_arg(['action'=>'ews_payslip_pdf','month'=>$month],admin_url('admin-post.php')),'ews_payslip_pdf'):'',
         ]);
     }
@@ -521,7 +521,7 @@ trait EWS_Payroll_Trait {
             foreach($p['bonuses']['items'] as $a)$days[]=[$name,$month,'Bonus: '.$a['reason'],'',$a['amount']];
             foreach($p['manual']['items'] as $a)$days[]=[$name,$month,'Deduction: '.$a['reason'],'',-$a['amount']];
         }
-        $label=date('F Y',strtotime($month.'-01'));
+        $label=gmdate('F Y',strtotime($month.'-01'));
         $xlsx=$this->payroll_xlsx([
             ['Payroll '.$label,$headers,$rows,[26,12,12,12,16,14,12,12,12,10,12,14,12,14,12,14,12,14,14,12]],
             ['Days',['Employee','Date','Item','Minutes','Amount'],$days,[26,12,44,10,12]],

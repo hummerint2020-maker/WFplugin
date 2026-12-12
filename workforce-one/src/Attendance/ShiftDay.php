@@ -19,7 +19,7 @@ final class ShiftDay
     public static function resolve(string $today, string $nowHm, string $start, string $end, bool $overnight, bool $yesterdayOpen): string
     {
         if (!$overnight || $start <= $end) return $today;
-        $yesterday = date('Y-m-d', strtotime($today . ' 12:00:00') - 86400);
+        $yesterday = gmdate('Y-m-d', strtotime($today . ' 12:00:00') - 86400);
         if ($nowHm <= $end) return $yesterday;
         if ($nowHm < $start && $yesterdayOpen) return $yesterday;
         return $today;
@@ -35,7 +35,7 @@ final class ShiftDay
     {
         $yOver = !empty($yesterdayHours['overnight']) && $yesterdayHours['start'] > $yesterdayHours['end'];
         if (!$yOver) return $today;
-        $yesterday = date('Y-m-d', strtotime($today . ' 12:00:00') - 86400);
+        $yesterday = gmdate('Y-m-d', strtotime($today . ' 12:00:00') - 86400);
         if ($nowHm <= $yesterdayHours['end']) return $yesterday;
         if ($nowHm < $todayHours['start'] && $yesterdayOpen) return $yesterday;
         return $today;

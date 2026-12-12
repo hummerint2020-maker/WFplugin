@@ -30,7 +30,7 @@ trait EWS_Employee_Admin_Trait {
      */
     private function employee_last_working_day_input($fallback=''){
         $d=sanitize_text_field(wp_unslash($_POST['last_working_day']??''));
-        if(preg_match('/^\d{4}-\d{2}-\d{2}$/',$d) && strtotime($d)!==false && date('Y-m-d',strtotime($d))===$d)return $d;
+        if(preg_match('/^\d{4}-\d{2}-\d{2}$/',$d) && strtotime($d)!==false && gmdate('Y-m-d',strtotime($d))===$d)return $d;
         return $fallback!==''?$fallback:current_time('Y-m-d');
     }
 

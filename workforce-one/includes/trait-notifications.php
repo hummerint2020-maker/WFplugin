@@ -377,12 +377,12 @@ trait EWS_Notifications_Trait {
         // Newest first, grouped by day (the query puts unread first for the bell).
         usort($rows,function($a,$b){return strcmp((string)$b->created_at,(string)$a->created_at)?:((int)$b->id<=>(int)$a->id);});
         $today=current_time('Y-m-d');
-        $yesterday=date('Y-m-d',strtotime($today.' -1 day'));
+        $yesterday=gmdate('Y-m-d',strtotime($today.' -1 day'));
         $now=current_time('timestamp');
         $groups=[];
         foreach($rows as $n){
             $ts=strtotime((string)$n->created_at);
-            $day=date('Y-m-d',$ts);
+            $day=gmdate('Y-m-d',$ts);
             $key=$day===$today?'today':($day===$yesterday?'yesterday':'earlier');
             if($key==='today')$when=$now-$ts<60?__('Just now','workforce-one'):sprintf(/* translators: %s: time span like "5 mins" */__('%s ago','workforce-one'),human_time_diff($ts,$now));
             elseif($key==='yesterday')$when=sprintf(/* translators: %s: time */__('Yesterday · %s','workforce-one'),date_i18n(get_option('time_format')?:'H:i',$ts));
