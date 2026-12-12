@@ -71,9 +71,11 @@ trait EWS_Ramadan_Trait {
         $except=[];foreach($this->ramadan_state()['except'] as $eid=>$r)if(RamadanRules::excepted([(int)$eid=>$r],(int)$eid,$today))$except[]=(int)$eid;
         $times=$this->ramadan_times_now();
         $shifts=[];
-        foreach($this->shifts() as $s)if(!empty($s['active']))$shifts[]=['name'=>(string)$s['name'],'start'=>(string)$s['start'],'end'=>(string)$s['end'],'ramadan'=>$times[(int)$s['id']]??null];
-        $wh=$this->option('ews_working_hours');$wh=is_array($wh)?$wh:[];
-        $shifts[]=['name'=>__('Company working hours','workforce-one'),'start'=>(string)($wh['start']??'08:00'),'end'=>(string)($wh['end']??'17:00'),'ramadan'=>$times[0]??null];
+        if($on){   // off: the card shows the next Ramadan only (no shift read)
+            foreach($this->shifts() as $s)if(!empty($s['active']))$shifts[]=['name'=>(string)$s['name'],'start'=>(string)$s['start'],'end'=>(string)$s['end'],'ramadan'=>$times[(int)$s['id']]??null];
+            $wh=$this->company_hours_now();
+            $shifts[]=['name'=>__('Company working hours','workforce-one'),'start'=>(string)$wh['start'],'end'=>(string)$wh['end'],'ramadan'=>$times[0]??null];
+        }
         return ['on'=>$on,'year'=>$hy,'period'=>$y,'length'=>$len,'status'=>$status,'calendar'=>(string)$y['calendar'],
             'first_choices'=>$choices($y['calc_first'],(string)$y['first']),'last_choices'=>$choices($y['calc_last'],(string)$y['last']),
             'first_locked'=>(string)$y['first']<=$today,'except'=>$except,'people'=>$on?(array)$this->people_active_list():[],
