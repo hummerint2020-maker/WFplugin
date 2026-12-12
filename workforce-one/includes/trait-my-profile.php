@@ -16,7 +16,7 @@ trait EWS_My_Profile_Trait {
         global $wpdb;
         $days=[];
         // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; tl_live() is a fixed condition
-        $rows=$wpdb->get_results($wpdb->prepare("SELECT work_date,event_type,event_at FROM {$this->time_logs} WHERE employee_id=%d AND work_date BETWEEN %s AND %s".$this->tl_live()." ORDER BY work_date DESC,event_at ASC",(int)$employee_id,date('Y-m-d',strtotime($today.' -6 days')),$today));
+        $rows=$wpdb->get_results($wpdb->prepare("SELECT work_date,event_type,event_at FROM {$this->time_logs} WHERE employee_id=%d AND work_date BETWEEN %s AND %s".$this->tl_live()." ORDER BY work_date DESC,event_at ASC",(int)$employee_id,gmdate('Y-m-d',strtotime($today.' -6 days')),$today));
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
         foreach((array)$rows as $r){
             $day=&$days[$r->work_date];

@@ -107,11 +107,11 @@ trait EWS_Schedule_Planner_Trait {
         if($cfg['rotation']&&$history){   // the past weeks are read only to make a plan (review 9)
             $weeks=max(0,min(26,(int)apply_filters('ews_planner_rotation_weeks',8)));
             if($weeks){
-                $from=date('Y-m-d',strtotime($dates[0].' -'.(7*$weeks).' days'));$to=date('Y-m-d',strtotime($dates[0].' -1 day'));
+                $from=gmdate('Y-m-d',strtotime($dates[0].' -'.(7*$weeks).' days'));$to=gmdate('Y-m-d',strtotime($dates[0].' -1 day'));
                 $in['history_weeks']=$weeks;
                 foreach($this->services()->scheduleDays()->rowsBetween($from,$to) as $r){
                     $eid=(int)$r->employee_id;
-                    if(isset($people[$eid])&&in_array((string)$r->status,$t['office_statuses'],true)){$w=(int)date('w',strtotime((string)$r->work_date));$in['history'][$eid][$w]=($in['history'][$eid][$w]??0)+1;}
+                    if(isset($people[$eid])&&in_array((string)$r->status,$t['office_statuses'],true)){$w=(int)gmdate('w',strtotime((string)$r->work_date));$in['history'][$eid][$w]=($in['history'][$eid][$w]??0)+1;}
                 }
             }
         }
@@ -169,7 +169,7 @@ trait EWS_Schedule_Planner_Trait {
 
     /** Weeks that ended are dropped from the index. */
     private function sp_index_clean(array $index){
-        $cut=date('Y-m-d',strtotime(current_time('Y-m-d').' -7 days'));
+        $cut=gmdate('Y-m-d',strtotime(current_time('Y-m-d').' -7 days'));
         foreach(array_keys($index) as $w)if((string)$w<$cut)unset($index[$w]);
         return $index;
     }
@@ -190,7 +190,7 @@ trait EWS_Schedule_Planner_Trait {
         $view=['mode'=>'bar','week'=>$dates[0],'wk'=>$wk,'types_ok'=>$t['office']!==''&&$t['home']!=='','post_url'=>admin_url('admin-post.php'),
             'message'=>$this->sp_message(sanitize_key($_GET['sp_msg']??''),absint($_GET['sp_n']??0),absint($_GET['sp_d']??0),absint($_GET['sp_s']??0)),'proposed'=>[],'om_override'=>[]];
         if($wk['current']){
-            [$next]=$this->week_dates_configured(date('Y-m-d',strtotime($dates[count($dates)-1].' +1 day')));
+            [$next]=$this->week_dates_configured(gmdate('Y-m-d',strtotime($dates[count($dates)-1].' +1 day')));
             $view['next']=$next&&$this->sp_week($next[0])['status']==='open'?['week'=>$next[0],'label'=>date_i18n('j M',strtotime($next[0])).' – '.date_i18n('j M',strtotime($next[count($next)-1]))]:null;
         }
         $draft=$this->sp_draft_get($uid,$dates[0]);

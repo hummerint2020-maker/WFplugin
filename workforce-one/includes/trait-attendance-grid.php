@@ -172,7 +172,7 @@ trait EWS_Attendance_Grid_Trait {
             'rate'=>Insights::rate($summary['Present'],$summary['Late'],$summary['Absent']),
             'statuses'=>$this->schedule_type_names(true),
             'message'=>GridRules::message(wp_unslash($_GET)),
-            'week'=>date('Y-m-d',$sun),'range'=>date('d',strtotime($dates[0])).' – '.date('d M Y',strtotime($week_end)),
+            'week'=>date('Y-m-d',$sun),'range'=>date('d',strtotime($dates[0])).' – '.gmdate('d M Y',strtotime($week_end)),
             'prev_url'=>add_query_arg(['ews_view'=>'attendance','week'=>date('Y-m-d',strtotime('-7 days',$sun))]),
             'next_url'=>add_query_arg(['ews_view'=>'attendance','week'=>date('Y-m-d',strtotime('+7 days',$sun))]),
             'preview_token'=>$preview_token,'preview_rows'=>is_array($preview_rows)?$preview_rows:null,

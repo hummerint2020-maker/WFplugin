@@ -474,7 +474,7 @@ trait EWS_Admin_Requests_Trait {
         if($ok && $approve && $emp){
             $note='Approved legacy vacation request #'.$id;
             for($ts=strtotime($r->start_date);$ok && $ts<=strtotime($r->end_date);$ts=strtotime('+1 day',$ts)){
-                $date=date('Y-m-d',$ts);
+                $date=gmdate('Y-m-d',$ts);
                 if(!$this->is_working_day($date))continue;
                 $existing=$this->schedule_for_employee_date((int)$emp->id,$date);$written[]=$date;
                 $ok=($existing

@@ -23,7 +23,7 @@
  */
 if (!defined('ABSPATH')) exit;
 $plan_style = ['Office' => ['🏢', 'ews-ai-office'], 'WFH' => ['🏠', 'ews-ai-wfh'], 'Leave' => ['🌴', 'ews-ai-leave'], 'Business Trip' => ['✈️', 'ews-ai-trip'], 'Other' => ['•', 'ews-ai-other'], 'Absent' => ['⚠️', 'ews-ai-absent-plan'], 'Not Set' => ['○', 'ews-ai-notset']];
-$focus_date_label = date('D, d M Y', strtotime($focus));
+$focus_date_label = gmdate('D, d M Y', strtotime($focus));
 $drill_attrs = static function (string $kind, string $label, string $date, array $names): void {
     echo 'data-kind="' . esc_attr($kind) . '" data-label="' . esc_attr($label) . '" data-date="' . esc_attr($date) . '" data-names="' . esc_attr(wp_json_encode(array_values($names))) . '"';
 };
@@ -67,11 +67,11 @@ $is_today = $focus === $today;
 
 <div class="ews-ai-grid"><div>
     <div class="ews-ai-card"><div class="ews-ai-card-head"><h2>Daily Workforce Overview</h2><p>Planned distribution. Click any number to see the employees behind it.</p></div><div class="ews-ai-week"><table><thead><tr><th>Planned</th>
-        <?php foreach ($dates as $d): ?><th class="ews-ai-day-head"><strong><?php echo esc_html(date('D', strtotime($d))); ?></strong><small><?php echo esc_html(date('d M', strtotime($d))); ?></small><?php if ($d === $today): ?><em>Today</em><?php endif; ?></th><?php endforeach; ?>
+        <?php foreach ($dates as $d): ?><th class="ews-ai-day-head"><strong><?php echo esc_html(gmdate('D', strtotime($d))); ?></strong><small><?php echo esc_html(gmdate('d M', strtotime($d))); ?></small><?php if ($d === $today): ?><em>Today</em><?php endif; ?></th><?php endforeach; ?>
     </tr></thead><tbody>
     <?php foreach (\WorkforceOne\Attendance\Insights::PLAN_ROWS as $label): ?>
         <tr><td class="ews-ai-rowlabel"><?php echo esc_html($label); ?><span>Planned</span></td>
-        <?php foreach ($dates as $d): $names = $drill[$d]['plan'][$label]; ?><td><button type="button" class="ews-ai-count <?php echo esc_attr($plan_style[$label][1]); ?>" <?php $drill_attrs('planned', $label, date('D, d M Y', strtotime($d)), $names); ?>><?php echo count($names); ?></button></td><?php endforeach; ?>
+        <?php foreach ($dates as $d): $names = $drill[$d]['plan'][$label]; ?><td><button type="button" class="ews-ai-count <?php echo esc_attr($plan_style[$label][1]); ?>" <?php $drill_attrs('planned', $label, gmdate('D, d M Y', strtotime($d)), $names); ?>><?php echo count($names); ?></button></td><?php endforeach; ?>
         </tr>
     <?php endforeach; ?>
     </tbody></table></div></div>

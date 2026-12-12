@@ -29,11 +29,11 @@ trait EWS_Reports_Trait {
     private function report_quick_ranges(){
         $now=current_time('timestamp');
         [$tw_s,$tw_e]=$this->report_work_week_range();[$lw_s,$lw_e]=$this->report_work_week_range(null,-1);
-        $yesterday=date('Y-m-d',strtotime('-1 day',$now));
+        $yesterday=gmdate('Y-m-d',strtotime('-1 day',$now));
         return ['today'=>['Today',current_time('Y-m-d'),current_time('Y-m-d')],'yesterday'=>['Yesterday',$yesterday,$yesterday],
             'this_week'=>['This Week',$tw_s,$tw_e],'last_week'=>['Last Week',$lw_s,$lw_e],
-            'this_month'=>['This Month',current_time('Y-m-01'),current_time('Y-m-d')],'last_month'=>['Last Month',date('Y-m-01',strtotime('first day of last month',$now)),date('Y-m-t',strtotime('last day of last month',$now))],
-            'next_two_weeks'=>['Next 2 Weeks',current_time('Y-m-d'),date('Y-m-d',strtotime('+13 days',strtotime(current_time('Y-m-d'))))]];
+            'this_month'=>['This Month',current_time('Y-m-01'),current_time('Y-m-d')],'last_month'=>['Last Month',gmdate('Y-m-01',strtotime('first day of last month',$now)),gmdate('Y-m-t',strtotime('last day of last month',$now))],
+            'next_two_weeks'=>['Next 2 Weeks',current_time('Y-m-d'),gmdate('Y-m-d',strtotime('+13 days',strtotime(current_time('Y-m-d'))))]];
     }
 
     /** Employee app → Reports: the Report Center shell (shared filters) around the chosen report. */
@@ -162,7 +162,7 @@ trait EWS_Reports_Trait {
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT id,name,seats FROM %i WHERE active=1 ORDER BY is_default DESC,name ASC",$this->locations)) as $l)$locations[]=['id'=>(int)$l->id,'name'=>(string)$l->name,'seats'=>$l->seats!==null?(int)$l->seats:null];
         $default=$this->ews_default_location();$default_id=$default?(int)$default->id:0;
         $holidays=$this->company_leave_dates($s,$e);$dates=[];
-        for($t=strtotime($s),$et=strtotime($e);$t!==false&&$t<=$et;$t=strtotime('+1 day',$t)){$d=date('Y-m-d',$t);if($this->is_working_day($d))$dates[]=$d;}
+        for($t=strtotime($s),$et=strtotime($e);$t!==false&&$t<=$et;$t=strtotime('+1 day',$t)){$d=gmdate('Y-m-d',$t);if($this->is_working_day($d))$dates[]=$d;}
         $split=!current_user_can('manage_options');
         $mine=[];
         if($split){[$scoped]=$this->report_employee_scope('all',0,'active');foreach($scoped as $x)$mine[(int)$x->id]=true;}
@@ -299,7 +299,7 @@ trait EWS_Reports_Trait {
      */
     private function report_days_each(array $emps,$s,$e,$off_days=false,$budget=null){
         $dates=[];$working=[];
-        for($t=strtotime($s),$et=strtotime($e);$t!==false&&$t<=$et;$t=strtotime('+1 day',$t)){$d=date('Y-m-d',$t);$w=$this->is_working_day($d);if($w||$off_days)$dates[]=$d;if($w)$working[$d]=true;}
+        for($t=strtotime($s),$et=strtotime($e);$t!==false&&$t<=$et;$t=strtotime('+1 day',$t)){$d=gmdate('Y-m-d',$t);$w=$this->is_working_day($d);if($w||$off_days)$dates[]=$d;if($w)$working[$d]=true;}
         if(!$emps||!$working)return;
         $this->ensure_break_schema();
         $size=$budget===null?count($emps):max(1,intdiv(max(1,(int)$budget),max(1,count($dates))));
@@ -441,13 +441,13 @@ trait EWS_Reports_Trait {
     private function report_work_week_range($timestamp=null,$offset_weeks=0){
         $timestamp=$timestamp!==null?(int)$timestamp:current_time('timestamp');
         $days=$this->working_days();
-        if(!$days)return [date('Y-m-d',$timestamp),date('Y-m-d',$timestamp)];
-        $first=(int)$days[0];$last=(int)$days[count($days)-1];$current=(int)date('w',$timestamp);
+        if(!$days)return [gmdate('Y-m-d',$timestamp),gmdate('Y-m-d',$timestamp)];
+        $first=(int)$days[0];$last=(int)$days[count($days)-1];$current=(int)gmdate('w',$timestamp);
         $back=($current-$first+7)%7;
-        $start=strtotime('-'.$back.' days',strtotime(date('Y-m-d',$timestamp)));
+        $start=strtotime('-'.$back.' days',strtotime(gmdate('Y-m-d',$timestamp)));
         if($offset_weeks)$start=strtotime(($offset_weeks>0?'+':'').($offset_weeks*7).' days',$start);
         $end=strtotime('+'.(($last-$first+7)%7).' days',$start);
-        return [date('Y-m-d',$start),date('Y-m-d',$end)];
+        return [gmdate('Y-m-d',$start),gmdate('Y-m-d',$end)];
     }
 
     /** Daily Log: every employee-day, paged. */
@@ -491,7 +491,7 @@ trait EWS_Reports_Trait {
     private function period(){
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $today=current_time('Y-m-d');$month_start=current_time('Y-m-01');
-        if(!isset($_GET['start'])&&sanitize_key($_GET['report_type']??'')==='capacity')return [$today,date('Y-m-d',strtotime('+13 days',strtotime($today)))];
+        if(!isset($_GET['start'])&&sanitize_key($_GET['report_type']??'')==='capacity')return [$today,gmdate('Y-m-d',strtotime('+13 days',strtotime($today)))];
         $s=sanitize_text_field(wp_unslash($_GET['start']??$month_start));$e=sanitize_text_field(wp_unslash($_GET['end']??$today));
         if(!$this->valid_date($s)||!$this->valid_date($e)||$e<$s){$s=$month_start;$e=$today;}
         return [$s,$e];
@@ -881,7 +881,7 @@ $styles.='<xf numFmtId="0" fontId="5" fillId="14" borderId="2" applyAlignment="1
                 $email=isset($emp->email)?trim($emp->email):'';
                 if(!$email || !is_email($email)){ $skipped++; continue; }
                 $schedule=$this->employee_schedule_rows((int)$emp->id,$s,$e);
-                $subject='Your Weekly Schedule - '.date('d M Y',strtotime($s)).' to '.date('d M Y',strtotime($e));
+                $subject='Your Weekly Schedule - '.gmdate('d M Y',strtotime($s)).' to '.gmdate('d M Y',strtotime($e));
                 $body=$this->build_employee_email($emp,$schedule,$s,$e);
                 $headers=['Content-Type: text/html; charset=UTF-8','From: '.get_bloginfo('name').' <'.get_option('admin_email').'>' ];
                 $ok=wp_mail($email,$subject,$body,$headers);
@@ -898,8 +898,8 @@ $styles.='<xf numFmtId="0" fontId="5" fillId="14" borderId="2" applyAlignment="1
             foreach($rows as $r){$map[$r->work_date]=$r;}
             $dates=[];$t=strtotime($s);$end=strtotime($e);
             while($t<=$end){
-                $dow=(int)date('w',$t);
-                if(in_array($dow,$this->working_days(),true)) $dates[]=date('Y-m-d',$t);
+                $dow=(int)gmdate('w',$t);
+                if(in_array($dow,$this->working_days(),true)) $dates[]=gmdate('Y-m-d',$t);
                 $t=strtotime('+1 day',$t);
             }
             $out=[];
@@ -913,15 +913,15 @@ $styles.='<xf numFmtId="0" fontId="5" fillId="14" borderId="2" applyAlignment="1
             $html='<div style="font-family:Arial,sans-serif;max-width:700px;color:#172033">';
             $html.='<h2 style="margin-bottom:4px">Employee Weekly Schedule</h2>';
             $html.='<p style="color:#667085;margin-top:0">Workforce Management Platform</p>';
-            $html.='<p><strong>Employee:</strong> '.esc_html($emp->name).'<br><strong>Domain:</strong> '.esc_html($emp->domain_name).'<br><strong>Period:</strong> '.esc_html(date('l, d M Y',strtotime($s))).' to '.esc_html(date('l, d M Y',strtotime($e))).'</p>';
+            $html.='<p><strong>Employee:</strong> '.esc_html($emp->name).'<br><strong>Domain:</strong> '.esc_html($emp->domain_name).'<br><strong>Period:</strong> '.esc_html(gmdate('l, d M Y',strtotime($s))).' to '.esc_html(gmdate('l, d M Y',strtotime($e))).'</p>';
             $html.='<table style="width:100%;border-collapse:collapse"><thead><tr>';
             $html.='<th style="text-align:left;padding:10px;border:1px solid #ddd;background:#f3f4f6">Day</th>';
             $html.='<th style="text-align:left;padding:10px;border:1px solid #ddd;background:#f3f4f6">Date</th>';
             $html.='<th style="text-align:left;padding:10px;border:1px solid #ddd;background:#f3f4f6">Status</th>';
             $html.='<th style="text-align:left;padding:10px;border:1px solid #ddd;background:#f3f4f6">Note</th></tr></thead><tbody>';
             foreach($rows as $r){
-                $html.='<tr><td style="padding:10px;border:1px solid #ddd">'.esc_html(date('l',strtotime($r['date']))).'</td>';
-                $html.='<td style="padding:10px;border:1px solid #ddd">'.esc_html(date('d M Y',strtotime($r['date']))).'</td>';
+                $html.='<tr><td style="padding:10px;border:1px solid #ddd">'.esc_html(gmdate('l',strtotime($r['date']))).'</td>';
+                $html.='<td style="padding:10px;border:1px solid #ddd">'.esc_html(gmdate('d M Y',strtotime($r['date']))).'</td>';
                 $html.='<td style="padding:10px;border:1px solid #ddd"><strong>'.esc_html($r['status']).'</strong></td>';
                 $html.='<td style="padding:10px;border:1px solid #ddd">'.esc_html($r['note']).'</td></tr>';
             }

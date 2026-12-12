@@ -127,7 +127,7 @@ trait EWS_Schedule_View_Trait {
         $week_swaps=$current_emp_id?$this->swap_requests_for_user($current_emp_id,$dates[0],$week_end):[];
         $swap_requests=$inbox?[]:$week_swaps;
         foreach($week_swaps as $sr)if(SwapRules::isCommitment((int)$current_emp_id,(int)$sr->requester_employee_id,(int)$sr->target_employee_id,(string)$sr->status))unset($swap_days[(string)$sr->work_date]);
-        $range=date('d M',strtotime($dates[0])).' – '.date('d M Y',strtotime($week_end));
+        $range=gmdate('d M',strtotime($dates[0])).' – '.gmdate('d M Y',strtotime($week_end));
         $email=null;
         if(isset($_GET['email_sent'])||isset($_GET['email_skipped'])||isset($_GET['email_failed']))$email=['sent'=>absint($_GET['email_sent']??0),'skipped'=>absint($_GET['email_skipped']??0),'failed'=>absint($_GET['email_failed']??0)];
         wp_enqueue_script('workforce-one-schedule');
@@ -136,8 +136,8 @@ trait EWS_Schedule_View_Trait {
         wp_enqueue_style('workforce-one-schedule-page');
         return $this->render_template('app/schedule',[
             'emps'=>$emps,'list'=>$list,'list_keep'=>$this->list_keep_args('schedule'),'swap_people'=>$swap_people,'dates'=>$dates,'today'=>$today,'current_emp_id'=>$current_emp_id,'cells'=>$cells,'people'=>$people,'legend'=>$legend,
-            'range'=>$range,'week_start'=>date('Y-m-d',$sun),'week_lock'=>$this->week_lock_view(date('Y-m-d',$sun)),
-            'week_label'=>TeamOrder::weekLabel(date('Y-m-d',$sun),date('Y-m-d',$this_week))??$range,
+            'range'=>$range,'week_start'=>date('Y-m-d',$sun),'week_lock'=>$this->week_lock_view(gmdate('Y-m-d',$sun)),
+            'week_label'=>TeamOrder::weekLabel(gmdate('Y-m-d',$sun),gmdate('Y-m-d',$this_week))??$range,
             'prev_url'=>add_query_arg(['ews_view'=>'schedule','week'=>date('Y-m-d',strtotime('-7 days',$sun))]),
             'next_url'=>add_query_arg(['ews_view'=>'schedule','week'=>date('Y-m-d',strtotime('+7 days',$sun))]),
             'pdf_url'=>wp_nonce_url(add_query_arg(array_filter(['action'=>'ews_schedule_pdf','week'=>date('Y-m-d',$sun),'scope'=>$g['scope']==='department'?'department':null]),admin_url('admin-post.php')),'ews_schedule_pdf'),

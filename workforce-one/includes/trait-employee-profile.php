@@ -43,7 +43,7 @@ trait EWS_Employee_Profile_Trait {
         $planned=$schedule?$schedule->status:'Not Set';
         $today_result=ProfileSummary::todayResult($planned,$in?$this->sign_in_classification($in->event_at,$employee_id):null,$in&&$in->event_type==='late_sign_in');
 
-        $period_start=date('Y-m-d',strtotime('-29 days',current_time('timestamp')));
+        $period_start=gmdate('Y-m-d',strtotime('-29 days',current_time('timestamp')));
         [$att_rows]=$this->report_attendance_data($period_start,$today,'all',$employee_id,'all',$emp->active?'active':'all');
         $att_rows=(array)$att_rows;
         $recent=[];

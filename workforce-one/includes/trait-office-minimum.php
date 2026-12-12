@@ -205,7 +205,7 @@ trait EWS_Office_Minimum_Trait {
         if(!isset($this->om_own_depts()[$dept]))$dept=0;
         if($dept)$p=$this->om_people_for($dept);
         $dates=[];
-        for($t=strtotime($start);$t&&$t<=strtotime($end)&&count($dates)<62;$t+=86400)$dates[]=date('Y-m-d',$t);
+        for($t=strtotime($start);$t&&$t<=strtotime($end)&&count($dates)<62;$t+=86400)$dates[]=gmdate('Y-m-d',$t);
         if(!$dates)return null;
         $before=$this->om_days($dates,[],$dept);
         $after=$this->om_days($dates,[(int)$employee_id=>array_fill_keys($dates,'Vacation')],$dept);
@@ -304,9 +304,9 @@ trait EWS_Office_Minimum_Trait {
     public function om_tick(){
         if(!$this->om_enabled())return;
         $now=current_time('timestamp');
-        $week=date('o-W',$now);
-        $due=function($cfg)use($now){return $cfg['reminder'] && (int)date('w',$now)===(int)$cfg['reminder_day'] && date('H:i',$now)>=$cfg['reminder_time'];};
-        $next=date('Y-m-d',strtotime('+7 days',$now));
+        $week=gmdate('o-W',$now);
+        $due=function($cfg)use($now){return $cfg['reminder'] && (int)gmdate('w',$now)===(int)$cfg['reminder_day'] && gmdate('H:i',$now)>=$cfg['reminder_time'];};
+        $next=gmdate('Y-m-d',strtotime('+7 days',$now));
         // By department (3.31.154): with departments of their own, each person gets one reminder, their department's or the
         // company's. Who gets which, and next week's schedule, are read only once something is due (review 5).
         $own=$this->om_own_depts();

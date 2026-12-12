@@ -156,7 +156,7 @@ trait EWS_Work_Time_Trait {
                 $cutoff_ts=$start_ts!==false?$start_ts+\WorkforceOne\Schedule\ConfigRules::absentAfterMinutes($this->option('ews_absent_after_minutes'))*MINUTE_IN_SECONDS:false;
                 $end_ts=strtotime('1970-01-01 '.$shift['end'].':00');
                 if($cutoff_ts!==false && $end_ts!==false && empty($shift['overnight']) && $cutoff_ts>$end_ts)$cutoff_ts=$end_ts;
-                $normal_until=$cutoff_ts!==false?date('H:i',$cutoff_ts):$shift['end'];
+                $normal_until=$cutoff_ts!==false?gmdate('H:i',$cutoff_ts):$shift['end'];
                 return self::$ews_working_hours_cache[$key]=['start'=>$shift['start'],'normal_until'=>$normal_until,'end'=>$shift['end'],'grace'=>$shift['grace'],'sign_in_cutoff_minutes'=>$shift['sign_in_cutoff_minutes'],'overnight'=>$shift['overnight'],'shift_id'=>$shift['id'],'shift_name'=>$shift['name']]
                     +(!empty($shift['ramadan'])?['ramadan'=>1,'base_start'=>$shift['base_start'],'base_end'=>$shift['base_end'],'base_overnight'=>$shift['base_overnight']]:[]);
             }
@@ -182,26 +182,26 @@ trait EWS_Work_Time_Trait {
 
     private function sign_in_window_bounds($employee_id=0,$at=null){
             // $at (3.31.183): a site-local timestamp instead of now, with that day's hours; null keeps today's behaviour exactly.
-            $now=$at===null?current_time('timestamp'):(int)$at; $cfg=$at===null?$this->working_hours($employee_id):$this->working_hours($employee_id,date('Y-m-d',(int)$at));
+            $now=$at===null?current_time('timestamp'):(int)$at; $cfg=$at===null?$this->working_hours($employee_id):$this->working_hours($employee_id,gmdate('Y-m-d',(int)$at));
             $start_time=(string)($cfg['start']??''); $end_time=(string)($cfg['end']??'');
             $cutoff_minutes=max(0,min(1440,(int)($cfg['sign_in_cutoff_minutes']??240)));
             if(!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',$start_time)||!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',$end_time))return ['start'=>0,'cutoff'=>0,'end'=>0,'cutoff_minutes'=>$cutoff_minutes];
-            $today=date('Y-m-d',$now);
+            $today=gmdate('Y-m-d',$now);
             $start=strtotime($today.' '.$start_time.':00');
             if($start===false)return ['start'=>0,'cutoff'=>0,'end'=>0,'cutoff_minutes'=>$cutoff_minutes];
             $overnight=!empty($cfg['overnight']) && $start_time>$end_time;
-            $back=$overnight && date('H:i',$now)<=$end_time;   // after midnight: still yesterday's shift
+            $back=$overnight && gmdate('H:i',$now)<=$end_time;   // after midnight: still yesterday's shift
             // Ramadan working hours (3.31.186): when yesterday's hours differ from today's (the night before its first day or after its
             // last), yesterday's own hours decide whether now is still yesterday's shift. Only on those two nights (no query to know).
             if($this->ramadan_boundary($today)){
-                $y=$this->working_hours($employee_id,date('Y-m-d',strtotime($today.' -1 day')));
+                $y=$this->working_hours($employee_id,gmdate('Y-m-d',strtotime($today.' -1 day')));
                 if([(string)$y['start'],(string)$y['end'],(int)!empty($y['overnight'])]!==[$start_time,$end_time,(int)!empty($cfg['overnight'])]){
-                    $back=!empty($y['overnight'])&&$y['start']>$y['end']&&date('H:i',$now)<=$y['end'];
+                    $back=!empty($y['overnight'])&&$y['start']>$y['end']&&gmdate('H:i',$now)<=$y['end'];
                     if($back){$start_time=(string)$y['start'];$end_time=(string)$y['end'];$overnight=true;$cutoff_minutes=max(0,min(1440,(int)($y['sign_in_cutoff_minutes']??240)));}
                 }
             }
-            if($back)$start=strtotime(date('Y-m-d',strtotime($today.' -1 day')).' '.$start_time.':00');
-            $end=strtotime(date('Y-m-d',$start).' '.$end_time.':00');
+            if($back)$start=strtotime(gmdate('Y-m-d',strtotime($today.' -1 day')).' '.$start_time.':00');
+            $end=strtotime(gmdate('Y-m-d',$start).' '.$end_time.':00');
             if($end!==false && $overnight && $end<=$start)$end=strtotime('+1 day',$end);
             $cutoff=$start+($cutoff_minutes*60);
             if($end!==false && $end>0 && $cutoff>$end)$cutoff=$end;
@@ -254,7 +254,7 @@ trait EWS_Work_Time_Trait {
     private function is_working_day($date){
             $t=strtotime($date);
             if(!$t)return false;
-            return in_array((int)date('w',$t),$this->working_days(),true);
+            return in_array((int)gmdate('w',$t),$this->working_days(),true);
         }
 
     private function working_day_names(){
@@ -267,17 +267,17 @@ trait EWS_Work_Time_Trait {
     private function week_dates_configured($raw=null){
             $raw=$raw?:current_time('Y-m-d'); $t=strtotime($raw);
             if(!$t)return [[],0];
-            $days=$this->working_days(); if(!$days)return [[],strtotime(date('Y-m-d',$t))];
+            $days=$this->working_days(); if(!$days)return [[],strtotime(gmdate('Y-m-d',$t))];
             $anchor=$t;
             for($back=0;$back<7;$back++){
-                if(in_array((int)date('w',$anchor),$days,true))break;
+                if(in_array((int)gmdate('w',$anchor),$days,true))break;
                 $anchor=strtotime('-1 day',$anchor);
             }
             $first=$days[0];
-            while((int)date('w',$anchor)!==$first)$anchor=strtotime('-1 day',$anchor);
+            while((int)gmdate('w',$anchor)!==$first)$anchor=strtotime('-1 day',$anchor);
             $dates=[];$cursor=$anchor;
             while(count($dates)<count($days)){
-                if(in_array((int)date('w',$cursor),$days,true))$dates[]=date('Y-m-d',$cursor);
+                if(in_array((int)gmdate('w',$cursor),$days,true))$dates[]=gmdate('Y-m-d',$cursor);
                 $cursor=strtotime('+1 day',$cursor);
             }
             return [$dates,$anchor];

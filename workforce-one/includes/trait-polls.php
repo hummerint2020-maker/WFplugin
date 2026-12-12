@@ -245,7 +245,7 @@ trait EWS_Polls_Trait {
         global $wpdb; $this->ensure_polls_schema(); $t=$this->polls_table_names();
         $id=absint($_POST['poll_id']??0); $question=sanitize_text_field(wp_unslash($_POST['question']??'')); $description=sanitize_textarea_field(wp_unslash($_POST['description']??''));
         $choices=[];foreach((isset($_POST['options'])&&is_array($_POST['options'])?wp_unslash($_POST['options']):[]) as $v){$v=sanitize_text_field($v);if($v!=='')$choices[]=$v;}
-        $date=function($k){$v=sanitize_text_field(wp_unslash($_POST[$k]??''));return $v!==''&&strtotime($v)?date('Y-m-d H:i:s',strtotime($v)):null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside poll_save(), after check_admin_referer()
+        $date=function($k){$v=sanitize_text_field(wp_unslash($_POST[$k]??''));return $v!==''&&strtotime($v)?gmdate('Y-m-d H:i:s',strtotime($v)):null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside poll_save(), after check_admin_referer()
         $starts=$date('starts_at');$ends=$date('ends_at');
         $votes=$id?(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE poll_id=%d",$t['votes'],$id)):0;
         $locked=$votes>0?(array)$wpdb->get_col($wpdb->prepare("SELECT option_text FROM %i WHERE poll_id=%d ORDER BY sort_order ASC,id ASC",$t['options'],$id)):null;

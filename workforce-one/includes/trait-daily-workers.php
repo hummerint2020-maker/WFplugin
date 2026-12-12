@@ -1254,7 +1254,7 @@ trait EWS_Daily_Workers_Trait {
         $by=$sheet?get_userdata((int)$sheet->by_user):null;
         return $this->render_template('app/dw-day',[
             'site'=>$s,'rows'=>$rows,'sheet'=>$sheet,'saved_by'=>$by?$by->display_name:'','today'=>date_i18n('l j F',strtotime($date)),'past'=>$past,
-            'prev_url'=>$this->dw_day_url($site_id,date('Y-m-d',strtotime($date.' -1 day'))),'next_url'=>$past?$this->dw_day_url($site_id,date('Y-m-d',strtotime($date.' +1 day'))):'',
+            'prev_url'=>$this->dw_day_url($site_id,gmdate('Y-m-d',strtotime($date.' -1 day'))),'next_url'=>$past?$this->dw_day_url($site_id,gmdate('Y-m-d',strtotime($date.' +1 day'))):'',
             'today_url'=>$this->dw_day_url($site_id,$today),
             'foreman_ok'=>SiteRules::allows($s->eff_mode,'foreman'),'paid'=>(bool)$this->dw_paid_for($site_id,$date),'photo'=>(int)$set['photo']===1,
             'photo_url'=>$sheet&&$sheet->photo_key?$this->dw_file_url('sheet',(int)$sheet->id):'','photo_thumb'=>$sheet&&$sheet->photo_key?$this->dw_file_url('sheet',(int)$sheet->id,true):'','others'=>$others,'trades'=>$set['trades'],'subs'=>$set['subcontractors'],
@@ -1591,12 +1591,12 @@ trait EWS_Daily_Workers_Trait {
         $owed=(float)$wpdb->get_var("SELECT COALESCE(SUM(d.amount),0) FROM {$d} d WHERE d.payout_id IS NULL".$siteSql);
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
         // Workers per site and day (the last 31 days of the range).
-        $gridFrom=max($from,date('Y-m-d',strtotime($to.' -30 days')));
+        $gridFrom=max($from,gmdate('Y-m-d',strtotime($to.' -30 days')));
         $grid=[];
         // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT d.location_id,d.work_date,COUNT(*) n FROM {$d} d WHERE d.mark<>'out' AND d.work_date BETWEEN %s AND %s".$siteSql." GROUP BY d.location_id,d.work_date",$gridFrom,$to)) as $r)$grid[(int)$r->location_id][(string)$r->work_date]=(int)$r->n;
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
-        $dates=[];for($t=strtotime($gridFrom);$t<=strtotime($to);$t+=86400)$dates[]=date('Y-m-d',$t);
+        $dates=[];for($t=strtotime($gridFrom);$t<=strtotime($to);$t+=86400)$dates[]=gmdate('Y-m-d',$t);
         // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function; column names and expressions come from fixed lists in the code
         $unpaid=(array)$wpdb->get_results("SELECT d.worker_id,w.name,w.trade,SUM(d.amount) amount,{$daysExpr} days FROM {$d} d JOIN {$w} w ON w.id=d.worker_id WHERE d.payout_id IS NULL AND d.amount>0".$siteSql." GROUP BY d.worker_id,w.name,w.trade ORDER BY amount DESC LIMIT 200");
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared

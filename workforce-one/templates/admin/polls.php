@@ -14,7 +14,7 @@
  * @var string $error
  */
 if (!defined('ABSPATH')) exit;
-$dt = static function ($v) { return $v ? date('Y-m-d\TH:i', strtotime($v)) : ''; };
+$dt = static function ($v) { return $v ? gmdate('Y-m-d\TH:i', strtotime($v)) : ''; };
 ?>
 <div class="wrap"><h1>Employee Polls</h1>
 <?php if ($notice !== ''): ?><div class="notice notice-success is-dismissible"><p><?php echo esc_html($notice); ?></p></div><?php endif; ?>
