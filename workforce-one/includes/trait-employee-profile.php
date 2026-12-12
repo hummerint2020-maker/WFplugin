@@ -92,7 +92,7 @@ trait EWS_Employee_Profile_Trait {
                 'edit_url'=>add_query_arg(['page'=>'ews31-employee-profile','employee_id'=>$employee_id,'edit_details'=>1],admin_url('admin.php')).'#ews-details',
                 'cancel_url'=>add_query_arg(['page'=>'ews31-employee-profile','employee_id'=>$employee_id],admin_url('admin.php')),'today'=>current_time('Y-m-d')],
             'shift'=>$shift?$shift['name']:'Company Default',
-            'hours'=>$this->format_time_label($hours['start']).' – '.$this->format_time_label($hours['end']),
+            'hours'=>$this->format_time_label($hours['start']).' – '.$this->format_time_label($hours['end']).(!empty($hours['ramadan'])?' · '.__('Ramadan hours','workforce-one'):''),   // 3.31.186
             'today'=>['planned'=>$planned,'note'=>$schedule&&$schedule->note?$schedule->note:'Schedule status','result'=>$today_result,
                 'in'=>$in?date_i18n('g:i A',strtotime($in->event_at)):'','out'=>$out?date_i18n('g:i A',strtotime($out)):''],
             'stats'=>ProfileSummary::attendance($att_rows),'recent'=>$recent,

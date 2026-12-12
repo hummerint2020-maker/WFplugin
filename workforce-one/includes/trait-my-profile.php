@@ -95,6 +95,7 @@ trait EWS_My_Profile_Trait {
                 'since'=>($since_day=\WorkforceOne\Employees\EmployeeDetailsRules::since(isset($emp->hire_date)?(string)$emp->hire_date:null,(string)($emp->created_at??'')))!==''?date_i18n('j M Y',strtotime($since_day)):'—'],
             'emp'=>$emp,'today'=>$today,'planned'=>$planned,'today_result'=>$today_result,'sign_in'=>$first_in?$first_in->event_at:'',
             'hours_label'=>$this->format_time_label($hours['start']).' – '.$this->format_time_label($hours['end']),
+            'hours_ramadan'=>!empty($hours['ramadan']),   // Ramadan working hours (3.31.186): today's are the Ramadan times
             'shift'=>$this->shift_for_employee($eid),'shift_next'=>$this->shift_upcoming($eid),'supervisor'=>$this->approval_related_employee($eid,'supervisor'),
             'team_label'=>$teams?implode(', ',array_map(function($x){return $x->name;},$teams)):'—',
             'week'=>$week,'recent'=>$this->my_profile_recent($eid,$today),'year'=>$year,'leave_balances'=>$leave_balances,

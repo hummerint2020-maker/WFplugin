@@ -150,6 +150,7 @@ trait EWS_Auto_Attendance_Trait {
             'emps'=>array_values(array_filter($this->emps(),function($e){return !isset($e->attendance_enabled) || (int)$e->attendance_enabled===1;})),
             'working_days_label'=>$this->auto_attendance_days_label($this->working_days()),
             'bulk_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_auto_attendance_bulk_sign_out'),'ews_auto_attendance_bulk_sign_out'),
+            'ramadan_on'=>$this->ramadan_on(),   // 3.31.186: the rules' times stay as set (owner Q11): a note says so
         ]);
     }
 }

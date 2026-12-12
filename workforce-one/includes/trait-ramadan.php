@@ -187,20 +187,39 @@ trait EWS_Ramadan_Trait {
         }
     }
 
+    /**
+     * Schedule Configuration's posted Ramadan times, checked before anything is saved (null: none in this post, or the feature is off).
+     * @param array<int> $ids the shifts this form may set (0 = the company hours) @return array<int,array{0:string,1:string}>|null
+     */
+    private function ramadan_times_posted(array $ids){
+        if(!isset($_POST['ramadan_times_present'])||!$this->ramadan_on())return null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checked the nonce
+        $raw=wp_unslash($_POST['ramadan']??[]); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked below
+        $raw=is_array($raw)?$raw:[];
+        $out=[];
+        foreach($ids as $id){
+            $r=is_array($raw[$id]??null)?$raw[$id]:[];
+            $s=sanitize_text_field((string)($r['start']??''));$e=sanitize_text_field((string)($r['end']??''));
+            if(!RamadanRules::validTimes($s,$e))$this->schedule_config_redirect(['schedule_error'=>'ramadan_times']);
+            $out[(int)$id]=[$s,$e];
+        }
+        return $out;
+    }
+
     /** Schedule Configuration's Ramadan times (shift id => [start, end]), saved from today; null when the post has none. @param array<int,array{0:string,1:string}> $wanted */
     private function ramadan_times_save(array $wanted){
         $today=current_time('Y-m-d');
         $this->ews_with_lock('ramadan',function()use($wanted,$today){
             $this->ramadan_forget();
             $times=$this->ramadan_state()['times'];$before=$times;
+            $said=[];
             foreach($wanted as $id=>[$s,$e]){
                 $v=RamadanRules::timesUpdate((array)($times[$id]??[]),(string)$s,(string)$e,$today);
-                if($v)$times[(int)$id]=$v;
+                if($v&&$v!==($times[$id]??null)){$times[(int)$id]=$v;$said[]='#'.(int)$id.'='.($s!==''?$s.'-'.$e:'as normal');}
             }
             if($times!==$before){
                 ksort($times);
                 update_option('ews_ramadan_times',$times,true);
-                $this->audit('ramadan_times_update','settings',0,implode('; ',array_map(function($id,$t){return '#'.$id.'='.($t[0]!==''?$t[0].'-'.$t[1]:'none');},array_keys($wanted),$wanted)));
+                $this->audit('ramadan_times_update','settings',0,implode('; ',$said).' · from '.$today);
             }
             $this->ramadan_forget();
             $this->invalidate_working_hours_runtime_cache();

@@ -19,9 +19,12 @@
  * @var string|null $error
  * @var string $post_url
  * @var array<int,string> $delete_urls              holiday id => nonce'd delete URL
+ * @var array<int,array{start:string,end:string}|null>|null $ramadan  Ramadan times per shift (0 = company hours); null while Ramadan hours are off (3.31.186)
  */
 if (!defined('ABSPATH')) exit;
 $rules = ['attendance' => 'Attendance', 'leave' => 'Leave', 'business_trip' => 'Business Trip'];
+$rm = $ramadan ?? null;
+$rm_note = 'Ramadan hours are on: on Ramadan days each shift works its Ramadan times (empty = as normal). Lateness and early leave are measured from them; the pay minute value stays the normal shift\'s. Changes count from today.';
 ?>
 <div class="wrap ews-sc-admin">
 <div class="ews-sc-hero"><h1>Schedule Configuration</h1><p>Set the company working calendar, attendance timing, and schedule types used across Workforce One.</p>
@@ -47,6 +50,16 @@ $rules = ['attendance' => 'Attendance', 'leave' => 'Leave', 'business_trip' => '
             </div>
             <div style="margin-top:18px;padding:14px 16px;border:1px solid #e4e7ec;border-radius:11px;background:#fafbfc;display:flex;align-items:center;justify-content:space-between;gap:16px"><div><strong style="display:block;color:#344054;font-size:13px">Allow Overnight Shift</strong><span style="display:block;margin-top:3px;color:#667085;font-size:12px;line-height:1.45">Allow working hours to cross midnight into the next day, e.g. 22:00 → 06:00.</span></div><label style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-weight:600;color:#344054"><input type="checkbox" name="allow_overnight_shift" value="1" <?php checked($overnight_enabled); ?>> Enabled</label></div>
             <div class="ews-sc-field" style="margin-top:14px;max-width:420px"><label>New times count from</label><input type="date" name="times_from" value="<?php echo esc_attr($today); ?>"<?php echo $can_past ? '' : ' min="' . esc_attr($today) . '"'; ?>><div class="ews-sc-help">The days before keep the old times in every report and in Payroll. A later day: the change waits until then.<?php echo $can_past ? ' A past day counts those days again (closed payroll months do not change).' : ''; ?></div></div>
+            <?php if ($rm !== null): $rt = $rm[0] ?? null; ?>
+            <div class="ews-sc-ramadan" id="ews-sc-ramadan-hours"><input type="hidden" name="ramadan_times_present" value="1">
+                <strong>In Ramadan</strong>
+                <div class="ews-sc-fields">
+                    <div class="ews-sc-field"><label>Ramadan start</label><input type="time" name="ramadan[0][start]" value="<?php echo esc_attr($rt['start'] ?? ''); ?>"></div>
+                    <div class="ews-sc-field"><label>Ramadan end</label><input type="time" name="ramadan[0][end]" value="<?php echo esc_attr($rt['end'] ?? ''); ?>"></div>
+                </div>
+                <div class="ews-sc-help">For employees without a Default Shift. Empty = the normal times. Ramadan times count from today, whatever day is chosen above.</div>
+            </div>
+            <?php endif; ?>
             <div class="ews-sc-actions"><button class="button button-primary">Save Working Hours</button></div>
         </form>
         <div class="ews-sc-help">Example: 08:00 start → 10 minute grace period → arrivals after 08:10 are Late Arrival. Actual Sign In time is always preserved. Overnight mode is OFF by default.</div>
@@ -54,23 +67,29 @@ $rules = ['attendance' => 'Attendance', 'leave' => 'Leave', 'business_trip' => '
 
     <div class="ews-sc-card"><div class="ews-sc-card-head"><h2>Shifts</h2><p>Create reusable shifts. A Default Shift can then be assigned to each employee and automatically controls their work hours, grace period, and Sign In cutoff.</p></div><div class="ews-sc-card-body">
         <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_shifts_save'); ?><input type="hidden" name="action" value="ews31_shifts_save">
-            <div class="ews-sc-table-wrap"><table class="ews-sc-table"><thead><tr><th>Name</th><th>Start</th><th>End</th><th>Grace (min)</th><th>Sign In Cutoff (min)</th><th>Overnight</th><th>Active</th></tr></thead><tbody>
+            <?php if ($rm !== null): ?><div class="ews-sc-ramadan-note" id="ews-sc-ramadan-shifts"><input type="hidden" name="ramadan_times_present" value="1"><?php echo esc_html($rm_note); ?></div><?php endif; ?>
+            <div class="ews-sc-table-wrap"><table class="ews-sc-table"><thead><tr><th>Name</th><th>Start</th><th>End</th><?php if ($rm !== null): ?><th class="ews-sc-rm">Ramadan start</th><th class="ews-sc-rm">Ramadan end</th><?php endif; ?><th>Grace (min)</th><th>Sign In Cutoff (min)</th><th>Overnight</th><th>Active</th></tr></thead><tbody>
             <?php foreach ($shifts as $i => $shift): $f = 'shifts[' . (int) $i . ']'; ?>
                 <tr><td><input type="hidden" name="<?php echo $f; ?>[id]" value="<?php echo (int) $shift['id']; ?>"><input name="<?php echo $f; ?>[name]" value="<?php echo esc_attr($shift['name']); ?>"></td>
                     <td><input type="time" name="<?php echo $f; ?>[start]" value="<?php echo esc_attr($shift['start']); ?>"></td>
                     <td><input type="time" name="<?php echo $f; ?>[end]" value="<?php echo esc_attr($shift['end']); ?>"></td>
+                    <?php if ($rm !== null): $rt = $rm[(int) $shift['id']] ?? null; $rf = 'ramadan[' . (int) $shift['id'] . ']'; ?>
+                    <td class="ews-sc-rm"><input type="time" name="<?php echo $rf; ?>[start]" value="<?php echo esc_attr($rt['start'] ?? ''); ?>" aria-label="Ramadan start"></td>
+                    <td class="ews-sc-rm"><input type="time" name="<?php echo $rf; ?>[end]" value="<?php echo esc_attr($rt['end'] ?? ''); ?>" aria-label="Ramadan end"></td>
+                    <?php endif; ?>
                     <td><input type="number" name="<?php echo $f; ?>[grace]" value="<?php echo (int) $shift['grace']; ?>" min="0" max="180"></td>
                     <td><input type="number" name="<?php echo $f; ?>[sign_in_cutoff_minutes]" value="<?php echo (int) ($shift['sign_in_cutoff_minutes'] ?? 240); ?>" min="0" max="1440"></td>
                     <td class="center"><input type="checkbox" name="<?php echo $f; ?>[overnight]" value="1" <?php checked(!empty($shift['overnight'])); ?>></td>
                     <td class="center"><input type="checkbox" name="<?php echo $f; ?>[active]" value="1" <?php checked(!empty($shift['active'])); ?>></td></tr>
             <?php endforeach; ?>
-                <tr class="ews-sc-new"><td><input name="new_shift[name]" placeholder="New shift"></td><td><input type="time" name="new_shift[start]" value="08:00"></td><td><input type="time" name="new_shift[end]" value="17:00"></td><td><input type="number" name="new_shift[grace]" value="10" min="0" max="180"></td><td><input type="number" name="new_shift[sign_in_cutoff_minutes]" value="240" min="0" max="1440"></td><td class="center"><input type="checkbox" name="new_shift[overnight]" value="1"></td><td class="center"><input type="checkbox" name="new_shift[active]" value="1" checked></td></tr>
+                <tr class="ews-sc-new"><td><input name="new_shift[name]" placeholder="New shift"></td><td><input type="time" name="new_shift[start]" value="08:00"></td><td><input type="time" name="new_shift[end]" value="17:00"></td><?php if ($rm !== null): ?><td class="ews-sc-rm"></td><td class="ews-sc-rm"></td><?php endif; ?><td><input type="number" name="new_shift[grace]" value="10" min="0" max="180"></td><td><input type="number" name="new_shift[sign_in_cutoff_minutes]" value="240" min="0" max="1440"></td><td class="center"><input type="checkbox" name="new_shift[overnight]" value="1"></td><td class="center"><input type="checkbox" name="new_shift[active]" value="1" checked></td></tr>
             </tbody></table></div>
             <div class="ews-sc-field" style="margin-top:14px;max-width:420px"><label>New times count from</label><input type="date" name="times_from" value="<?php echo esc_attr($today); ?>"<?php echo $can_past ? '' : ' min="' . esc_attr($today) . '"'; ?>><div class="ews-sc-help">The days before keep the old times in every report and in Payroll. A later day: the change waits until then.<?php echo $can_past ? ' A past day counts those days again (closed payroll months do not change).' : ''; ?></div></div>
             <div class="ews-sc-actions"><button class="button button-primary">Save Shifts</button></div>
         </form>
         <?php $named = [0 => 'Company Working Hours']; foreach ($shifts as $s) $named[(int) $s['id']] = $s['name']; $dated = array_filter($versions, static function ($v) { return count($v) > 1; }); ?>
         <?php if ($dated): ?><div class="ews-sc-help" data-shift-versions><strong>Times with dates</strong><?php foreach ($dated as $sid => $list): ?><br><?php echo esc_html(($named[$sid] ?? '#' . $sid) . ': ' . implode(' · ', array_map(static function ($v) use ($today) { return ($v['from'] === \WorkforceOne\Schedule\ShiftPeriods::BEGINNING ? 'before' : 'from ' . $v['from'] . ($v['from'] > $today ? ' (upcoming)' : '')) . ' ' . $v['start'] . '–' . $v['end'] . ', grace ' . (int) $v['grace']; }, $list))); ?><?php endforeach; ?></div><?php endif; ?>
+        <?php if ($rm !== null): ?><div class="ews-sc-help">The two Ramadan columns show only while Ramadan hours are on (Feature Configuration). A new shift gets its Ramadan times after it is saved.</div><?php endif; ?>
         <div class="ews-sc-help">Sign In Cutoff is measured from Shift Start. Default is 240 minutes (4 hours). Grace only controls On Time vs Late. The effective cutoff never extends past Shift End. Employees without a Default Shift use the company Working Hours with the 4-hour default cutoff. Clear a shift's name to remove it.</div>
     </div></div>
 

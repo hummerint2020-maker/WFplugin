@@ -11,6 +11,7 @@
  * @var string $today_result
  * @var string $sign_in                raw event time ('' = none)
  * @var string $hours_label
+ * @var bool $hours_ramadan   today's times are the Ramadan ones (3.31.186)
  * @var array{name:string}|null $shift
  * @var array{from:string,name:string}|null $shift_next   an upcoming shift change (3.31.108)
  * @var object|null $supervisor
@@ -82,7 +83,7 @@ $filters = ['all' => __('All', 'workforce-one'), 'Men' => __('Men', 'workforce-o
     <div class="wfo-profile-today">
         <div class="wfo-profile-stat tone-blue"><span class="wfo-profile-stat-icon"><?php echo Icons::svg('calendar', 20); ?></span><div><div class="label"><?php esc_html_e('Today · Planned', 'workforce-one'); ?></div><div class="value"><?php echo esc_html($status_label($planned)); ?></div><div class="sub"><?php esc_html_e('Schedule status', 'workforce-one'); ?></div></div></div>
         <div class="wfo-profile-stat tone-green"><span class="wfo-profile-stat-icon"><?php echo Icons::svg('clock', 20); ?></span><div><div class="label"><?php esc_html_e('Today · Attendance', 'workforce-one'); ?></div><div class="value"><?php echo esc_html($today_result); ?></div><div class="sub"><?php echo $sign_in ? esc_html(sprintf(/* translators: %s: sign-in time */ __('In %s', 'workforce-one'), date_i18n('g:i A', strtotime($sign_in)))) : esc_html__('Not signed in', 'workforce-one'); ?></div></div></div>
-        <div class="wfo-profile-stat tone-amber"><span class="wfo-profile-stat-icon"><?php echo Icons::svg('overtime', 20); ?></span><div><div class="label"><?php esc_html_e('Working Hours', 'workforce-one'); ?></div><div class="value" dir="ltr"><?php echo esc_html($hours_label); ?></div><div class="sub"><?php echo esc_html($shift_name); ?></div></div></div>
+        <div class="wfo-profile-stat tone-amber"><span class="wfo-profile-stat-icon"><?php echo Icons::svg('overtime', 20); ?></span><div><div class="label"><?php esc_html_e('Working Hours', 'workforce-one'); ?></div><div class="value" dir="ltr"><?php echo esc_html($hours_label); ?></div><div class="sub"><?php echo esc_html($shift_name); ?><?php if (!empty($hours_ramadan)): ?> <span class="wfo-rm-chip"><?php echo Icons::svg('sun', 12, 2); ?><?php esc_html_e('Ramadan hours', 'workforce-one'); ?></span><?php endif; ?></div></div></div>
     </div>
 
     <div class="wfo-profile-grid">
