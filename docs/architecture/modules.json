@@ -248,7 +248,7 @@
       ]
     },
     "schedule": {
-      "label": "Schedule: working time, schedule types, the planner, swaps, office minimum",
+      "label": "Schedule: working time, schedule types, the planner, swaps, office minimum, Ramadan hours",
       "traits": [
         "work-time",
         "schedule-api",
@@ -262,7 +262,8 @@
         "shift-history",
         "week-lock",
         "schedule-change",
-        "schedule-planner"
+        "schedule-planner",
+        "ramadan"
       ],
       "tables": [
         "schedule",
@@ -354,7 +355,18 @@
         "swap_peer_answer",
         "today_schedule_for_employee",
         "sign_in_window_open",
-        "sign_in_window_bounds"
+        "sign_in_window_bounds",
+        "ramadan_on",
+        "ramadan_any",
+        "ramadan_apply",
+        "ramadan_times_now",
+        "ramadan_features_view",
+        "ramadan_features_validate",
+        "ramadan_features_save",
+        "ramadan_times_posted",
+        "ramadan_times_save",
+        "ramadan_current",
+        "ramadan_state"
       ],
       "layered": [
         {

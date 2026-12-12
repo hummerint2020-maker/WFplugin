@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.31.186
+### Ramadan working hours (owner, 2026-12-12; docs/tasks/ramadan-hours.md, mockups docs/mockups/ramadan-hours/)
+**Off by default.** While it is off nothing changes: no query, no column, no chip, and every day counts as before.
+
+- **Feature Configuration → Schedules → Ramadan working hours:** the switch, the year's days and who is excepted.
+  - **The days** are calculated (Umm al-Qura; the tabular calendar where PHP has no intl, with a note to check it). The first and
+    the last day can each move by a day either side of the calculation, for the sighting; Ramadan is 29 or 30 days.
+  - **Every change counts from today** (the switch from tomorrow, or from the first day when Ramadan is ahead): a past day, and a
+    closed payroll month, never change. A day that has begun cannot move.
+  - **Everyone has Ramadan hours except the people named**, with "Also except a department's people" to add a department at once.
+    People stay excepted next year until removed.
+  - Next year's days are kept as calculated once that year comes; seven days before, Settings managers get a notification to review
+    them.
+- **Schedule Configuration:** while it is on, Shifts gets "Ramadan start" / "Ramadan end" for each shift, and Working Hours the same
+  for the company hours (employees without a Default Shift). Empty = the normal times. Times crossing midnight are allowed. A pair
+  half filled saves nothing.
+- **On a Ramadan day** the shift's Ramadan times are the day's times everywhere (Sign In window, lateness, early leave, overtime
+  after them, reports, the app and the API: the shift gets `ramadan: true`). Grace and the Sign In cutoff count from the Ramadan
+  start; breaks are as configured. **The pay minute value stays the normal shift's** (owner), so overtime is the normal minute value ×
+  the overtime rate. The night between the last normal day and the first Ramadan day (and back) is resolved across the two days.
+- **Employees are told** the day before, with their own times (in the app, and on WhatsApp when it is on), and the day before normal
+  hours come back; only the people it applies to. "Ramadan hours" shows beside the day's times on the Sign In page, in My profile and
+  on the Employee Profile.
+- **Auto Attendance:** its rules keep their fixed times (owner); a note on the page says so while Ramadan hours are on.
+- Audit Log: one row for each change of the card, and one for each change of Ramadan times.
+
 ## 3.31.185
 ### Feature Configuration: the new layout — tabs, search, a Save per section (owner, 2026-12-11; docs/tasks/features-page-ui.md, mockups docs/mockups/features-tabs/)
 **Off by default.** While it is off the page is the same as before, with one line added at its top: "A new layout of this page is
