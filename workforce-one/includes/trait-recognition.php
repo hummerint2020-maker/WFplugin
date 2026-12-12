@@ -90,12 +90,12 @@ trait EWS_Recognition_Trait {
         $recipient=$this->people_employee($recipient_id,true);
         if(!$recipient)$this->recognition_redirect($recipient_id,['kudos_error'=>'employee']);
         $today=current_time('Y-m-d H:i:s');
-        $duplicate=$wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}ews_kudos WHERE sender_employee_id=%d AND recipient_employee_id=%d AND category=%s AND message=%s AND status='active' AND created_at >= %s LIMIT 1",(int)$sender->id,$recipient_id,$category,$message,date('Y-m-d H:i:s',strtotime('-1 day',current_time('timestamp')))));
+        $duplicate=$wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}ews_kudos WHERE sender_employee_id=%d AND recipient_employee_id=%d AND category=%s AND message=%s AND status='active' AND created_at >= %s LIMIT 1",(int)$sender->id,$recipient_id,$category,$message,gmdate('Y-m-d H:i:s',strtotime('-1 day',current_time('timestamp')))));
         if($duplicate)$this->recognition_redirect($recipient_id,['kudos_error'=>'duplicate']);
         $weekly_limit=$this->recognition_weekly_limit();
         if($weekly_limit>0){
             $week_start=strtotime('monday this week',current_time('timestamp'));
-            $week_start=date('Y-m-d 00:00:00',$week_start);
+            $week_start=gmdate('Y-m-d 00:00:00',$week_start);
             $count=$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}ews_kudos WHERE sender_employee_id=%d AND status='active' AND created_at >= %s",(int)$sender->id,$week_start));
             if((int)$count >= $weekly_limit)$this->recognition_redirect($recipient_id,['kudos_error'=>'limit']);
         }

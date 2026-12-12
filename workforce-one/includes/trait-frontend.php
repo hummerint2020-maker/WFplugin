@@ -495,7 +495,7 @@ trait EWS_Frontend_Trait {
         }
 
         if($smart_enabled && !empty($cfg['items']['schedule'])){
-            $tomorrow=date('Y-m-d',strtotime($today.' +1 day'));
+            $tomorrow=gmdate('Y-m-d',strtotime($today.' +1 day'));
             if(is_array($prefetch) && isset($prefetch['schedule']) && ($prefetch['tomorrow']??'')===$tomorrow)$next=isset($prefetch['schedule'][(int)$emp->id])?(object)['status'=>$prefetch['schedule'][(int)$emp->id]]:null;   // the day moved on since the cron read it: read it here
             else $next=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->schedule} WHERE employee_id=%d AND work_date=%s LIMIT 1",(int)$emp->id,$tomorrow));
             if($next){
@@ -532,7 +532,7 @@ trait EWS_Frontend_Trait {
             $out['leave']=\WorkforceOne\Settings\SmartNudges::firstPerEmployee($this->leave_pending_newest_first($ids),3);
         }
         if(!empty($cfg['enabled']) && !empty($cfg['items']['schedule'])){
-            $tomorrow=date('Y-m-d',strtotime(current_time('Y-m-d').' +1 day'));
+            $tomorrow=gmdate('Y-m-d',strtotime(current_time('Y-m-d').' +1 day'));
             $out['schedule']=$this->services()->scheduleDays()->statusesOn($tomorrow);$out['tomorrow']=$tomorrow;   // everyone's row that day; the loop reads only its employees
         }
         return $out;

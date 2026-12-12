@@ -142,6 +142,6 @@ final class OfflinePressRules
     public static function month(string $day): array
     {
         $first = substr($day, 0, 7) . '-01';
-        return [$first, date('Y-m-t', (int) strtotime($first))];
+        return [$first, gmdate('Y-m-t', (int) strtotime($first))];
     }
 }

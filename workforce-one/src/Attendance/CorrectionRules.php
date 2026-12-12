@@ -198,7 +198,7 @@ final class CorrectionRules
     public static function monthBounds(string $date): array
     {
         $month = substr($date, 0, 7);
-        return [$month . '-01', date('Y-m-t', strtotime($month . '-01'))];
+        return [$month . '-01', gmdate('Y-m-t', strtotime($month . '-01'))];
     }
 
     public static function isDate(string $d): bool

@@ -29,9 +29,9 @@ use WorkforceOne\Payroll\PayRules;
 $money = static function ($v) { return PayRules::money((float) $v); };
 $minus = static function ($v) use ($money) { return (float) $v > 0 ? '−' . $money($v) : '—'; };
 $plus = static function ($v) use ($money) { return (float) $v > 0 ? '+' . $money($v) : '—'; };
-$day = static function ($d) { return date('D j M', strtotime($d)); };
+$day = static function ($d) { return gmdate('D j M', strtotime($d)); };
 $cur = (string) $rules['currency'];
-$month_label = date('F Y', strtotime($month . '-01'));
+$month_label = gmdate('F Y', strtotime($month . '-01'));
 $tabs = ['month' => 'Monthly Payroll', 'salaries' => 'Salaries', 'rules' => 'Rules'];
 $num = static function ($v) { return rtrim(rtrim(number_format((float) $v, 4, '.', ''), '0'), '.'); };
 // A salary advance instalment (3.31.109): from the request, not removed here; it can move to after the last one.
