@@ -39,13 +39,13 @@ trait EWS_Leave_Trait {
     private function ensure_leave_balance($employee_id,$type_id,$year=null,$entitlement=null){
             global $wpdb; $this->ensure_leave_schema(); $year=$year?:$this->leave_year();
             $bt=$wpdb->prefix.'ews_leave_balances'; $tt=$wpdb->prefix.'ews_leave_types';
-            $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$bt} WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d LIMIT 1",$employee_id,$type_id,$year));
+            $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d LIMIT 1",$bt,$employee_id,$type_id,$year));
             if($r)return $r;
             $carried=0.0;
             if($entitlement===null){
-                $type=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$tt} WHERE id=%d",(int)$type_id));
+                $type=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$tt,(int)$type_id));
                 $entitlement=(float)($type->annual_entitlement??0);
-                $prev=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$bt} WHERE employee_id=%d AND leave_type_id=%d AND leave_year<%d ORDER BY leave_year DESC LIMIT 1",$employee_id,$type_id,$year));
+                $prev=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year<%d ORDER BY leave_year DESC LIMIT 1",$bt,$employee_id,$type_id,$year));
                 if($prev){
                     $entitlement=max(0.0,(float)$prev->entitlement-(float)($prev->carried??0));
                     // Only what was left of the year just before is carried.
@@ -53,7 +53,7 @@ trait EWS_Leave_Trait {
                 }
             }
             $wpdb->insert($bt,['employee_id'=>$employee_id,'leave_type_id'=>$type_id,'leave_year'=>$year,'entitlement'=>$entitlement+$carried,'used'=>0,'pending'=>0,'carried'=>$carried],['%d','%d','%d','%f','%f','%f','%f']);
-            return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$bt} WHERE id=%d",(int)$wpdb->insert_id));
+            return $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$bt,(int)$wpdb->insert_id));
         }
 
     private function leave_overlap($employee_id,$start,$end,$except_id=0){
@@ -98,7 +98,9 @@ trait EWS_Leave_Trait {
     private function leave_pending_newest_first(array $employee_ids){
             global $wpdb;$out=[];
             foreach(array_chunk(array_values(array_unique(array_filter(array_map('intval',$employee_ids)))),500) as $chunk){
+                // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
                 foreach((array)$wpdb->get_results($wpdb->prepare("SELECT id,employee_id,start_date,end_date,requested_days FROM {$this->leaves} WHERE employee_id IN (".implode(',',array_fill(0,count($chunk),'%d')).") AND status='Pending' ORDER BY requested_at DESC",$chunk)) as $r)$out[]=$r;
+                // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
             return $out;
         }
@@ -145,7 +147,9 @@ trait EWS_Leave_Trait {
     /** Leave request joined with its type (deduct_balance, type_name). */
     private function leave_request_row($id,$extra_where=''){
             global $wpdb;
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function
             return $wpdb->get_row($wpdb->prepare("SELECT r.*,lt.name type_name,lt.deduct_balance FROM {$wpdb->prefix}ews_leave_requests r JOIN {$wpdb->prefix}ews_leave_types lt ON lt.id=r.leave_type_id WHERE r.id=%d {$extra_where} LIMIT 1",$id));
+            // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
 
     /**
@@ -404,7 +408,7 @@ trait EWS_Leave_Trait {
     /** Notify the approvers of the pending step(s) of an approval request. */
     private function leave_notify_pending_approvers($approval_request_id,$title,$msg,$entity_id){
             global $wpdb;
-            $steps=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->approval_tables()['instances']} WHERE approval_request_id=%d AND status='PENDING'",(int)$approval_request_id));
+            $steps=$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE approval_request_id=%d AND status='PENDING'",$this->approval_tables()['instances'],(int)$approval_request_id));
             foreach($steps as $step){
                 // A level waiting for administrators has no approver: they are told by the approval engine.
                 if(!(int)$step->approver_wp_user_id || (int)$step->approver_wp_user_id===(int)get_current_user_id())continue;
@@ -983,8 +987,10 @@ trait EWS_Leave_Trait {
      */
     private function leave_my_requests($employee_id,$limit=20,$offset=0){
             global $wpdb;$this->ensure_leave_schema();
+            // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function
             $rows=(array)$wpdb->get_results($offset?$wpdb->prepare("SELECT r.*,lt.name type_name FROM {$wpdb->prefix}ews_leave_requests r JOIN {$wpdb->prefix}ews_leave_types lt ON lt.id=r.leave_type_id WHERE r.employee_id=%d ORDER BY r.requested_at DESC,r.id DESC LIMIT %d OFFSET %d",(int)$employee_id,(int)$limit,(int)$offset)
                 :$wpdb->prepare("SELECT r.*,lt.name type_name FROM {$wpdb->prefix}ews_leave_requests r JOIN {$wpdb->prefix}ews_leave_types lt ON lt.id=r.leave_type_id WHERE r.employee_id=%d ORDER BY r.requested_at DESC,r.id DESC LIMIT %d",(int)$employee_id,(int)$limit));
+            // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared
             $out=[];
             // Leave in My requests (3.31.158): asking to cancel an approved leave, and what became of it.
             $more=$this->my_requests_leave_on();$today=current_time('Y-m-d');

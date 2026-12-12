@@ -142,7 +142,7 @@ trait EWS_Schedule_Config_Trait {
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by schedule_config_guard() on the first line
         $this->schedule_config_guard('ews_schedule_config_save');
         global $wpdb;
-        $used=array_map('strval',(array)$wpdb->get_col("SELECT DISTINCT status FROM {$this->schedule}"));
+        $used=array_map('strval',(array)$wpdb->get_col($wpdb->prepare("SELECT DISTINCT status FROM %i",$this->schedule)));
         $posted=wp_unslash($_POST['types']??[]);
         if(is_array($posted))foreach($posted as $k=>$row)if(is_array($row))foreach(['name','icon'] as $f)if(isset($row[$f]))$posted[$k][$f]=sanitize_text_field($row[$f]);
         [$clean,$error]=ConfigRules::types($posted,array_values($this->schedule_types_config(false)),$used);
@@ -161,7 +161,7 @@ trait EWS_Schedule_Config_Trait {
         $title=trim(sanitize_text_field(wp_unslash($_POST['title']??'')));
         if(!$date||$title==='')$this->schedule_config_redirect(['schedule_error'=>'holiday_invalid']);
         global $wpdb;
-        if($wpdb->get_var($wpdb->prepare("SELECT id FROM {$this->company_calendar} WHERE event_date=%s AND active=1 LIMIT 1",$date)))$this->schedule_config_redirect(['schedule_error'=>'holiday_duplicate']);
+        if($wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE event_date=%s AND active=1 LIMIT 1",$this->company_calendar,$date)))$this->schedule_config_redirect(['schedule_error'=>'holiday_duplicate']);
         $ok=$wpdb->insert($this->company_calendar,['event_date'=>$date,'title'=>$title,'event_type'=>'general_leave','active'=>1,'created_by'=>get_current_user_id()],['%s','%s','%s','%d','%d']);
         if($ok===false)wp_die('Could not save General Leave: '.esc_html($wpdb->last_error));
         $this->invalidate_company_leave_runtime_cache();

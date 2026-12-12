@@ -101,7 +101,7 @@ trait EWS_Offline_Screen_Trait {
         $start=$this->attendance_day($eid);
         $end=gmdate('Y-m-d',(int)strtotime($start.' +6 days'));
         $rows=[];
-        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->schedule} WHERE employee_id=%d AND work_date BETWEEN %s AND %s",$eid,$start,$end)) as $r)$rows[(string)$r->work_date]=$r;
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND work_date BETWEEN %s AND %s",$this->schedule,$eid,$start,$end)) as $r)$rows[(string)$r->work_date]=$r;
         $locs=$this->branch_locations();
         $h=$this->working_hours($eid);
         $out=[];

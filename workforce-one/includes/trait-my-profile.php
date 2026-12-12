@@ -15,7 +15,9 @@ trait EWS_My_Profile_Trait {
     private function my_profile_recent($employee_id,$today){
         global $wpdb;
         $days=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; tl_live() is a fixed condition
         $rows=$wpdb->get_results($wpdb->prepare("SELECT work_date,event_type,event_at FROM {$this->time_logs} WHERE employee_id=%d AND work_date BETWEEN %s AND %s".$this->tl_live()." ORDER BY work_date DESC,event_at ASC",(int)$employee_id,date('Y-m-d',strtotime($today.' -6 days')),$today));
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
         foreach((array)$rows as $r){
             $day=&$days[$r->work_date];
             if(!isset($day))$day=['in'=>null,'out'=>null];
@@ -58,7 +60,7 @@ trait EWS_My_Profile_Trait {
 
         $week=[];
         if($week_dates){
-            $rows=$wpdb->get_results($wpdb->prepare("SELECT work_date,status FROM {$this->schedule} WHERE employee_id=%d AND work_date BETWEEN %s AND %s",$eid,$week_dates[0],$week_dates[count($week_dates)-1]));
+            $rows=$wpdb->get_results($wpdb->prepare("SELECT work_date,status FROM %i WHERE employee_id=%d AND work_date BETWEEN %s AND %s",$this->schedule,$eid,$week_dates[0],$week_dates[count($week_dates)-1]));
             $map=[];foreach((array)$rows as $r)$map[$r->work_date]=(string)$r->status;
             foreach($week_dates as $d)$week[$d]=isset($holidays[$d])?'General Leave':($map[$d]??'Not Set');
         }

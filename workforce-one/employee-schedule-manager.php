@@ -7,7 +7,7 @@
  * Author URI: https://wfoneapp.com
  * Text Domain: workforce-one
  * Domain Path: /languages
- * Requires at least: 6.0
+ * Requires at least: 6.2
  * Requires PHP: 7.4
  * License: Proprietary (commercial, see LICENSE.txt)
  * Copyright: (c) 2026 Wfoneapp.com. All rights reserved.

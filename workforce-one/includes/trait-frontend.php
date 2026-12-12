@@ -481,7 +481,7 @@ trait EWS_Frontend_Trait {
 
         if($smart_enabled && !empty($cfg['items']['tasks']) && $this->tasks_enabled()){
             $this->ensure_tasks_schema();$table=$wpdb->prefix.'ews_tasks';$uid=$user_id;
-            $rows=$wpdb->get_results($wpdb->prepare("SELECT id,title,due_date,status,priority FROM $table WHERE is_template=0 AND status<>%s AND due_date IS NOT NULL AND due_date<=%s AND (assigned_to=%d OR (assigned_to IS NULL AND created_by=%d)) ORDER BY due_date ASC, id DESC LIMIT 5",'completed',$today,(int)$emp->id,$uid));
+            $rows=$wpdb->get_results($wpdb->prepare("SELECT id,title,due_date,status,priority FROM %i WHERE is_template=0 AND status<>%s AND due_date IS NOT NULL AND due_date<=%s AND (assigned_to=%d OR (assigned_to IS NULL AND created_by=%d)) ORDER BY due_date ASC, id DESC LIMIT 5",$table,'completed',$today,(int)$emp->id,$uid));
             foreach($rows as $r){
                 $overdue=((string)$r->due_date<$today);$label=$overdue?__('Task overdue','workforce-one'):__('Due today','workforce-one');
                 $title='“'.wp_strip_all_tags((string)$r->title).'”';
@@ -493,7 +493,7 @@ trait EWS_Frontend_Trait {
 
         if($smart_enabled && !empty($cfg['items']['leave'])){
             $leave_table=$this->leaves;
-            $pending=is_array($prefetch) && isset($prefetch['leave'])?($prefetch['leave'][(int)$emp->id]??[]):$wpdb->get_results($wpdb->prepare("SELECT id,start_date,end_date,requested_days FROM $leave_table WHERE employee_id=%d AND status='Pending' ORDER BY requested_at DESC LIMIT 3",(int)$emp->id));
+            $pending=is_array($prefetch) && isset($prefetch['leave'])?($prefetch['leave'][(int)$emp->id]??[]):$wpdb->get_results($wpdb->prepare("SELECT id,start_date,end_date,requested_days FROM %i WHERE employee_id=%d AND status='Pending' ORDER BY requested_at DESC LIMIT 3",$leave_table,(int)$emp->id));
             foreach($pending as $r){
                 $range=$r->start_date===$r->end_date?date_i18n('D, d M',strtotime($r->start_date)):date_i18n('D, d M',strtotime($r->start_date)).' → '.date_i18n('D, d M',strtotime($r->end_date));
                 $add('leave-'.$r->id,'leave','🏖','Leave request waiting','Your leave request for '.$range.' is still pending.',add_query_arg('ews_view',$this->leave_page_view(),$this->app_home_url()),'View Request');
@@ -503,7 +503,7 @@ trait EWS_Frontend_Trait {
         if($smart_enabled && !empty($cfg['items']['schedule'])){
             $tomorrow=date('Y-m-d',strtotime($today.' +1 day'));
             if(is_array($prefetch) && isset($prefetch['schedule']) && ($prefetch['tomorrow']??'')===$tomorrow)$next=isset($prefetch['schedule'][(int)$emp->id])?(object)['status'=>$prefetch['schedule'][(int)$emp->id]]:null;   // the day moved on since the cron read it: read it here
-            else $next=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->schedule} WHERE employee_id=%d AND work_date=%s LIMIT 1",(int)$emp->id,$tomorrow));
+            else $next=$wpdb->get_row($wpdb->prepare("SELECT status FROM %i WHERE employee_id=%d AND work_date=%s LIMIT 1",$this->schedule,(int)$emp->id,$tomorrow));
             if($next){
                 $status=(string)$next->status;$label=$status==='WFH'?'🏠 WFH':($status==='Office'?'🏢 Office':$status);
                 $add('schedule-'.$tomorrow,'schedule','📅','Tomorrow’s schedule','You are scheduled for '.$label.' tomorrow.', add_query_arg('ews_view','schedule',$this->app_home_url()),'View Schedule');
@@ -554,7 +554,7 @@ trait EWS_Frontend_Trait {
             $result['reason']='Smart Nudges disabled or Push sender unavailable';update_option('ews_smart_nudges_last_result',$result,false);return;
         }
         global $wpdb;
-        $employees=$wpdb->get_results("SELECT id,name,wp_user_id FROM {$this->employees} WHERE active=1 AND wp_user_id>0 AND attendance_enabled=1 ORDER BY id ASC");
+        $employees=$wpdb->get_results($wpdb->prepare("SELECT id,name,wp_user_id FROM %i WHERE active=1 AND wp_user_id>0 AND attendance_enabled=1 ORDER BY id ASC",$this->employees));
         if(!$employees){$result['reason']='No active linked employees';update_option('ews_smart_nudges_last_result',$result,false);return;}
         $result['employees']=count($employees);
         $prefetch=$this->smart_nudges_prefetch($employees,$cfg);
@@ -627,7 +627,9 @@ trait EWS_Frontend_Trait {
         if(!$ids) return [];
         $today=current_time('Y-m-d');
         $out=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the IN list holds integers only
         $rows=$wpdb->get_results("SELECT id,name FROM {$this->employees} WHERE active=1 AND id IN (".implode(',',$ids).") ORDER BY name ASC");
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
         foreach($rows as $e){
             $id=(int)$e->id; $row=is_array($saved[$id]??null)?$saved[$id]:[];
             foreach(\WorkforceOne\Settings\Moments::forDate((string)($row['birthday']??''),(string)($row['join_date']??''),$today) as $m){

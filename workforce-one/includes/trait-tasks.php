@@ -146,7 +146,7 @@ trait EWS_Tasks_Trait {
         }
         global $wpdb;$table=$wpdb->prefix.'ews_tasks';$now=current_time('mysql');
         if($id){
-            $task=$wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id=%d AND is_template=0 LIMIT 1",$id));
+            $task=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND is_template=0 LIMIT 1",$table,$id));
             if(!$task || !$this->task_user_can_edit($task))wp_die(esc_html__('Access denied','workforce-one'));
             $old_assigned=(int)($task->assigned_to??0);
             // The edit form does not change workflow status or the team. Preserve them for every role.
@@ -201,7 +201,7 @@ trait EWS_Tasks_Trait {
         if(!$this->tasks_enabled())wp_die('Tasks are disabled.');
         $id=absint($_POST['task_id']??0);check_admin_referer('ews_task_status_'.$id);
         global $wpdb;$table=$wpdb->prefix.'ews_tasks';
-        $task=$wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id=%d LIMIT 1",$id));
+        $task=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1",$table,$id));
         if(!$task)wp_die('Task not found.');
         $uid=get_current_user_id();
         $is_assignee=false;
@@ -231,7 +231,7 @@ trait EWS_Tasks_Trait {
         if(!$this->tasks_enabled())wp_die('Tasks are disabled.');
         $id=absint($_POST['task_id']??0);check_admin_referer('ews_task_delete_'.$id);
         global $wpdb;$table=$wpdb->prefix.'ews_tasks';
-        $task=$wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id=%d LIMIT 1",$id));
+        $task=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d LIMIT 1",$table,$id));
         if(!$task || !$this->task_user_can_delete($task))wp_die('Access denied');
         $ok=$wpdb->delete($table,['id'=>$id],['%d']);
         if($ok===false)$this->tasks_redirect(['task_error'=>'delete']);
@@ -288,11 +288,13 @@ trait EWS_Tasks_Trait {
               ORDER BY CASE t.status WHEN 'in_progress' THEN 1 WHEN 'todo' THEN 2 ELSE 3 END,
                        CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 ELSE 4 END,
                        (t.due_date IS NULL), t.due_date ASC, t.created_at DESC";
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- the SQL is fixed text and prepare() fragments built in this function
         $rows=$args ? $wpdb->get_results($wpdb->prepare($sql,...$args)) : $wpdb->get_results($sql);
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared
 
         $employees=$manage?$this->tasks_employees():[];
         $edit_id=absint($_GET['edit_task']??0);
-        $edit=$edit_id?$wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id=%d AND is_template=0 LIMIT 1",$edit_id)):null;
+        $edit=$edit_id?$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND is_template=0 LIMIT 1",$table,$edit_id)):null;
         if($edit && !$this->task_user_can_edit($edit)) $edit=null;
 
         $base=$this->app_view_url('tasks');
@@ -345,8 +347,10 @@ trait EWS_Tasks_Trait {
         $item_counts=$comment_counts=[];
         if($ids){
             $in=implode(',',$ids);
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the IN list holds integers only
             if($cfg['checklist'])foreach((array)$wpdb->get_results("SELECT task_id,COUNT(*) n,SUM(done) d FROM {$wpdb->prefix}ews_task_items WHERE task_id IN ($in) GROUP BY task_id") as $r)$item_counts[(int)$r->task_id]=[(int)$r->d,(int)$r->n];
             if($cfg['comments'])foreach((array)$wpdb->get_results("SELECT task_id,COUNT(*) n FROM {$wpdb->prefix}ews_task_comments WHERE task_id IN ($in) GROUP BY task_id") as $r)$comment_counts[(int)$r->task_id]=(int)$r->n;
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
         return $this->render_template('app/tasks',[
             'cfg'=>$cfg,'detail'=>$detail,'item_counts'=>$item_counts,'comment_counts'=>$comment_counts,

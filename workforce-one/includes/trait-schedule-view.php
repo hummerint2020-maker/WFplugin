@@ -22,9 +22,9 @@ trait EWS_Schedule_View_Trait {
             foreach(['teams','members'] as $k)if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$t[$k]))!==$t[$k])return $emps;
         }
         $teams=[];$members=[];
-        foreach((array)$wpdb->get_results("SELECT id,name,manager_employee_id FROM {$t['teams']} WHERE active=1") as $r)$teams[(int)$r->id]=['name'=>(string)$r->name,'manager'=>(int)$r->manager_employee_id];
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT id,name,manager_employee_id FROM %i WHERE active=1",$t['teams'])) as $r)$teams[(int)$r->id]=['name'=>(string)$r->name,'manager'=>(int)$r->manager_employee_id];
         if(!$teams) return $emps;
-        foreach((array)$wpdb->get_results("SELECT team_id,employee_id FROM {$t['members']} WHERE active=1") as $r)$members[(int)$r->employee_id][]=(int)$r->team_id;
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT team_id,employee_id FROM %i WHERE active=1",$t['members'])) as $r)$members[(int)$r->employee_id][]=(int)$r->team_id;
         return \WorkforceOne\Schedule\TeamOrder::arrange($emps,$teams,$members,(int)$current_emp_id);
     }
 
@@ -47,7 +47,9 @@ trait EWS_Schedule_View_Trait {
         $week_end=$dates[count($dates)-1];
         $ph=implode(',',array_fill(0,count($dates),'%s'));
         $map=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status FROM {$this->schedule} WHERE work_date IN ($ph)",...$dates)) as $r)$map[(int)$r->employee_id][$r->work_date]=$r->status;
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         $company_leave=$this->company_leave_dates($dates[0],$week_end);
         $cells=[];
         foreach($emps as $e)foreach($dates as $d)$cells[(int)$e->id][$d]=isset($company_leave[$d])?'General Leave':($map[(int)$e->id][$d]??'Not Set');
@@ -65,7 +67,7 @@ trait EWS_Schedule_View_Trait {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$current_emp_id||current_user_can('manage_options'))return ['emps'=>$emps,'scope'=>''];
         global $wpdb;$t=$this->team_tables();
-        $mates=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT DISTINCT m.employee_id FROM {$t['members']} m INNER JOIN {$t['teams']} tm ON tm.id=m.team_id AND tm.active=1 INNER JOIN {$t['members']} me ON me.team_id=m.team_id AND me.active=1 AND me.employee_id=%d WHERE m.active=1",$current_emp_id)));
+        $mates=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT DISTINCT m.employee_id FROM %i m INNER JOIN %i tm ON tm.id=m.team_id AND tm.active=1 INNER JOIN %i me ON me.team_id=m.team_id AND me.active=1 AND me.employee_id=%d WHERE m.active=1",$t['members'],$t['teams'],$t['members'],$current_emp_id)));
         if(!$mates)return ['emps'=>$emps,'scope'=>''];
         if(sanitize_key($_GET['scope']??'')==='department')return ['emps'=>$emps,'scope'=>'department'];
         $mates=array_flip($mates);$mates[$current_emp_id]=true;

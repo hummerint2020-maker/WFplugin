@@ -82,11 +82,11 @@ trait EWS_Office_Minimum_Trait {
         static $cache=null;
         if($cache!==null)return $cache;
         global $wpdb;
-        $emps=(array)$wpdb->get_results("SELECT * FROM {$this->employees} WHERE active=1 AND (attendance_enabled=1 OR attendance_enabled IS NULL) ORDER BY name ASC");
+        $emps=(array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE active=1 AND (attendance_enabled=1 OR attendance_enabled IS NULL) ORDER BY name ASC",$this->employees));
         $emps=$this->schedule_employees_ordered($emps,0);
         $t=$this->team_tables();
         $ids=[];
-        foreach((array)$wpdb->get_results("SELECT id,name FROM {$t['teams']} WHERE active=1") as $r)$ids[(string)$r->name]=(int)$r->id;
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT id,name FROM %i WHERE active=1",$t['teams'])) as $r)$ids[(string)$r->name]=(int)$r->id;
         $people=[];$teams=[0=>__('No team','workforce-one')];$sizes=[];$managed=[];
         foreach($emps as $e){
             if(!empty($e->_schedule_manager_teams))$managed[(int)$e->id]=(array)$e->_schedule_manager_teams;
@@ -108,7 +108,9 @@ trait EWS_Office_Minimum_Trait {
         global $wpdb;
         $map=[];
         $ph=implode(',',array_fill(0,count($dates),'%s'));
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status FROM {$this->schedule} WHERE work_date IN ($ph)",...$dates)) as $r)$map[(int)$r->employee_id][(string)$r->work_date]=(string)$r->status;
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         return $map;
     }
 

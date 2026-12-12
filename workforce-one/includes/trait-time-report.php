@@ -40,7 +40,7 @@ trait EWS_Time_Report_Trait {
         $dept=$this->current_department_id();
         if(!$dept)return false;
         global $wpdb;
-        return (bool)$wpdb->get_var($wpdb->prepare("SELECT id FROM {$this->employees} WHERE id=%d AND department_id=%d",(int)$employee_id,$dept));
+        return (bool)$wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d AND department_id=%d",$this->employees,(int)$employee_id,$dept));
     }
 
     public function admin_time_report(){

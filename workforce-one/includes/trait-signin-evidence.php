@@ -70,8 +70,10 @@ trait EWS_Signin_Evidence_Trait {
             KEY result (result)
         ) $c;");
         if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$this->time_logs))===$this->time_logs){
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
             $have=(array)$wpdb->get_col("SHOW COLUMNS FROM {$this->time_logs}",0);
             if(!in_array('photo_key',$have,true))$wpdb->query("ALTER TABLE {$this->time_logs} ADD COLUMN photo_key VARCHAR(64) NULL");
+            // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
     }
 
@@ -121,7 +123,7 @@ trait EWS_Signin_Evidence_Trait {
         global $wpdb;
         $users=[];
         foreach(get_users(['capability'=>'ews_manage_time','fields'=>['ID']]) as $u){
-            $m=$wpdb->get_row($wpdb->prepare("SELECT department_id FROM {$this->employees} WHERE wp_user_id=%d LIMIT 1",(int)$u->ID));
+            $m=$wpdb->get_row($wpdb->prepare("SELECT department_id FROM %i WHERE wp_user_id=%d LIMIT 1",$this->employees,(int)$u->ID));
             if($m && (int)$m->department_id && (int)$m->department_id===(int)($emp->department_id??0))$users[]=(int)$u->ID;
         }
         if(!$users)foreach(get_users(['capability'=>'manage_options','fields'=>['ID']]) as $u)$users[]=(int)$u->ID;

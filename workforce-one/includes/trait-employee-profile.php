@@ -32,7 +32,9 @@ trait EWS_Employee_Profile_Trait {
         // Today: the first Sign In is judged against this employee's own shift.
         $today=current_time('Y-m-d');
         $schedule=$this->schedule_for_employee_date($employee_id,$today);
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; tl_live() is a fixed condition
         $events=(array)$wpdb->get_results($wpdb->prepare("SELECT event_type,event_at FROM {$this->time_logs} WHERE employee_id=%d AND work_date=%s AND event_type IN ('sign_in','late_sign_in','sign_out')".$this->tl_live()." ORDER BY event_at ASC",$employee_id,$today));
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
         $in=null;$out='';
         foreach($events as $ev){
             if(!$in && ($ev->event_type==='sign_in'||$ev->event_type==='late_sign_in'))$in=$ev;
@@ -60,8 +62,8 @@ trait EWS_Employee_Profile_Trait {
         if($this->presence_verification_enabled() && $this->can('ews_manage_attendance')){
             [,$presence_table]=$this->presence_tables();
             $presence=[
-                'locations'=>(array)$wpdb->get_results("SELECT id,name FROM {$this->locations} WHERE active=1 ORDER BY name ASC"),
-                'latest'=>(array)$wpdb->get_results($wpdb->prepare("SELECT v.*,l.name location_name FROM {$presence_table} v LEFT JOIN {$this->locations} l ON l.id=v.location_id WHERE v.employee_id=%d ORDER BY v.id DESC LIMIT 5",$employee_id)),
+                'locations'=>(array)$wpdb->get_results($wpdb->prepare("SELECT id,name FROM %i WHERE active=1 ORDER BY name ASC",$this->locations)),
+                'latest'=>(array)$wpdb->get_results($wpdb->prepare("SELECT v.*,l.name location_name FROM %i v LEFT JOIN %i l ON l.id=v.location_id WHERE v.employee_id=%d ORDER BY v.id DESC LIMIT 5",$presence_table,$this->locations,$employee_id)),
             ];
             if(!$presence['locations'])$presence=null;
         }

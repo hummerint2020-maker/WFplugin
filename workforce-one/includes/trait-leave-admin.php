@@ -31,11 +31,10 @@ trait EWS_Leave_Admin_Trait {
         $years=AdminRecordRules::balanceYears($year);
         $shown_year=absint($_GET['balance_year']??$year);
         if(!in_array($shown_year,$years,true))$shown_year=$year;
-        $balances=$wpdb->get_results($wpdb->prepare(
-            "SELECT b.*,e.name employee_name,t.name type_name FROM {$wpdb->prefix}ews_leave_balances b
-             JOIN {$this->employees} e ON e.id=b.employee_id AND e.active=1
+        $balances=$wpdb->get_results($wpdb->prepare("SELECT b.*,e.name employee_name,t.name type_name FROM {$wpdb->prefix}ews_leave_balances b
+             JOIN %i e ON e.id=b.employee_id AND e.active=1
              JOIN {$wpdb->prefix}ews_leave_types t ON t.id=b.leave_type_id
-             WHERE b.leave_year=%d ORDER BY e.name ASC,t.name ASC",$shown_year));
+             WHERE b.leave_year=%d ORDER BY e.name ASC,t.name ASC",$this->employees,$shown_year));
         $balance_rows=[];
         foreach((array)$balances as $b){
             $balance_rows[]=['employee'=>$b->employee_name,'type'=>$b->type_name,'entitlement'=>(float)$b->entitlement,'used'=>(float)$b->used,'pending'=>(float)$b->pending,
@@ -123,7 +122,7 @@ trait EWS_Leave_Admin_Trait {
         $rules=isset($_POST['kind'])?\WorkforceOne\Leave\TypeRules::fromPost(wp_unslash($_POST)):null;
         if($name==='')wp_die('Leave Type name is required.');
         if($id){
-            if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE id=%d",$id)))wp_die('Leave Type not found.');
+            if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d",$table,$id)))wp_die('Leave Type not found.');
             $wpdb->update($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>$active]+($paid===null?[]:['paid_percent'=>$paid])+($rules??[]),['id'=>$id]);
         }else{
             $wpdb->insert($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>1,'paid_percent'=>$paid??100]+($rules??[]));
@@ -144,7 +143,7 @@ trait EWS_Leave_Admin_Trait {
         if(!$this->leave_active_employee($eid))wp_die('Employee not found.');
         if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}ews_leave_types WHERE id=%d",$tid)))wp_die('Leave Type not found.');
         $table=$wpdb->prefix.'ews_leave_balances';
-        $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d",$eid,$tid,$y));
+        $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d",$table,$eid,$tid,$y));
         if($r)$wpdb->update($table,['entitlement'=>$ent,'updated_at'=>current_time('mysql')],['id'=>$r->id],['%f','%s'],['%d']);
         else $wpdb->insert($table,['employee_id'=>$eid,'leave_type_id'=>$tid,'leave_year'=>$y,'entitlement'=>$ent],['%d','%d','%d','%f']);
         $this->audit('leave_balance_update','leave_balance',$r?$r->id:$wpdb->insert_id,'Annual entitlement set to '.$ent.' for '.$y);

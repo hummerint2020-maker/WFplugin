@@ -28,15 +28,15 @@ trait EWS_Admin_Requests_Trait {
         };
 
         $lt=$wpdb->prefix.'ews_leave_requests';$types=$wpdb->prefix.'ews_leave_types';
-        foreach((array)$wpdb->get_results("SELECT r.*,lt.name type_name FROM {$lt} r LEFT JOIN {$types} lt ON lt.id=r.leave_type_id WHERE r.status='Pending' ORDER BY r.requested_at ASC") as $r){
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT r.*,lt.name type_name FROM %i r LEFT JOIN %i lt ON lt.id=r.leave_type_id WHERE r.status='Pending' ORDER BY r.requested_at ASC",$lt,$types)) as $r){
             $add('leave',$r->id,$r->employee_id,'Vacation / '.$r->type_name,$r->requested_at,Hub::details($r->start_date.' → '.$r->end_date,(float)$r->requested_days.' day(s)',(string)$r->reason),['vacation','leave',(int)$r->id]);
         }
-        foreach((array)$wpdb->get_results("SELECT r.*,lt.name type_name FROM {$lt} r LEFT JOIN {$types} lt ON lt.id=r.leave_type_id WHERE r.status='Approved' AND r.cancellation_status='Pending' ORDER BY r.requested_at ASC") as $r){
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT r.*,lt.name type_name FROM %i r LEFT JOIN %i lt ON lt.id=r.leave_type_id WHERE r.status='Approved' AND r.cancellation_status='Pending' ORDER BY r.requested_at ASC",$lt,$types)) as $r){
             $add('leave_cancellation',$r->id,$r->employee_id,'Vacation Cancellation / '.$r->type_name,$r->requested_at,$r->start_date.' → '.$r->end_date,['vacation','leave_cancellation',(int)$r->id]);
         }
         $ot=$wpdb->prefix.'ews_overtime_requests';
         if($this->admin_requests_table_exists($ot)){
-            foreach((array)$wpdb->get_results("SELECT * FROM {$ot} WHERE status='Pending' ORDER BY requested_at ASC") as $r){
+            foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE status='Pending' ORDER BY requested_at ASC",$ot)) as $r){
                 $add('overtime',$r->id,$r->employee_id,'Overtime',$r->requested_at,Hub::details($r->overtime_date,substr($r->start_time,0,5).' → '.substr($r->end_time,0,5),Hub::duration((int)$r->requested_minutes),(string)$r->reason),['overtime','overtime_request',(int)$r->id]);
             }
         }
@@ -49,7 +49,7 @@ trait EWS_Admin_Requests_Trait {
         }
         $legacy=$wpdb->prefix.'ews_vacation_requests';
         if($this->admin_requests_table_exists($legacy)){
-            foreach((array)$wpdb->get_results("SELECT * FROM {$legacy} WHERE status='Pending' ORDER BY requested_at ASC") as $r){
+            foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE status='Pending' ORDER BY requested_at ASC",$legacy)) as $r){
                 $add('legacy_vacation',$r->id,$r->employee_id,'Legacy Vacation',$r->requested_at??'',Hub::details($r->start_date.' → '.$r->end_date,(float)$r->requested_days.' day(s)',(string)($r->reason??'')));
             }
         }
@@ -463,7 +463,7 @@ trait EWS_Admin_Requests_Trait {
     private function legacy_vacation_admin_decide($id,$decision){
         global $wpdb;
         $table=$wpdb->prefix.'ews_vacation_requests';
-        $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id=%d AND status='Pending' LIMIT 1",$id));
+        $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND status='Pending' LIMIT 1",$table,$id));
         if(!$r)return Hub::ERROR;
         $emp=$this->people_employee((int)$r->employee_id);
         $approve=$decision==='approve';

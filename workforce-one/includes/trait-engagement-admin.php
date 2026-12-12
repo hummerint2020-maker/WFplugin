@@ -160,7 +160,7 @@ trait EWS_Engagement_Admin_Trait {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         global $wpdb;$this->ensure_recognition_schema();
-        $rows=(array)$wpdb->get_results("SELECT k.*,s.name sender_name,r.name recipient_name FROM {$wpdb->prefix}ews_kudos k LEFT JOIN {$this->employees} s ON s.id=k.sender_employee_id LEFT JOIN {$this->employees} r ON r.id=k.recipient_employee_id ORDER BY k.created_at DESC LIMIT 200");
+        $rows=(array)$wpdb->get_results($wpdb->prepare("SELECT k.*,s.name sender_name,r.name recipient_name FROM {$wpdb->prefix}ews_kudos k LEFT JOIN %i s ON s.id=k.sender_employee_id LEFT JOIN %i r ON r.id=k.recipient_employee_id ORDER BY k.created_at DESC LIMIT 200",$this->employees,$this->employees));
         $kudos=[];
         foreach($rows as $r){
             $kudos[]=['id'=>(int)$r->id,'date'=>date_i18n(get_option('date_format').' '.get_option('time_format'),strtotime($r->created_at)),

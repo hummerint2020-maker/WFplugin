@@ -244,7 +244,7 @@ trait EWS_Notifications_Trait {
             $none=['sent'=>0,'failed'=>0,'errors'=>[]];
             if(!function_exists('curl_init')){
                 global $wpdb;$this->ensure_push_schema();
-                $n=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$this->push_table()} WHERE user_id=%d",$user_id));
+                $n=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE user_id=%d",$this->push_table(),$user_id));
                 return $n&&$this->notification_push_allowed(sanitize_key($type))?['sent'=>0,'failed'=>$n,'errors'=>['PHP cURL extension is not available.']]:$none;
             }
             $jobs=$this->push_jobs_for_user($user_id,$title,$message,$type,$entity_id,$url,$devices);
@@ -260,7 +260,9 @@ trait EWS_Notifications_Trait {
             global $wpdb;
             foreach(array_chunk($ids,500) as $chunk){
                 $ph=implode(',',array_fill(0,count($chunk),'%d'));
+                // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
                 foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->push_table()} WHERE user_id IN ($ph) ORDER BY user_id ASC,updated_at DESC",$chunk)) as $r)$out[(int)$r->user_id][]=$r;
+                // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
             }
             return $out;
         }
@@ -276,7 +278,7 @@ trait EWS_Notifications_Trait {
             if(!$this->notification_push_allowed($category))return $none;
             $this->ensure_push_schema();
             global $wpdb;
-            $rows=is_array($devices)&&isset($devices[(int)$user_id])?$devices[(int)$user_id]:$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->push_table()} WHERE user_id=%d ORDER BY updated_at DESC",$user_id));
+            $rows=is_array($devices)&&isset($devices[(int)$user_id])?$devices[(int)$user_id]:$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE user_id=%d ORDER BY updated_at DESC",$this->push_table(),$user_id));
             if(!$rows)return $none;
             $resolved_url=$url;
             if(!$resolved_url){
@@ -514,7 +516,7 @@ trait EWS_Notifications_Trait {
         if(!$row)wp_die(esc_html($err),'',['response'=>400]);
         $this->ensure_push_schema();
         global $wpdb;$table=$this->push_table();
-        $id=(int)$wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE endpoint_hash=%s",$row['endpoint_hash']));
+        $id=(int)$wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE endpoint_hash=%s",$table,$row['endpoint_hash']));
         $row['user_id']=get_current_user_id();
         if($id)$wpdb->update($table,$row,['id'=>$id]);
         else{$row['created_at']=current_time('mysql');$wpdb->insert($table,$row);}
@@ -536,10 +538,10 @@ trait EWS_Notifications_Trait {
         if(!$row)wp_send_json_error(['reason'=>$err],400);
         $this->ensure_push_schema();
         global $wpdb;$table=$this->push_table();
-        $dev=$wpdb->get_row($wpdb->prepare("SELECT id,user_id FROM {$table} WHERE endpoint_hash=%s",hash('sha256',$old)));
+        $dev=$wpdb->get_row($wpdb->prepare("SELECT id,user_id FROM %i WHERE endpoint_hash=%s",$table,hash('sha256',$old)));
         if(!$dev)wp_send_json_error(['reason'=>'unknown'],404);
         // The new endpoint may already be saved (the app re-saved it first): keep one row.
-        $wpdb->query($wpdb->prepare("DELETE FROM {$table} WHERE endpoint_hash=%s AND id<>%d",$row['endpoint_hash'],(int)$dev->id));
+        $wpdb->query($wpdb->prepare("DELETE FROM %i WHERE endpoint_hash=%s AND id<>%d",$table,$row['endpoint_hash'],(int)$dev->id));
         $wpdb->update($table,$row,['id'=>(int)$dev->id]);
         wp_send_json_success(['subscribed'=>true]);
         // phpcs:enable WordPress.Security.NonceVerification.Missing
@@ -550,7 +552,7 @@ trait EWS_Notifications_Trait {
         if(!$user_id)return 0;
         $this->ensure_push_schema();
         global $wpdb;
-        return (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$this->push_table()} WHERE user_id=%d",(int)$user_id));
+        return (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE user_id=%d",$this->push_table(),(int)$user_id));
     }
 
     public function push_unsubscribe(){
@@ -838,7 +840,7 @@ trait EWS_Notifications_Trait {
         check_admin_referer('ews_push_test');
         $this->ensure_push_schema();
         global $wpdb;
-        $count=(int)$wpdb->get_var("SELECT COUNT(*) FROM {$this->push_table()}");
+        $count=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i",$this->push_table()));
         $this->redirect(['page'=>'ews31-notifications','push_devices'=>$count]);
     }
 
@@ -848,7 +850,7 @@ trait EWS_Notifications_Trait {
         $this->notifications_save_vapid_subject();
         $this->ensure_push_schema();
         global $wpdb;
-        $rows=$wpdb->get_results("SELECT * FROM {$this->push_table()} ORDER BY updated_at DESC");
+        $rows=$wpdb->get_results($wpdb->prepare("SELECT * FROM %i ORDER BY updated_at DESC",$this->push_table()));
         $sent=0;$expired=0;$errors=[];
         foreach($rows as $row){
             $result=$this->send_push_payload($row,['title'=>'Workforce One','body'=>'This is a test notification.','url'=>add_query_arg('ews_view','notifications',$this->app_home_url())]);

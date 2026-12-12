@@ -24,7 +24,7 @@ add_filter('query', function ($q) use (&$sql, $D0, &$mgrId) {
     $n = preg_replace("/(_transient_timeout_\w+', ')\d+/", '$1TS', $n);
     $n = preg_replace('/\b\d{10,13}\b/', 'TS', $n);
     $n = preg_replace("/SET `option_value` = '.*?' WHERE `option_name` = 'cron'/s", "SET `option_value` = 'CRON' WHERE `option_name` = 'cron'", $n);
-    $sql[] = str_replace($D0, 'D0', trim(preg_replace('/\s+/', ' ', $n)));
+    $sql[] = str_replace("`", "", str_replace($D0, 'D0', trim(preg_replace('/\s+/', ' ', $n))));   // table names sent through %i come back in backticks; the query is the same
     return $q;
 }, 1);
 $norm = function ($v) {

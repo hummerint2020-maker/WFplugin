@@ -39,12 +39,14 @@ function ews_uninstall_site() {
 
     // Uploaded employee profile photos (only files inside the uploads directory).
     $employees = $wpdb->prefix . 'ews_employees';
+    // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
     if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $employees)) === $employees
         && $wpdb->get_var("SHOW COLUMNS FROM `{$employees}` LIKE 'profile_image_url'")) {
+    // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $uploads = wp_upload_dir();
         $base = rtrim((string) $uploads['baseurl'], '/') . '/';
         $root = wp_normalize_path(trailingslashit($uploads['basedir']));
-        foreach ((array) $wpdb->get_col("SELECT profile_image_url FROM `{$employees}` WHERE profile_image_url IS NOT NULL AND profile_image_url<>''") as $url) {
+        foreach ((array) $wpdb->get_col($wpdb->prepare("SELECT profile_image_url FROM %i WHERE profile_image_url IS NOT NULL AND profile_image_url<>''",$employees)) as $url) {
             if (strpos($url, $base) !== 0) continue;
             $path = wp_normalize_path($root . ltrim(substr($url, strlen($base)), '/'));
             if (strpos($path, $root) === 0 && strpos($path, '..') === false && is_file($path)) @unlink($path);
@@ -63,7 +65,9 @@ function ews_uninstall_site() {
         'ews_vacation_requests', 'ews_planner_people', 'ews_leave_files', 'ews_wa_contacts', 'ews_wa_outbox', 'ews_wa_inbound', 'ews_wa_daily', 'ews_wa_tokens',
     ];
     foreach ($tables as $t) {
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
         $wpdb->query("DROP TABLE IF EXISTS `{$wpdb->prefix}{$t}`");
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     }
 
     // Options (ews_*, including per-kiosk keys) and transients (ews_*, ews31_*).

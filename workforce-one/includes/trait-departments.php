@@ -49,17 +49,25 @@ trait EWS_Departments_Trait {
             KEY manager_employee(manager_employee_id),
             KEY active(active)
         ) {$c};");
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
         $has=$wpdb->get_var("SHOW COLUMNS FROM {$this->employees} LIKE 'department_id'");
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         if(!$has){
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
             $wpdb->query("ALTER TABLE {$this->employees} ADD COLUMN department_id BIGINT UNSIGNED NULL AFTER default_shift_id");
             $wpdb->query("ALTER TABLE {$this->employees} ADD KEY department_id (department_id)");
+            // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
         $tt=$wpdb->prefix.'ews_teams';
         if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$tt))===$tt){
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
             $has=$wpdb->get_var("SHOW COLUMNS FROM {$tt} LIKE 'department_id'");
+            // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             if(!$has){
+                // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns from fixed lists; DDL takes no placeholders
                 $wpdb->query("ALTER TABLE {$tt} ADD COLUMN department_id BIGINT UNSIGNED NULL AFTER manager_employee_id");
                 $wpdb->query("ALTER TABLE {$tt} ADD KEY department_id (department_id)");
+                // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
         }
     }

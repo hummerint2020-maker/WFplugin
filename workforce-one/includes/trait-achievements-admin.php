@@ -35,8 +35,10 @@ trait EWS_Achievements_Admin_Trait {
         $type=sanitize_key($_GET['achievement_type']??'all');
         if(!in_array($type,['all','attendance','swap'],true))$type='all';
         $sql="SELECT id,name,domain_name FROM {$this->employees} WHERE active=1";
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- the SQL is fixed text and prepare() fragments built in this function
         if($search!==''){$like='%'.$wpdb->esc_like($search).'%';$sql=$wpdb->prepare($sql." AND (name LIKE %s OR domain_name LIKE %s)",$like,$like);}
         $employees=(array)$wpdb->get_results($sql." ORDER BY name ASC");
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared
         $defs=(array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_achievements WHERE active=1 ORDER BY sort_order ASC,id ASC");
         $rows=[];$stats=['tracked'=>0,'near'=>0,'earned'=>0];
         foreach($enabled?$this->achievement_admin_progress_data($employees,$defs):[] as $p){
@@ -98,7 +100,7 @@ trait EWS_Achievements_Admin_Trait {
         check_admin_referer('ews_achievement_award_delete_'.$award_id);
         global $wpdb;
         $awards=$wpdb->prefix.'ews_employee_achievements';$defs=$wpdb->prefix.'ews_achievements';
-        $row=$wpdb->get_row($wpdb->prepare("SELECT a.id,a.achievement_id,d.name,d.slug,d.rule_type FROM {$awards} a INNER JOIN {$defs} d ON d.id=a.achievement_id WHERE a.id=%d AND a.employee_id=%d LIMIT 1",$award_id,$employee_id));
+        $row=$wpdb->get_row($wpdb->prepare("SELECT a.id,a.achievement_id,d.name,d.slug,d.rule_type FROM %i a INNER JOIN %i d ON d.id=a.achievement_id WHERE a.id=%d AND a.employee_id=%d LIMIT 1",$awards,$defs,$award_id,$employee_id));
         if(!$row)wp_die('Achievement award not found.');
         if($wpdb->delete($awards,['id'=>$award_id,'employee_id'=>$employee_id],['%d','%d'])===false)wp_die('Could not delete the achievement award.');
         if($row->rule_type==='manual'){

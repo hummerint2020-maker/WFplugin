@@ -375,10 +375,7 @@ trait EWS_Attendance_Trait {
                         if($status===''||$status==='Not Set'){ $skipped++; continue; }
                         if(!in_array($status,$statuses,true)){ $invalid++; continue; }
                         $note=sanitize_textarea_field($days['note_'.$i]??'');
-                        $old_status=$wpdb->get_var($wpdb->prepare(
-                            "SELECT status FROM {$this->schedule} WHERE employee_id=%d AND work_date=%s LIMIT 1",
-                            $eid,$date
-                        ));
+                        $old_status=$wpdb->get_var($wpdb->prepare("SELECT status FROM %i WHERE employee_id=%d AND work_date=%s LIMIT 1",$this->schedule,$eid,$date));
                         // The fallback sends every day: an unchanged day of a final week is left alone (not even its note), a changed one refused.
                         $lock=$this->week_lock_refusal($date);
                         if($lock==='locked'){if($old_status!==$status)$locked++;continue;}

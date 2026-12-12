@@ -97,7 +97,7 @@ trait EWS_Settings_Pages_Trait {
         $push_table=$this->push_table();
         $total=$this->people_active_count(0,true);
         $configured=(bool)($this->option('ews_vapid_public_key') && $this->option('ews_vapid_private_key'));
-        $ready=$configured?(int)$wpdb->get_var("SELECT COUNT(DISTINCT user_id) FROM {$push_table} WHERE user_id IN (SELECT wp_user_id FROM {$this->employees} WHERE active=1 AND wp_user_id>0)"):0;
+        $ready=$configured?(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT user_id) FROM %i WHERE user_id IN (SELECT wp_user_id FROM %i WHERE active=1 AND wp_user_id>0)",$push_table,$this->employees)):0;
         $notices=['policy'=>'Notification policy updated successfully.','retention'=>'Notification retention saved.'];
         $notice=$notices[sanitize_key($_GET['notifications_notice']??'')]??null;
         if(isset($_GET['push_sent']))$notice=sprintf('Push test sent to %d device(s). Expired: %d. Errors: %d.',(int)$_GET['push_sent'],(int)($_GET['push_expired']??0),(int)($_GET['push_error']??0));

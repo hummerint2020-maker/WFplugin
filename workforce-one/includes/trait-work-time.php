@@ -18,7 +18,7 @@ trait EWS_Work_Time_Trait {
             if(!$this->overtime_enabled())return ['approved_minutes'=>0,'actual_approved_minutes'=>0,'unapproved_extra_minutes'=>0,'approved_requests'=>[]];
             global $wpdb;
             $table=$wpdb->prefix.'ews_overtime_requests';
-            $requests=(array)$wpdb->get_results($wpdb->prepare("SELECT id,start_time,end_time FROM {$table} WHERE employee_id=%d AND overtime_date=%s AND status='Approved' ORDER BY start_time ASC",$eid,$date));
+            $requests=(array)$wpdb->get_results($wpdb->prepare("SELECT id,start_time,end_time FROM %i WHERE employee_id=%d AND overtime_date=%s AND status='Approved' ORDER BY start_time ASC",$table,$eid,$date));
             $events=$this->services()->attendanceLog()->liveInOut((int)$eid,(string)$date);
             $sign_in=null;$sign_out=null;
             foreach($events as $ev){

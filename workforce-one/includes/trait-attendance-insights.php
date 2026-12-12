@@ -16,10 +16,14 @@ trait EWS_Attendance_Insights_Trait {
         $schedule=[];$events=[];
         if(!$ids)return [$schedule,$events];
         $ph=implode(',',array_fill(0,count($ids),'%d'));
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status FROM {$this->schedule} WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s",array_merge($ids,[$start,$end]))) as $r){
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $schedule[(int)$r->employee_id][$r->work_date]=trim((string)$r->status);
         }
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare(); tl_live() is a fixed condition
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,event_type,event_at FROM {$this->time_logs} WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s".$this->tl_live()." ORDER BY event_at ASC",array_merge($ids,[$start,$end]))) as $r){
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             // Keep the first Sign In and the last Sign Out of each day.
             $slot=&$events[(int)$r->employee_id][$r->work_date];
             if($r->event_type==='sign_out')$slot['sign_out']=$r;
@@ -59,8 +63,10 @@ trait EWS_Attendance_Insights_Trait {
         $this->ensure_teams_schema();$tt=$this->team_tables();
         $sql="SELECT id,name FROM {$tt['teams']} WHERE active=1".($department?' AND department_id=%d':'').' ORDER BY name ASC';
         $team_names=[];$teams_by_emp=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- the SQL is fixed text and prepare() fragments built in this function
         foreach((array)$wpdb->get_results($department?$wpdb->prepare($sql,$department):$sql) as $t)$team_names[(int)$t->id]=(string)$t->name;
-        foreach((array)$wpdb->get_results("SELECT team_id,employee_id FROM {$tt['members']} WHERE active=1") as $r)if(isset($team_names[(int)$r->team_id]))$teams_by_emp[(int)$r->employee_id][]=$team_names[(int)$r->team_id];
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT team_id,employee_id FROM %i WHERE active=1",$tt['members'])) as $r)if(isset($team_names[(int)$r->team_id]))$teams_by_emp[(int)$r->employee_id][]=$team_names[(int)$r->team_id];
         $options=array_values(array_unique($team_names));natcasesort($options);
         return [array_values($options),$teams_by_emp];
     }
