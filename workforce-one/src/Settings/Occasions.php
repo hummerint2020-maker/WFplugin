@@ -212,7 +212,7 @@ final class Occasions
         return function_exists('mb_strlen') ? mb_strlen($v, 'UTF-8') : strlen($v);
     }
 
-    private static function date(string $d): string
+    private static function gmdate(string $d): string
     {
         if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) return '';
         return $d;

@@ -8,7 +8,7 @@ final class AuditFilters
 {
     public const PER_PAGE = 50;
 
-    public static function date(string $value): string
+    public static function gmdate(string $value): string
     {
         return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : '';
     }

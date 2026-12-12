@@ -132,7 +132,7 @@ trait EWS_Corrections_Trait {
     private function cx_started($emp){
         $c=substr((string)($emp->created_at??''),0,10);
         // created_at is the database server's clock (often UTC), work dates the site's: one day of margin, never a wrong refusal.
-        if(CorrectionRules::isDate($c))$c=date('Y-m-d',strtotime($c.' -1 day'));
+        if(CorrectionRules::isDate($c))$c=gmdate('Y-m-d',strtotime($c.' -1 day'));
         $first=$this->services()->timeLogStore()->firstWorkDate((int)$emp->id);
         $days=array_filter([$c,$first],function($d){return CorrectionRules::isDate($d);});
         return $days?min($days):'';
@@ -551,7 +551,7 @@ trait EWS_Corrections_Trait {
         $diff=round($after-$before,2);
         if(abs($diff)<0.01)return '';
         $to=$month;
-        for($i=0;$i<36;$i++){$to=date('Y-m',strtotime($to.'-01 +1 month'));if(!$this->payroll_run($to))break;}
+        for($i=0;$i<36;$i++){$to=gmdate('Y-m',strtotime($to.'-01 +1 month'));if(!$this->payroll_run($to))break;}
         global $wpdb;
         $reason=sprintf('Attendance correction #%d for %s (closed month %s)',(int)$c->id,$c->work_date,$month);
         $t=$this->payroll_tables()['adjustments'];
@@ -708,7 +708,7 @@ trait EWS_Corrections_Trait {
         if(!$emp)return [];
         $s=$this->correction_settings();
         $today=current_time('Y-m-d');
-        $from=date('Y-m-d',strtotime($today.' -'.(int)$s['deadline_days'].' days'));
+        $from=gmdate('Y-m-d',strtotime($today.' -'.(int)$s['deadline_days'].' days'));
         $reqs=[];
         foreach($this->services()->correctionStore()->recentFor((int)$emp->id,$from,$today) as $r)$reqs[$r->work_date]=$r;
         $overtime=$this->overtime_approved_dates((int)$emp->id,$from,$today);
@@ -862,7 +862,7 @@ trait EWS_Corrections_Trait {
         $s=$this->correction_settings();
         return $this->render_template('app/corrections',[
             'emp'=>$emp,'mine'=>$mine,'decide'=>$decide,'settings'=>$s,'used'=>$emp?$this->cx_month_count((int)$emp->id,current_time('Y-m-d')):0,
-            'month'=>date_i18n('F',current_time('timestamp')),'resets'=>date_i18n('j F',strtotime(date('Y-m-01',current_time('timestamp')).' +1 month')),
+            'month'=>date_i18n('F',current_time('timestamp')),'resets'=>date_i18n('j F',strtotime(gmdate('Y-m-01',current_time('timestamp')).' +1 month')),
             'post_url'=>admin_url('admin-post.php'),'change'=>function($c){return $this->cx_change_text($c);},'type_label'=>function($t){return $this->cx_type_label($t);},
             'status_label'=>function($s){return $this->cx_status_label($s);},'day_label'=>function($d){return $this->cx_day_label($d);},
             'notice'=>isset($_GET['cx_done'])?sanitize_key($_GET['cx_done']):'','sent'=>isset($_GET['cx_sent'])?sanitize_key($_GET['cx_sent']):'', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only

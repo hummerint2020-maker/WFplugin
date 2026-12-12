@@ -99,7 +99,7 @@ trait EWS_Ai_Reports_Trait {
         }
         $depts=[];foreach($scope['dref'] as $ref=>$id)$depts[]=['ref'=>$ref,'name'=>$scope['departments'][$id]];
         $teams=[];foreach($scope['tref'] as $ref=>$name)$teams[]=['ref'=>$ref,'name'=>$name];
-        return ['today'=>$ctx['today'],'weekday'=>$days[(int)date('w',strtotime($ctx['today'].' 12:00'))],
+        return ['today'=>$ctx['today'],'weekday'=>$days[(int)gmdate('w',strtotime($ctx['today'].' 12:00'))],
             'working_days'=>array_values(array_map(function($w)use($days){return $days[(int)$w]??'';},(array)$this->working_days())),
             'periods'=>$periods,'departments'=>$depts,'teams'=>$teams,'queries'=>ReportQueries::catalogue($ctx),'earlier'=>$earlier,'question'=>(string)$text];
     }

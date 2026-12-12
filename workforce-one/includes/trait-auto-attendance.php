@@ -69,7 +69,7 @@ trait EWS_Auto_Attendance_Trait {
     /** The five-minute cron: record what each enabled rule has due (src/Attendance/AutoRules.php). */
     private function process_auto_attendance(){
         $today=current_time('Y-m-d');
-        $yesterday=date('Y-m-d',strtotime($today.' 12:00:00 -1 day'));
+        $yesterday=gmdate('Y-m-d',strtotime($today.' 12:00:00 -1 day'));
         $now=current_time('H:i');
         $this->services()->autoAttendance()->tick($today,$yesterday,$now);
     }

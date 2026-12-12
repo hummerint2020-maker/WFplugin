@@ -138,8 +138,8 @@ trait EWS_Attendance_Cards_Trait {
                 if($branch&&$this->schedule_type_requires_location($planned)){$bid=($branch['planned'][$eid][$d]??0)?:$this->branch_main_id($eid);$row['branch']=(string)($branch['names'][$bid]??'');}
             }else{
                 $h=$this->working_hours($eid,$d);$end=(int)strtotime($d.' '.$h['end'].':00');if(!empty($h['overnight'])&&$h['start']>$h['end'])$end+=DAY_IN_SECONDS;
-                $row+=['in'=>$in?date('H:i',strtotime((string)$in->event_at)):'','next_day'=>$in&&substr((string)$in->event_at,0,10)!==$d,
-                    'out'=>$outv?date('H:i',strtotime((string)$outv->event_at)):null,
+                $row+=['in'=>$in?gmdate('H:i',strtotime((string)$in->event_at)):'','next_day'=>$in&&substr((string)$in->event_at,0,10)!==$d,
+                    'out'=>$outv?gmdate('H:i',strtotime((string)$outv->event_at)):null,
                     'missing_out'=>CardLists::missingOut((bool)$in,(bool)$outv,$d,$sc['today'],$now,$end)];
                 if($kind==='late'&&$in){$l=$this->att_cards_late($eid,$in);$row['late_min']=$l['min'];$shifts[]=['start'=>$l['start'],'grace'=>$l['grace']];}
             }

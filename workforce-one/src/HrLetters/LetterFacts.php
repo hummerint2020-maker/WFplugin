@@ -68,7 +68,7 @@ final class LetterFacts
     }
 
     /** "9 November 2026", or in Arabic "٩ نوفمبر ٢٠٢٦". */
-    public static function date(string $ymd, string $lang): string
+    public static function gmdate(string $ymd, string $lang): string
     {
         if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $ymd, $m)) return $ymd;
         $s = (int) $m[3] . ' ' . ($lang === 'ar' ? self::MONTHS_AR : self::MONTHS_EN)[(int) $m[2] - 1] . ' ' . $m[1];

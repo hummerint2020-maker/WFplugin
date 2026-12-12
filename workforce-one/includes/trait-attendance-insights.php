@@ -130,7 +130,7 @@ trait EWS_Attendance_Insights_Trait {
         $url=function($args)use($week_start,$team,$focus){return add_query_arg(array_merge(['page'=>'ews31-attendance-insights','week'=>$week_start,'team'=>$team,'focus_date'=>$focus],$args),admin_url('admin.php'));};
         echo $this->render_template('admin/attendance-insights',[
             'dates'=>$dates,'today'=>$today,'focus'=>$focus,'team'=>$team,'team_options'=>$team_options,'week_start'=>$week_start,
-            'week_label'=>date('d',strtotime($week_start)).' – '.date('d M Y',strtotime($week_end)),
+            'week_label'=>date('d',strtotime($week_start)).' – '.gmdate('d M Y',strtotime($week_end)),
             'focus_label'=>date_i18n('l, d M Y',strtotime($focus)),
             'employee_count'=>count($emps),'expected_focus'=>$expected_focus,
             'focus_rate'=>Insights::rate(count($fa['Present']),count($fa['Late']),count($fa['Absent'])),
@@ -167,10 +167,10 @@ trait EWS_Attendance_Insights_Trait {
         return $this->render_template('app/attendance-insights',[
             'dates'=>$dates,'today'=>$today,'focus'=>$focus,'team'=>$team,'team_options'=>$team_options,
             'drill'=>$drill,'focus_drill'=>$focus_drill,
-            'week_label'=>date('d M',strtotime($week_start)).' – '.date('d M Y',strtotime($week_end)),
+            'week_label'=>date('d M',strtotime($week_start)).' – '.gmdate('d M Y',strtotime($week_end)),
             'focus_label'=>date_i18n('D, d M Y',strtotime($focus)),
-            'nav'=>['prev_week'=>$url(date('Y-m-d',strtotime($week_start.' -7 days'))),'next_week'=>$url(date('Y-m-d',strtotime($week_start.' +7 days'))),
-                'prev_day'=>$url(date('Y-m-d',strtotime($focus.' -1 day'))),'next_day'=>$url(date('Y-m-d',strtotime($focus.' +1 day'))),'today'=>$url($today)],
+            'nav'=>['prev_week'=>$url(gmdate('Y-m-d',strtotime($week_start.' -7 days'))),'next_week'=>$url(gmdate('Y-m-d',strtotime($week_start.' +7 days'))),
+                'prev_day'=>$url(gmdate('Y-m-d',strtotime($focus.' -1 day'))),'next_day'=>$url(gmdate('Y-m-d',strtotime($focus.' +1 day'))),'today'=>$url($today)],
         ]);
     }
 }

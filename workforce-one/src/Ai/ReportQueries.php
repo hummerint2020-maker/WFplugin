@@ -195,7 +195,7 @@ final class ReportQueries
             $s = $str('start'); $e = $str('end');
             if (!self::date($s) || !self::date($e) || $e < $s) return $bad;
             if ($e > $today) return ($ron || $son) ? ['ok' => false, 'reason' => 'future'] : $bad;
-            if (self::days($s, $e) > self::MAX_DAYS || $s < date('Y-m-d', strtotime($today . ' 12:00 -13 months'))) return $bad;
+            if (self::days($s, $e) > self::MAX_DAYS || $s < gmdate('Y-m-d', strtotime($today . ' 12:00 -13 months'))) return $bad;
         } else {
             [$s, $e] = $ctx['ranges'][$period] ?? ['', ''];
             if (!self::date((string) $s) || !self::date((string) $e)) return $bad;
@@ -241,7 +241,7 @@ final class ReportQueries
                 $group = 'none';
                 [$metric, $op, $value, $allExpected] = $event;
                 // "Every working day": up to yesterday, so nobody is left out for a day they have not signed in yet.
-                if ($allExpected && $e >= $today && $s < $today) $e = date('Y-m-d', strtotime($today . ' 12:00 -1 day'));
+                if ($allExpected && $e >= $today && $s < $today) $e = gmdate('Y-m-d', strtotime($today . ' 12:00 -1 day'));
             } elseif ($q === 'attendance_people' && $metric === 'late') {
                 // Only when the pick did not choose a sort itself (review 3.31.176, 2).
                 if ($str('sort') === '' && preg_match('/\b(?:اول|اعلي|top|first)\s+(?:[1-9][0-9]*|عشره?|عشرين|عشرون|ten|twenty)\b/u', $text)
@@ -304,13 +304,13 @@ final class ReportQueries
             } elseif ($period === '' || $period === 'today') {
                 $date = $today;
             } elseif ($period === 'yesterday') {
-                $date = (string) ($ctx['ranges']['yesterday'][0] ?? date('Y-m-d', strtotime($today . ' 12:00 -1 day')));
+                $date = (string) ($ctx['ranges']['yesterday'][0] ?? gmdate('Y-m-d', strtotime($today . ' 12:00 -1 day')));
             } else {
                 return $bad;   // a week or a month is not one day: Gemini must name the day
             }
             if ($date > $nextEnd) return ['ok' => false, 'reason' => 'future'];
-            if ($date < date('Y-m-d', strtotime($today . ' 12:00 -13 months'))) return $bad;
-            if (!in_array((int) date('w', strtotime($date . ' 12:00')), array_map('intval', (array) ($ctx['working'] ?? [0, 1, 2, 3, 4])), true)) return ['ok' => false, 'reason' => 'no_working_day'];
+            if ($date < gmdate('Y-m-d', strtotime($today . ' 12:00 -13 months'))) return $bad;
+            if (!in_array((int) gmdate('w', strtotime($date . ' 12:00')), array_map('intval', (array) ($ctx['working'] ?? [0, 1, 2, 3, 4])), true)) return ['ok' => false, 'reason' => 'no_working_day'];
             $s = $e = $date;
             $period = 'day';
         } elseif ($q !== 'requests_overdue') {
@@ -320,7 +320,7 @@ final class ReportQueries
                 $s = $str('start'); $e = $str('end');
                 if (!self::date($s) || !self::date($e) || $e < $s) return $bad;
                 if ($e > ($future ? $nextEnd : $today)) return ['ok' => false, 'reason' => 'future'];
-                if (self::days($s, $e) > ($family === 'requests' ? self::MAX_DAYS : self::MAX_SCHEDULE_DAYS) || $s < date('Y-m-d', strtotime($today . ' 12:00 -13 months'))) return $bad;
+                if (self::days($s, $e) > ($family === 'requests' ? self::MAX_DAYS : self::MAX_SCHEDULE_DAYS) || $s < gmdate('Y-m-d', strtotime($today . ' 12:00 -13 months'))) return $bad;
             } elseif ($period === 'next_week') {
                 if (!$future) return ['ok' => false, 'reason' => 'future'];
                 [$s, $e] = $weeks['next_week'] ?? ['', ''];
@@ -391,7 +391,7 @@ final class ReportQueries
         $in = function (string $week) use ($n, $weeks): string {
             if (!isset($weeks[$week])) return '';
             for ($t = strtotime($weeks[$week][0] . ' 12:00'), $end = strtotime($weeks[$week][1] . ' 12:00'); $t <= $end; $t += 86400) {
-                if ((int) date('w', $t) === $n) return date('Y-m-d', $t);
+                if ((int) gmdate('w', $t) === $n) return gmdate('Y-m-d', $t);
             }
             return '';
         };
@@ -513,7 +513,7 @@ final class ReportQueries
         if (!isset($match['year']) && $number > (int) substr($today, 5, 2)) --$year;
         if (!checkdate($number, 1, $year)) return null;
         $start = sprintf('%04d-%02d-01', $year, $number);
-        $end = date('Y-m-t', strtotime($start.' 12:00'));
+        $end = gmdate('Y-m-t', strtotime($start.' 12:00'));
         if ($start <= $today && $today < $end) $end = $today;
         return [$start, $end];
     }
@@ -537,16 +537,16 @@ final class ReportQueries
     public static function previousPeriod(string $s, string $e): array
     {
         $len = self::days($s, $e);
-        $pe = date('Y-m-d', strtotime($s . ' 12:00') - 86400);
-        return [date('Y-m-d', strtotime($pe . ' 12:00') - ($len - 1) * 86400), $pe];
+        $pe = gmdate('Y-m-d', strtotime($s . ' 12:00') - 86400);
+        return [gmdate('Y-m-d', strtotime($pe . ' 12:00') - ($len - 1) * 86400), $pe];
     }
 
     private static function monthBack(string $d): string
     {
         $t = strtotime($d . ' 12:00');
-        $y = (int) date('Y', $t); $m = (int) date('n', $t) - 1; $day = (int) date('j', $t);
+        $y = (int) gmdate('Y', $t); $m = (int) gmdate('n', $t) - 1; $day = (int) gmdate('j', $t);
         if ($m < 1) { $m = 12; $y--; }
-        $last = (int) date('t', mktime(12, 0, 0, $m, 1, $y));
+        $last = (int) gmdate('t', mktime(12, 0, 0, $m, 1, $y));
         return sprintf('%04d-%02d-%02d', $y, $m, min($day, $last));
     }
 
@@ -555,7 +555,7 @@ final class ReportQueries
         return (int) round((strtotime($e . ' 12:00') - strtotime($s . ' 12:00')) / 86400) + 1;
     }
 
-    private static function date(string $d): bool
+    private static function gmdate(string $d): bool
     {
         if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m)) return false;
         return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);

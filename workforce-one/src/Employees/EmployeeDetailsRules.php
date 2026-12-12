@@ -57,7 +57,7 @@ final class EmployeeDetailsRules
      * 1950-01-01 (18264) are taken, so a year typed alone ("2019") is refused, not read as 1905. Other forms (3/1/2021) are ambiguous.
      * @return string|null|false
      */
-    public static function date(string $v, bool $serial = false)
+    public static function gmdate(string $v, bool $serial = false)
     {
         $v = trim($v);
         if ($v === '') return null;
