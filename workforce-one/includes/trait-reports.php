@@ -19,8 +19,10 @@ trait EWS_Reports_Trait {
 
     /** The report type from the request, if the Report Center offers it. */
     private function report_request_type($default='summary'){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $type=sanitize_key($_GET['report_type']??$default);
         return isset($this->report_catalog()[$type])?$type:$default;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Quick ranges of the period picker: key => [label, start, end] (site time). */
@@ -157,22 +159,24 @@ trait EWS_Reports_Trait {
         global $wpdb;
         $this->ews_v321_ensure_locations_table();$map_table=$this->ews_v321_ensure_employee_map();
         $locations=[];
-        foreach((array)$wpdb->get_results("SELECT id,name,seats FROM {$this->locations} WHERE active=1 ORDER BY is_default DESC,name ASC") as $l)$locations[]=['id'=>(int)$l->id,'name'=>(string)$l->name,'seats'=>$l->seats!==null?(int)$l->seats:null];
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT id,name,seats FROM %i WHERE active=1 ORDER BY is_default DESC,name ASC",$this->locations)) as $l)$locations[]=['id'=>(int)$l->id,'name'=>(string)$l->name,'seats'=>$l->seats!==null?(int)$l->seats:null];
         $default=$this->ews_default_location();$default_id=$default?(int)$default->id:0;
         $holidays=$this->company_leave_dates($s,$e);$dates=[];
         for($t=strtotime($s),$et=strtotime($e);$t!==false&&$t<=$et;$t=strtotime('+1 day',$t)){$d=gmdate('Y-m-d',$t);if($this->is_working_day($d))$dates[]=$d;}
         $split=!current_user_can('manage_options');
         $mine=[];
         if($split){[$scoped]=$this->report_employee_scope('all',0,'active');foreach($scoped as $x)$mine[(int)$x->id]=true;}
-        $where_loc=[];foreach((array)$wpdb->get_results("SELECT employee_id,location_id FROM {$map_table}") as $m)$where_loc[(int)$m->employee_id]=(int)$m->location_id;
+        $where_loc=[];foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,location_id FROM %i",$map_table)) as $m)$where_loc[(int)$m->employee_id]=(int)$m->location_id;
         $active=[];foreach($this->people_active_ids(true) as $id)$active[(int)$id]=true;
         $signed=[];
         // The branch they signed in at (3.31.72), else where they were planned.
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; tl_live() is a fixed condition
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,MAX(location_id) location_id FROM {$this->time_logs} WHERE event_type IN ('sign_in','late_sign_in') AND work_date BETWEEN %s AND %s".$this->tl_live()." GROUP BY employee_id,work_date",$s,$e)) as $r)$signed[(int)$r->employee_id][$r->work_date]=(int)$r->location_id;
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
         $valid=array_fill_keys(array_column($locations,'id'),true);$dateset=array_fill_keys($dates,true);
         $seated=[];
         $by_schedule=$this->branch_settings()['mode']==='schedule';
-        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status,location_id FROM {$this->schedule} WHERE work_date BETWEEN %s AND %s",$s,$e)) as $r){
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status,location_id FROM %i WHERE work_date BETWEEN %s AND %s",$this->schedule,$s,$e)) as $r){
             $eid=(int)$r->employee_id;$d=(string)$r->work_date;
             if(!isset($active[$eid],$dateset[$d])||isset($holidays[$d]))continue;
             $type=$this->schedule_type_config(trim((string)$r->status));
@@ -225,9 +229,9 @@ trait EWS_Reports_Trait {
         $this->ensure_teams_schema();
         $t=$this->team_tables();
         $team_options=[];$team_names_by_emp=[];
-        $teams=$wpdb->get_results("SELECT id,name FROM {$t['teams']} WHERE active=1 ORDER BY name ASC");
+        $teams=$wpdb->get_results($wpdb->prepare("SELECT id,name FROM %i WHERE active=1 ORDER BY name ASC",$t['teams']));
         foreach((array)$teams as $tm)$team_options[(string)$tm->name]=(string)$tm->name;
-        $members=$wpdb->get_results("SELECT team_id,employee_id FROM {$t['members']} WHERE active=1 ORDER BY team_id ASC,employee_id ASC");
+        $members=$wpdb->get_results($wpdb->prepare("SELECT team_id,employee_id FROM %i WHERE active=1 ORDER BY team_id ASC,employee_id ASC",$t['members']));
         $team_map=[];foreach((array)$teams as $tm)$team_map[(int)$tm->id]=(string)$tm->name;
         foreach((array)$members as $m){$eid=(int)$m->employee_id;$tid=(int)$m->team_id;if(isset($team_map[$tid]))$team_names_by_emp[$eid][]=$team_map[$tid];}
         foreach($team_names_by_emp as $eid=>$names)$team_names_by_emp[$eid]=array_values(array_unique($names));
@@ -235,7 +239,7 @@ trait EWS_Reports_Trait {
             $dept=(int)$this->current_department_id();
             if(!$dept){$team_options=[];$team_names_by_emp=[];}
             else{
-                $valid_team_ids=array_map('intval',$wpdb->get_col($wpdb->prepare("SELECT id FROM {$t['teams']} WHERE active=1 AND department_id=%d",$dept)));
+                $valid_team_ids=array_map('intval',$wpdb->get_col($wpdb->prepare("SELECT id FROM %i WHERE active=1 AND department_id=%d",$t['teams'],$dept)));
                 $valid=array_fill_keys($valid_team_ids,true);
                 foreach((array)$teams as $tm){if(!isset($valid[(int)$tm->id]))unset($team_options[(string)$tm->name]);}
                 foreach($team_names_by_emp as $eid=>$names){$filtered=[];foreach($names as $name){if(isset($team_options[$name]))$filtered[]=$name;}if($filtered)$team_names_by_emp[$eid]=$filtered;else unset($team_names_by_emp[$eid]);}
@@ -253,7 +257,9 @@ trait EWS_Reports_Trait {
         if($employee_status==='active')$where=' WHERE active=1';
         elseif($employee_status==='inactive')$where=' WHERE active=0';
         $this->ensure_departments_schema();
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function
         $all_emps=$wpdb->get_results("SELECT * FROM {$this->employees}{$where} ORDER BY active DESC,name ASC");
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $all_emps=$this->department_scoped_employees($all_emps);
         $all_emps=array_values(array_filter($all_emps,function($e){return !isset($e->attendance_enabled) || (int)$e->attendance_enabled===1;}));
         $emps=[];
@@ -309,17 +315,23 @@ trait EWS_Reports_Trait {
         global $wpdb;
         $ids=array_map(function($x){return (int)$x->id;},$emps);
         $ph=implode(',',array_fill(0,count($ids),'%d'));
-        $failed=function()use($wpdb,$ctx){if(!empty($ctx['strict'])&&$wpdb->last_error!=='')throw new \RuntimeException('report_days: '.$wpdb->last_error);};
+        $failed=function()use($wpdb,$ctx){if(!empty($ctx['strict'])&&$wpdb->last_error!=='')throw new \RuntimeException('report_days: '.$wpdb->last_error);}; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught by the export, which shows its own message
         $schedule=[];$first=[];$last=[];$breaks=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status FROM {$this->schedule} WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s",array_merge($ids,[$s,$e]))) as $r)$schedule[(int)$r->employee_id][$r->work_date]=trim((string)$r->status);
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $failed();
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare(); tl_live() is a fixed condition
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,event_type,event_at,branch_flag,correction_id FROM {$this->time_logs} WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s".$this->tl_live()." ORDER BY event_at ASC",array_merge($ids,[$s,$e]))) as $r){
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $k=(int)$r->employee_id;
             if($r->event_type==='sign_out')$last[$k][$r->work_date]=$r;
             elseif(in_array($r->event_type,['sign_in','late_sign_in'],true) && !isset($first[$k][$r->work_date]))$first[$k][$r->work_date]=$r;
         }
         $failed();
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,start_at,end_at,actual_minutes FROM {$wpdb->prefix}ews_break_sessions WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s AND end_at IS NOT NULL",array_merge($ids,[$s,$e]))) as $r){
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $mins=$r->actual_minutes!==null?(int)$r->actual_minutes:max(0,intdiv((int)strtotime($r->end_at)-(int)strtotime($r->start_at),60));
             $breaks[(int)$r->employee_id][$r->work_date]=($breaks[(int)$r->employee_id][$r->work_date]??0)+$mins;
         }
@@ -329,7 +341,9 @@ trait EWS_Reports_Trait {
         $ot_on=$ctx['ot_on'];$windows=[];
         if($ot_on){
             if(empty($ctx['ot_schema'])){$this->ensure_overtime_schema();$ctx['ot_schema']=true;}
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
             foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,overtime_date,start_time,end_time FROM {$wpdb->prefix}ews_overtime_requests WHERE status='Approved' AND employee_id IN ($ph) AND overtime_date BETWEEN %s AND %s ORDER BY start_time ASC",array_merge($ids,[$s,$e]))) as $r)$windows[(int)$r->employee_id][$r->overtime_date][]=['start'=>$r->start_time,'end'=>$r->end_time];
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $failed();
         }
         if(!array_key_exists('holidays',$ctx)){
@@ -438,6 +452,7 @@ trait EWS_Reports_Trait {
 
     /** Daily Log: every employee-day, paged. */
     private function attendance_report_builder($s,$e){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         [$team,$employee_id,$status,$employee_status]=$this->report_request_filters();
         [$rows,$summary,,$emps]=$this->report_attendance_data($s,$e,$team,$employee_id,$status,$employee_status);
         $per=25;$total=count($rows);$pages=max(1,(int)ceil($total/$per));$page=min(max(1,absint($_GET['report_page']??1)),$pages);
@@ -455,6 +470,7 @@ trait EWS_Reports_Trait {
             'page_url'=>function($i)use($base){return add_query_arg(array_merge($base,['report_page'=>$i]),$this->app_view_url('reports'));},
             'csv_url'=>$export('ews31_report_download'),'xlsx_url'=>$export('ews31_report_xlsx'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Workforce: planned distribution per day (src/Reports/Workforce.php). */
@@ -473,21 +489,25 @@ trait EWS_Reports_Trait {
 
     /** The report period from the request; by default this month to date (site time), and the next two weeks for Location Capacity (a plan). */
     private function period(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $today=current_time('Y-m-d');$month_start=current_time('Y-m-01');
         if(!isset($_GET['start'])&&sanitize_key($_GET['report_type']??'')==='capacity')return [$today,gmdate('Y-m-d',strtotime('+13 days',strtotime($today)))];
         $s=sanitize_text_field(wp_unslash($_GET['start']??$month_start));$e=sanitize_text_field(wp_unslash($_GET['end']??$today));
         if(!$this->valid_date($s)||!$this->valid_date($e)||$e<$s){$s=$month_start;$e=$today;}
         return [$s,$e];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
 
     /** Report filters from the request (the same ones the screen uses). */
     private function report_request_filters(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $employee_status=sanitize_key($_GET['employee_status']??'active');
         if(!in_array($employee_status,['active','inactive','all'],true))$employee_status='active';
         $status=sanitize_text_field(wp_unslash($_GET['status']??'all'));
         if($status!=='all'&&!in_array($status,\WorkforceOne\Reports\Summary::BUCKETS,true))$status='all';
         return [sanitize_text_field(wp_unslash($_GET['team']??'all')),absint($_GET['employee']??0),$status,$employee_status];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -819,7 +839,7 @@ $styles.='<xf numFmtId="0" fontId="5" fillId="14" borderId="2" applyAlignment="1
     private function report_xlsx_temp(array &$temps,$name){
         $f=tmpfile();
         $path=$f!==false?(string)(stream_get_meta_data($f)['uri']??''):'';
-        if($f===false||$path===''){if($f!==false)fclose($f);throw new \RuntimeException('xlsx: no temporary file for '.$name);}
+        if($f===false||$path===''){if($f!==false)fclose($f);throw new \RuntimeException('xlsx: no temporary file for '.$name);} // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught by the export, which shows its own message
         $temps['h'.(int)$f]=['path'=>$path,'h'=>$f];
         return $f;
     }
@@ -873,10 +893,7 @@ $styles.='<xf numFmtId="0" fontId="5" fillId="14" borderId="2" applyAlignment="1
 
     private function employee_schedule_rows($employee_id,$s,$e){
             global $wpdb;
-            $rows=$wpdb->get_results($wpdb->prepare(
-                "SELECT work_date,status,note FROM {$this->schedule} WHERE employee_id=%d AND work_date BETWEEN %s AND %s ORDER BY work_date ASC",
-                $employee_id,$s,$e
-            ));
+            $rows=$wpdb->get_results($wpdb->prepare("SELECT work_date,status,note FROM %i WHERE employee_id=%d AND work_date BETWEEN %s AND %s ORDER BY work_date ASC",$this->schedule,$employee_id,$s,$e));
             $map=[];
             foreach($rows as $r){$map[$r->work_date]=$r;}
             $dates=[];$t=strtotime($s);$end=strtotime($e);

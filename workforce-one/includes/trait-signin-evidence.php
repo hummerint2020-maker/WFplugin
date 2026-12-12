@@ -70,8 +70,10 @@ trait EWS_Signin_Evidence_Trait {
             KEY result (result)
         ) $c;");
         if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$this->time_logs))===$this->time_logs){
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             $have=(array)$wpdb->get_col("SHOW COLUMNS FROM {$this->time_logs}",0);
             if(!in_array('photo_key',$have,true))$wpdb->query("ALTER TABLE {$this->time_logs} ADD COLUMN photo_key VARCHAR(64) NULL");
+            // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
     }
 
@@ -121,7 +123,7 @@ trait EWS_Signin_Evidence_Trait {
         global $wpdb;
         $users=[];
         foreach(get_users(['capability'=>'ews_manage_time','fields'=>['ID']]) as $u){
-            $m=$wpdb->get_row($wpdb->prepare("SELECT department_id FROM {$this->employees} WHERE wp_user_id=%d LIMIT 1",(int)$u->ID));
+            $m=$wpdb->get_row($wpdb->prepare("SELECT department_id FROM %i WHERE wp_user_id=%d LIMIT 1",$this->employees,(int)$u->ID));
             if($m && (int)$m->department_id && (int)$m->department_id===(int)($emp->department_id??0))$users[]=(int)$u->ID;
         }
         if(!$users)foreach(get_users(['capability'=>'manage_options','fields'=>['ID']]) as $u)$users[]=(int)$u->ID;
@@ -147,7 +149,7 @@ trait EWS_Signin_Evidence_Trait {
         if(!$emp)wp_send_json_success(['kept'=>false,'reason'=>'employee']);
         $type=sanitize_key($_POST['event_type']??'');
         if(!in_array($type,['sign_in','sign_out'],true))wp_send_json_error(['reason'=>'type'],400);
-        $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]+0:null;}; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only a number is kept
+        $num=function($k){return isset($_POST[$k])&&is_numeric($_POST[$k])?$_POST[$k]+0:null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- inside evidence_offline_report(), after check_ajax_referer(); only a number is kept
         $now=current_time('timestamp');$offset=$now-time();   // local time = Unix + offset
         $t=SignInEvidence::offlineTime((int)$num('phone_ms'),(int)$num('server_ms'),(int)$num('elapsed_ms'),time());
         if($t['at']<time()-7*DAY_IN_SECONDS)wp_send_json_success(['kept'=>false,'reason'=>'old']);

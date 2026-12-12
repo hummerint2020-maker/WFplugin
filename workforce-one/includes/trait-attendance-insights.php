@@ -16,10 +16,14 @@ trait EWS_Attendance_Insights_Trait {
         $schedule=[];$events=[];
         if(!$ids)return [$schedule,$events];
         $ph=implode(',',array_fill(0,count($ids),'%d'));
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status FROM {$this->schedule} WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s",array_merge($ids,[$start,$end]))) as $r){
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $schedule[(int)$r->employee_id][$r->work_date]=trim((string)$r->status);
         }
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare(); tl_live() is a fixed condition
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,event_type,event_at FROM {$this->time_logs} WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s".$this->tl_live()." ORDER BY event_at ASC",array_merge($ids,[$start,$end]))) as $r){
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             // Keep the first Sign In and the last Sign Out of each day.
             $slot=&$events[(int)$r->employee_id][$r->work_date];
             if($r->event_type==='sign_out')$slot['sign_out']=$r;
@@ -59,8 +63,10 @@ trait EWS_Attendance_Insights_Trait {
         $this->ensure_teams_schema();$tt=$this->team_tables();
         $sql="SELECT id,name FROM {$tt['teams']} WHERE active=1".($department?' AND department_id=%d':'').' ORDER BY name ASC';
         $team_names=[];$teams_by_emp=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- the SQL is fixed text and prepare() fragments built in this function
         foreach((array)$wpdb->get_results($department?$wpdb->prepare($sql,$department):$sql) as $t)$team_names[(int)$t->id]=(string)$t->name;
-        foreach((array)$wpdb->get_results("SELECT team_id,employee_id FROM {$tt['members']} WHERE active=1") as $r)if(isset($team_names[(int)$r->team_id]))$teams_by_emp[(int)$r->employee_id][]=$team_names[(int)$r->team_id];
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT team_id,employee_id FROM %i WHERE active=1",$tt['members'])) as $r)if(isset($team_names[(int)$r->team_id]))$teams_by_emp[(int)$r->employee_id][]=$team_names[(int)$r->team_id];
         $options=array_values(array_unique($team_names));natcasesort($options);
         return [array_values($options),$teams_by_emp];
     }
@@ -117,6 +123,7 @@ trait EWS_Attendance_Insights_Trait {
     }
 
     public function admin_attendance_insights(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_view_reports'))wp_die('Access denied');
         $today=current_time('Y-m-d');
         [$dates,$sun]=$this->week_dates_configured(sanitize_text_field(wp_unslash($_GET['week']??$today)));
@@ -128,7 +135,7 @@ trait EWS_Attendance_Insights_Trait {
         ['drill'=>$drill,'focus_drill'=>$focus_drill,'metrics'=>$metrics,'expected_focus'=>$expected_focus]=$this->insights_compute($emps,$dates,$focus,$today);
         $fa=$focus_drill['actual'];
         $url=function($args)use($week_start,$team,$focus){return add_query_arg(array_merge(['page'=>'ews31-attendance-insights','week'=>$week_start,'team'=>$team,'focus_date'=>$focus],$args),admin_url('admin.php'));};
-        echo $this->render_template('admin/attendance-insights',[
+        $this->print_template('admin/attendance-insights',[
             'dates'=>$dates,'today'=>$today,'focus'=>$focus,'team'=>$team,'team_options'=>$team_options,'week_start'=>$week_start,
             'week_label'=>date('d',strtotime($week_start)).' – '.gmdate('d M Y',strtotime($week_end)),
             'focus_label'=>date_i18n('l, d M Y',strtotime($focus)),
@@ -140,6 +147,7 @@ trait EWS_Attendance_Insights_Trait {
             'nav'=>['prev_week'=>$url(['week'=>date('Y-m-d',strtotime('-7 days',$sun))]),'next_week'=>$url(['week'=>date('Y-m-d',strtotime('+7 days',$sun))]),
                 'prev_day'=>$url(['focus_date'=>date('Y-m-d',strtotime($focus.' -1 day'))]),'next_day'=>$url(['focus_date'=>date('Y-m-d',strtotime($focus.' +1 day'))])],
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -148,6 +156,7 @@ trait EWS_Attendance_Insights_Trait {
      * View: templates/app/attendance-insights.php; drawer: assets/js/app-attendance-insights.js.
      */
     private function attendance_insights_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_view_reports'))return $this->ews_empty_state(__('Access denied','workforce-one'),__('Attendance Insights is not available for your account.','workforce-one'));
         $today=current_time('Y-m-d');
         $focus=Insights::validDate(sanitize_text_field(wp_unslash($_GET['focus_date']??$today)),$today);
@@ -172,5 +181,6 @@ trait EWS_Attendance_Insights_Trait {
             'nav'=>['prev_week'=>$url(gmdate('Y-m-d',strtotime($week_start.' -7 days'))),'next_week'=>$url(gmdate('Y-m-d',strtotime($week_start.' +7 days'))),
                 'prev_day'=>$url(gmdate('Y-m-d',strtotime($focus.' -1 day'))),'next_day'=>$url(gmdate('Y-m-d',strtotime($focus.' +1 day'))),'today'=>$url($today)],
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

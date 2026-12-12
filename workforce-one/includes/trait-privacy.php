@@ -35,17 +35,14 @@ trait EWS_Privacy_Trait {
             $cutoff=gmdate('Y-m-d H:i:s',current_time('timestamp')-$days*DAY_IN_SECONDS);
             // Batched so a large backlog cannot lock the table for long.
             for($i=0;$i<50;$i++){
-                $n=$wpdb->query($wpdb->prepare(
-                    "UPDATE {$this->time_logs} SET latitude=NULL,longitude=NULL,accuracy=NULL,location_timestamp=NULL,ip_address=NULL
-                     WHERE event_at<%s AND (latitude IS NOT NULL OR longitude IS NOT NULL OR ip_address IS NOT NULL) LIMIT 1000",
-                    $cutoff
-                ));
+                $n=$wpdb->query($wpdb->prepare("UPDATE %i SET latitude=NULL,longitude=NULL,accuracy=NULL,location_timestamp=NULL,ip_address=NULL
+                     WHERE event_at<%s AND (latitude IS NOT NULL OR longitude IS NOT NULL OR ip_address IS NOT NULL) LIMIT 1000",$this->time_logs,$cutoff));
                 if(!$n)break;
             }
         }
         if($this->privacy_face_delete_inactive()){
             $faces=$wpdb->prefix.'ews_face_profiles';
-            $ids=$wpdb->get_col("SELECT f.employee_id FROM {$faces} f LEFT JOIN {$this->employees} e ON e.id=f.employee_id WHERE e.id IS NULL OR e.active=0");
+            $ids=$wpdb->get_col($wpdb->prepare("SELECT f.employee_id FROM %i f LEFT JOIN %i e ON e.id=f.employee_id WHERE e.id IS NULL OR e.active=0",$faces,$this->employees));
             if($ids){
                 $requests=$this->option('ews_face_reset_requests');
                 foreach($ids as $id){

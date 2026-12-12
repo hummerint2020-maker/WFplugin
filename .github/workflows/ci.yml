@@ -431,6 +431,12 @@ jobs:
           test ! -e "$(tail -1 "$S/letters_dir.txt")"
           wp eval 'global $wpdb; $n=(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name IN (\"ews_occasions\",\"ews_feature_occasions\")")+(int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key LIKE \"ews\\_occasion%\""); echo "Occasions left: $n\n"; if($n) exit(1);' --path="$WP"
           wp eval 'global $wpdb; $o=$wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE \"ews\\_hr\\_%\" OR option_name=\"ews_feature_hr_letters\""); $cap=get_role("administrator")->has_cap("ews_manage_hr_letters"); echo "HR letters options: ".count($o).", capability: ".(int)$cap."\n"; if($o||$cap) exit(1);' --path="$WP"
+      # Plugin Check cannot count the values of an IN (...) list built to its length; WordPress can, and with WP_DEBUG it
+      # logs "wpdb::prepare was called incorrectly" when the placeholders and the values differ. None in the whole run.
+      - name: Every prepare() got as many values as placeholders
+        run: |
+          if grep -i "wpdb::prepare" "$WP/wp-content/debug.log"; then echo "prepare() was called with the wrong number of values"; exit 1; fi
+          echo "no wrong placeholder counts"
       - name: Debug log
         if: always()
         run: |

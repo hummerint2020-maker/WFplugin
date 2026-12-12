@@ -93,6 +93,7 @@ trait EWS_Attendance_Grid_Trait {
     }
 
     private function attendance_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_attendance'))return $this->ews_empty_state('Attendance unavailable','You do not have permission to manage attendance.');
         $sc=$this->attendance_scope(wp_unslash($_GET));
         $current_emp_id=$sc['current_emp_id'];$all_emps=$sc['all_emps'];$list=$sc['list'];$emps=$sc['matched'];$dates=$sc['dates'];$sun=$sc['sun'];
@@ -179,5 +180,6 @@ trait EWS_Attendance_Grid_Trait {
             'sample_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews31_att_sample'),'ews31_att_sample'),
             'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

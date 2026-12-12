@@ -2,18 +2,18 @@
 /**
  * Plugin Name: Workforce One
  * Description: Workforce management platform for schedules, attendance, reporting and employee operations.
- * Version: 3.31.188
+ * Version: 3.31.189
  * Author: Wfoneapp.com
  * Author URI: https://wfoneapp.com
  * Text Domain: workforce-one
  * Domain Path: /languages
- * Requires at least: 6.0
+ * Requires at least: 6.2
  * Requires PHP: 7.4
  * License: Proprietary (commercial, see LICENSE.txt)
  * Copyright: (c) 2026 Wfoneapp.com. All rights reserved.
  */
 if (!defined('ABSPATH')) exit;
-if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.188');
+if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.189');
 // The version of the plugin's files in their addresses (?ver=) and in the app's offline cache (owner's test, 2026-11-30): the version
 // and the date of this file, so a build that keeps the version number (a test zip, a hotfix) still reaches every browser and the
 // installed app, instead of their copies of the old scripts. The version itself (the API, System Health) stays EWS_VERSION.
@@ -430,7 +430,7 @@ register_deactivation_hook(__FILE__, ['EWS_Manager_V31_1','deactivate']);
  * Do not construct the plugin object during the WordPress plugin-activation
  * request. The activation callback is static and does not need the object.
  */
-$ews_activation_request=(is_admin() && isset($_REQUEST['action']) && in_array($_REQUEST['action'],['activate','activate-plugin'],true));
+$ews_activation_request=(is_admin() && isset($_REQUEST['action']) && in_array($_REQUEST['action'],['activate','activate-plugin'],true)); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only detects a plugin activation request; nothing is saved
 if(!$ews_activation_request){
     new EWS_Manager_V31_1();
 }

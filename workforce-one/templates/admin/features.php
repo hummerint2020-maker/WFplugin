@@ -72,7 +72,7 @@ $switch = static function (string $name, bool $checked, string $label = 'Enabled
 <div class="wrap"><h1>Feature Configuration</h1>
 <?php if ($saved): ?><div class="notice notice-success is-dismissible"><p>Feature configuration saved.</p></div><?php endif; ?>
 <?php if ($error): ?><div class="notice notice-error is-dismissible"><p><?php echo esc_html($error); ?></p></div><?php endif; ?>
-<?php echo $layout_offer; // Built and escaped by features_layout_offer() (3.31.185). ?>
+<?php echo $layout_offer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built and escaped by features_layout_offer() (3.31.185). ?>
 <div class="wfo-features-shell" style="margin-top:18px">
 <div class="wfo-features-intro"><p>Enable or disable optional Workforce One features. Disabling a feature hides it from users and blocks direct access to its functionality.</p></div>
 <form method="post" action="<?php echo esc_url($post_url); ?>">
@@ -742,7 +742,7 @@ else esc_html_e('Ended', 'workforce-one');
     </div>
 </div>
 
-<?php $mark('privacy'); ?><?php echo $privacy_html; // Built and escaped by privacy_settings_section(). ?>
+<?php $mark('privacy'); ?><?php echo $privacy_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built and escaped by privacy_settings_section(). ?>
 
 <?php $mark(''); ?><div class="wfo-savebar"><span style="color:#667085;font-size:13px">Changes apply after saving this configuration.</span><button class="button button-primary">Save Feature Configuration</button></div>
 </form>

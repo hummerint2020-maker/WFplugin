@@ -74,11 +74,17 @@ trait EWS_Corrections_Trait {
         ) $c;");
         // ews_time_logs: where an event came from, and which correction added it / which event it replaces.
         if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$this->time_logs))===$this->time_logs){
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             $have=(array)$wpdb->get_col("SHOW COLUMNS FROM {$this->time_logs}",0);
+            // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             foreach(['source'=>'VARCHAR(20) NULL','corrects_id'=>'BIGINT UNSIGNED NULL','correction_id'=>'BIGINT UNSIGNED NULL'] as $col=>$def){
+                // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
                 if(!in_array($col,$have,true))$wpdb->query("ALTER TABLE {$this->time_logs} ADD COLUMN {$col} {$def}");
+                // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
+            // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             if(!$wpdb->get_var("SHOW INDEX FROM {$this->time_logs} WHERE Key_name='corrects_id'"))$wpdb->query("ALTER TABLE {$this->time_logs} ADD KEY corrects_id (corrects_id)");
+            // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
     }
 
@@ -556,7 +562,7 @@ trait EWS_Corrections_Trait {
         $reason=sprintf('Attendance correction #%d for %s (closed month %s)',(int)$c->id,$c->work_date,$month);
         $t=$this->payroll_tables()['adjustments'];
         // Once per correction (3.31.90): a retry never adds the difference twice.
-        $done=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE employee_id=%d AND reason=%s",(int)$c->employee_id,$reason));
+        $done=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE employee_id=%d AND reason=%s",$t,(int)$c->employee_id,$reason));
         $note=$to.' '.($diff>0?'+':'−').number_format(abs($diff),2);
         if(!$done){
             $ok=$wpdb->insert($t,['employee_id'=>(int)$c->employee_id,'month'=>$to,'kind'=>$diff>0?'bonus':'deduction','amount'=>abs($diff),'reason'=>$reason,'created_by'=>get_current_user_id(),'created_at'=>current_time('mysql')],['%d','%s','%s','%f','%s','%d','%s']);
@@ -810,7 +816,7 @@ trait EWS_Corrections_Trait {
         if(method_exists($this,'presence_tables')){
             [,$v]=$this->presence_tables();
             if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$v))===$v){
-                foreach((array)$wpdb->get_results($wpdb->prepare("SELECT status,created_at,verified_at,kiosk_id FROM {$v} WHERE employee_id=%d AND created_at BETWEEN %s AND %s ORDER BY created_at ASC",$eid,$date.' 00:00:00',$date.' 23:59:59')) as $p){
+                foreach((array)$wpdb->get_results($wpdb->prepare("SELECT status,created_at,verified_at,kiosk_id FROM %i WHERE employee_id=%d AND created_at BETWEEN %s AND %s ORDER BY created_at ASC",$v,$eid,$date.' 00:00:00',$date.' 23:59:59')) as $p){
                     $presence[]=['time'=>substr((string)$p->created_at,11,5),'status'=>(string)$p->status,'verified'=>$p->verified_at?substr((string)$p->verified_at,11,5):'','kiosk'=>(bool)$p->kiosk_id];
                 }
             }
@@ -889,6 +895,7 @@ trait EWS_Corrections_Trait {
     private function cx_admin_url($args=[]){ return add_query_arg($args,admin_url('admin.php?page=ews31-corrections')); }
 
     public function admin_corrections(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->cx_is_hr())wp_die('Access denied');
         $this->ensure_corrections_schema_once();
         $tab=sanitize_key($_GET['tab']??'list');
@@ -924,7 +931,8 @@ trait EWS_Corrections_Trait {
             $data+=['employees'=>$this->people_active_list(5000),'types'=>array_combine(CorrectionSettings::TYPES,array_map(function($x){return $this->cx_type_label($x);},CorrectionSettings::TYPES)),
                 'old'=>isset($_GET['cx_error'])?(array)get_transient('ews_cx_direct_'.get_current_user_id()):[]];
         }
-        echo $this->render_template('admin/corrections',$data); // phpcs:ignore WordPress.Security.EscapeOutput -- the template escapes
+        $this->print_template('admin/corrections',$data);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Corrections per employee and department in a month, by type and outcome. */

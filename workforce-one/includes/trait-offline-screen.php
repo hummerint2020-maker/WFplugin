@@ -60,7 +60,7 @@ trait EWS_Offline_Screen_Trait {
             if(!$this->can('ews_manage_settings')||!in_array($preview,['off','press','down'],true))wp_die(esc_html__('Access denied','workforce-one'),'',['response'=>403]);
             nocache_headers();
             header('X-Robots-Tag: noindex');
-            echo $this->render_template('pwa/offline',['preview'=>$preview]+$this->offline_page_vars()); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+            $this->print_template('pwa/offline',['preview'=>$preview]+$this->offline_page_vars());
             exit;
         }
         if(!$this->offline_enabled()){
@@ -71,7 +71,7 @@ trait EWS_Offline_Screen_Trait {
         nocache_headers();
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex');
-        echo $this->render_template('pwa/offline',['preview'=>'']+$this->offline_page_vars()); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+        $this->print_template('pwa/offline',['preview'=>'']+$this->offline_page_vars());
         exit;
     }
 
@@ -101,7 +101,7 @@ trait EWS_Offline_Screen_Trait {
         $start=$this->attendance_day($eid);
         $end=gmdate('Y-m-d',(int)strtotime($start.' +6 days'));
         $rows=[];
-        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->schedule} WHERE employee_id=%d AND work_date BETWEEN %s AND %s",$eid,$start,$end)) as $r)$rows[(string)$r->work_date]=$r;
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND work_date BETWEEN %s AND %s",$this->schedule,$eid,$start,$end)) as $r)$rows[(string)$r->work_date]=$r;
         $locs=$this->branch_locations();
         $h=$this->working_hours($eid);
         $out=[];

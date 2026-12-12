@@ -28,6 +28,7 @@ trait EWS_Features_Trait {
      * @return array{dept:int,own:bool,settings:array<string,mixed>,departments:array<int,array{name:string,own:bool,people:int}>}
      */
     private function features_om_tab(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $departments=$this->om_admin_departments();
         $dept=absint(wp_unslash($_GET['om_dept']??0));
         if(!isset($departments[$dept]))$dept=0;
@@ -35,18 +36,21 @@ trait EWS_Features_Trait {
         $settings=$own?$this->om_cfg($dept):$this->om_settings();
         if($dept&&!$own)$settings['teams']=[];
         return ['dept'=>$dept,'own'=>$own,'settings'=>$settings,'departments'=>$departments];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function admin_features(){
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $d=$this->features_page_data();
         // The new layout (3.31.185, off by default): the same cards, cut out of the classic page, in tabs with a Save each.
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the admin/features template's own escaped HTML, cut into tabs
         if($this->features_layout()==='tabs'){$html=$this->features_tabs_page($d);if($html!==''){echo $html;return;}}   // '' : the cards could not be cut: the classic page
-        echo $this->render_template('admin/features',$d+['mark'=>static function($k){},'layout_offer'=>$this->features_layout_offer()]);
+        $this->print_template('admin/features',$d+['mark'=>static function($k){},'layout_offer'=>$this->features_layout_offer()]);
     }
 
     /** What the Feature Configuration page shows (both layouts). @return array<string,mixed> */
     private function features_page_data(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $om_tab=$this->features_om_tab();
         $error=sanitize_key($_GET['features_error']??'');
         return [
@@ -124,6 +128,7 @@ trait EWS_Features_Trait {
                 return function_exists('get_plugin_page_hookname')&&isset($GLOBALS['_registered_pages'][get_plugin_page_hookname((string)$slug,'ews31')]);
             },
         ];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     // ------------------------------------------------------------------ the new layout (3.31.185, docs/tasks/features-page-ui.md)

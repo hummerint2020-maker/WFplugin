@@ -29,13 +29,16 @@ trait EWS_Employee_Admin_Trait {
      * in the months not closed yet. Today when none (or an invalid date) is sent.
      */
     private function employee_last_working_day_input($fallback=''){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- called only from employee_update() and employee_archive(), after check_admin_referer()
         $d=sanitize_text_field(wp_unslash($_POST['last_working_day']??''));
         if(preg_match('/^\d{4}-\d{2}-\d{2}$/',$d) && strtotime($d)!==false && gmdate('Y-m-d',strtotime($d))===$d)return $d;
         return $fallback!==''?$fallback:current_time('Y-m-d');
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /** Reads and validates the posted employee. @return array{0: array<string,mixed>, 1: ?string} */
     private function employee_admin_input($id,$old_department=null){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- called only from employee_save() and employee_update(), after check_admin_referer()
         $in=[
             'name'=>sanitize_text_field(wp_unslash($_POST['name']??'')),
             'domain_name'=>sanitize_text_field(wp_unslash($_POST['domain_name']??'')),
@@ -53,6 +56,7 @@ trait EWS_Employee_Admin_Trait {
         ];
         $this->ensure_departments_schema();$this->ensure_teams_schema();$this->ensure_approval_schema();
         return [$in,$this->services()->employees()->check($in,$in['email']!==''&&is_email($in['email']),$id,$old_department)];
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     private function employee_admin_set_supervisor($id,$supervisor_id){
@@ -103,6 +107,7 @@ trait EWS_Employee_Admin_Trait {
     }
 
     public function admin_employees(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_employees'))wp_die('Access denied');
         // Employees → Update details from a file (HR letters HL2).
         if(sanitize_key($_GET['view']??'')==='details-import'){$this->admin_employee_details_import();return;} // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a view, no change
@@ -132,7 +137,7 @@ trait EWS_Employee_Admin_Trait {
             $employees[]=['row'=>$r,'supervisor_id'=>$sup_ids[(int)$r->id]??0,'team_ids'=>$team_ids[(int)$r->id]??[]];
         }
         $error=sanitize_key($_GET['employee_error']??'');
-        echo $this->render_template('admin/employees',[
+        $this->print_template('admin/employees',[
             'employees'=>$employees,'people'=>$people,'teams'=>$teams,'users'=>$users,'search'=>$search,'paged'=>$paged,'pages'=>$pages,'total'=>$total,'page_url'=>admin_url('admin.php?page=ews31-employees'),'shifts'=>$shifts,'all_shifts'=>$all_shifts,
             'departments'=>$svc->pageDepartments(),
             'notice'=>EmployeeRules::noticeMessage(sanitize_key($_GET['employee_notice']??'')),
@@ -145,5 +150,6 @@ trait EWS_Employee_Admin_Trait {
             'titles'=>$this->org_enabled()?$svc->activeTitles():[],
             'profile_url'=>admin_url('admin.php?page=ews31-employee-profile'),'today'=>current_time('Y-m-d'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

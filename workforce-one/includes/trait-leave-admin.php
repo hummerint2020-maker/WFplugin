@@ -18,29 +18,29 @@ trait EWS_Leave_Admin_Trait {
     }
 
     public function admin_leaves(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $this->ensure_leave_schema();
         global $wpdb;
         // Leave return (3.31.161): two more tabs, only with the switch on.
         $tab=sanitize_key($_GET['tab']??'');
-        if(($tab==='return'||$tab==='changed') && $this->leave_return_on()){echo $this->render_template('admin/leave-return',$this->leave_admin_return_view($tab));return;}
+        if(($tab==='return'||$tab==='changed') && $this->leave_return_on()){$this->print_template('admin/leave-return',$this->leave_admin_return_view($tab));return;}
         // Company holidays are not leave days (3.31.162): its tab, only with the switch on.
-        if($tab==='holidays' && $this->leave_holidays_on()){echo $this->render_template('admin/leave-holidays',$this->leave_admin_holidays_view());return;}
+        if($tab==='holidays' && $this->leave_holidays_on()){$this->print_template('admin/leave-holidays',$this->leave_admin_holidays_view());return;}
         $year=$this->leave_year();
         $years=AdminRecordRules::balanceYears($year);
         $shown_year=absint($_GET['balance_year']??$year);
         if(!in_array($shown_year,$years,true))$shown_year=$year;
-        $balances=$wpdb->get_results($wpdb->prepare(
-            "SELECT b.*,e.name employee_name,t.name type_name FROM {$wpdb->prefix}ews_leave_balances b
-             JOIN {$this->employees} e ON e.id=b.employee_id AND e.active=1
+        $balances=$wpdb->get_results($wpdb->prepare("SELECT b.*,e.name employee_name,t.name type_name FROM {$wpdb->prefix}ews_leave_balances b
+             JOIN %i e ON e.id=b.employee_id AND e.active=1
              JOIN {$wpdb->prefix}ews_leave_types t ON t.id=b.leave_type_id
-             WHERE b.leave_year=%d ORDER BY e.name ASC,t.name ASC",$shown_year));
+             WHERE b.leave_year=%d ORDER BY e.name ASC,t.name ASC",$this->employees,$shown_year));
         $balance_rows=[];
         foreach((array)$balances as $b){
             $balance_rows[]=['employee'=>$b->employee_name,'type'=>$b->type_name,'entitlement'=>(float)$b->entitlement,'used'=>(float)$b->used,'pending'=>(float)$b->pending,
                 'remaining'=>Balance::remaining((float)$b->entitlement,(float)$b->used,(float)$b->pending)];
         }
-        echo $this->render_template('admin/leaves',[
+        $this->print_template('admin/leaves',[
             'types'=>(array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types ORDER BY id ASC"),
             'file_rules'=>$this->leave_files_type_rules(),   // leave attachments (3.31.174): null while off
             'employees'=>$this->people_active_list(),
@@ -50,6 +50,7 @@ trait EWS_Leave_Admin_Trait {
             'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),
             'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url(),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -121,7 +122,7 @@ trait EWS_Leave_Admin_Trait {
         $rules=isset($_POST['kind'])?\WorkforceOne\Leave\TypeRules::fromPost(wp_unslash($_POST)):null;
         if($name==='')wp_die('Leave Type name is required.');
         if($id){
-            if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$table} WHERE id=%d",$id)))wp_die('Leave Type not found.');
+            if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d",$table,$id)))wp_die('Leave Type not found.');
             $wpdb->update($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>$active]+($paid===null?[]:['paid_percent'=>$paid])+($rules??[]),['id'=>$id]);
         }else{
             $wpdb->insert($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>1,'paid_percent'=>$paid??100]+($rules??[]));
@@ -142,7 +143,7 @@ trait EWS_Leave_Admin_Trait {
         if(!$this->leave_active_employee($eid))wp_die('Employee not found.');
         if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}ews_leave_types WHERE id=%d",$tid)))wp_die('Leave Type not found.');
         $table=$wpdb->prefix.'ews_leave_balances';
-        $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d",$eid,$tid,$y));
+        $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d",$table,$eid,$tid,$y));
         if($r)$wpdb->update($table,['entitlement'=>$ent,'updated_at'=>current_time('mysql')],['id'=>$r->id],['%f','%s'],['%d']);
         else $wpdb->insert($table,['employee_id'=>$eid,'leave_type_id'=>$tid,'leave_year'=>$y,'entitlement'=>$ent],['%d','%d','%d','%f']);
         $this->audit('leave_balance_update','leave_balance',$r?$r->id:$wpdb->insert_id,'Annual entitlement set to '.$ent.' for '.$y);
@@ -186,7 +187,6 @@ trait EWS_Leave_Admin_Trait {
                     'in'=>isset($ev['sign_in'])?substr((string)$ev['sign_in']->event_at,11,5):'','out'=>isset($ev['sign_out'])?substr((string)$ev['sign_out']->event_at,11,5):'',
                     'closed'=>in_array(substr((string)$x->work_date,0,7),$closed,true)];
             }
-            // phpcs:enable
             return $base+['rows'=>$rows,'total'=>$res['total'],'paged'=>$pg,'pages'=>max(1,(int)ceil($res['total']/50)),'from'=>$from,'to'=>$to,'employee'=>$emp];
         }
         $emp=absint($_GET['lr_emp']??0);$lid=absint($_GET['lr_leave']??0);

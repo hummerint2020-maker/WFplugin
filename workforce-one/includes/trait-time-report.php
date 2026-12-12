@@ -40,10 +40,11 @@ trait EWS_Time_Report_Trait {
         $dept=$this->current_department_id();
         if(!$dept)return false;
         global $wpdb;
-        return (bool)$wpdb->get_var($wpdb->prepare("SELECT id FROM {$this->employees} WHERE id=%d AND department_id=%d",(int)$employee_id,$dept));
+        return (bool)$wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d AND department_id=%d",$this->employees,(int)$employee_id,$dept));
     }
 
     public function admin_time_report(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_time'))wp_die('Access denied');
         $start=sanitize_text_field(wp_unslash($_GET['start']??gmdate('Y-m-01',current_time('timestamp'))));
         $end=sanitize_text_field(wp_unslash($_GET['end']??current_time('Y-m-d')));
@@ -131,7 +132,7 @@ trait EWS_Time_Report_Trait {
                 'accuracy'=>$edit&&$edit->accuracy!==null?$edit->accuracy:'',
             ];
         }
-        echo $this->render_template('admin/time-report',[
+        $this->print_template('admin/time-report',[
             'start'=>$start,'end'=>$end,'records'=>$records,'form'=>$form,'search'=>$search,'paged'=>$paged,'pages'=>$pages,'total'=>$total,
             'employees'=>$report->employees($form&&$form['employee_id']?(int)$form['employee_id']:0,$scope),
             'event_types'=>ManualRecordRules::EVENT_TYPES,
@@ -143,6 +144,7 @@ trait EWS_Time_Report_Trait {
             'csv_url'=>wp_nonce_url(add_query_arg(['action'=>'ews31_time_csv','start'=>$start,'end'=>$end],admin_url('admin-post.php')),'ews31_time_csv'),
             'attempts'=>$attempts,'show'=>$show,'refused_summary'=>$refused_summary,'timeline'=>$timeline,'photos'=>$this->face_photo_enabled(),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function admin_time_save(){
@@ -155,7 +157,7 @@ trait EWS_Time_Report_Trait {
         $event_at=ManualRecordRules::eventAt(sanitize_text_field(wp_unslash($_POST['event_at']??'')));
         $date_valid=$this->valid_date($work_date);
         $back=['start'=>$date_valid?$work_date:current_time('Y-m-d')];$back['end']=$back['start'];
-        $num=function($key){$v=sanitize_text_field(wp_unslash($_POST[$key]??''));return ($v!==''&&is_numeric($v))?(float)$v:null;};
+        $num=function($key){$v=sanitize_text_field(wp_unslash($_POST[$key]??''));return ($v!==''&&is_numeric($v))?(float)$v:null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside admin_time_save(), after check_admin_referer()
         $lat=$num('latitude');$lng=$num('longitude');$acc=$num('accuracy');
         // The checks, the geofence and the write: ManualRecordService, in the order they always ran.
         $r=$this->services()->manualRecords()->save($id,$employee_id,$work_date,$type,$event_at,$date_valid,$lat,$lng,$acc,$this->time_event_label($type),get_current_user_id());

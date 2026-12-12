@@ -92,7 +92,7 @@ trait EWS_Payroll_Trait {
     /** The salary in effect on $date for each employee (the latest that started on or before it). @return array<int,array<string,mixed>> */
     private function payroll_rates_on($date){
         global $wpdb;
-        $rows=$wpdb->get_results($wpdb->prepare("SELECT r.* FROM {$this->payroll_table()} r JOIN (SELECT employee_id,MAX(effective_from) f FROM {$this->payroll_table()} WHERE effective_from<=%s GROUP BY employee_id) x ON x.employee_id=r.employee_id AND x.f=r.effective_from ORDER BY r.id ASC",$date));
+        $rows=$wpdb->get_results($wpdb->prepare("SELECT r.* FROM %i r JOIN (SELECT employee_id,MAX(effective_from) f FROM %i WHERE effective_from<=%s GROUP BY employee_id) x ON x.employee_id=r.employee_id AND x.f=r.effective_from ORDER BY r.id ASC",$this->payroll_table(),$this->payroll_table(),$date));
         $out=[];
         foreach((array)$rows as $r)$out[(int)$r->employee_id]=$this->payroll_rate_row($r);
         return $out;
@@ -121,11 +121,13 @@ trait EWS_Payroll_Trait {
         $where=$only_employee?$wpdb->prepare(' AND id=%d',$only_employee):'';
         // Archived employees are paid up to their last working day (3.31.90): someone who left on the 20th
         // and was archived on the 21st still gets that month's payslip, for the days to the 20th.
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function
         $emps=(array)$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->employees} WHERE (active=1 OR (last_working_day IS NOT NULL AND last_working_day>=%s)){$where} ORDER BY name ASC",$first));
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rates=$this->payroll_rates_on($last);
         // The salary in effect on the month's last day covers the whole month; only an employee's
         // first salary is a start date (days before it are not paid).
-        foreach((array)$wpdb->get_results("SELECT employee_id,MIN(effective_from) f FROM {$this->payroll_table()} GROUP BY employee_id") as $r){
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,MIN(effective_from) f FROM %i GROUP BY employee_id",$this->payroll_table())) as $r){
             if(isset($rates[(int)$r->employee_id]))$rates[(int)$r->employee_id]['effective_from']=(string)$r->f;
         }
         $tracked=array_values(array_filter($emps,function($e)use($rates){return isset($rates[(int)$e->id]) && (!isset($e->attendance_enabled)||(int)$e->attendance_enabled===1);}));
@@ -135,11 +137,13 @@ trait EWS_Payroll_Trait {
         $early=[];$leave=[];
         if($ids){
             $ph=implode(',',array_fill(0,count($ids),'%d'));
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
             foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,SUM(leave_minutes) m FROM {$wpdb->prefix}ews_early_leave_requests WHERE status='Approved' AND employee_id IN ($ph) AND work_date BETWEEN %s AND %s GROUP BY employee_id,work_date",array_merge($ids,[$first,$last]))) as $r)$early[(int)$r->employee_id][$r->work_date]=(int)$r->m;
             foreach((array)$wpdb->get_results($wpdb->prepare("SELECT s.employee_id,s.work_date,t.name,t.paid_percent FROM {$wpdb->prefix}ews_leave_schedule_snapshots s JOIN {$wpdb->prefix}ews_leave_requests r ON r.id=s.leave_request_id JOIN {$wpdb->prefix}ews_leave_types t ON t.id=r.leave_type_id WHERE r.status='Approved' AND s.employee_id IN ($ph) AND s.work_date BETWEEN %s AND %s",array_merge($ids,[$first,$last]))) as $r)$leave[(int)$r->employee_id][$r->work_date]=['type'=>(string)$r->name,'paid'=>(int)$r->paid_percent];
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         }
         $adjust=[];
-        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT id,employee_id,kind,amount,reason FROM {$this->payroll_tables()['adjustments']} WHERE month=%s ORDER BY id ASC",$month)) as $r)$adjust[(int)$r->employee_id][]=['id'=>(int)$r->id,'kind'=>(string)$r->kind,'amount'=>(float)$r->amount,'reason'=>(string)$r->reason];
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT id,employee_id,kind,amount,reason FROM %i WHERE month=%s ORDER BY id ASC",$this->payroll_tables()['adjustments'],$month)) as $r)$adjust[(int)$r->employee_id][]=['id'=>(int)$r->id,'kind'=>(string)$r->kind,'amount'=>(float)$r->amount,'reason'=>(string)$r->reason];
         // Salary advance instalments of this month (3.31.109): deductions from the requests, not added by hand.
         foreach($this->advance_payroll_lines($month,$emps) as $eid=>$lines)$adjust[$eid]=array_merge($adjust[$eid]??[],$lines);
         $rules=$this->payroll_rules();
@@ -161,9 +165,11 @@ trait EWS_Payroll_Trait {
     }
 
     private function payroll_month_param(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $m=sanitize_text_field(wp_unslash($_GET['month']??''));
         if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$m))$m=gmdate('Y-m',strtotime('first day of last month',current_time('timestamp')));
         return $m;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     private function payroll_redirect($args){
@@ -172,6 +178,7 @@ trait EWS_Payroll_Trait {
     }
 
     public function admin_payroll(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_payroll'))wp_die('Access denied');
         $this->ensure_payroll_schema();
         $tab=sanitize_key($_GET['tab']??'month');
@@ -191,7 +198,7 @@ trait EWS_Payroll_Trait {
             if(!$run){
                 global $wpdb;
                 $first=$month.'-01';
-                $vars['no_last_day']=(array)$wpdb->get_results($wpdb->prepare("SELECT e.id,e.name FROM {$this->employees} e WHERE e.active=0 AND e.last_working_day IS NULL AND EXISTS (SELECT 1 FROM {$this->time_logs} l WHERE l.employee_id=e.id AND l.work_date BETWEEN %s AND %s) ORDER BY e.name ASC LIMIT 50",$first,gmdate('Y-m-t',strtotime($first))));
+                $vars['no_last_day']=(array)$wpdb->get_results($wpdb->prepare("SELECT e.id,e.name FROM %i e WHERE e.active=0 AND e.last_working_day IS NULL AND EXISTS (SELECT 1 FROM %i l WHERE l.employee_id=e.id AND l.work_date BETWEEN %s AND %s) ORDER BY e.name ASC LIMIT 50",$this->employees,$this->time_logs,$first,gmdate('Y-m-t',strtotime($first))));
             }
             $vars['export_url']=wp_nonce_url(add_query_arg(['action'=>'ews_payroll_export','month'=>$month],admin_url('admin-post.php')),'ews_payroll_export');
             $vars['pdf_url']=$run&&$employee?wp_nonce_url(add_query_arg(['action'=>'ews_payroll_pdf','month'=>$month,'employee'=>$employee],admin_url('admin-post.php')),'ews_payroll_pdf'):'';
@@ -199,7 +206,7 @@ trait EWS_Payroll_Trait {
             global $wpdb;
             $emps=(array)$this->people_active_list();
             $history=[];
-            foreach((array)$wpdb->get_results("SELECT * FROM {$this->payroll_table()} ORDER BY effective_from DESC,id DESC") as $r)$history[(int)$r->employee_id][]=$this->payroll_rate_row($r);
+            foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i ORDER BY effective_from DESC,id DESC",$this->payroll_table())) as $r)$history[(int)$r->employee_id][]=$this->payroll_rate_row($r);
             $today=current_time('Y-m-d');
             foreach($emps as $e){
                 $list=$history[(int)$e->id]??[];
@@ -209,20 +216,21 @@ trait EWS_Payroll_Trait {
             $vars['default_from']=current_time('Y-m').'-01';
             $vars['selected']=absint($_GET['employee']??0);
         }
-        echo $this->render_template('admin/payroll',$vars+['run'=>null,'can_close'=>false,'pdf_url'=>'','no_last_day'=>[]]);
+        $this->print_template('admin/payroll',$vars+['run'=>null,'can_close'=>false,'pdf_url'=>'','no_last_day'=>[]]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** The closed run of a month, if any. */
     private function payroll_run($month){
         global $wpdb;$this->ensure_payroll_schema();
-        return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->payroll_tables()['runs']} WHERE month=%s",$month));
+        return $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE month=%s",$this->payroll_tables()['runs'],$month));
     }
 
     /** The closed payroll months ('Y-m') between two days (3.31.161, Leave return: their leave days stay leave). @return string[] */
     private function payroll_closed_months($from,$to){
         global $wpdb;$this->ensure_payroll_schema();
         if((string)$to<(string)$from)return [];
-        return array_map('strval',(array)$wpdb->get_col($wpdb->prepare("SELECT month FROM {$this->payroll_tables()['runs']} WHERE month BETWEEN %s AND %s",substr((string)$from,0,7),substr((string)$to,0,7))));
+        return array_map('strval',(array)$wpdb->get_col($wpdb->prepare("SELECT month FROM %i WHERE month BETWEEN %s AND %s",$this->payroll_tables()['runs'],substr((string)$from,0,7),substr((string)$to,0,7))));
     }
 
     /** A closed month's payslips, as payroll_month() rows (employee name and id as they were). @return array<int,array{employee:object,pay:array<string,mixed>}> */
@@ -230,7 +238,9 @@ trait EWS_Payroll_Trait {
         global $wpdb;$t=$this->payroll_tables();
         $where=$only_employee?$wpdb->prepare(' AND employee_id=%d',$only_employee):'';
         $out=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,data FROM {$t['payslips']} WHERE run_id=%d{$where}",$run_id)) as $r){
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $d=json_decode((string)$r->data,true);
             if(!is_array($d)||!isset($d['pay']))continue;
             $out[]=['employee'=>(object)['id'=>(int)$r->employee_id,'name'=>(string)($d['employee']['name']??'')],'pay'=>$d['pay']+(isset($d['rules']['day_divisor'])?['divisor'=>(int)$d['rules']['day_divisor']]:[])];   // the divisor the month was closed with
@@ -240,8 +250,10 @@ trait EWS_Payroll_Trait {
     }
 
     private function payroll_month_post(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- called only from payroll_adjust_save(), payroll_close() and payroll_reopen(), after check_admin_referer()
         $m=sanitize_text_field(wp_unslash($_POST['month']??''));
         return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$m)?$m:'';
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     public function payroll_adjust_save(){
@@ -264,7 +276,7 @@ trait EWS_Payroll_Trait {
         if(!$this->can('ews_manage_payroll'))wp_die('Access denied');
         check_admin_referer('ews_payroll_adjust_delete');
         global $wpdb;$this->ensure_payroll_schema();$t=$this->payroll_tables();
-        $r=$wpdb->get_row($wpdb->prepare("SELECT a.*,e.name FROM {$t['adjustments']} a LEFT JOIN {$this->employees} e ON e.id=a.employee_id WHERE a.id=%d",absint($_POST['adjustment_id']??0)));
+        $r=$wpdb->get_row($wpdb->prepare("SELECT a.*,e.name FROM %i a LEFT JOIN %i e ON e.id=a.employee_id WHERE a.id=%d",$t['adjustments'],$this->employees,absint($_POST['adjustment_id']??0)));
         if(!$r)$this->payroll_redirect(['payroll_error'=>'not_found']);
         $back=['month'=>(string)$r->month,'employee'=>(int)$r->employee_id];
         if($this->payroll_run((string)$r->month))$this->payroll_redirect($back+['payroll_error'=>'closed']);
@@ -315,7 +327,7 @@ trait EWS_Payroll_Trait {
                 'data'=>wp_json_encode(['employee'=>['id'=>(int)$x['employee']->id,'name'=>(string)$x['employee']->name],'currency'=>$rules['currency'],'rules'=>$rules,'pay'=>$x['pay']])],['%d','%d','%f','%s']);
             if(!$ok){$wpdb->query('ROLLBACK');return ['error'=>'save'];}
         }
-        if((int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t['payslips']} WHERE run_id=%d",$run_id))!==count($people)){$wpdb->query('ROLLBACK');return ['error'=>'save'];}
+        if((int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE run_id=%d",$t['payslips'],$run_id))!==count($people)){$wpdb->query('ROLLBACK');return ['error'=>'save'];}
         // Salary advance instalments on these payslips are taken now (3.31.109), in the same transaction. Each must be taken by this
         // month: one already taken by another month means these payslips deduct it a second time (3.31.116), so nothing is closed.
         if($this->advances_enabled()){
@@ -364,17 +376,18 @@ trait EWS_Payroll_Trait {
         $emp=$this->current_employee();
         if(!$emp)return false;
         global $wpdb;$this->ensure_payroll_schema();
-        return (bool)$wpdb->get_var($wpdb->prepare("SELECT 1 FROM {$this->payroll_table()} WHERE employee_id=%d LIMIT 1",(int)$emp->id))
-            || (bool)$wpdb->get_var($wpdb->prepare("SELECT 1 FROM {$this->payroll_tables()['payslips']} WHERE employee_id=%d LIMIT 1",(int)$emp->id));
+        return (bool)$wpdb->get_var($wpdb->prepare("SELECT 1 FROM %i WHERE employee_id=%d LIMIT 1",$this->payroll_table(),(int)$emp->id))
+            || (bool)$wpdb->get_var($wpdb->prepare("SELECT 1 FROM %i WHERE employee_id=%d LIMIT 1",$this->payroll_tables()['payslips'],(int)$emp->id));
     }
 
     /** Employee app → My Pay: a closed month's payslip, or the current month as an estimate. Only the employee's own. */
     private function pay_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $emp=$this->current_employee();
         if(!$emp)return $this->ews_empty_state('Employee profile required','Your account is not linked to an active employee.');
         global $wpdb;$t=$this->payroll_tables();
         $closed=[];
-        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT r.month,r.closed_at,s.data FROM {$t['payslips']} s JOIN {$t['runs']} r ON r.id=s.run_id WHERE s.employee_id=%d ORDER BY r.month DESC",(int)$emp->id)) as $r){
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT r.month,r.closed_at,s.data FROM %i s JOIN %i r ON r.id=s.run_id WHERE s.employee_id=%d ORDER BY r.month DESC",$t['payslips'],$t['runs'],(int)$emp->id)) as $r){
             $d=json_decode((string)$r->data,true);
             if(is_array($d)&&isset($d['pay']))$closed[(string)$r->month]=['pay'=>$d['pay'],'currency'=>(string)($d['currency']??''),'rules'=>(array)($d['rules']??[]),'closed_at'=>(string)$r->closed_at];
         }
@@ -403,12 +416,13 @@ trait EWS_Payroll_Trait {
             'preparing'=>$month===$current&&!isset($closed[$previous])?gmdate('F Y',strtotime($previous.'-01')):'',
             'pdf_url'=>isset($closed[$month])?wp_nonce_url(add_query_arg(['action'=>'ews_payslip_pdf','month'=>$month],admin_url('admin-post.php')),'ews_payslip_pdf'):'',
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** A payslip row of a closed month: [data, closed_at] or null. */
     private function payroll_payslip($month,$employee_id){
         global $wpdb;$t=$this->payroll_tables();$this->ensure_payroll_schema();
-        $r=$wpdb->get_row($wpdb->prepare("SELECT s.data,r.closed_at FROM {$t['payslips']} s JOIN {$t['runs']} r ON r.id=s.run_id WHERE r.month=%s AND s.employee_id=%d",$month,$employee_id));
+        $r=$wpdb->get_row($wpdb->prepare("SELECT s.data,r.closed_at FROM %i s JOIN %i r ON r.id=s.run_id WHERE r.month=%s AND s.employee_id=%d",$t['payslips'],$t['runs'],$month,$employee_id));
         $d=$r?json_decode((string)$r->data,true):null;
         return is_array($d)&&isset($d['pay'])?[$d,(string)$r->closed_at]:null;
     }
@@ -472,7 +486,7 @@ trait EWS_Payroll_Trait {
         check_admin_referer('ews_payroll_rate_delete');
         global $wpdb;$this->ensure_payroll_schema();
         $id=absint($_POST['rate_id']??0);
-        $r=$id?$wpdb->get_row($wpdb->prepare("SELECT r.employee_id,r.effective_from,e.name FROM {$this->payroll_table()} r LEFT JOIN {$this->employees} e ON e.id=r.employee_id WHERE r.id=%d",$id)):null;
+        $r=$id?$wpdb->get_row($wpdb->prepare("SELECT r.employee_id,r.effective_from,e.name FROM %i r LEFT JOIN %i e ON e.id=r.employee_id WHERE r.id=%d",$this->payroll_table(),$this->employees,$id)):null;
         if(!$r)$this->payroll_redirect(['tab'=>'salaries','payroll_error'=>'not_found']);
         $wpdb->delete($this->payroll_table(),['id'=>$id],['%d']);
         $this->audit('pay_rate_deleted','employee',(int)$r->employee_id,(string)$r->name.': salary from '.$r->effective_from.' removed');

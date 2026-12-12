@@ -103,7 +103,7 @@ trait EWS_System_Messages_Trait {
         elseif($done==='reset_many')/* translators: %d: number of texts */$notice=sprintf(__('%d text(s) went back to the default.','workforce-one'),$count);
         elseif($done==='none')$notice=__('Nothing was edited there, so nothing changed.','workforce-one');
         wp_enqueue_script('ews-system-messages',plugins_url('assets/js/admin-system-messages.js',dirname(__DIR__).'/employee-schedule-manager.php'),[],EWS_ASSET_VERSION,true);
-        echo $this->render_template('admin/system-messages',[
+        $this->print_template('admin/system-messages',[
             'lang'=>$lang,'filters'=>$filters,'list'=>$list,'editing'=>$editing,'draft'=>$draft,'modules'=>$modules,
             'review'=>$catalog->needsReview($all),'total'=>$catalog->count(),'edited_count'=>$edited_count,
             'notice'=>$notice,'error'=>$error!==''?$this->system_messages_error($error):'',
@@ -129,6 +129,7 @@ trait EWS_System_Messages_Trait {
 
     /** Saves one text (the edit panel's form). */
     public function system_messages_save(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by system_messages_guard() on the first line
         $this->system_messages_guard('ews_messages_save');
         $back=$this->system_messages_posted_filters();
         $hash=preg_replace('/[^a-f0-9]/','',sanitize_text_field(wp_unslash($_POST['hash']??'')));
@@ -150,10 +151,12 @@ trait EWS_System_Messages_Trait {
         }
         // Refused: back to the panel with what was typed, and why.
         wp_safe_redirect($this->system_messages_url($back+['edit'=>$hash,'sm_error'=>$r['code'],'sm_draft'=>$r['code']==='stale'?null:$text]));exit;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
     /** Back to the default: a module's texts, every text of the language, or the saved texts that no longer apply. */
     public function system_messages_reset(){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the nonce is checked by system_messages_guard() on the first line
         $this->system_messages_guard('ews_messages_reset');
         $back=$this->system_messages_posted_filters();
         $scope=sanitize_key($_POST['scope']??'');
@@ -174,5 +177,6 @@ trait EWS_System_Messages_Trait {
             $n=$this->services()->messages()->reset($back['lang'],$scope,$scope==='module'?$back['module']:'',$catalog);
         }
         wp_safe_redirect($this->system_messages_url($back+['sm_done'=>$n?'reset_many':'none','sm_count'=>$n]));exit;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 }

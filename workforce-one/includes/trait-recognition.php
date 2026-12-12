@@ -134,7 +134,7 @@ trait EWS_Recognition_Trait {
         global $wpdb;
         $this->ensure_recognition_schema();
         $limit=max(1,min(100,absint($limit)));
-        return $wpdb->get_results($wpdb->prepare("SELECT k.*,s.name sender_name FROM {$wpdb->prefix}ews_kudos k LEFT JOIN {$this->employees} s ON s.id=k.sender_employee_id WHERE k.recipient_employee_id=%d AND k.status='active' ORDER BY k.created_at DESC LIMIT %d",absint($employee_id),$limit));
+        return $wpdb->get_results($wpdb->prepare("SELECT k.*,s.name sender_name FROM {$wpdb->prefix}ews_kudos k LEFT JOIN %i s ON s.id=k.sender_employee_id WHERE k.recipient_employee_id=%d AND k.status='active' ORDER BY k.created_at DESC LIMIT %d",$this->employees,absint($employee_id),$limit));
     }
 
     private function recognition_delete($id){

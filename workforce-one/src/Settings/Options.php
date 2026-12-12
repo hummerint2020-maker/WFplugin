@@ -290,7 +290,7 @@ final class Options
     public static function defaultOf(string $name)
     {
         if (self::isKioskKey($name)) return '';
-        if (!isset(self::ALL[$name])) throw new \InvalidArgumentException('Unknown Workforce One option: ' . $name);
+        if (!isset(self::ALL[$name])) throw new \InvalidArgumentException('Unknown Workforce One option: ' . $name); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- programmer error (an option name in the code), never shown to a user
         return self::ALL[$name]['default'];
     }
 

@@ -197,6 +197,7 @@ trait EWS_Frontend_Trait {
             return '<div id="'.esc_attr($id).'" class="ews-ux-modal" data-type="'.esc_attr($type).'" role="dialog" aria-modal="true"><div class="ews-ux-modal-card"><button type="button" class="ews-ux-close" aria-label="'.esc_attr__('Close','workforce-one').'">×</button><div class="ews-ux-icon">'.$icon.'</div><h3>'.esc_html($title).'</h3><p>'.esc_html($message).'</p><div class="ews-ux-actions">'.$actions.'</div></div></div>';
         }
         private function ux_notice_from_query(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             if(isset($_GET['grid_locked'])){
                 // Week lock (3.31.121): the week became final while the grid was open.
                 $count=absint($_GET['grid_locked']);
@@ -276,6 +277,7 @@ trait EWS_Frontend_Trait {
                 return $this->ux_modal(__('Early Leave Not Available','workforce-one'),$m[sanitize_key($_GET['early_error'])]??__('Please review the Early Leave details and try again.','workforce-one'),'error');
             }
             return '';
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
         private function ux_clean_url(){
             $url=remove_query_arg(['leave_error','leave_sent','leave_done','leave_cancel_sent','early_error','time_success','time_error','break_success','break_error','ews_note_sig','overtime_sent','overtime_error','saved','imported','grid_saved','time_reset','time_saved']);
@@ -296,6 +298,7 @@ trait EWS_Frontend_Trait {
 
 
     public function enqueue_frontend_assets(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- only picks which scripts and styles the view loads
             $root=plugin_dir_url(dirname(__DIR__) . '/employee-schedule-manager.php');
             $ver=defined('EWS_ASSET_VERSION') ? EWS_ASSET_VERSION : '3.22.81';
             // Page-specific scripts: registered on every front-end request (a view can also be
@@ -410,6 +413,7 @@ trait EWS_Frontend_Trait {
             wp_enqueue_script('workforce-one', $root.'assets/js/workforce-one.js', ['wp-i18n'], $ver, true);
             wp_set_script_translations('workforce-one', 'workforce-one', dirname(__DIR__).'/languages');
             wp_add_inline_script('workforce-one','window.ewsConfirmationConfig='.wp_json_encode($this->frontend_confirmation_config()).';','before');
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     private function smart_nudge_settings(){
@@ -476,7 +480,7 @@ trait EWS_Frontend_Trait {
 
         if($smart_enabled && !empty($cfg['items']['tasks']) && $this->tasks_enabled()){
             $this->ensure_tasks_schema();$table=$wpdb->prefix.'ews_tasks';$uid=$user_id;
-            $rows=$wpdb->get_results($wpdb->prepare("SELECT id,title,due_date,status,priority FROM $table WHERE is_template=0 AND status<>%s AND due_date IS NOT NULL AND due_date<=%s AND (assigned_to=%d OR (assigned_to IS NULL AND created_by=%d)) ORDER BY due_date ASC, id DESC LIMIT 5",'completed',$today,(int)$emp->id,$uid));
+            $rows=$wpdb->get_results($wpdb->prepare("SELECT id,title,due_date,status,priority FROM %i WHERE is_template=0 AND status<>%s AND due_date IS NOT NULL AND due_date<=%s AND (assigned_to=%d OR (assigned_to IS NULL AND created_by=%d)) ORDER BY due_date ASC, id DESC LIMIT 5",$table,'completed',$today,(int)$emp->id,$uid));
             foreach($rows as $r){
                 $overdue=((string)$r->due_date<$today);$label=$overdue?__('Task overdue','workforce-one'):__('Due today','workforce-one');
                 $title='“'.wp_strip_all_tags((string)$r->title).'”';
@@ -488,7 +492,7 @@ trait EWS_Frontend_Trait {
 
         if($smart_enabled && !empty($cfg['items']['leave'])){
             $leave_table=$this->leaves;
-            $pending=is_array($prefetch) && isset($prefetch['leave'])?($prefetch['leave'][(int)$emp->id]??[]):$wpdb->get_results($wpdb->prepare("SELECT id,start_date,end_date,requested_days FROM $leave_table WHERE employee_id=%d AND status='Pending' ORDER BY requested_at DESC LIMIT 3",(int)$emp->id));
+            $pending=is_array($prefetch) && isset($prefetch['leave'])?($prefetch['leave'][(int)$emp->id]??[]):$wpdb->get_results($wpdb->prepare("SELECT id,start_date,end_date,requested_days FROM %i WHERE employee_id=%d AND status='Pending' ORDER BY requested_at DESC LIMIT 3",$leave_table,(int)$emp->id));
             foreach($pending as $r){
                 $range=$r->start_date===$r->end_date?date_i18n('D, d M',strtotime($r->start_date)):date_i18n('D, d M',strtotime($r->start_date)).' → '.date_i18n('D, d M',strtotime($r->end_date));
                 $add('leave-'.$r->id,'leave','🏖','Leave request waiting','Your leave request for '.$range.' is still pending.',add_query_arg('ews_view',$this->leave_page_view(),$this->app_home_url()),'View Request');
@@ -498,7 +502,7 @@ trait EWS_Frontend_Trait {
         if($smart_enabled && !empty($cfg['items']['schedule'])){
             $tomorrow=gmdate('Y-m-d',strtotime($today.' +1 day'));
             if(is_array($prefetch) && isset($prefetch['schedule']) && ($prefetch['tomorrow']??'')===$tomorrow)$next=isset($prefetch['schedule'][(int)$emp->id])?(object)['status'=>$prefetch['schedule'][(int)$emp->id]]:null;   // the day moved on since the cron read it: read it here
-            else $next=$wpdb->get_row($wpdb->prepare("SELECT status FROM {$this->schedule} WHERE employee_id=%d AND work_date=%s LIMIT 1",(int)$emp->id,$tomorrow));
+            else $next=$wpdb->get_row($wpdb->prepare("SELECT status FROM %i WHERE employee_id=%d AND work_date=%s LIMIT 1",$this->schedule,(int)$emp->id,$tomorrow));
             if($next){
                 $status=(string)$next->status;$label=$status==='WFH'?'🏠 WFH':($status==='Office'?'🏢 Office':$status);
                 $add('schedule-'.$tomorrow,'schedule','📅','Tomorrow’s schedule','You are scheduled for '.$label.' tomorrow.', add_query_arg('ews_view','schedule',$this->app_home_url()),'View Schedule');
@@ -549,7 +553,7 @@ trait EWS_Frontend_Trait {
             $result['reason']='Smart Nudges disabled or Push sender unavailable';update_option('ews_smart_nudges_last_result',$result,false);return;
         }
         global $wpdb;
-        $employees=$wpdb->get_results("SELECT id,name,wp_user_id FROM {$this->employees} WHERE active=1 AND wp_user_id>0 AND attendance_enabled=1 ORDER BY id ASC");
+        $employees=$wpdb->get_results($wpdb->prepare("SELECT id,name,wp_user_id FROM %i WHERE active=1 AND wp_user_id>0 AND attendance_enabled=1 ORDER BY id ASC",$this->employees));
         if(!$employees){$result['reason']='No active linked employees';update_option('ews_smart_nudges_last_result',$result,false);return;}
         $result['employees']=count($employees);
         $prefetch=$this->smart_nudges_prefetch($employees,$cfg);
@@ -622,7 +626,9 @@ trait EWS_Frontend_Trait {
         if(!$ids) return [];
         $today=current_time('Y-m-d');
         $out=[];
+        // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the IN list holds integers only
         $rows=$wpdb->get_results("SELECT id,name FROM {$this->employees} WHERE active=1 AND id IN (".implode(',',$ids).") ORDER BY name ASC");
+        // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
         foreach($rows as $e){
             $id=(int)$e->id; $row=is_array($saved[$id]??null)?$saved[$id]:[];
             foreach(\WorkforceOne\Settings\Moments::forDate((string)($row['birthday']??''),(string)($row['join_date']??''),$today) as $m){
@@ -635,8 +641,10 @@ trait EWS_Frontend_Trait {
     }
 
     private function week_dates(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             $raw=sanitize_text_field(wp_unslash($_GET['week']??current_time('Y-m-d')));
             return $this->week_dates_configured($raw);
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     /* Request statuses are stored in English (and compared in code); translate only for display. */

@@ -351,6 +351,7 @@ trait EWS_Ai_Reports_Trait {
     /** The Report Center's box (only when the person may ask). */
     /** @param string|null $code the result to show (a question just sent without reloading); null: the page's ?ai_msg (review 3.31.172, 1) */
     private function air_box($code=null){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $cfg=$this->ai_settings();$today=current_time('Y-m-d');
         $left=min(Usage::left(get_user_option('ews_ai_uses',get_current_user_id()),$today,$cfg['per_user_day']),Usage::left(get_option('ews_ai_usage',[]),$today,$cfg['site_day']));
         $chat=$this->air_chat();
@@ -365,6 +366,7 @@ trait EWS_Ai_Reports_Trait {
         $msg=$code!==null?$this->air_message($code):(isset($_GET['ai_msg'])?$this->air_message(sanitize_key(wp_unslash($_GET['ai_msg']))):null);
         $more=['requests'=>(bool)$cfg['requests'],'schedule'=>(bool)$cfg['schedule'],'lock'=>$cfg['schedule']&&$this->week_lock_enabled()];
         return $this->render_template('app/report-ask',['groq'=>$this->ai_report_provider()==='groq','chat'=>$chat,'left'=>$left,'nonce'=>wp_create_nonce('ews_ai_ask'),'post_url'=>admin_url('admin-post.php'),'message'=>$msg,'more'=>$more]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** For reports_content(): the box and its assets, or '' (the feature off: nothing read but the switch). */

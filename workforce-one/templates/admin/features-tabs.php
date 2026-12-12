@@ -107,7 +107,7 @@ $card_ids = [];
 <input type="hidden" name="rev[<?php echo esc_attr($k); ?>]" value="<?php echo esc_attr($revs[$k]); ?>"><?php if ($two): ?><input type="hidden" name="rev[schedule_change]" value="<?php echo esc_attr($revs['schedule_change']); ?>"><?php endif; ?>
 <?php foreach (FeatureSections::PAGE_HIDDEN as $h) if (in_array($h, $s['fields'], true)) echo '<input type="hidden" name="' . esc_attr($h) . '" value="1">'; ?>
 <div class="fl-body"><?php if ($ro): ?><fieldset class="fl-ro" disabled><?php endif; ?>
-<?php echo $body; // The classic page's own card, built and escaped by templates/admin/features.php. ?>
+<?php echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The classic page's own card, built and escaped by templates/admin/features.php. ?>
 <?php if ($ro): ?></fieldset><?php endif; ?></div>
 <?php if ($conf): ?><div class="fl-confirm-box" role="alert"><p><strong><?php esc_html_e('Turning this off also turns off:', 'workforce-one'); ?></strong></p><ul><?php foreach ($conf['closed'] as $c): ?><li><?php echo esc_html($c['text']); ?></li><?php endforeach; ?></ul>
 <label><input type="checkbox" name="confirm_dependents" value="1"> <?php esc_html_e('Yes, turn them off too. Switch it off again, tick this and save.', 'workforce-one'); ?></label></div><?php endif; ?>
@@ -126,7 +126,7 @@ $card_ids = [];
 </div>
 </form>
 <?php endforeach; ?>
-<?php if ($t === 'requests'): ?><div class="fl-card fl-info" data-search="<?php echo esc_attr('الإجازات طلبات الإجازة vacation requests leave'); ?>" data-label="Vacation Requests" data-tab="requests" data-on=""><div class="fl-body"><?php echo $chunks['vacation']; // The classic page's own card. ?></div></div><?php endif; ?>
+<?php if ($t === 'requests'): ?><div class="fl-card fl-info" data-search="<?php echo esc_attr('الإجازات طلبات الإجازة vacation requests leave'); ?>" data-label="Vacation Requests" data-tab="requests" data-on=""><div class="fl-body"><?php echo $chunks['vacation']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The classic page's own card. ?></div></div><?php endif; ?>
 </section>
 <?php endforeach; ?>
 

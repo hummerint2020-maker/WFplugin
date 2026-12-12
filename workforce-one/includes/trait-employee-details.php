@@ -123,7 +123,7 @@ trait EWS_Employee_Details_Trait {
         }
         $error=sanitize_key($_GET['details_error']??''); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
         $notice=sanitize_key($_GET['details_notice']??''); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
-        echo $this->render_template('admin/employee-details-import',[ // phpcs:ignore WordPress.Security.EscapeOutput -- the template escapes
+        $this->print_template('admin/employee-details-import',[
             'preview'=>$preview,'post_url'=>admin_url('admin-post.php'),'employees_url'=>admin_url('admin.php?page=ews31-employees'),
             'export_label'=>Xlsx::available()?__('Download the employees file (Excel)','workforce-one'):__('Download the employees file (CSV)','workforce-one'),
             'export_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews31_employee_details_export'),'ews31_employee_details_export'),

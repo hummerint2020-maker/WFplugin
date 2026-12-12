@@ -53,12 +53,13 @@ trait EWS_Appearance_Trait {
     }
 
     public function admin_appearance(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); the only write clears a one-time notice
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         $stored=get_option('ews_appearance',null);
         $errors=get_transient('ews_appearance_errors_'.get_current_user_id());
         if($errors)delete_transient('ews_appearance_errors_'.get_current_user_id());
         $notices=['saved'=>'Appearance saved. The app uses it from the next page load.','reset'=>'Appearance restored to the built-in look.'];
-        echo $this->render_template('admin/appearance',[
+        $this->print_template('admin/appearance',[
             'cfg'=>$this->appearance(),'presets'=>Appearance::PRESETS,'fonts'=>Appearance::FONTS,'corners'=>Appearance::CORNERS,
             'header_styles'=>Appearance::HEADER_STYLES,'is_default'=>$stored===null,
             'notice'=>$notices[sanitize_key($_GET['appearance_notice']??'')]??null,'errors'=>is_array($errors)?$errors:[],
@@ -66,6 +67,7 @@ trait EWS_Appearance_Trait {
             'font_css'=>implode('',array_map(function($key){return Appearance::fontFaces($key,function($file)use($key){return $this->plugin_url('assets/fonts/'.$key.'/'.$file);});},array_keys(Appearance::FONTS))),
             'min_contrast'=>Appearance::MIN_CONTRAST,
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function appearance_save(){
