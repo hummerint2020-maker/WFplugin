@@ -51,7 +51,7 @@ trait EWS_Admin_Dashboard_Trait {
                 $rows[]=['name'=>$s->name,'domain'=>$s->domain_name,'schedule'=>$s->status,'status'=>$status,'label'=>TodayStatus::label($status)];
             }
         }
-        echo $this->render_template('admin/dashboard',[
+        $this->print_template('admin/dashboard',[
             'today_label'=>date_i18n('l, d M Y',strtotime($today)),'holidays'=>$holidays,'rows'=>$rows,
             'counts'=>TodayStatus::counts(array_column($rows,'status')),
             'report_url'=>admin_url('admin.php?page=ews31-time-report&start='.$today.'&end='.$today),
@@ -120,7 +120,7 @@ trait EWS_Admin_Dashboard_Trait {
             for($i=max(1,$paging['page']-2);$i<=min($paging['pages'],$paging['page']+2);$i++)$page_links[]=['label'=>(string)$i,'url'=>add_query_arg($filters+['audit_page'=>$i],admin_url('admin.php')),'current'=>$i===$paging['page']];
             if($paging['page']<$paging['pages'])$page_links[]=['label'=>'Next »','url'=>add_query_arg($filters+['audit_page'=>$paging['page']+1],admin_url('admin.php')),'current'=>false];
         }
-        echo $this->render_template('admin/audit',[
+        $this->print_template('admin/audit',[
             'from'=>$from,'to'=>$to,'user_id'=>$user_id,'action'=>$action,'total'=>$total,'paging'=>$paging,'page_links'=>$page_links,
             'users'=>(array)$wpdb->get_results("SELECT DISTINCT u.ID,u.user_login FROM {$this->audit} a INNER JOIN {$wpdb->users} u ON u.ID=a.user_id ORDER BY u.user_login ASC"),
             'actions'=>(array)$wpdb->get_col("SELECT DISTINCT action FROM {$this->audit} ORDER BY action ASC"),

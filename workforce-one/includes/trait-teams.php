@@ -91,7 +91,7 @@ trait EWS_Teams_Trait {
         $this->ensure_teams_schema(); $this->ensure_departments_schema();
         $teams=$this->services()->teams();
         $edit_id=absint($_GET['team_id']??0); $edit=$edit_id?$teams->activeById($edit_id):null;
-        echo $this->render_template('admin/teams',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+        $this->print_template('admin/teams',[
             'edit'=>$edit,
             'selected'=>$edit?$teams->memberIds((int)$edit->id):[],
             'teams'=>$teams->adminList(),

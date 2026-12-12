@@ -128,7 +128,7 @@ trait EWS_Attendance_Insights_Trait {
         ['drill'=>$drill,'focus_drill'=>$focus_drill,'metrics'=>$metrics,'expected_focus'=>$expected_focus]=$this->insights_compute($emps,$dates,$focus,$today);
         $fa=$focus_drill['actual'];
         $url=function($args)use($week_start,$team,$focus){return add_query_arg(array_merge(['page'=>'ews31-attendance-insights','week'=>$week_start,'team'=>$team,'focus_date'=>$focus],$args),admin_url('admin.php'));};
-        echo $this->render_template('admin/attendance-insights',[
+        $this->print_template('admin/attendance-insights',[
             'dates'=>$dates,'today'=>$today,'focus'=>$focus,'team'=>$team,'team_options'=>$team_options,'week_start'=>$week_start,
             'week_label'=>date('d',strtotime($week_start)).' – '.date('d M Y',strtotime($week_end)),
             'focus_label'=>date_i18n('l, d M Y',strtotime($focus)),

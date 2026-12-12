@@ -104,7 +104,7 @@ trait EWS_Departments_Trait {
         $this->ensure_departments_schema();
         $edit_id=absint($_GET['department_id']??0);
         $departments=$this->services()->departments();
-        echo $this->render_template('admin/departments',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+        $this->print_template('admin/departments',[
             'edit'=>$edit_id?$departments->byId($edit_id):null,
             'departments'=>$departments->adminList(),
             'employees'=>(array)$this->people_active_list(),

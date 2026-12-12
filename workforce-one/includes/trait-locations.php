@@ -238,7 +238,7 @@ trait EWS_Locations_Trait {
             $edit_id=absint($_GET['edit_location']??0);
             $edit=$edit_id?$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->locations} WHERE id=%d",$edit_id)):null;
             $rows=(array)$wpdb->get_results("SELECT * FROM {$this->locations} ORDER BY active DESC,name ASC");
-            echo $this->render_template('admin/locations',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+            $this->print_template('admin/locations',[
                 'edit'=>$edit,'rows'=>$rows,
                 'form'=>['name'=>$edit?$edit->name:'','lat'=>$edit?$edit->latitude:'','lng'=>$edit?$edit->longitude:'','radius'=>$edit?(int)$edit->radius:200,'seats'=>$edit&&$edit->seats?(int)$edit->seats:'',
                     'enforcement'=>$edit?(int)$edit->enforcement:0,'active'=>$edit?(int)$edit->active:1,'is_default'=>$edit?(int)$edit->is_default:(!$rows?1:0)],

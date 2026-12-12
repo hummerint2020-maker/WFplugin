@@ -145,7 +145,7 @@ trait EWS_Auto_Attendance_Trait {
         if($edit&&(string)$edit->weekdays!=='')foreach(explode(',',$edit->weekdays) as $d)$selected[(int)$d]=true;else foreach($this->working_days() as $d)$selected[(int)$d]=true;
         $bulk=null;
         if(isset($_GET['bulk_sign_out']))$bulk=['done'=>absint($_GET['bulk_sign_out']),'skipped'=>absint($_GET['bulk_skipped']??0),'failed'=>absint($_GET['bulk_failed']??0)];
-        echo $this->render_template('admin/auto-attendance',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+        $this->print_template('admin/auto-attendance',[
             'edit'=>$edit,'rows'=>$rows,'selected_days'=>$selected,'saved'=>isset($_GET['saved']),'bulk'=>$bulk,
             'emps'=>array_values(array_filter($this->emps(),function($e){return !isset($e->attendance_enabled) || (int)$e->attendance_enabled===1;})),
             'working_days_label'=>$this->auto_attendance_days_label($this->working_days()),

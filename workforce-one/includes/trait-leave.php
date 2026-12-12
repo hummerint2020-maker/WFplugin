@@ -628,7 +628,7 @@ trait EWS_Leave_Trait {
             // From My requests (3.31.158) a refusal comes back there with its message; the Leave page keeps its page as before.
             $from_requests=$this->my_requests_leave_on() && $this->approvals_return_view('vacation')==='requests';
             if($rule && $from_requests)$this->leave_redirect(['leave_cancel_error'=>$rule]);
-            if($rule)wp_die($messages[$rule]);
+            if($rule)wp_die(esc_html($messages[$rule]));
 
             if($this->leave_approval_active()){
                 $approval=0;

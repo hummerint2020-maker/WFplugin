@@ -225,7 +225,7 @@ trait EWS_Polls_Trait {
         $edit_id=absint($_GET['poll_id']??0); $edit=$edit_id?$wpdb->get_row($wpdb->prepare("SELECT * FROM {$t['polls']} WHERE id=%d",$edit_id)):null;
         $choices=$edit?(array)$wpdb->get_col($wpdb->prepare("SELECT option_text FROM {$t['options']} WHERE poll_id=%d ORDER BY sort_order,id",$edit_id)):[];
         $code=sanitize_key($_GET['poll_error']??'');
-        echo $this->render_template('admin/polls',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+        $this->print_template('admin/polls',[
             'polls'=>$polls,'edit'=>$edit,'choices'=>$choices?:['',''],'locked'=>$edit&&(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t['votes']} WHERE poll_id=%d",$edit_id))>0,
             'departments'=>$departments,'visibility'=>PollRules::VISIBILITY,'states'=>PollRules::STATES,
             'notice'=>isset($_GET['poll_saved'])?'Poll saved successfully.'.(isset($_GET['notified'])?' '.absint($_GET['notified']).' employees were told it is open.':''):(isset($_GET['poll_status'])?'Poll visibility/status updated.':(isset($_GET['poll_deleted'])?'Poll archived. Its votes are kept and employees see it under past polls.':'')),
@@ -294,7 +294,7 @@ trait EWS_Polls_Trait {
         }
         rewind($f);$csv=stream_get_contents($f);
         $this->audit('poll_export','poll',$id,(int)$poll->anonymous?'counts':'counts and voters');
-        nocache_headers();header('Content-Type:text/csv; charset=utf-8');header('Content-Disposition:attachment; filename=poll_'.$id.'.csv');echo "\xEF\xBB\xBF".$csv;exit;
+        nocache_headers();header('Content-Type:text/csv; charset=utf-8');header('Content-Disposition:attachment; filename=poll_'.$id.'.csv');echo "\xEF\xBB\xBF".$csv;exit; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a CSV file download, not HTML
     }
 
     /** Back to the page the vote came from (Dashboard or Polls), with the outcome. */

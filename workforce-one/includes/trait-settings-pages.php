@@ -57,7 +57,7 @@ trait EWS_Settings_Pages_Trait {
     public function admin_roles(){
         if(!$this->can('ews_manage_roles'))wp_die('Access denied');
         // The AI permissions show only while an AI feature is on (3.31.172): with both off the page is as before.
-        echo $this->render_template('admin/roles',[
+        $this->print_template('admin/roles',[
             'roles'=>$this->role_defs(),'permissions'=>array_diff_key($this->permission_defs(),array_flip(array_merge($this->ai_hidden_caps(),$this->leave_files_hidden_caps()))),'matrix'=>$this->roles_matrix(),
             'saved'=>($_GET['roles_notice']??'')==='saved',
             'error'=>($_GET['roles_error']??'')==='lockout'?'You cannot remove "Manage Roles & Permissions" from every role you hold: you would lose access to this page. Ask a WordPress administrator to make that change.':null,
@@ -98,7 +98,7 @@ trait EWS_Settings_Pages_Trait {
         $notices=['policy'=>'Notification policy updated successfully.','retention'=>'Notification retention saved.'];
         $notice=$notices[sanitize_key($_GET['notifications_notice']??'')]??null;
         if(isset($_GET['push_sent']))$notice=sprintf('Push test sent to %d device(s). Expired: %d. Errors: %d.',(int)$_GET['push_sent'],(int)($_GET['push_expired']??0),(int)($_GET['push_error']??0));
-        echo $this->render_template('admin/notifications',[
+        $this->print_template('admin/notifications',[
             'health'=>['ready'=>$ready,'missing'=>$configured?max(0,$total-$ready):0,'not_configured'=>$configured?0:$total,'configured'=>$configured],
             'categories'=>$this->notification_policy_categories(),'policy'=>$this->notification_policy(),
             'destinations'=>$this->notification_destinations(),'choices'=>\WorkforceOne\Notifications\Links::CHOICES,

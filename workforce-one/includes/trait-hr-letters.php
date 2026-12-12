@@ -318,7 +318,7 @@ trait EWS_Hr_Letters_Trait {
                     'ready'=>\WorkforceOne\HrLetters\LetterRules::mayMarkReady($l),'cancel'=>\WorkforceOne\HrLetters\LetterRules::mayCancel($l)]];
         }
         $types=$this->hr_letter_types();
-        echo $this->render_template('admin/hr-letters',[ // phpcs:ignore WordPress.Security.EscapeOutput -- the template escapes
+        $this->print_template('admin/hr-letters',[
             'tab'=>$tab,'on'=>$this->hr_letters_enabled(),'notice'=>$notice,'rows'=>$rows,'total'=>(int)$list['total'],'paged'=>$paged,'status'=>$status,'search'=>$search,
             'counts'=>$tab==='list'?$q->counts():[],'types'=>$types,'edit'=>$edit,'settings'=>$this->hr_letter_settings(),'head'=>$this->hr_letter_letterhead(),
             'placeholders'=>\WorkforceOne\HrLetters\LetterTemplate::PLACEHOLDERS,'can_payroll'=>$this->can('ews_manage_payroll'),

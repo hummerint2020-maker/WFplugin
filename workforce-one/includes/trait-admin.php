@@ -194,7 +194,9 @@ trait EWS_Admin_Trait {
     public function admin_email(){
             if(!$this->can('ews_manage_settings')) wp_die('Access denied');
             echo '<div class="wrap"><h1>Attendance Email Settings</h1><form method="post" action="'.esc_url(admin_url('admin-post.php')).'">
-            <input type="hidden" name="action" value="ews31_email_save">'.wp_nonce_field('ews31_email_save','_wpnonce',true,false).'
+            <input type="hidden" name="action" value="ews31_email_save">';
+            wp_nonce_field('ews31_email_save','_wpnonce',true,true);
+            echo '
             <p>Enter recipient email addresses separated by comma, semicolon or new line.</p>
             <textarea name="emails" style="width:600px;max-width:100%;min-height:120px">'.esc_textarea($this->option('ews_attendance_emails')).'</textarea>
             <p><button class="button button-primary">Save Email Settings</button></p></form></div>';

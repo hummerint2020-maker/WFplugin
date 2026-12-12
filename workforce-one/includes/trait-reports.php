@@ -309,7 +309,7 @@ trait EWS_Reports_Trait {
         global $wpdb;
         $ids=array_map(function($x){return (int)$x->id;},$emps);
         $ph=implode(',',array_fill(0,count($ids),'%d'));
-        $failed=function()use($wpdb,$ctx){if(!empty($ctx['strict'])&&$wpdb->last_error!=='')throw new \RuntimeException('report_days: '.$wpdb->last_error);};
+        $failed=function()use($wpdb,$ctx){if(!empty($ctx['strict'])&&$wpdb->last_error!=='')throw new \RuntimeException('report_days: '.$wpdb->last_error);}; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught by the export, which shows its own message
         $schedule=[];$first=[];$last=[];$breaks=[];
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,work_date,status FROM {$this->schedule} WHERE employee_id IN ($ph) AND work_date BETWEEN %s AND %s",array_merge($ids,[$s,$e]))) as $r)$schedule[(int)$r->employee_id][$r->work_date]=trim((string)$r->status);
         $failed();
@@ -819,7 +819,7 @@ $styles.='<xf numFmtId="0" fontId="5" fillId="14" borderId="2" applyAlignment="1
     private function report_xlsx_temp(array &$temps,$name){
         $f=tmpfile();
         $path=$f!==false?(string)(stream_get_meta_data($f)['uri']??''):'';
-        if($f===false||$path===''){if($f!==false)fclose($f);throw new \RuntimeException('xlsx: no temporary file for '.$name);}
+        if($f===false||$path===''){if($f!==false)fclose($f);throw new \RuntimeException('xlsx: no temporary file for '.$name);} // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught by the export, which shows its own message
         $temps['h'.(int)$f]=['path'=>$path,'h'=>$f];
         return $f;
     }

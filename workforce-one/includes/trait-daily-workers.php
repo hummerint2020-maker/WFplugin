@@ -1396,7 +1396,7 @@ trait EWS_Daily_Workers_Trait {
             $data+=['changes'=>(array)$wpdb->get_results("SELECT c.*,w.name,l.name site_name FROM {$this->dw_t('changes')} c LEFT JOIN {$this->dw_t('workers')} w ON w.id=c.worker_id LEFT JOIN {$this->locations} l ON l.id=c.location_id ORDER BY c.status='pending' DESC,c.requested_at DESC LIMIT 100")];
         }
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
-        echo $this->render_template('admin/daily-workers',$data); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the template
+        $this->print_template('admin/daily-workers',$data);
     }
 
     public function dw_admin_worker_save(){

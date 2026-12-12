@@ -58,7 +58,7 @@ trait EWS_Appearance_Trait {
         $errors=get_transient('ews_appearance_errors_'.get_current_user_id());
         if($errors)delete_transient('ews_appearance_errors_'.get_current_user_id());
         $notices=['saved'=>'Appearance saved. The app uses it from the next page load.','reset'=>'Appearance restored to the built-in look.'];
-        echo $this->render_template('admin/appearance',[
+        $this->print_template('admin/appearance',[
             'cfg'=>$this->appearance(),'presets'=>Appearance::PRESETS,'fonts'=>Appearance::FONTS,'corners'=>Appearance::CORNERS,
             'header_styles'=>Appearance::HEADER_STYLES,'is_default'=>$stored===null,
             'notice'=>$notices[sanitize_key($_GET['appearance_notice']??'')]??null,'errors'=>is_array($errors)?$errors:[],

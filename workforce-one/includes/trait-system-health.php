@@ -901,7 +901,7 @@ trait EWS_System_Health_Trait {
             'can_change'=>$this->health_can_change(),'post_url'=>admin_url('admin-post.php'),'settings'=>$this->health_settings(),'done'=>$done,'findings'=>[],'rows'=>[],'facts'=>[],'jobs'=>[],'queries'=>[],'errors'=>[],'detail'=>null,
             'rate'=>HealthSettings::rate($this->option('ews_health_sample_rate')),'retention'=>HealthSettings::retention($this->option('ews_health_retention_days')),'full'=>(bool)$this->option('ews_health_full'),'multisite'=>is_multisite(),
             'seconds'=>function($ms){return $this->health_seconds($ms);},'label'=>function($r){return $this->health_route_label($r);},'spark'=>function($v,$m=[]){return $this->health_spark($v,$m);}];
-        if(!$on){echo $this->render_template('admin/system-health',$vars);return;}
+        if(!$on){$this->print_template('admin/system-health',$vars);return;}
         $rows=0;foreach($t as $table)$rows+=(int)$wpdb->get_var("SELECT COUNT(*) FROM {$table}");
         $first=(string)$wpdb->get_var("SELECT MIN(day) FROM {$t['daily']}")?:(string)$wpdb->get_var("SELECT MIN(hour) FROM {$t['hourly']}");
         $vars['facts']=['since'=>$first!==''?date_i18n(get_option('date_format'),strtotime($first.' UTC')):'—','rows'=>$rows,'rollup'=>(int)get_option('ews_health_rollup_at',0),
@@ -958,6 +958,6 @@ trait EWS_System_Health_Trait {
             $ie=get_option('ews_health_insert_error',null);
             $vars['insert_error']=is_array($ie)&&!empty($ie['error'])?['at'=>(int)($ie['at']??0),'error'=>(string)$ie['error']]:null;
         }
-        echo $this->render_template('admin/system-health',$vars);
+        $this->print_template('admin/system-health',$vars);
     }
 }

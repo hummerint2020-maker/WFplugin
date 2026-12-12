@@ -46,7 +46,7 @@ trait EWS_PWA_Trait {
                 header('Content-Type: application/javascript; charset=utf-8');
                 header('Service-Worker-Allowed: ' . (wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/'));
                 $root=$this->pwa_plugin_root();
-                echo $this->render_template('pwa/service-worker',[ // phpcs:ignore WordPress.Security.EscapeOutput -- JavaScript, values JSON-encoded in the template
+                $this->print_template('pwa/service-worker',[
                     'sw'=>Manifest::serviceWorker($root,(string)wp_parse_url($root, PHP_URL_PATH),defined('EWS_ASSET_VERSION') ? EWS_ASSET_VERSION : '3.22.81'),
                     'scope'=>home_url('/'),'home'=>home_url('/'),
                     'push_url'=>admin_url('admin-post.php'),'vapid_key'=>$this->get_vapid_public_key(),
@@ -63,7 +63,7 @@ trait EWS_PWA_Trait {
     public function pwa_head(){
             if(!$this->pwa_is_employee_app_page()) return;
             $splash=$this->pwa_splash_settings();
-            echo $this->render_template('pwa/head',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+            $this->print_template('pwa/head',[
                 'manifest'=>add_query_arg('ews_pwa','manifest',home_url('/')),
                 'icon'=>$this->pwa_plugin_root().'assets/icons/workforce-one-192.png',
                 'splash'=>!empty($splash['enabled'])?$splash:null,
@@ -72,7 +72,7 @@ trait EWS_PWA_Trait {
 
     public function pwa_footer(){
             if(!$this->pwa_is_employee_app_page()) return;
-            echo $this->render_template('pwa/footer',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+            $this->print_template('pwa/footer',[
                 'vapid_key'=>$this->get_vapid_public_key(),'push_url'=>admin_url('admin-post.php'),'push_nonce'=>wp_create_nonce('ews_push_subscription'),
                 'push_devices'=>$this->push_device_count(get_current_user_id()),'push_user'=>get_current_user_id(),'attempts'=>$this->offline_mode_enabled()?[]:$this->evidence_app_config(),'offline'=>$this->offline_app_config(),'offline_mode'=>$this->offline_mode_app_config(),
                 'sw'=>add_query_arg('ews_pwa','sw',home_url('/')),

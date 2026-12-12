@@ -41,8 +41,9 @@ trait EWS_Features_Trait {
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $d=$this->features_page_data();
         // The new layout (3.31.185, off by default): the same cards, cut out of the classic page, in tabs with a Save each.
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the admin/features template's own escaped HTML, cut into tabs
         if($this->features_layout()==='tabs'){$html=$this->features_tabs_page($d);if($html!==''){echo $html;return;}}   // '' : the cards could not be cut: the classic page
-        echo $this->render_template('admin/features',$d+['mark'=>static function($k){},'layout_offer'=>$this->features_layout_offer()]);
+        $this->print_template('admin/features',$d+['mark'=>static function($k){},'layout_offer'=>$this->features_layout_offer()]);
     }
 
     /** What the Feature Configuration page shows (both layouts). @return array<string,mixed> */

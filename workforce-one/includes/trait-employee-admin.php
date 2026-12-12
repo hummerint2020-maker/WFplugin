@@ -132,7 +132,7 @@ trait EWS_Employee_Admin_Trait {
             $employees[]=['row'=>$r,'supervisor_id'=>$sup_ids[(int)$r->id]??0,'team_ids'=>$team_ids[(int)$r->id]??[]];
         }
         $error=sanitize_key($_GET['employee_error']??'');
-        echo $this->render_template('admin/employees',[
+        $this->print_template('admin/employees',[
             'employees'=>$employees,'people'=>$people,'teams'=>$teams,'users'=>$users,'search'=>$search,'paged'=>$paged,'pages'=>$pages,'total'=>$total,'page_url'=>admin_url('admin.php?page=ews31-employees'),'shifts'=>$shifts,'all_shifts'=>$all_shifts,
             'departments'=>$svc->pageDepartments(),
             'notice'=>EmployeeRules::noticeMessage(sanitize_key($_GET['employee_notice']??'')),

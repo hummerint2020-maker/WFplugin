@@ -363,7 +363,7 @@ trait EWS_Task_Extras_Trait {
 
     public function admin_tasks_settings(){
         if(!$this->can('ews_manage_settings'))wp_die(esc_html__('Access denied','workforce-one'));
-        echo $this->render_template('admin/tasks',[ // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+        $this->print_template('admin/tasks',[
             'cfg'=>$this->task_settings(),'enabled'=>$this->tasks_enabled(),'saved'=>isset($_GET['tasks_saved']),
             'features_url'=>admin_url('admin.php?page=ews31-features'),'post_url'=>admin_url('admin-post.php'),
         ]);

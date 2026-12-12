@@ -104,7 +104,7 @@ trait EWS_Admin_Requests_Trait {
         if(!current_user_can('manage_options'))wp_die('Access denied');
         $notice_key=sanitize_key($_GET['request_notice']??'');
         if(!$this->hub_reports_enabled()){
-            echo $this->render_template('admin/requests',[
+            $this->print_template('admin/requests',[
                 'rows'=>$this->admin_request_rows(),
                 'notice'=>Hub::hubNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
                 'post_url'=>admin_url('admin-post.php'),
@@ -116,10 +116,10 @@ trait EWS_Admin_Requests_Trait {
         $tab=sanitize_key(wp_unslash($_GET['tab']??''))==='reports'?'reports':'pending'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
         $tabs=$this->admin_requests_tabs($tab,count($rows));
         if($tab==='reports'){
-            echo $this->render_template('admin/requests-reports',$this->admin_requests_report_data()+['tabs'=>$tabs]);
+            $this->print_template('admin/requests-reports',$this->admin_requests_report_data()+['tabs'=>$tabs]);
             return;
         }
-        echo $this->render_template('admin/requests',[
+        $this->print_template('admin/requests',[
             'rows'=>$rows,
             'notice'=>Hub::hubNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
             'post_url'=>admin_url('admin-post.php'),'tabs'=>$tabs,

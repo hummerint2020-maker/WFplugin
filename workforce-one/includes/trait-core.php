@@ -155,6 +155,18 @@ function current_employee(){
             return ob_get_clean();
         }
 
+    /**
+     * Prints a template where render_template's HTML used to be echoed (3.31.189, Plugin Check: escaping at the point of output).
+     * The same file, variables and scope as render_template ($name, $vars and $file included), printed as it runs: each template
+     * escapes its own output, so no whole HTML string is echoed unescaped.
+     */
+    private function print_template($name,array $vars=[]){
+            $file=dirname(__DIR__).'/templates/'.$name.'.php';
+            if(!is_file($file))return;
+            extract($vars,EXTR_SKIP);
+            include $file;
+        }
+
     private function location_distance_meters($lat1,$lon1,$lat2,$lon2){
             return \WorkforceOne\Support\Geo::distanceMeters($lat1,$lon1,$lat2,$lon2);
         }

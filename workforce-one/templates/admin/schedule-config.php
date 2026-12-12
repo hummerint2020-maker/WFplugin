@@ -70,17 +70,17 @@ $rm_note = 'Ramadan hours are on: on Ramadan days each shift works its Ramadan t
 <?php if ($rm !== null): ?><div class="ews-sc-ramadan-note" id="ews-sc-ramadan-shifts"><input type="hidden" name="ramadan_times_present" value="1"><?php echo esc_html($rm_note); ?></div><?php endif; ?>
             <div class="ews-sc-table-wrap"><table class="ews-sc-table"><thead><tr><th>Name</th><th>Start</th><th>End</th><?php if ($rm !== null): ?><th class="ews-sc-rm">Ramadan start</th><th class="ews-sc-rm">Ramadan end</th><?php endif; ?><th>Grace (min)</th><th>Sign In Cutoff (min)</th><th>Overnight</th><th>Active</th></tr></thead><tbody>
             <?php foreach ($shifts as $i => $shift): $f = 'shifts[' . (int) $i . ']'; ?>
-                <tr><td><input type="hidden" name="<?php echo $f; ?>[id]" value="<?php echo (int) $shift['id']; ?>"><input name="<?php echo $f; ?>[name]" value="<?php echo esc_attr($shift['name']); ?>"></td>
-                    <td><input type="time" name="<?php echo $f; ?>[start]" value="<?php echo esc_attr($shift['start']); ?>"></td>
-                    <td><input type="time" name="<?php echo $f; ?>[end]" value="<?php echo esc_attr($shift['end']); ?>"></td>
+                <tr><td><input type="hidden" name="<?php echo esc_attr($f); ?>[id]" value="<?php echo (int) $shift['id']; ?>"><input name="<?php echo esc_attr($f); ?>[name]" value="<?php echo esc_attr($shift['name']); ?>"></td>
+                    <td><input type="time" name="<?php echo esc_attr($f); ?>[start]" value="<?php echo esc_attr($shift['start']); ?>"></td>
+                    <td><input type="time" name="<?php echo esc_attr($f); ?>[end]" value="<?php echo esc_attr($shift['end']); ?>"></td>
 <?php if ($rm !== null): $rt = $rm[(int) $shift['id']] ?? null; $rf = 'ramadan[' . (int) $shift['id'] . ']'; ?>
-                    <td class="ews-sc-rm"><input type="time" name="<?php echo $rf; ?>[start]" value="<?php echo esc_attr($rt['start'] ?? ''); ?>" aria-label="Ramadan start"></td>
-                    <td class="ews-sc-rm"><input type="time" name="<?php echo $rf; ?>[end]" value="<?php echo esc_attr($rt['end'] ?? ''); ?>" aria-label="Ramadan end"></td>
+                    <td class="ews-sc-rm"><input type="time" name="<?php echo esc_attr($rf); ?>[start]" value="<?php echo esc_attr($rt['start'] ?? ''); ?>" aria-label="Ramadan start"></td>
+                    <td class="ews-sc-rm"><input type="time" name="<?php echo esc_attr($rf); ?>[end]" value="<?php echo esc_attr($rt['end'] ?? ''); ?>" aria-label="Ramadan end"></td>
 <?php endif; ?>
-                    <td><input type="number" name="<?php echo $f; ?>[grace]" value="<?php echo (int) $shift['grace']; ?>" min="0" max="180"></td>
-                    <td><input type="number" name="<?php echo $f; ?>[sign_in_cutoff_minutes]" value="<?php echo (int) ($shift['sign_in_cutoff_minutes'] ?? 240); ?>" min="0" max="1440"></td>
-                    <td class="center"><input type="checkbox" name="<?php echo $f; ?>[overnight]" value="1" <?php checked(!empty($shift['overnight'])); ?>></td>
-                    <td class="center"><input type="checkbox" name="<?php echo $f; ?>[active]" value="1" <?php checked(!empty($shift['active'])); ?>></td></tr>
+                    <td><input type="number" name="<?php echo esc_attr($f); ?>[grace]" value="<?php echo (int) $shift['grace']; ?>" min="0" max="180"></td>
+                    <td><input type="number" name="<?php echo esc_attr($f); ?>[sign_in_cutoff_minutes]" value="<?php echo (int) ($shift['sign_in_cutoff_minutes'] ?? 240); ?>" min="0" max="1440"></td>
+                    <td class="center"><input type="checkbox" name="<?php echo esc_attr($f); ?>[overnight]" value="1" <?php checked(!empty($shift['overnight'])); ?>></td>
+                    <td class="center"><input type="checkbox" name="<?php echo esc_attr($f); ?>[active]" value="1" <?php checked(!empty($shift['active'])); ?>></td></tr>
             <?php endforeach; ?>
                 <tr class="ews-sc-new"><td><input name="new_shift[name]" placeholder="New shift"></td><td><input type="time" name="new_shift[start]" value="08:00"></td><td><input type="time" name="new_shift[end]" value="17:00"></td><?php if ($rm !== null): ?><td class="ews-sc-rm"></td><td class="ews-sc-rm"></td><?php endif; ?><td><input type="number" name="new_shift[grace]" value="10" min="0" max="180"></td><td><input type="number" name="new_shift[sign_in_cutoff_minutes]" value="240" min="0" max="1440"></td><td class="center"><input type="checkbox" name="new_shift[overnight]" value="1"></td><td class="center"><input type="checkbox" name="new_shift[active]" value="1" checked></td></tr>
             </tbody></table></div>
@@ -98,15 +98,15 @@ $rm_note = 'Ramadan hours are on: on Ramadan days each shift works its Ramadan t
             <div class="ews-sc-table-wrap"><table class="ews-sc-table"><thead><tr><th>Name</th><th>Icon</th><th>Background</th><th>Text</th><th>Border</th><th>Sign In</th><th>Location</th><th>Attendance Rule</th><th>Active</th></tr></thead><tbody>
             <?php foreach ($types as $i => $type): $f = 'types[' . (int) $i . ']'; ?>
                 <tr>
-                    <td><input name="<?php echo $f; ?>[name]" value="<?php echo esc_attr($type['name']); ?>" aria-label="Schedule type name"></td>
-                    <td><input name="<?php echo $f; ?>[icon]" value="<?php echo esc_attr($type['icon'] ?? '•'); ?>" style="width:58px;text-align:center" maxlength="8" aria-label="Schedule type icon"></td>
-                    <td><input type="color" name="<?php echo $f; ?>[bg_color]" value="<?php echo esc_attr($type['bg_color'] ?? '#f2f4f7'); ?>" aria-label="Background color"></td>
-                    <td><input type="color" name="<?php echo $f; ?>[text_color]" value="<?php echo esc_attr($type['text_color'] ?? '#667085'); ?>" aria-label="Text color"></td>
-                    <td><input type="color" name="<?php echo $f; ?>[border_color]" value="<?php echo esc_attr($type['border_color'] ?? '#e5e7eb'); ?>" aria-label="Border color"></td>
-                    <td class="center"><input type="checkbox" name="<?php echo $f; ?>[requires_sign_in]" value="1" <?php checked(!empty($type['requires_sign_in'])); ?>></td>
-                    <td class="center"><input type="checkbox" name="<?php echo $f; ?>[requires_location]" value="1" <?php checked(!empty($type['requires_location'])); ?>></td>
-                    <td><select name="<?php echo $f; ?>[attendance_rule]"><?php foreach ($rules as $value => $label): ?><option value="<?php echo esc_attr($value); ?>" <?php selected($type['attendance_rule'], $value); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></td>
-                    <td class="center"><input type="checkbox" name="<?php echo $f; ?>[active]" value="1" <?php checked(!empty($type['active'])); ?>></td>
+                    <td><input name="<?php echo esc_attr($f); ?>[name]" value="<?php echo esc_attr($type['name']); ?>" aria-label="Schedule type name"></td>
+                    <td><input name="<?php echo esc_attr($f); ?>[icon]" value="<?php echo esc_attr($type['icon'] ?? '•'); ?>" style="width:58px;text-align:center" maxlength="8" aria-label="Schedule type icon"></td>
+                    <td><input type="color" name="<?php echo esc_attr($f); ?>[bg_color]" value="<?php echo esc_attr($type['bg_color'] ?? '#f2f4f7'); ?>" aria-label="Background color"></td>
+                    <td><input type="color" name="<?php echo esc_attr($f); ?>[text_color]" value="<?php echo esc_attr($type['text_color'] ?? '#667085'); ?>" aria-label="Text color"></td>
+                    <td><input type="color" name="<?php echo esc_attr($f); ?>[border_color]" value="<?php echo esc_attr($type['border_color'] ?? '#e5e7eb'); ?>" aria-label="Border color"></td>
+                    <td class="center"><input type="checkbox" name="<?php echo esc_attr($f); ?>[requires_sign_in]" value="1" <?php checked(!empty($type['requires_sign_in'])); ?>></td>
+                    <td class="center"><input type="checkbox" name="<?php echo esc_attr($f); ?>[requires_location]" value="1" <?php checked(!empty($type['requires_location'])); ?>></td>
+                    <td><select name="<?php echo esc_attr($f); ?>[attendance_rule]"><?php foreach ($rules as $value => $label): ?><option value="<?php echo esc_attr($value); ?>" <?php selected($type['attendance_rule'], $value); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></td>
+                    <td class="center"><input type="checkbox" name="<?php echo esc_attr($f); ?>[active]" value="1" <?php checked(!empty($type['active'])); ?>></td>
                 </tr>
             <?php endforeach; ?>
                 <tr class="ews-sc-new"><td><input name="types[new][name]" placeholder="New schedule type"></td><td><input name="types[new][icon]" value="•" style="width:58px;text-align:center" maxlength="8"></td><td><input type="color" name="types[new][bg_color]" value="#f2f4f7"></td><td><input type="color" name="types[new][text_color]" value="#667085"></td><td><input type="color" name="types[new][border_color]" value="#e5e7eb"></td><td class="center"><input type="checkbox" name="types[new][requires_sign_in]" value="1"></td><td class="center"><input type="checkbox" name="types[new][requires_location]" value="1"></td>

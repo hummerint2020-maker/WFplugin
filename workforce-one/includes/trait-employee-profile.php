@@ -77,7 +77,7 @@ trait EWS_Employee_Profile_Trait {
 
         $shift=$this->shift_for_employee($employee_id);$hours=$this->working_hours($employee_id);
         $user=$emp->wp_user_id?get_userdata((int)$emp->wp_user_id):null;
-        echo $this->render_template('admin/employee-profile',[
+        $this->print_template('admin/employee-profile',[
             'emp'=>$emp,'employee_id'=>$employee_id,
             'initials'=>ProfileSummary::initials((string)$emp->name),
             'photo'=>(($emp->profile_image_type??'')==='photo' && !empty($emp->profile_image_url))?$emp->profile_image_url:'',

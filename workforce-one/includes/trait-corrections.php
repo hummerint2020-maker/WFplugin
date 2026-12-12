@@ -924,7 +924,7 @@ trait EWS_Corrections_Trait {
             $data+=['employees'=>$this->people_active_list(5000),'types'=>array_combine(CorrectionSettings::TYPES,array_map(function($x){return $this->cx_type_label($x);},CorrectionSettings::TYPES)),
                 'old'=>isset($_GET['cx_error'])?(array)get_transient('ews_cx_direct_'.get_current_user_id()):[]];
         }
-        echo $this->render_template('admin/corrections',$data); // phpcs:ignore WordPress.Security.EscapeOutput -- the template escapes
+        $this->print_template('admin/corrections',$data);
     }
 
     /** Corrections per employee and department in a month, by type and outcome. */

@@ -131,7 +131,7 @@ trait EWS_Time_Report_Trait {
                 'accuracy'=>$edit&&$edit->accuracy!==null?$edit->accuracy:'',
             ];
         }
-        echo $this->render_template('admin/time-report',[
+        $this->print_template('admin/time-report',[
             'start'=>$start,'end'=>$end,'records'=>$records,'form'=>$form,'search'=>$search,'paged'=>$paged,'pages'=>$pages,'total'=>$total,
             'employees'=>$report->employees($form&&$form['employee_id']?(int)$form['employee_id']:0,$scope),
             'event_types'=>ManualRecordRules::EVENT_TYPES,

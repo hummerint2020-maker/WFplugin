@@ -161,7 +161,7 @@ trait EWS_WhatsApp_Log_Trait {
         }
         wp_enqueue_style('workforce-one-admin-whatsapp-log',$this->plugin_url('assets/css/admin-whatsapp-log.css'),['workforce-one-ui'],EWS_ASSET_VERSION);
         wp_style_add_data('workforce-one-admin-whatsapp-log','rtl','replace');
-        echo $this->render_template('admin/whatsapp-log',$data); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered template
+        $this->print_template('admin/whatsapp-log',$data);
     }
 
     /**

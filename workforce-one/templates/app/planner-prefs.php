@@ -10,7 +10,7 @@ use WorkforceOne\Ui\Icons;
 $choices = ['o' => __('Office', 'workforce-one'), 'h' => __('Home', 'workforce-one'), '-' => __('Either', 'workforce-one')];
 ?>
 <section class="wfo-profile-card wfo-sp-prefs" id="wfo-sp-prefs" aria-labelledby="wfo-sp-prefs-title">
-    <div class="wfo-profile-card-head"><span class="wfo-profile-card-icon is-blue"><?php echo Icons::svg('calendar', 20); ?></span><div><h3 id="wfo-sp-prefs-title"><?php esc_html_e('My preferred days', 'workforce-one'); ?></h3></div></div>
+    <div class="wfo-profile-card-head"><span class="wfo-profile-card-icon is-blue"><?php echo Icons::svg('calendar', 20); // phpcs:ignore WordPress.Security.EscapeOutput -- static markup ?></span><div><h3 id="wfo-sp-prefs-title"><?php esc_html_e('My preferred days', 'workforce-one'); ?></h3></div></div>
     <?php if ($sp_prefs['saved']): ?><div class="ews-notice is-success" role="status"><?php esc_html_e('Preferred days saved.', 'workforce-one'); ?></div><?php endif; ?>
     <p><?php esc_html_e('Choose the days you prefer to be in the office or at home. The planner tries to follow them when it makes the schedule.', 'workforce-one'); ?></p>
     <form method="post" action="<?php echo esc_url($sp_prefs['post_url']); ?>">

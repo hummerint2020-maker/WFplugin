@@ -29,7 +29,7 @@ trait EWS_Schedule_Config_Trait {
         // The company hours of today, all four from one source (3.31.116): a change saved for a later day is in the options already, and
         // the form showed today's start and end with that later grace and overnight; saving it unchanged then undid or refused that change.
         $company=$this->shift_times_on(0,current_time('Y-m-d'))?:$this->company_hours_now();
-        echo $this->render_template('admin/schedule-config',[
+        $this->print_template('admin/schedule-config',[
             'types'=>$types,
             'active_types'=>count(array_filter($types,function($t){return !empty($t['active']);})),
             'events'=>$events,'delete_urls'=>$delete_urls,

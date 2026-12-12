@@ -41,7 +41,7 @@ $ltr = static function ($s) { return '<bdi dir="ltr">' . esc_html($s) . '</bdi>'
     <div class="wfo-wa-card-head"><span class="wfo-wa-logo"><?php echo $wa_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed icon ?></span>
         <div><h3 id="wfo-wa-title"><?php esc_html_e('WhatsApp notifications', 'workforce-one'); ?></h3><p><?php esc_html_e('Get the notifications you choose on WhatsApp, from the company number.', 'workforce-one'); ?></p></div>
         <span class="wfo-wa-pill <?php echo esc_attr($pill[0]); ?>"><?php echo esc_html($pill[1]); ?></span></div>
-    <?php if (isset($notices[$notice])): ?><p class="wfo-wa-msg<?php echo $notices[$notice][0] ? ' is-ok' : ' is-bad'; ?>" role="status"><?php echo Icons::svg($notices[$notice][0] ? 'check' : 'alert', 16, 2.2); ?><span><?php echo esc_html($notices[$notice][1]); ?></span></p><?php endif; ?>
+    <?php if (isset($notices[$notice])): ?><p class="wfo-wa-msg<?php echo $notices[$notice][0] ? ' is-ok' : ' is-bad'; ?>" role="status"><?php echo Icons::svg($notices[$notice][0] ? 'check' : 'alert', 16, 2.2); // phpcs:ignore WordPress.Security.EscapeOutput -- static markup ?><span><?php echo esc_html($notices[$notice][1]); ?></span></p><?php endif; ?>
 
     <?php if ($state === 'none' || $state === 'paused'): ?>
         <?php if ($state === 'paused'): ?><p class="wfo-wa-hint"><?php esc_html_e('Our messages stopped reaching your number, so they are paused. Check the number and link it again.', 'workforce-one'); ?></p><?php endif; ?>

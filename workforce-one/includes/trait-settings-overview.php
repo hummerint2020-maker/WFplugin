@@ -18,7 +18,7 @@ trait EWS_Settings_Overview_Trait {
             if(!current_user_can('manage_options')) wp_die('Access denied');
             $rows=$this->settings_overview_rows();
             $only_changed=!empty($_GET['changed']);
-            echo $this->render_template('admin/settings-overview',[
+            $this->print_template('admin/settings-overview',[
                 'rows'=>$only_changed?array_values(array_filter($rows,function($r){return $r['changed'];})):$rows,
                 'groups'=>Options::GROUPS,
                 'changed_count'=>count(array_filter($rows,function($r){return $r['changed'];})),

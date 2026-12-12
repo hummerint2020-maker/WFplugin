@@ -23,9 +23,9 @@ trait EWS_Leave_Admin_Trait {
         global $wpdb;
         // Leave return (3.31.161): two more tabs, only with the switch on.
         $tab=sanitize_key($_GET['tab']??'');
-        if(($tab==='return'||$tab==='changed') && $this->leave_return_on()){echo $this->render_template('admin/leave-return',$this->leave_admin_return_view($tab));return;}
+        if(($tab==='return'||$tab==='changed') && $this->leave_return_on()){$this->print_template('admin/leave-return',$this->leave_admin_return_view($tab));return;}
         // Company holidays are not leave days (3.31.162): its tab, only with the switch on.
-        if($tab==='holidays' && $this->leave_holidays_on()){echo $this->render_template('admin/leave-holidays',$this->leave_admin_holidays_view());return;}
+        if($tab==='holidays' && $this->leave_holidays_on()){$this->print_template('admin/leave-holidays',$this->leave_admin_holidays_view());return;}
         $year=$this->leave_year();
         $years=AdminRecordRules::balanceYears($year);
         $shown_year=absint($_GET['balance_year']??$year);
@@ -40,7 +40,7 @@ trait EWS_Leave_Admin_Trait {
             $balance_rows[]=['employee'=>$b->employee_name,'type'=>$b->type_name,'entitlement'=>(float)$b->entitlement,'used'=>(float)$b->used,'pending'=>(float)$b->pending,
                 'remaining'=>Balance::remaining((float)$b->entitlement,(float)$b->used,(float)$b->pending)];
         }
-        echo $this->render_template('admin/leaves',[
+        $this->print_template('admin/leaves',[
             'types'=>(array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types ORDER BY id ASC"),
             'file_rules'=>$this->leave_files_type_rules(),   // leave attachments (3.31.174): null while off
             'employees'=>$this->people_active_list(),

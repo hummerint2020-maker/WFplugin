@@ -209,7 +209,7 @@ trait EWS_Payroll_Trait {
             $vars['default_from']=current_time('Y-m').'-01';
             $vars['selected']=absint($_GET['employee']??0);
         }
-        echo $this->render_template('admin/payroll',$vars+['run'=>null,'can_close'=>false,'pdf_url'=>'','no_last_day'=>[]]);
+        $this->print_template('admin/payroll',$vars+['run'=>null,'can_close'=>false,'pdf_url'=>'','no_last_day'=>[]]);
     }
 
     /** The closed run of a month, if any. */

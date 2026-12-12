@@ -34,7 +34,7 @@ trait EWS_Engagement_Admin_Trait {
             if(!empty($last['reason']))$parts[]='Status: '.sanitize_text_field($last['reason']);
         }
         $test=sanitize_key($_GET['smart_nudge_test']??'');
-        echo $this->render_template('admin/smart-nudges',[
+        $this->print_template('admin/smart-nudges',[
             'cfg'=>$this->smart_nudge_settings(),
             'items'=>['tasks'=>'Task reminder — tasks due today or overdue.','leave'=>'Leave reminder — pending leave requests awaiting a decision.','schedule'=>'Schedule reminder — tomorrow\'s planned schedule.'],
             'last_run'=>(int)$this->option('ews_smart_nudges_last_run'),'last_result'=>$parts,
@@ -67,7 +67,7 @@ trait EWS_Engagement_Admin_Trait {
         $saved=is_array($saved)?$saved:[];
         $configured=0;
         foreach($employees as $e)if(!empty($saved[(int)$e->id]['birthday'])||!empty($saved[(int)$e->id]['join_date']))$configured++;
-        echo $this->render_template('admin/moments',[
+        $this->print_template('admin/moments',[
             'employees'=>$employees,'saved'=>$saved,'enabled'=>(bool)(int)$this->option('ews_employee_moments_enabled'),'configured'=>$configured,
             'notice'=>($_GET['moments_notice']??'')==='saved'?'Employee Moments settings saved.':null,
             'error'=>($_GET['moments_error']??'')==='date'?'Nothing was saved: a date is not valid, or a birthday is in the future.':null,
@@ -96,7 +96,7 @@ trait EWS_Engagement_Admin_Trait {
 
     public function admin_employee_profile_settings(){
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
-        echo $this->render_template('admin/profile-settings',[
+        $this->print_template('admin/profile-settings',[
             'cfg'=>$this->employee_profile_settings(),'labels'=>$this->profile_settings_labels(),
             'saved'=>($_GET['profile_notice']??'')==='saved','post_url'=>admin_url('admin-post.php'),
         ]);
@@ -116,7 +116,7 @@ trait EWS_Engagement_Admin_Trait {
     public function admin_navigation(){
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $notices=['saved'=>'Frontend navigation settings saved.','reset'=>'Frontend navigation restored to defaults.'];
-        echo $this->render_template('admin/navigation',[
+        $this->print_template('admin/navigation',[
             'cfg'=>Navigation::config($this->option('ews_frontend_navigation')),'defaults'=>Navigation::DEFAULTS,
             'notice'=>$notices[sanitize_key($_GET['navigation_notice']??'')]??null,'post_url'=>admin_url('admin-post.php'),
         ]);
@@ -151,7 +151,7 @@ trait EWS_Engagement_Admin_Trait {
                 'message'=>$r->message?:'—','status'=>(string)$r->status,
                 'delete_url'=>$r->status==='active'?wp_nonce_url(add_query_arg(['action'=>'ews31_kudos_delete','kudos_id'=>(int)$r->id],admin_url('admin-post.php')),'ews_delete_kudos_'.(int)$r->id):''];
         }
-        echo $this->render_template('admin/recognition',['kudos'=>$kudos,'deleted'=>isset($_GET['kudos_deleted'])]);
+        $this->print_template('admin/recognition',['kudos'=>$kudos,'deleted'=>isset($_GET['kudos_deleted'])]);
     }
 
     public function kudos_delete(){

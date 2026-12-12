@@ -50,7 +50,7 @@ trait EWS_Achievements_Admin_Trait {
                 'attendance'=>$type==='swap'?null:$att,'swap'=>$type==='attendance'?null:$swap];
         }
         $error=sanitize_key($_GET['achievement_error']??'');
-        echo $this->render_template('admin/achievements',[
+        $this->print_template('admin/achievements',[
             'enabled'=>$enabled,'search'=>$search,'progress_type'=>$type,'stats'=>$stats,'rows'=>$rows,'employees'=>$employees,
             // Manual grants are stored as definitions too; they are not automatic achievements.
             'automatic'=>array_values(array_filter($defs,function($d){return $d->rule_type!=='manual';})),

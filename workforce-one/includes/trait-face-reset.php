@@ -213,7 +213,7 @@ trait EWS_Face_Reset_Trait {
         usort($pending,function($a,$b){return strcmp($b['requested_at'],$a['requested_at']);});
         usort($history,function($a,$b){return strcmp($b['handled_at']?:$b['requested_at'],$a['handled_at']?:$a['requested_at']);});
         $notice_key=sanitize_key($_GET['face_reset_notice']??'');
-        echo $this->render_template('admin/face-reset-requests',[
+        $this->print_template('admin/face-reset-requests',[
             'pending'=>$pending,'history'=>array_slice($history,0,50),
             'notice'=>Hub::faceResetNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
             'post_url'=>admin_url('admin-post.php'),

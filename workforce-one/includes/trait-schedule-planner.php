@@ -317,7 +317,7 @@ trait EWS_Schedule_Planner_Trait {
         nocache_headers();
         $fail=function($code,$status)use($json){
             if($json)wp_send_json(['ok'=>false,'error'=>$code],$status);
-            wp_die(esc_html__('This action is not available.','workforce-one'),'',['response'=>$status]);
+            wp_die(esc_html__('This action is not available.','workforce-one'),'',['response'=>(int)$status]);
         };
         if(!$this->sp_enabled())$fail('off',404);
         if(!is_user_logged_in())$fail('login',403);

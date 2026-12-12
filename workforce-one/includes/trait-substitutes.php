@@ -311,7 +311,7 @@ trait EWS_Substitutes_Trait {
         $rows=$this->substitutes_enabled()?$this->services()->substitutes()->adminRows():[];
         foreach($rows as $r){$r->manager=$this->people_name((int)$r->manager_employee_id);$r->substitute=$this->people_name((int)$r->substitute_employee_id);$r->from=$this->substitute_when((string)$r->starts_at);$r->to=$this->substitute_when((string)$r->ends_at);}
         $people=$this->people_active_users();
-        echo $this->render_template('admin/substitutes',['on'=>$this->substitutes_enabled(),'rows'=>$rows,'people'=>$people,'notice'=>$this->substitute_notice(),
+        $this->print_template('admin/substitutes',['on'=>$this->substitutes_enabled(),'rows'=>$rows,'people'=>$people,'notice'=>$this->substitute_notice(),
             'post_url'=>admin_url('admin-post.php'),'features_url'=>admin_url('admin.php?page=ews31-features#ews-substitutes'),'settings'=>$this->substitute_settings()]);
     }
 }
