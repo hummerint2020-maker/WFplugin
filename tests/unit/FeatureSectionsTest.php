@@ -110,4 +110,111 @@ final class FeatureSectionsTest extends TestCase
         $this->assertSame([1, 90, 5], [$p['attempts'], $p['attempt_days'], $p['alert']], 'the attempts part as saved');
         $this->assertSame(60, $p['photo_days']);
     }
+
+    // ---------------------------------------------------------------- 3.31.185: the new layout
+
+    /** Every refused save names its section and the fields to mark, and every field named is that section's own. */
+    public function testEveryErrorNamesItsFields(): void
+    {
+        $src = (string) file_get_contents($this->root() . 'src/Settings/FeatureSettings.php');
+        $body = substr($src, (int) strpos($src, 'public static function errorMessage'));
+        preg_match_all("/'([a-z_]+)' => '/", $body, $m);
+        $codes = array_merge($m[1], ['early_leave_monthly']);
+        $this->assertGreaterThan(50, count($codes), 'the scan found the messages');
+        foreach ($codes as $code) {
+            $this->assertArrayHasKey($code, FS::ERROR_FIELDS, $code . ' has no entry: the page could not mark its field');
+            $e = FS::errorFields($code);
+            if ($e['section'] === '') { $this->assertSame([], $e['fields'], $code); continue; }
+            $this->assertNotNull(FS::get($e['section']), $code . ': its section');
+            foreach ($e['fields'] as $f) $this->assertSame($e['section'], FS::ownerOf($f), $code . ': ' . $f . ' belongs to its section');
+        }
+        $this->assertSame(['section' => '', 'fields' => []], FS::errorFields('no_such_code'));
+    }
+
+    /** Every section can be found in Arabic and in English. */
+    public function testEverySectionHasSearchWords(): void
+    {
+        foreach (array_keys(FS::all()) as $k) {
+            $words = FS::SEARCH[$k] ?? '';
+            $this->assertSame(1, preg_match('/[\x{0600}-\x{06FF}]/u', $words), $k . ': Arabic words');
+            $this->assertSame(1, preg_match('/[a-z]/', $words), $k . ': English words');
+        }
+        $this->assertSame([], array_values(array_diff(array_keys(FS::SEARCH), array_keys(FS::all()))), 'no words for a section that does not exist');
+    }
+
+    /** The hidden "*_present" fields at the top of the classic form are the ones the new layout puts into each card. */
+    public function testPageHiddenFieldsAreThePagesOwn(): void
+    {
+        $src = (string) file_get_contents($this->root() . 'templates/admin/features.php');
+        $head = substr($src, (int) strpos($src, "wp_nonce_field('ews_features_save')"), 2000);
+        preg_match_all('/<input type="hidden" name="([a-z_]+_present)" value="1">/', $head, $m);
+        $this->assertSame(FS::PAGE_HIDDEN, $m[1]);
+        foreach (FS::PAGE_HIDDEN as $h) $this->assertNotSame('', FS::ownerOf($h), $h);
+    }
+
+    /** The classic page is cut at one marker per card: each a section (or the Gemini and Vacation parts), once, in page order. */
+    public function testEveryCardHasOneMarker(): void
+    {
+        $src = (string) file_get_contents($this->root() . 'templates/admin/features.php');
+        preg_match_all('/<\?php \$mark\(\'([a-z_]*)\'\); \?>(.)/', $src, $m);
+        $this->assertSame(array_values(array_unique($m[1])), $m[1], 'each marker once');
+        $this->assertSame('', end($m[1]), 'the last marker closes the last card');
+        $want = array_values(array_diff(array_keys(FS::all()), ['schedule_change', 'uninstall']));
+        sort($want);
+        $got = array_values(array_diff($m[1], ['', 'gemini', 'vacation']));
+        sort($got);
+        $this->assertSame($want, $got, 'one marker per section card');
+        foreach ($m[2] as $i => $next) $this->assertSame('<', $next, $m[1][$i] . ': the marker sits right before its card, so the classic page is unchanged');
+    }
+
+    public function testTabCounts(): void
+    {
+        $states = ['tasks' => ['on' => true, 'attention' => []], 'occasions' => ['on' => false, 'attention' => ['ended']],
+            'branches' => ['on' => null, 'attention' => []], 'corrections' => ['on' => true, 'attention' => []]];
+        $c = FS::tabCounts($states);
+        $this->assertSame(array_keys(FS::TABS), array_keys($c));
+        $this->assertSame(['on' => 1, 'total' => 2, 'attention' => true], $c['people']);
+        $this->assertSame(['on' => 0, 'total' => 0, 'attention' => false], $c['schedules'], 'a section with no switch is not counted');
+        $this->assertSame(['on' => 1, 'total' => 1, 'attention' => false], $c['attendance']);
+    }
+
+    /** "Delete all data" is its own section for a site administrator; Privacy no longer writes it on a section save. */
+    public function testUninstallIsAdminOnly(): void
+    {
+        $this->assertSame('admin', FS::get('uninstall')['cap']);
+        $this->assertSame(['ews_delete_data_on_uninstall'], FS::get('uninstall')['options']);
+        $this->assertNotContains('ews_delete_data_on_uninstall', FS::get('privacy')['options']);
+        $this->assertSame('uninstall', FS::ownerOf('delete_data_on_uninstall'));
+        $this->assertSame(['uninstall_present'], FS::missing(['delete_data_on_uninstall' => '1'], 'uninstall'));
+    }
+
+    /**
+     * The savers the section save calls write only their own section's settings (review 3.31.184): a section save of one can never
+     * write another. Bookkeeping that is not a setting is named here.
+     */
+    public function testHelperSaversWriteOnlyTheirSection(): void
+    {
+        $helpers = ['ai_features_save' => ['ai_reports', 'trait-ai.php'], 'leave_files_features_save' => ['leave_files', 'trait-leave-files.php'],
+            'occasions_store' => ['occasions', 'trait-occasions.php'], 'offline_mode_features_save' => ['offline_mode', 'trait-offline-mode.php'],
+            'sp_features_save' => ['schedule_planner', 'trait-schedule-planner.php'], 'whatsapp_features_save' => ['whatsapp', 'trait-whatsapp.php'],
+            'whatsapp_approvals_save' => ['whatsapp', 'trait-whatsapp-approvals.php'], 'whatsapp_lid_save' => ['whatsapp', 'trait-whatsapp-lid.php'],
+            'privacy_settings_save' => [['privacy', 'uninstall'], 'trait-privacy.php'], 'features_evidence_save' => [['signin_attempts', 'face'], 'trait-features.php'],
+            'offline_mode_requirements_changed' => ['offline_mode', 'trait-offline-mode.php']];
+        $internal = ['ews_leave_files_table', 'ews_planner_gemini_model', 'ews_whatsapp_poll', 'ews_whatsapp_tables', 'ews_whatsapp_tokens_table', 'ews_whatsapp_lid_table'];
+        foreach ($helpers as $fn => [$sections, $file]) {
+            $src = (string) file_get_contents($this->root() . 'includes/' . $file);
+            $at = strpos($src, 'function ' . $fn . '(');
+            $this->assertNotSame(false, $at, $fn . ' is in ' . $file);
+            $end = strpos($src, "\n    }\n", (int) $at);
+            $body = substr($src, (int) $at, ($end === false ? strlen($src) : $end) - (int) $at);
+            preg_match_all("/(?:update|delete|add)_option\\(\\s*'(ews_[a-z0-9_]+)'/", $body, $m);
+            $own = [];
+            foreach ((array) $sections as $k) $own = array_merge($own, FS::get($k)['options']);
+            foreach (array_unique($m[1]) as $o) {
+                if (in_array($o, $internal, true)) continue;
+                $this->assertContains($o, $own, $fn . ' writes ' . $o . ', which is not its section\'s');
+            }
+            $this->assertSame(0, preg_match("/(?:update|delete|add)_option\\(\\s*\\$/", $body), $fn . ': an option named by a variable could be anyone\'s');
+        }
+    }
 }

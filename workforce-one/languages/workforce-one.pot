@@ -16804,3 +16804,336 @@ msgstr ""
 #: workforce-one/includes/trait-offline-mode.php
 msgid "offline mode was turned off; ask for a correction if you need it"
 msgstr ""
+
+msgid "A new layout of this page is ready: tabs, search and a Save per section."
+msgstr ""
+
+msgid "Switch to it"
+msgstr ""
+
+msgid "HR letters: HR is not set in Approval Workflows"
+msgstr ""
+
+msgid "HR letters: My approvals is off"
+msgstr ""
+
+msgid "Occasions: the occasion has ended"
+msgstr ""
+
+msgid "Office minimum: more managers asked for than there are"
+msgstr ""
+
+msgid "AI on reports: it needs a Gemini key that works"
+msgstr ""
+
+msgid "Leave attachments: private files can be opened by a direct link"
+msgstr ""
+
+msgid "WhatsApp: the number is not connected"
+msgstr ""
+
+msgid "Schedule planner: it needs an active Office and WFH schedule type"
+msgstr ""
+
+msgid "Change requests to HR: My approvals is off"
+msgstr ""
+
+msgid "Offline mode stopped: it needs the Offline Screen and Attendance Corrections"
+msgstr ""
+
+msgid "Offline mode goes off too."
+msgstr ""
+
+msgid "Delete all data when the plugin is deleted"
+msgstr ""
+
+msgid "Only a site administrator can change this."
+msgstr ""
+
+msgid "Schedules"
+msgstr ""
+
+msgid "The app"
+msgstr ""
+
+msgid "People & messages"
+msgstr ""
+
+msgid "Reports & AI"
+msgstr ""
+
+msgid "Saving…"
+msgstr ""
+
+msgid "Saved ✓ %s"
+msgstr ""
+
+msgid "Changes not saved"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Nothing in this section was saved."
+msgstr ""
+
+msgid "The server did not answer: it may not have been saved. Reload the page to check."
+msgstr ""
+
+msgid "You were signed out. Sign in again in another tab, then save again."
+msgstr ""
+
+msgid "Reload the page"
+msgstr ""
+
+msgid "Load the saved values"
+msgstr ""
+
+msgid "Your changes in this section will be lost. Load the saved values?"
+msgstr ""
+
+msgid "Turn them off"
+msgstr ""
+
+msgid "Turn this off?"
+msgstr ""
+
+msgid "Results: %1$s · Tabs: %2$s"
+msgstr ""
+
+msgid "No feature matches. Try another word."
+msgstr ""
+
+msgid "\"%s\" was not saved: see the message in its card."
+msgstr ""
+
+msgid "features on"
+msgstr ""
+
+msgid "Back to the classic layout"
+msgstr ""
+
+msgid "Find a feature"
+msgstr ""
+
+msgid "Find a feature… (English or Arabic)"
+msgstr ""
+
+msgid "Feature groups"
+msgstr ""
+
+msgid "Turning this off also turns off:"
+msgstr ""
+
+msgid "Yes, turn them off too. Switch it off again, tick this and save."
+msgstr ""
+
+msgid "View only: you cannot change this section."
+msgstr ""
+
+msgid "Save the week lock"
+msgstr ""
+
+msgid "Save change requests to HR"
+msgstr ""
+
+msgid "Save this section"
+msgstr ""
+
+msgid "Turned on"
+msgstr ""
+
+msgid "Turned off"
+msgstr ""
+
+msgid "Office Minimum: enter a minimum of 1 or more people. Nothing was saved."
+msgstr ""
+
+msgid "Office Minimum: a weekday's number must be 0 or more. Nothing was saved."
+msgstr ""
+
+msgid "Office Minimum: a team's fixed number must be 0 or more. Nothing was saved."
+msgstr ""
+
+msgid "Office Minimum: tick at least one status that counts as in the office. Nothing was saved."
+msgstr ""
+
+msgid "Office Minimum: the reminder time is not valid. Nothing was saved."
+msgstr ""
+
+msgid "Week lock: choose the cutoff day. Nothing was saved."
+msgstr ""
+
+msgid "Week lock: the cutoff time is not valid. Nothing was saved."
+msgstr ""
+
+msgid "Change requests to HR: the reason needs 1 to 200 characters at least. Nothing was saved."
+msgstr ""
+
+msgid "Change requests to HR: the most days in one request is 1 to 200. Nothing was saved."
+msgstr ""
+
+msgid "Change requests to HR: past days are 0 to 90. Nothing was saved."
+msgstr ""
+
+msgid "Change requests to HR: the expiry is 0 to 90 days. Nothing was saved."
+msgstr ""
+
+msgid "Change requests to HR: tick at least one status that can be asked for. Nothing was saved."
+msgstr ""
+
+msgid "Change requests to HR need My approvals (HR decides there): switch My approvals on first. Nothing was saved."
+msgstr ""
+
+msgid "Occasions: choose an occasion from the list. Nothing was saved."
+msgstr ""
+
+msgid "Occasions: choose how it shows. Nothing was saved."
+msgstr ""
+
+msgid "Occasions: a date is not valid. Nothing was saved."
+msgstr ""
+
+msgid "Occasions: the last day must be today or later. Nothing was saved."
+msgstr ""
+
+msgid "Occasions: the founding date cannot be in the future. Nothing was saved."
+msgstr ""
+
+msgid "Occasions: one of the words is longer than its box allows. Nothing was saved."
+msgstr ""
+
+msgid "Schedule planner: office days a week must be a number from 0 to 7. Nothing was saved."
+msgstr ""
+
+msgid "Schedule planner: that is not a Gemini API key (letters, digits, - _ and . only). Nothing was saved."
+msgstr ""
+
+msgid "Schedule planner: this server cannot store the key safely (PHP sodium is missing). Nothing was saved."
+msgstr ""
+
+msgid "AI on reports: questions a day must be a number from 1 to 1000 a person and from 1 to 100000 for the site. Nothing was saved."
+msgstr ""
+
+msgid "AI on reports: the summary hour must be from 0 to 23. Nothing was saved."
+msgstr ""
+
+msgid "Leave attachments: choose how many months the files are kept. Nothing was saved."
+msgstr ""
+
+msgid "Leave attachments were not turned on: private files can be opened by a direct link on this server, and these are medical files. Fix it as the warning above says, then turn it on. Nothing was saved."
+msgstr ""
+
+msgid "The page had expired. Reload it and save again. Nothing was saved."
+msgstr ""
+
+msgid "That section does not exist. Nothing was saved."
+msgstr ""
+
+msgid "You cannot change this section. Nothing was saved."
+msgstr ""
+
+msgid "Some of this section's fields were missing, so nothing was saved (an older page?). Reload it and save again."
+msgstr ""
+
+msgid "Turning this off also turns off another feature that needs it. Confirm to go ahead."
+msgstr ""
+
+msgid "Offline mode is on and needs this. Only a site administrator can turn it off. Nothing was saved."
+msgstr ""
+
+msgid "Someone else changed this section since you opened the page. Nothing was saved, so their change is not overwritten: load the saved values and make your change again."
+msgstr ""
+
+msgid "Offline mode needs the Offline Screen and Attendance Corrections on first. Nothing was saved."
+msgstr ""
+
+msgid "Offline mode could not be turned on: its tables could not be made. Nothing was saved."
+msgstr ""
+
+msgid "Offline mode: the delay must be 1 to 72 hours and the monthly number 0 to 31. Nothing was saved."
+msgstr ""
+
+msgid "Leave attachments could not be turned on: its table could not be made. Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: that is not an API key (20 to 512 characters, no spaces). Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: this server cannot store the key safely (PHP sodium is missing). Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: save an Unlimited Messaging API key first. Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: test the connection and choose the WhatsApp number first. Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: Unlimited Messaging refused the API key. Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: the API key cannot read the linked numbers (give it read and write access). Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp was not turned on: the chosen number is not connected at Unlimited Messaging (scan its QR code again). Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: Unlimited Messaging could not be reached. Try again in a minute."
+msgstr ""
+
+msgid "WhatsApp: no WhatsApp number is linked to this Unlimited Messaging account yet. Link one with its QR code, then test again."
+msgstr ""
+
+msgid "WhatsApp could not be turned on: its tables could not be made. Nothing was saved."
+msgstr ""
+
+msgid "Approving leave from WhatsApp: turn on WhatsApp notifications first. Nothing was saved."
+msgstr ""
+
+msgid "Approving leave from WhatsApp: leave days must be 0.5–30, decisions a day 1–100, and hours 1–72. Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: check the sending limits (whole numbers in range; an hour's limit cannot be above the day's, nor the warm-up above the site's day). Nothing was saved."
+msgstr ""
+
+msgid "WhatsApp: quiet hours must be times like 22:00. Nothing was saved."
+msgstr ""
+
+msgid "Early Leave: the Monthly allowance cannot be lower than the maximum per request. Nothing was saved."
+msgstr ""
+
+#. translators: %d: a number
+msgid "%d Sign Out waiting from an offline phone is kept as a Sign In attempt."
+msgid_plural "%d Sign Outs waiting from offline phones are kept as Sign In attempts."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: a number
+msgid "%d phone set up stops working offline."
+msgid_plural "%d phones set up stop working offline."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: a number
+msgid "%d waiting change request to HR is closed and its manager told."
+msgid_plural "%d waiting change requests to HR are closed and their managers told."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Warning:"
+msgstr ""
+
+msgid "when the plugin is deleted, every Workforce One table, setting, role and Kiosk key is deleted with it: attendance, leave, payroll, everything. This cannot be undone. Keep a backup."
+msgstr ""
+
+msgid "I understand: turning this on deletes everything with the plugin, and it cannot be brought back."
+msgstr ""
+
+msgid "Delete all data when the plugin is deleted?"
+msgstr ""
+
+msgid "Yes, turn it on"
+msgstr ""
+
+msgid "When the plugin is deleted, every Workforce One table, setting, role and Kiosk key (attendance, leave, payroll: everything) is deleted with it. This cannot be undone. Confirm that you understand to turn it on. Nothing was saved."
+msgstr ""

@@ -12,6 +12,8 @@ trait EWS_Features_Trait {
 
     /** @var array{key:string,json:bool,card:string}|null the section being saved (3.31.184); null = the page's full post */
     private $ews_fs=null;
+    /** @var int change requests to HR closed by this save (3.31.185: the page's answer says so) */
+    private $ews_fs_closed=0;
 
     private function features_redirect($args){
         // A section save (3.31.184): an error names its section, as JSON for the page's own save or back to its card.
@@ -37,9 +39,17 @@ trait EWS_Features_Trait {
 
     public function admin_features(){
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
+        $d=$this->features_page_data();
+        // The new layout (3.31.185, off by default): the same cards, cut out of the classic page, in tabs with a Save each.
+        if($this->features_layout()==='tabs'){$html=$this->features_tabs_page($d);if($html!==''){echo $html;return;}}   // '' : the cards could not be cut: the classic page
+        echo $this->render_template('admin/features',$d+['mark'=>static function($k){},'layout_offer'=>$this->features_layout_offer()]);
+    }
+
+    /** What the Feature Configuration page shows (both layouts). @return array<string,mixed> */
+    private function features_page_data(){
         $om_tab=$this->features_om_tab();
         $error=sanitize_key($_GET['features_error']??'');
-        echo $this->render_template('admin/features',[
+        return [
             'branch'=>$this->branch_settings(),'branch_count'=>count($this->branch_locations()),'locations_url'=>admin_url('admin.php?page=ews31-multi-locations'),
             'presence_minutes'=>\WorkforceOne\Settings\FeatureSettings::presenceMinutes($this->option('ews_presence_request_minutes')),
             'on'=>[
@@ -109,7 +119,103 @@ trait EWS_Features_Trait {
             'saved'=>isset($_GET['features_saved']),
             'error'=>$error!==''?FeatureSettings::errorMessage($error):null,
             'post_url'=>admin_url('admin-post.php'),
+            'opens'=>static function($slug){   // the page is registered for this person (WordPress registers it only when they may open it)
+                return function_exists('get_plugin_page_hookname')&&isset($GLOBALS['_registered_pages'][get_plugin_page_hookname((string)$slug,'ews31')]);
+            },
+        ];
+    }
+
+    // ------------------------------------------------------------------ the new layout (3.31.185, docs/tasks/features-page-ui.md)
+
+    /** 'tabs' (the new layout, switched on) or 'classic' (default). */
+    private function features_layout(){
+        return (int)$this->option('ews_feature_features_tabs')===1?'tabs':'classic';
+    }
+
+    /** The one-line offer above the classic page (owner, 2026-12-11). */
+    private function features_layout_offer(){
+        return '<div class="notice notice-info wfo-layout-offer"><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><p>'
+            .esc_html__('A new layout of this page is ready: tabs, search and a Save per section.','workforce-one')
+            .' <input type="hidden" name="action" value="ews31_features_layout"><input type="hidden" name="to" value="tabs"><input type="hidden" name="_wfo_layout_nonce" value="'.esc_attr(wp_create_nonce('ews_features_layout')).'">'
+            .'<button type="submit" class="button button-primary">'.esc_html__('Switch to it','workforce-one').'</button></p></form></div>';
+    }
+
+    /** Switches the page's layout for the site (anyone with Settings permission; Audit Log). */
+    public function features_layout_handler(){
+        if(!$this->can('ews_manage_settings'))wp_die('Access denied');
+        // Its own field name: the page's other forms carry _wpnonce (and scripts read the first one on the page).
+        check_admin_referer('ews_features_layout','_wfo_layout_nonce');
+        $to=sanitize_key(wp_unslash($_POST['to']??''))==='tabs'?'tabs':'classic';
+        if($this->features_layout()!==$to){
+            update_option('ews_feature_features_tabs',$to==='tabs'?1:0,false);
+            $this->audit('features_layout_update','settings',0,'layout='.$to);
+        }
+        wp_safe_redirect(admin_url('admin.php?page=ews31-features'));
+        exit;
+    }
+
+    /**
+     * The new layout: the classic template rendered once, cut into its cards at their markers, then laid out in tabs with a form each.
+     * @param array<string,mixed> $d features_page_data() @return string '' when the cards could not be cut (the classic page is shown)
+     */
+    private function features_tabs_page(array $d){
+        $cuts=[];
+        $mark=function($k)use(&$cuts){$cuts[]=[(string)$k,(int)ob_get_length()];};
+        $d['privacy_html']=$this->privacy_settings_section('privacy');
+        $html=$this->render_template('admin/features',$d+['mark'=>$mark,'layout_offer'=>'']);
+        $chunks=[];
+        for($i=0,$n=count($cuts);$i<$n-1;$i++){[$k,$at]=$cuts[$i];if($k!=='')$chunks[$k]=substr($html,$at,$cuts[$i+1][1]-$at);}
+        $sections=FeatureSections::all();
+        foreach(array_merge(array_keys($sections),['gemini','vacation']) as $k)if($k!=='schedule_change'&&$k!=='uninstall'&&!isset($chunks[$k]))return '';
+        $chunks['uninstall']=$this->privacy_settings_section('uninstall');
+        $states=$this->features_states($d);
+        $can=[];$revs=[];
+        foreach($sections as $k=>$sec){$can[$k]=$this->features_section_can((string)$sec['cap']);$revs[$k]=$this->features_rev($k);}
+        $req=$_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which card to show after a save; nothing is changed
+        $at=sanitize_key(wp_unslash($req['section']??''));
+        $confirm=sanitize_key(wp_unslash($req['features_confirm']??''));
+        return $this->render_template('admin/features-tabs',[
+            'chunks'=>$chunks,'sections'=>$sections,'states'=>$states,'counts'=>FeatureSections::tabCounts($states),'can'=>$can,'revs'=>$revs,
+            'saved'=>isset($req['features_saved'])?$at:'','saved_page'=>isset($req['features_saved'])&&$at==='',
+            // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- FeatureSettings::errorMessage's texts, in the .po
+            'error'=>$d['error']!==null?translate((string)$d['error'],'workforce-one'):null,'error_section'=>$at,
+            'confirm'=>$confirm!==''&&isset($sections[$confirm])?['section'=>$confirm,'closed'=>$confirm==='uninstall'
+                ?[['section'=>'uninstall','label'=>'','text'=>translate(FeatureSettings::errorMessage('uninstall_confirm'),'workforce-one')]]   // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- in the .po
+                :$this->features_closed_texts($this->features_section_dependents_list($confirm,[]))]:null,
+            'post_url'=>$d['post_url'],'refresh_url'=>add_query_arg($d['om_dept']?['page'=>'ews31-features','om_dept'=>$d['om_dept']]:['page'=>'ews31-features'],admin_url('admin.php')),
+            'om_dept'=>$d['om_dept'],
         ]);
+    }
+
+    /**
+     * Each section's switch (null: it has none, not counted) and what needs attention: the warnings the page already prints.
+     * @param array<string,mixed> $d @return array<string,array{on:?bool,attention:list<string>}>
+     */
+    private function features_states(array $d){
+        $on=$d['on'];$wa=$d['whatsapp'];$ai=$d['ai'];$lf=$d['leave_files'];$pl=$d['planner'];$ov=$d['offline_mode_view'];
+        $st=function($v,array $attn=[]){return ['on'=>$v===null?null:(bool)$v,'attention'=>array_values(array_filter($attn))];};
+        $wa_status=(string)($wa['health']['status']??'');
+        return [
+            'tasks'=>$st($on['tasks']),'corrections'=>$st($on['corrections']),'attendance_cards'=>$st($on['attendance_cards']),'leave_type'=>$st($on['leave_type']),
+            'att_page_cards'=>$st(null),'my_approvals'=>$st($on['my_approvals']),'hub_reports'=>$st($on['hub_reports']),'advances'=>$st($on['advances']),
+            'hr_letters'=>$st($on['hr_letters'],[$on['hr_letters']&&!$d['hr_letters']['hr_set']?__('HR letters: HR is not set in Approval Workflows','workforce-one'):'',
+                $on['hr_letters']&&!$on['my_approvals']?__('HR letters: My approvals is off','workforce-one'):'']),
+            'occasions'=>$st($on['occasions'],[!empty($d['occasions']['ended'])?__('Occasions: the occasion has ended','workforce-one'):'']),
+            'app_api'=>$st($on['app_api']),'health'=>$st($on['health']),'skeleton'=>$st($on['skeleton']),'system_messages'=>$st($on['system_messages']),
+            'substitutes'=>$st($on['substitutes']),'signin_attempts'=>$st(!empty($d['evidence']['attempts'])),
+            'office_minimum'=>$st($on['office_minimum'],[!empty($d['office_minimum']['mgr'])&&(int)$d['office_minimum']['mgr_min']>count($d['om_managers'])?__('Office minimum: more managers asked for than there are','workforce-one'):'']),
+            'ai_reports'=>$st(!empty($ai['reports'])||!empty($ai['summary']),[$ai['key']!=='set'&&((!empty($ai['reports'])&&$ai['provider']==='gemini')||!empty($ai['summary']))?__('AI on reports: it needs a Gemini key that works','workforce-one'):'']),
+            'leave_files'=>$st(!empty($lf['on']),[!empty($lf['on'])&&!empty($lf['exposed'])?__('Leave attachments: private files can be opened by a direct link','workforce-one'):'']),
+            'whatsapp'=>$st(!empty($wa['on']),[!empty($wa['on'])&&$wa_status!==''&&$wa_status!=='ACTIVE'?__('WhatsApp: the number is not connected','workforce-one'):'']),
+            'schedule_planner'=>$st(!empty($pl['on']),[!empty($pl['on'])&&empty($pl['types_ok'])?__('Schedule planner: it needs an active Office and WFH schedule type','workforce-one'):'']),
+            'week_lock'=>$st($on['week_lock']),
+            'schedule_change'=>$st($on['schedule_change'],[$on['schedule_change']&&!$on['my_approvals']?__('Change requests to HR: My approvals is off','workforce-one'):'']),
+            'daily_workers'=>$st($on['daily_workers']),'presence'=>$st($on['presence_qr']||$on['presence_verification']),'breaks'=>$st($on['breaks']),
+            'early_leave'=>$st(null),'face'=>$st($on['face']),'offline_screen'=>$st(!empty($d['offline']['enabled'])),
+            'offline_mode'=>$st(!empty($d['offline_mode']['enabled']),[!empty($ov['stopped'])?__('Offline mode stopped: it needs the Offline Screen and Attendance Corrections','workforce-one'):'']),
+            'org_chart'=>$st(!empty($d['org']['enabled'])),'splash'=>$st(!empty($d['splash']['enabled'])),'recognition'=>$st($on['recognition']),
+            'branches'=>$st(null),'overtime'=>$st($on['overtime']),'confirm'=>$st($on['confirm_global']),'privacy'=>$st(null),'uninstall'=>$st(null),
+        ];
     }
 
     public function features_save_handler(){
@@ -172,6 +278,19 @@ trait EWS_Features_Trait {
         $wa=$this->whatsapp_features_validate($post);
         // Offline mode (3.31.183): turning it on needs the Offline screen and Attendance Corrections, and makes its tables.
         $om_off=$this->offline_mode_features_validate($post);
+        // A section save asks about what goes off with it only once its values are valid (3.31.185: a post that is refused for a wrong
+        // value is not asked to confirm first). Nothing has been written yet.
+        if($key!=='')$this->features_section_dependents($key,$post);
+        // "Delete all data when the plugin is deleted" (owner, 2026-12-11): a site administrator only (someone else's save leaves it as
+        // it is, the full post too), and switching it on is confirmed. Asked here, before anything is written.
+        $del_can=current_user_can('manage_options');
+        $del_write=$del_can&&($key===''||$key==='uninstall');
+        $del_was=(int)get_option('ews_delete_data_on_uninstall',0)===1;
+        $del_on=$del_write?!empty($post['delete_data_on_uninstall']):$del_was;
+        if($del_on&&!$del_was&&(string)($post['delete_data_confirm']??'')!=='1'&&!($key==='uninstall'&&(string)($post['confirm_dependents']??'')==='1')){
+            if($key==='uninstall')$this->features_section_fail('uninstall_confirm',409,['closed'=>[],'title'=>__('Delete all data when the plugin is deleted?','workforce-one'),'ok'=>__('Yes, turn it on','workforce-one')]);
+            $this->features_redirect(['features_error'=>'uninstall_confirm']);
+        }
 
         $splash_post=is_array($post['pwa_splash']??null)?$post['pwa_splash']:[];
         foreach(['title','subtitle'] as $k)$splash_post[$k]=sanitize_text_field($splash_post[$k]??'');
@@ -188,7 +307,9 @@ trait EWS_Features_Trait {
         }
         // A form without the field (an older page) keeps the saved time.
         if(isset($post['presence_request_minutes']))update_option('ews_presence_request_minutes',FeatureSettings::presenceMinutes($post['presence_request_minutes']),false);
-        if($in('privacy'))$this->privacy_settings_save($key===''?null:$post);
+        if($in('privacy'))$this->privacy_settings_save($key===''?null:$post,$key===''&&$del_can?['privacy','uninstall']:['privacy']);
+        if($key==='uninstall')$this->privacy_settings_save($post,['uninstall']);   // its own card, a site administrator only (3.31.185)
+        if($del_write&&$del_on!==$del_was)$this->audit('uninstall_delete_data_update','settings',0,$del_on?'on':'off');
         if($in('recognition')){
             update_option('ews_feature_recognition',$flag('recognition_enabled'),false);
             update_option('ews_recognition_allow_kudos',$flag('recognition_allow_kudos'),false);
@@ -385,7 +506,7 @@ trait EWS_Features_Trait {
                 .'; reason='.$sc_after['reason_min'].'; max_days='.$sc_after['max_days'].'; past_days='.$sc_after['past_days'].'; changed_day='.$sc_after['changed_day'].'; expire='.$sc_after['expire_days'].'; import='.($sc_after['import']?'on':'off').'; notify_on_request='.($sc_after['notify_on_request']?'on':'off'));
         }
         // Switched off here (its own switch, the week lock or My approvals): the waiting requests close and their managers are told.
-        if($sc_was&&!$this->sc_enabled())$this->sc_close_all('off');
+        if($sc_was&&!$this->sc_enabled())$this->ews_fs_closed=(int)$this->sc_close_all('off');
         if($in('confirm'))update_option('ews_confirmation_actions',FeatureSettings::confirmActions($post['confirm_actions']??[]),false);
         if($key!=='')return;   // a section save: its own audit rows and answer (features_save_section)
 
@@ -418,10 +539,13 @@ trait EWS_Features_Trait {
         $post=FeatureSections::strip(wp_unslash($_POST),$key);
         $missing=FeatureSections::missing($post,$key);
         if($missing)$this->features_section_fail('section_missing',400,['missing'=>$missing]);
-        $this->features_section_dependents($key,$post);
+        // Changed by someone else since the page was opened (owner, 2026-12-11): refused, nothing overwritten. A post without rev
+        // (scripts, older pages) is not checked.
+        $rev=$_POST['rev'][$key]??null; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- nonce checked above; compared only
+        if(is_string($rev)&&$rev!==''&&!hash_equals($this->features_rev($key),$rev))$this->features_section_fail('section_stale',409,[]);
         $own=array_values(array_diff($sec['options'],$sec['audited']));
         // Compared with what the site uses when nothing is stored, so a first save of an untouched card logs nothing (review).
-        $read=function()use($own){$v=[];foreach($own as $o)$v[$o]=get_option($o,\WorkforceOne\Settings\Options::has($o)?\WorkforceOne\Settings\Options::defaultOf($o):null);return $v;};
+        $read=function()use($own){$v=[];foreach($own as $o){$x=get_option($o,$this);$v[$o]=$x===$this?$this->features_effective($o):$x;}return $v;};
         $before=$read();
         $was_on=$key==='corrections'?$this->corrections_enabled():($key==='offline_screen'?$this->offline_enabled():null);
         $this->features_save_run($post,$key);
@@ -437,7 +561,12 @@ trait EWS_Features_Trait {
         $changed=FeatureSections::changes($before,$after,function($name,$v){return \WorkforceOne\Settings\Options::has($name)?\WorkforceOne\Settings\Options::display($name,$v):(is_scalar($v)?(string)$v:'');},$secrets);
         // One Audit Log row per setting that changed (owner); settings with a row of their own are logged by their save as before.
         foreach($changed as $c)$this->audit('feature_setting_update','settings',0,'section='.$key.'; setting='.$c['setting'].'; '.$sec['label'].': '.$c['before'].' → '.$c['after']);
-        if($json){nocache_headers();wp_send_json(['ok'=>true,'section'=>$key,'changed'=>$changed,'also_off'=>$also_off]);}
+        if($json){
+            $refresh=array_values(array_unique(array_merge([$key],$also_off,$this->ews_fs_closed?['schedule_change']:[])));
+            $revs=[];foreach($refresh as $r)$revs[$r]=$this->features_rev($r);
+            nocache_headers();
+            wp_send_json(['ok'=>true,'section'=>$key,'changed'=>$changed,'also_off'=>$also_off,'closed_count'=>$this->ews_fs_closed,'refresh'=>$refresh,'rev'=>$revs]);
+        }
         $om=$key==='office_minimum'&&isset($post['om_dept_present'])?absint($post['om_dept']??0):0;
         wp_safe_redirect(add_query_arg(['features_saved'=>1,'section'=>$key]+($om?['om_dept'=>$om]:[]),admin_url('admin.php?page=ews31-features')).($sec['card']!==''?'#'.$sec['card']:''));
         exit;
@@ -459,13 +588,24 @@ trait EWS_Features_Trait {
      * @param array<string,mixed> $post
      */
     private function features_section_dependents($key,array $post){
+        $found=$this->features_section_dependents_list($key,$post);
+        // Owner Q4: someone who may not change offline mode cannot switch off what it needs while it is on.
+        if(in_array('offline_mode',array_column($found,'section'),true)&&!current_user_can('manage_options'))$this->features_section_fail('section_offline_admin',403,[]);
+        if($found&&(string)($post['confirm_dependents']??'')!=='1')$this->features_section_fail('section_confirm',409,['dependents'=>$found,'closed'=>$this->features_closed_texts($found)]);
+    }
+
+    /**
+     * What would go off with a section switched off in $post ([] post: switched off), as features_section_dependents asks about it.
+     * @param array<string,mixed> $post @return list<array{section:string,label:string,pending:array<string,int>}>
+     */
+    private function features_section_dependents_list($key,array $post){
         $sec=FeatureSections::get($key);$found=[];
+        if(!$sec||!$sec['dependents'])return [];
         $on=['corrections_enabled'=>$this->corrections_enabled(),'offline_enabled'=>$this->offline_enabled(),'my_approvals_enabled'=>$this->my_approvals_enabled(),'week_lock_enabled'=>$this->week_lock_enabled()];
         foreach((array)$sec['dependents'] as $d){
             [$other,$switch]=$d;
             if(!empty($post[$switch])||empty($on[$switch]))continue;   // staying on, or off already: nothing goes off with it
             if($other==='offline_mode'&&!empty($this->offline_mode_settings()['enabled'])){
-                if(!current_user_can('manage_options'))$this->features_section_fail('section_offline_admin',403,[]);
                 $v=$this->offline_mode_feature_view();
                 $found[]=['section'=>'offline_mode','label'=>FeatureSections::get('offline_mode')['label'],'pending'=>['waiting'=>(int)$v['waiting'],'phones'=>(int)$v['phones']]];
             }
@@ -473,16 +613,81 @@ trait EWS_Features_Trait {
             if($other==='schedule_change'&&$this->sc_enabled()&&($open=(int)$this->sc_admin_view()['open'])>0)
                 $found[]=['section'=>'schedule_change','label'=>FeatureSections::get('schedule_change')['label'],'pending'=>['open'=>$open]];
         }
-        if($found&&(string)($post['confirm_dependents']??'')!=='1')$this->features_section_fail('section_confirm',409,['dependents'=>$found]);
+        return $found;
+    }
+
+    /**
+     * What goes off with a section, in words for the page's confirmation (3.31.185).
+     * @param list<array{section:string,label:string,pending:array<string,int>}> $found @return list<array{section:string,label:string,text:string}>
+     */
+    private function features_closed_texts(array $found){
+        $out=[];
+        foreach($found as $f){
+            $p=$f['pending'];
+            if($f['section']==='offline_mode'){
+                /* translators: %d: Sign Outs kept on phones while offline, waiting to be sent */
+                $text=__('Offline mode goes off too.','workforce-one').' '.sprintf(_n('%d Sign Out waiting from an offline phone is kept as a Sign In attempt.','%d Sign Outs waiting from offline phones are kept as Sign In attempts.',(int)$p['waiting'],'workforce-one'),(int)$p['waiting'])
+                    /* translators: %d: phones set up to work offline */
+                    .' '.sprintf(_n('%d phone set up stops working offline.','%d phones set up stop working offline.',(int)$p['phones'],'workforce-one'),(int)$p['phones']);
+            }else{
+                /* translators: %d: waiting schedule change requests to HR */
+                $text=sprintf(_n('%d waiting change request to HR is closed and its manager told.','%d waiting change requests to HR are closed and their managers told.',(int)$p['open'],'workforce-one'),(int)$p['open']);
+            }
+            $out[]=['section'=>$f['section'],'label'=>$f['label'],'text'=>$text];
+        }
+        return $out;
+    }
+
+    /**
+     * What the site uses for a setting that was never saved: its default, or for the settings kept as one array, what their getter
+     * fills in (so a card saved untouched for the first time logs no "(none) → …" rows: 3.31.185 test).
+     * @return mixed
+     */
+    private function features_effective($o){
+        switch($o){
+            case 'ews_advance_settings': return $this->advance_settings();
+            case 'ews_hr_letters': return $this->hr_letter_settings();
+            case 'ews_substitute_settings': return $this->substitute_settings();
+            case 'ews_face_signin_settings': return FeatureSettings::FACE_DEFAULTS;   // what face_signin_settings() fills in
+            case 'ews_pwa_splash_settings': return $this->pwa_splash_settings();
+            case 'ews_confirmation_actions': return FeatureSettings::confirmState([]);
+        }
+        return \WorkforceOne\Settings\Options::has($o)?\WorkforceOne\Settings\Options::defaultOf($o):null;
+    }
+
+    /**
+     * A fingerprint of a section's saved settings: the page sends it back, so a save over someone else's newer one is refused (3.31.185).
+     * Sign In evidence is one setting shared by two cards: each card's fingerprint covers its own part only, so saving one never makes
+     * the other look changed by someone else.
+     */
+    private function features_rev($key){
+        $sec=FeatureSections::get($key);
+        $v=[];
+        foreach($sec?(array)$sec['options']:[] as $o){
+            $v[$o]=get_option($o,null);
+            // As the database gives it back (review): right after update_option() the cache holds true / 1, a later request reads "1".
+            if(is_bool($v[$o]))$v[$o]=$v[$o]?'1':'';
+            elseif(is_int($v[$o])||is_float($v[$o]))$v[$o]=(string)$v[$o];
+            if($o==='ews_signin_evidence'){
+                $part=$key==='face'?\WorkforceOne\Settings\SignInEvidence::PHOTO_KEYS:\WorkforceOne\Settings\SignInEvidence::ATTEMPT_KEYS;
+                $v[$o]=array_intersect_key(\WorkforceOne\Settings\SignInEvidence::config($v[$o]),array_flip($part));
+            }
+        }
+        return md5((string)wp_json_encode($v));
     }
 
     /** A section save that stops: JSON for the page's own save, or back to the section's card with the error. @param array<string,mixed> $extra */
     private function features_section_fail($code,$status,array $extra){
         $fs=$this->ews_fs?:['key'=>'','json'=>false,'card'=>''];
-        if($fs['json']){nocache_headers();wp_send_json(['ok'=>false,'section'=>$fs['key'],'error'=>$code,'message'=>FeatureSettings::errorMessage($code)]+$extra,$status);}
+        if($fs['json']){
+            $ef=FeatureSections::errorFields($code);
+            nocache_headers();
+            // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- the messages are FeatureSettings::errorMessage's, in the .po
+            wp_send_json(['ok'=>false,'section'=>$fs['key'],'error'=>$code,'message'=>translate(FeatureSettings::errorMessage($code),'workforce-one'),'field'=>$ef['fields'][0]??'','fields'=>$ef['fields']]+$extra,$status);
+        }
         $args=['features_error'=>$code,'section'=>$fs['key']];
         if($fs['key']==='office_minimum'&&isset($_POST['om_dept_present']))$args['om_dept']=absint($_POST['om_dept']??0); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- an error answer, nothing saved
-        if($code==='section_confirm')$args=['features_confirm'=>$fs['key'],'section'=>$fs['key']];
+        if($code==='section_confirm'||$code==='uninstall_confirm')$args=['features_confirm'=>$fs['key'],'section'=>$fs['key']];
         wp_safe_redirect(add_query_arg($args,admin_url('admin.php?page=ews31-features')).($fs['card']!==''?'#'.$fs['card']:''));
         exit;
     }

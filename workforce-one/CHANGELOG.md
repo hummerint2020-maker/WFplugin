@@ -1,5 +1,40 @@
 # Changelog
 
+## 3.31.185
+### Feature Configuration: the new layout — tabs, search, a Save per section (owner, 2026-12-11; docs/tasks/features-page-ui.md, mockups docs/mockups/features-tabs/)
+**Off by default.** While it is off the page is the same as before, with one line added at its top: "A new layout of this page is
+ready… [Switch to it]". The new layout has "Back to the classic layout"; the switch is for the whole site and is written to the Audit Log.
+
+- **Tabs:** Attendance, Requests & approvals, Schedules, The app, People & messages, Reports & AI, each showing how many of its
+  features are on. A link to a card (for example #ews-advances) opens its tab.
+- **Search:** finds a feature in Arabic or English, across all tabs. A result opens its tab at the card.
+- **A summary on top:** "N / 33 features on", plus chips for what needs attention: WhatsApp not connected, offline mode stopped, AI
+  without a working key, an occasion that ended, and the other warnings the page already shows.
+- **A Save on each card:** it saves that section only, without reloading the page. The summary and the other cards follow:
+  - turning off Corrections also shows offline mode off;
+  - a card with changes not saved is marked, and its tab too;
+  - leaving the page with such changes asks first.
+- **A wrong value** is marked in red on its field, and nothing in that card is saved (owner). An off feature with a wrong field is
+  refused in its own card only.
+- **What goes off with a section is confirmed inside the page** (no browser box): offline mode with Corrections or the Offline Screen,
+  and waiting change requests to HR with My approvals or the week lock. The question is asked only once the values are right.
+- **Someone else saved the same section since the page was opened:** the save is refused, nothing is overwritten (owner), and
+  "Load the saved values" shows theirs.
+- **A Settings manager who is not a site administrator** sees the site administrator's cards as view-only.
+- **"Delete all data when the plugin is deleted"** (owner, 2026-12-11), on both layouts:
+  - only a site administrator can change it (a Settings manager sees whether it is on; their save leaves it as it is);
+  - a red warning says what it deletes;
+  - switching it on is confirmed: on the classic page with a second box "I understand…", on the new one in the page's dialog.
+    Without it nothing is saved;
+  - every change has its own Audit Log row.
+  On the new layout it has its own card; on the classic page it stays inside Privacy.
+- **Without JavaScript** every card is shown and its Save comes back to it.
+- **Arabic:** the new page's words and every save message are translated (about 15 older cards are still in English: a later release).
+- **Fixed (owner, 2026-12-11), on both layouts:** a card's link to a page that is not there for this person is left out. Daily
+  Workers' "Settings" answered "not found" while it was off; so did Attendance Corrections' and HR letters' links.
+- **Tests:** tests/e2e_features_tabs.py (it follows every link on the page), tests/features_tabs_browser.js, and Golden's Feature Configuration save trace
+  (tests/golden/actions_features.php).
+
 ## 3.31.184
 ### Feature Configuration: each section can be saved on its own (owner, 2026-12-10/11; docs/tasks/features-page.md, docs/tasks/features-safety.md)
 First of two releases. **Nothing on the page changes yet**: it still saves everything at once, exactly as before. This release

@@ -13255,3 +13255,348 @@ msgstr "بصمة دون اتصال"
 
 msgid "offline mode was turned off; ask for a correction if you need it"
 msgstr "وضع عدم الاتصال أُغلق؛ اطلب تصحيحًا إن احتجت"
+
+msgid "A new layout of this page is ready: tabs, search and a Save per section."
+msgstr "شكل جديد لهذه الصفحة جاهز: تبويبات وبحث وزر حفظ لكل قسم."
+
+msgid "Switch to it"
+msgstr "جرّب الشكل الجديد"
+
+msgid "HR letters: HR is not set in Approval Workflows"
+msgstr "خطابات الموارد البشرية: لم تُحدَّد الموارد البشرية في مسارات الموافقة"
+
+msgid "HR letters: My approvals is off"
+msgstr "خطابات الموارد البشرية: «موافقاتي» متوقفة"
+
+msgid "Occasions: the occasion has ended"
+msgstr "المناسبات: انتهت المناسبة"
+
+msgid "Office minimum: more managers asked for than there are"
+msgstr "الحد الأدنى للمكتب: عدد المديرين المطلوب أكبر من الموجود"
+
+msgid "AI on reports: it needs a Gemini key that works"
+msgstr "الذكاء الاصطناعي في التقارير: يحتاج مفتاح Gemini يعمل"
+
+msgid "Leave attachments: private files can be opened by a direct link"
+msgstr "مرفقات الإجازات: يمكن فتح الملفات الخاصة برابط مباشر"
+
+msgid "WhatsApp: the number is not connected"
+msgstr "واتساب: الرقم غير متصل"
+
+msgid "Schedule planner: it needs an active Office and WFH schedule type"
+msgstr "مخطط الجدول: يحتاج نوعي جدول «مكتب» و«عمل من المنزل» مفعّلين"
+
+msgid "Change requests to HR: My approvals is off"
+msgstr "طلبات التغيير للموارد البشرية: «موافقاتي» متوقفة"
+
+msgid "Offline mode stopped: it needs the Offline Screen and Attendance Corrections"
+msgstr "وضع عدم الاتصال متوقف: يحتاج شاشة عدم الاتصال وتصحيح الحضور"
+
+msgid "Offline mode goes off too."
+msgstr "سيتوقف وضع عدم الاتصال أيضًا."
+
+msgid "Delete all data when the plugin is deleted"
+msgstr "حذف كل البيانات عند حذف الإضافة"
+
+msgid "Only a site administrator can change this."
+msgstr "مدير الموقع فقط يمكنه تغيير هذا."
+
+msgid "Schedules"
+msgstr "الجداول"
+
+msgid "The app"
+msgstr "التطبيق"
+
+msgid "People & messages"
+msgstr "الأشخاص والتواصل"
+
+msgid "Reports & AI"
+msgstr "التقارير والذكاء الاصطناعي"
+
+msgid "Saving…"
+msgstr "جارٍ الحفظ…"
+
+msgid "Saved ✓ %s"
+msgstr "تم الحفظ ✓ %s"
+
+msgid "Changes not saved"
+msgstr "توجد تعديلات لم تُحفظ"
+
+msgid "Saved"
+msgstr "تم الحفظ"
+
+msgid "Nothing in this section was saved."
+msgstr "لم يُحفظ شيء في هذا القسم."
+
+msgid "The server did not answer: it may not have been saved. Reload the page to check."
+msgstr "لم يرد الخادم: ربما لم يُحفظ. أعد تحميل الصفحة للتأكد."
+
+msgid "You were signed out. Sign in again in another tab, then save again."
+msgstr "تم تسجيل خروجك. سجّل الدخول مجددًا في تبويب آخر، ثم احفظ مرة أخرى."
+
+msgid "Reload the page"
+msgstr "أعد تحميل الصفحة"
+
+msgid "Load the saved values"
+msgstr "اعرض القيم المحفوظة"
+
+msgid "Your changes in this section will be lost. Load the saved values?"
+msgstr "ستضيع تعديلاتك في هذا القسم. هل تعرض القيم المحفوظة؟"
+
+msgid "Turn them off"
+msgstr "أوقفها"
+
+msgid "Turn this off?"
+msgstr "إيقاف هذا؟"
+
+msgid "Results: %1$s · Tabs: %2$s"
+msgstr "النتائج: %1$s · التبويبات: %2$s"
+
+msgid "No feature matches. Try another word."
+msgstr "لا توجد ميزة مطابقة. جرّب كلمة أخرى."
+
+msgid "\"%s\" was not saved: see the message in its card."
+msgstr "لم يُحفظ «%s»: راجع الرسالة في بطاقته."
+
+msgid "features on"
+msgstr "ميزة مفعّلة"
+
+msgid "Back to the classic layout"
+msgstr "العودة إلى الشكل القديم"
+
+msgid "Find a feature"
+msgstr "ابحث عن ميزة"
+
+msgid "Find a feature… (English or Arabic)"
+msgstr "ابحث عن ميزة… (بالعربية أو الإنجليزية)"
+
+msgid "Feature groups"
+msgstr "مجموعات الميزات"
+
+msgid "Turning this off also turns off:"
+msgstr "إيقاف هذا يوقف أيضًا:"
+
+msgid "Yes, turn them off too. Switch it off again, tick this and save."
+msgstr "نعم، أوقفها أيضًا. أوقف المفتاح مجددًا وضع علامة هنا ثم احفظ."
+
+msgid "View only: you cannot change this section."
+msgstr "عرض فقط: لا يمكنك تغيير هذا القسم."
+
+msgid "Save the week lock"
+msgstr "حفظ قفل الأسبوع"
+
+msgid "Save change requests to HR"
+msgstr "حفظ طلبات التغيير للموارد البشرية"
+
+msgid "Save this section"
+msgstr "حفظ هذا القسم"
+
+msgid "Turned on"
+msgstr "مفعّلة"
+
+msgid "Turned off"
+msgstr "متوقفة"
+
+msgid "Office Minimum: enter a minimum of 1 or more people. Nothing was saved."
+msgstr "الحد الأدنى للمكتب: أدخل حدًا أدنى من شخص واحد أو أكثر. لم يُحفظ شيء."
+
+msgid "Office Minimum: a weekday's number must be 0 or more. Nothing was saved."
+msgstr "الحد الأدنى للمكتب: عدد اليوم يجب أن يكون 0 أو أكثر. لم يُحفظ شيء."
+
+msgid "Office Minimum: a team's fixed number must be 0 or more. Nothing was saved."
+msgstr "الحد الأدنى للمكتب: العدد الثابت للفريق يجب أن يكون 0 أو أكثر. لم يُحفظ شيء."
+
+msgid "Office Minimum: tick at least one status that counts as in the office. Nothing was saved."
+msgstr "الحد الأدنى للمكتب: اختر حالة واحدة على الأقل تُحسب حضورًا في المكتب. لم يُحفظ شيء."
+
+msgid "Office Minimum: the reminder time is not valid. Nothing was saved."
+msgstr "الحد الأدنى للمكتب: وقت التذكير غير صحيح. لم يُحفظ شيء."
+
+msgid "Week lock: choose the cutoff day. Nothing was saved."
+msgstr "قفل الأسبوع: اختر يوم الإغلاق. لم يُحفظ شيء."
+
+msgid "Week lock: the cutoff time is not valid. Nothing was saved."
+msgstr "قفل الأسبوع: وقت الإغلاق غير صحيح. لم يُحفظ شيء."
+
+msgid "Change requests to HR: the reason needs 1 to 200 characters at least. Nothing was saved."
+msgstr "طلبات التغيير للموارد البشرية: السبب يحتاج من 1 إلى 200 حرف على الأقل. لم يُحفظ شيء."
+
+msgid "Change requests to HR: the most days in one request is 1 to 200. Nothing was saved."
+msgstr "طلبات التغيير للموارد البشرية: أقصى عدد أيام في الطلب من 1 إلى 200. لم يُحفظ شيء."
+
+msgid "Change requests to HR: past days are 0 to 90. Nothing was saved."
+msgstr "طلبات التغيير للموارد البشرية: الأيام السابقة من 0 إلى 90. لم يُحفظ شيء."
+
+msgid "Change requests to HR: the expiry is 0 to 90 days. Nothing was saved."
+msgstr "طلبات التغيير للموارد البشرية: مدة الانتهاء من 0 إلى 90 يومًا. لم يُحفظ شيء."
+
+msgid "Change requests to HR: tick at least one status that can be asked for. Nothing was saved."
+msgstr "طلبات التغيير للموارد البشرية: اختر حالة واحدة على الأقل يمكن طلبها. لم يُحفظ شيء."
+
+msgid "Change requests to HR need My approvals (HR decides there): switch My approvals on first. Nothing was saved."
+msgstr "طلبات التغيير للموارد البشرية تحتاج «موافقاتي» (تقرر الموارد البشرية هناك): فعّل «موافقاتي» أولًا. لم يُحفظ شيء."
+
+msgid "Occasions: choose an occasion from the list. Nothing was saved."
+msgstr "المناسبات: اختر مناسبة من القائمة. لم يُحفظ شيء."
+
+msgid "Occasions: choose how it shows. Nothing was saved."
+msgstr "المناسبات: اختر طريقة ظهورها. لم يُحفظ شيء."
+
+msgid "Occasions: a date is not valid. Nothing was saved."
+msgstr "المناسبات: أحد التواريخ غير صحيح. لم يُحفظ شيء."
+
+msgid "Occasions: the last day must be today or later. Nothing was saved."
+msgstr "المناسبات: آخر يوم يجب أن يكون اليوم أو بعده. لم يُحفظ شيء."
+
+msgid "Occasions: the founding date cannot be in the future. Nothing was saved."
+msgstr "المناسبات: تاريخ التأسيس لا يمكن أن يكون في المستقبل. لم يُحفظ شيء."
+
+msgid "Occasions: one of the words is longer than its box allows. Nothing was saved."
+msgstr "المناسبات: أحد النصوص أطول مما يسمح به حقله. لم يُحفظ شيء."
+
+msgid "Schedule planner: office days a week must be a number from 0 to 7. Nothing was saved."
+msgstr "مخطط الجدول: أيام المكتب في الأسبوع رقم من 0 إلى 7. لم يُحفظ شيء."
+
+msgid "Schedule planner: that is not a Gemini API key (letters, digits, - _ and . only). Nothing was saved."
+msgstr "مخطط الجدول: هذا ليس مفتاح Gemini (حروف وأرقام و - _ . فقط). لم يُحفظ شيء."
+
+msgid "Schedule planner: this server cannot store the key safely (PHP sodium is missing). Nothing was saved."
+msgstr "مخطط الجدول: هذا الخادم لا يستطيع حفظ المفتاح بأمان (PHP sodium غير موجود). لم يُحفظ شيء."
+
+msgid "AI on reports: questions a day must be a number from 1 to 1000 a person and from 1 to 100000 for the site. Nothing was saved."
+msgstr "الذكاء الاصطناعي في التقارير: الأسئلة اليومية رقم من 1 إلى 1000 للشخص ومن 1 إلى 100000 للموقع. لم يُحفظ شيء."
+
+msgid "AI on reports: the summary hour must be from 0 to 23. Nothing was saved."
+msgstr "الذكاء الاصطناعي في التقارير: ساعة الملخص من 0 إلى 23. لم يُحفظ شيء."
+
+msgid "Leave attachments: choose how many months the files are kept. Nothing was saved."
+msgstr "مرفقات الإجازات: اختر عدد شهور الاحتفاظ بالملفات. لم يُحفظ شيء."
+
+msgid "Leave attachments were not turned on: private files can be opened by a direct link on this server, and these are medical files. Fix it as the warning above says, then turn it on. Nothing was saved."
+msgstr "لم تُفعَّل مرفقات الإجازات: يمكن فتح الملفات الخاصة برابط مباشر على هذا الخادم، وهذه ملفات طبية. أصلح ذلك كما يقول التنبيه أعلاه ثم فعّلها. لم يُحفظ شيء."
+
+msgid "The page had expired. Reload it and save again. Nothing was saved."
+msgstr "انتهت صلاحية الصفحة. أعد تحميلها واحفظ مرة أخرى. لم يُحفظ شيء."
+
+msgid "That section does not exist. Nothing was saved."
+msgstr "هذا القسم غير موجود. لم يُحفظ شيء."
+
+msgid "You cannot change this section. Nothing was saved."
+msgstr "لا يمكنك تغيير هذا القسم. لم يُحفظ شيء."
+
+msgid "Some of this section's fields were missing, so nothing was saved (an older page?). Reload it and save again."
+msgstr "بعض حقول هذا القسم ناقصة، لذلك لم يُحفظ شيء (صفحة قديمة؟). أعد تحميلها واحفظ مرة أخرى."
+
+msgid "Turning this off also turns off another feature that needs it. Confirm to go ahead."
+msgstr "إيقاف هذا يوقف ميزة أخرى تحتاجه. أكّد للمتابعة."
+
+msgid "Offline mode is on and needs this. Only a site administrator can turn it off. Nothing was saved."
+msgstr "وضع عدم الاتصال مفعّل ويحتاج هذا. مدير الموقع فقط يمكنه إيقافه. لم يُحفظ شيء."
+
+msgid "Someone else changed this section since you opened the page. Nothing was saved, so their change is not overwritten: load the saved values and make your change again."
+msgstr "غيّر شخص آخر هذا القسم منذ فتحت الصفحة. لم يُحفظ شيء حتى لا يُمسح تعديله: اعرض القيم المحفوظة ثم أعد تعديلك."
+
+msgid "Offline mode needs the Offline Screen and Attendance Corrections on first. Nothing was saved."
+msgstr "وضع عدم الاتصال يحتاج تفعيل شاشة عدم الاتصال وتصحيح الحضور أولًا. لم يُحفظ شيء."
+
+msgid "Offline mode could not be turned on: its tables could not be made. Nothing was saved."
+msgstr "تعذّر تفعيل وضع عدم الاتصال: لم تُنشأ جداوله. لم يُحفظ شيء."
+
+msgid "Offline mode: the delay must be 1 to 72 hours and the monthly number 0 to 31. Nothing was saved."
+msgstr "وضع عدم الاتصال: التأخير من 1 إلى 72 ساعة والعدد الشهري من 0 إلى 31. لم يُحفظ شيء."
+
+msgid "Leave attachments could not be turned on: its table could not be made. Nothing was saved."
+msgstr "تعذّر تفعيل مرفقات الإجازات: لم يُنشأ جدولها. لم يُحفظ شيء."
+
+msgid "WhatsApp: that is not an API key (20 to 512 characters, no spaces). Nothing was saved."
+msgstr "واتساب: هذا ليس مفتاح API (من 20 إلى 512 حرفًا بدون مسافات). لم يُحفظ شيء."
+
+msgid "WhatsApp: this server cannot store the key safely (PHP sodium is missing). Nothing was saved."
+msgstr "واتساب: هذا الخادم لا يستطيع حفظ المفتاح بأمان (PHP sodium غير موجود). لم يُحفظ شيء."
+
+msgid "WhatsApp: save an Unlimited Messaging API key first. Nothing was saved."
+msgstr "واتساب: احفظ مفتاح API من Unlimited Messaging أولًا. لم يُحفظ شيء."
+
+msgid "WhatsApp: test the connection and choose the WhatsApp number first. Nothing was saved."
+msgstr "واتساب: اختبر الاتصال واختر رقم واتساب أولًا. لم يُحفظ شيء."
+
+msgid "WhatsApp: Unlimited Messaging refused the API key. Nothing was saved."
+msgstr "واتساب: رفضت Unlimited Messaging مفتاح API. لم يُحفظ شيء."
+
+msgid "WhatsApp: the API key cannot read the linked numbers (give it read and write access). Nothing was saved."
+msgstr "واتساب: مفتاح API لا يستطيع قراءة الأرقام المرتبطة (امنحه صلاحية القراءة والكتابة). لم يُحفظ شيء."
+
+msgid "WhatsApp was not turned on: the chosen number is not connected at Unlimited Messaging (scan its QR code again). Nothing was saved."
+msgstr "لم يُفعَّل واتساب: الرقم المختار غير متصل في Unlimited Messaging (امسح رمز QR مجددًا). لم يُحفظ شيء."
+
+msgid "WhatsApp: Unlimited Messaging could not be reached. Try again in a minute."
+msgstr "واتساب: تعذّر الوصول إلى Unlimited Messaging. حاول بعد دقيقة."
+
+msgid "WhatsApp: no WhatsApp number is linked to this Unlimited Messaging account yet. Link one with its QR code, then test again."
+msgstr "واتساب: لا يوجد رقم واتساب مرتبط بحساب Unlimited Messaging بعد. اربط رقمًا برمز QR ثم اختبر مجددًا."
+
+msgid "WhatsApp could not be turned on: its tables could not be made. Nothing was saved."
+msgstr "تعذّر تفعيل واتساب: لم تُنشأ جداوله. لم يُحفظ شيء."
+
+msgid "Approving leave from WhatsApp: turn on WhatsApp notifications first. Nothing was saved."
+msgstr "الموافقة على الإجازات من واتساب: فعّل إشعارات واتساب أولًا. لم يُحفظ شيء."
+
+msgid "Approving leave from WhatsApp: leave days must be 0.5–30, decisions a day 1–100, and hours 1–72. Nothing was saved."
+msgstr "الموافقة على الإجازات من واتساب: أيام الإجازة من 0.5 إلى 30، والقرارات اليومية من 1 إلى 100، والساعات من 1 إلى 72. لم يُحفظ شيء."
+
+msgid "WhatsApp: check the sending limits (whole numbers in range; an hour's limit cannot be above the day's, nor the warm-up above the site's day). Nothing was saved."
+msgstr "واتساب: راجع حدود الإرسال (أرقام صحيحة في المدى؛ حد الساعة لا يتجاوز حد اليوم، ولا التسخين حد الموقع اليومي). لم يُحفظ شيء."
+
+msgid "WhatsApp: quiet hours must be times like 22:00. Nothing was saved."
+msgstr "واتساب: ساعات الهدوء يجب أن تكون أوقاتًا مثل 22:00. لم يُحفظ شيء."
+
+msgid "Early Leave: the Monthly allowance cannot be lower than the maximum per request. Nothing was saved."
+msgstr "الانصراف المبكر: الرصيد الشهري لا يمكن أن يقل عن الحد الأقصى للطلب الواحد. لم يُحفظ شيء."
+
+#. translators: %d: a number
+msgid "%d Sign Out waiting from an offline phone is kept as a Sign In attempt."
+msgid_plural "%d Sign Outs waiting from offline phones are kept as Sign In attempts."
+msgstr[0] "%d انصراف منتظر من هاتف غير متصل سيُحفظ كمحاولة حضور."
+msgstr[1] "%d انصراف منتظر من هاتف غير متصل سيُحفظ كمحاولة حضور."
+msgstr[2] "%d انصراف منتظر من هاتف غير متصل سيُحفظ كمحاولة حضور."
+msgstr[3] "%d انصراف منتظر من هاتف غير متصل سيُحفظ كمحاولة حضور."
+msgstr[4] "%d انصراف منتظر من هاتف غير متصل سيُحفظ كمحاولة حضور."
+msgstr[5] "%d انصراف منتظر من هاتف غير متصل سيُحفظ كمحاولة حضور."
+
+#. translators: %d: a number
+msgid "%d phone set up stops working offline."
+msgid_plural "%d phones set up stop working offline."
+msgstr[0] "%d هاتف مُعدّ سيتوقف عن العمل دون اتصال."
+msgstr[1] "%d هاتف مُعدّ سيتوقف عن العمل دون اتصال."
+msgstr[2] "%d هاتف مُعدّ سيتوقف عن العمل دون اتصال."
+msgstr[3] "%d هاتف مُعدّ سيتوقف عن العمل دون اتصال."
+msgstr[4] "%d هاتف مُعدّ سيتوقف عن العمل دون اتصال."
+msgstr[5] "%d هاتف مُعدّ سيتوقف عن العمل دون اتصال."
+
+#. translators: %d: a number
+msgid "%d waiting change request to HR is closed and its manager told."
+msgid_plural "%d waiting change requests to HR are closed and their managers told."
+msgstr[0] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
+msgstr[1] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
+msgstr[2] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
+msgstr[3] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
+msgstr[4] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
+msgstr[5] "%d طلب تغيير منتظر للموارد البشرية سيُغلق ويُبلَّغ مديره."
+
+msgid "Warning:"
+msgstr "تحذير:"
+
+msgid "when the plugin is deleted, every Workforce One table, setting, role and Kiosk key is deleted with it: attendance, leave, payroll, everything. This cannot be undone. Keep a backup."
+msgstr "عند حذف الإضافة يُحذف معها كل جداول Workforce One وإعداداته وأدواره ومفاتيح الكشك: الحضور والإجازات والمرتبات وكل شيء. لا يمكن التراجع عن ذلك. احتفظ بنسخة احتياطية."
+
+msgid "I understand: turning this on deletes everything with the plugin, and it cannot be brought back."
+msgstr "أفهم أن تفعيل هذا يحذف كل شيء مع الإضافة، ولا يمكن استرجاعه."
+
+msgid "Delete all data when the plugin is deleted?"
+msgstr "حذف كل البيانات عند حذف الإضافة؟"
+
+msgid "Yes, turn it on"
+msgstr "نعم، فعّله"
+
+msgid "When the plugin is deleted, every Workforce One table, setting, role and Kiosk key (attendance, leave, payroll: everything) is deleted with it. This cannot be undone. Confirm that you understand to turn it on. Nothing was saved."
+msgstr "عند حذف الإضافة يُحذف معها كل جداول Workforce One وإعداداته وأدواره ومفاتيح الكشك (الحضور والإجازات والمرتبات: كل شيء). لا يمكن التراجع عن ذلك. أكّد أنك تفهم ذلك لتفعيله. لم يُحفظ شيء."

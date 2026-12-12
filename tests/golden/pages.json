@@ -56,6 +56,14 @@
     },
     {
       "user": "admin",
+      "url": "/wp-admin/admin.php?page=ews31-features",
+      "options": {
+        "ews_feature_features_tabs": 1
+      },
+      "expect": "Feature Configuration"
+    },
+    {
+      "user": "admin",
       "url": "/wp-admin/admin.php?page=ews31-time-report&start={d0}&end={d4}"
     },
     {
@@ -812,6 +820,10 @@
     [
       "((?:min|value)=\")\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d\"",
       "\\1NOW\""
+    ],
+    [
+      "(?s)<div class=\"notice notice-info wfo-layout-offer\">.*?</form></div>",
+      ""
     ]
   ]
 }

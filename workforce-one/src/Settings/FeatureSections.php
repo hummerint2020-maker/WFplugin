@@ -20,7 +20,69 @@ final class FeatureSections
     public const CAPS = ['settings', 'admin', 'week_lock', 'network'];
 
     /** Fields every post carries besides the section's own. */
-    public const FORM = ['_wpnonce', '_wp_http_referer', 'action', 'section', 'format', 'confirm_dependents'];
+    public const FORM = ['_wpnonce', '_wp_http_referer', 'action', 'section', 'format', 'confirm_dependents', 'rev'];
+
+    /** The classic page's hidden "*_present" fields at the top of its form (templates/admin/features.php); each belongs to one section. */
+    public const PAGE_HIDDEN = ['corrections_present', 'daily_workers_present', 'office_minimum_present', 'week_lock_present', 'attendance_cards_present',
+        'leave_type_present', 'att_page_cards_present', 'evidence_present', 'offline_present', 'org_present', 'my_approvals_present', 'app_api_present',
+        'substitutes_present', 'advances_present', 'hr_letters_present', 'health_present', 'system_messages_present', 'skeleton_present'];
+
+    /**
+     * A refused save's section and the fields to mark (3.31.185: the page marks them in red). [] fields: nothing on the page to mark.
+     * Every code FeatureSettings::errorMessage knows is here (unit test).
+     */
+    public const ERROR_FIELDS = [
+        'om_min' => ['office_minimum', ['om_min']], 'om_day' => ['office_minimum', ['om_days']], 'om_team' => ['office_minimum', ['om_teams']],
+        'om_statuses' => ['office_minimum', ['om_statuses']], 'om_time' => ['office_minimum', ['om_reminder_time']],
+        'om_mgr_min' => ['office_minimum', ['om_mgr_min']], 'om_mgr_day' => ['office_minimum', ['om_mgr_days']], 'om_dept' => ['office_minimum', []],
+        'wl_day' => ['week_lock', ['wl_cutoff_day']], 'wl_time' => ['week_lock', ['wl_cutoff_time']],
+        'sc_reason_min' => ['schedule_change', ['sc_reason_min']], 'sc_max_days' => ['schedule_change', ['sc_max_days']],
+        'sc_past_days' => ['schedule_change', ['sc_past_days']], 'sc_expire_days' => ['schedule_change', ['sc_expire_days']],
+        'sc_statuses' => ['schedule_change', ['sc_statuses']], 'sc_my_approvals' => ['schedule_change', ['sc_enabled']],
+        'occ_bad_key' => ['occasions', ['occ_active']], 'occ_bad_mode' => ['occasions', ['occ_mode']], 'occ_bad_date' => ['occasions', ['occ_until', 'occ_founded']],
+        'occ_until_past' => ['occasions', ['occ_until']], 'occ_founded_future' => ['occasions', ['occ_founded']], 'occ_text_long' => ['occasions', ['occ_text']],
+        'sp_days' => ['schedule_planner', ['sp_office_days']], 'sp_key' => ['schedule_planner', ['sp_gemini_key']], 'sp_sodium' => ['schedule_planner', ['sp_gemini_key']],
+        'ai_provider' => ['ai_reports', ['ai_report_provider']], 'ai_groq_key' => ['ai_reports', ['ai_groq_key']], 'ai_groq_storage' => ['ai_reports', ['ai_groq_key']],
+        'ai_groq_required' => ['ai_reports', ['ai_groq_key']], 'ai_limits' => ['ai_reports', ['ai_per_user_day', 'ai_site_day']], 'ai_hour' => ['ai_reports', ['ai_summary_hour']],
+        'lf_months' => ['leave_files', ['lf_months']], 'lf_exposed' => ['leave_files', ['leave_files_enabled']], 'lf_table' => ['leave_files', []],
+        'offline_mode_needs' => ['offline_mode', ['offline_mode_enabled']], 'offline_mode_table' => ['offline_mode', []],
+        'offline_mode_numbers' => ['offline_mode', ['offline_mode_delay', 'offline_mode_cap']],
+        'wa_key' => ['whatsapp', ['wa_key']], 'wa_storage' => ['whatsapp', ['wa_key']], 'wa_required' => ['whatsapp', ['wa_key']], 'wa_account' => ['whatsapp', ['wa_account']],
+        'wa_key_refused' => ['whatsapp', ['wa_key']], 'wa_scope' => ['whatsapp', ['wa_key']], 'wa_not_active' => ['whatsapp', ['wa_account']],
+        'wa_unreachable' => ['whatsapp', []], 'wa_no_number' => ['whatsapp', []], 'wa_table' => ['whatsapp', []],
+        'wa_approve_needs_wa' => ['whatsapp', ['wa_approve_leave']], 'wa_approve_limits' => ['whatsapp', ['wa_approve_max_days', 'wa_approve_daily', 'wa_approve_hours']],
+        'wa_limits' => ['whatsapp', ['wa_person_daily', 'wa_person_hourly', 'wa_site_daily', 'wa_site_per_minute', 'wa_warmup_days', 'wa_warmup_daily', 'wa_notify_ttl_hours', 'wa_alert_failed_daily']],
+        'wa_quiet' => ['whatsapp', ['wa_quiet_from', 'wa_quiet_until']],
+        'early_leave_monthly' => ['early_leave', ['early_leave_monthly']],
+        'nonce' => ['', []], 'section_unknown' => ['', []], 'section_forbidden' => ['', []], 'section_missing' => ['', []], 'section_confirm' => ['', []],
+        'section_offline_admin' => ['', []], 'section_stale' => ['', []], 'uninstall_confirm' => ['uninstall', ['delete_data_confirm']],
+    ];
+
+    /**
+     * Words the page's search finds a card by, besides its own text (3.31.185): its Arabic name and common words in both languages
+     * (about 15 cards are English only, so in Arabic they are found by these).
+     */
+    public const SEARCH = [
+        'tasks' => 'المهام مهمة تاسك tasks to-do', 'corrections' => 'تصحيح الحضور تصحيح نسيت البصمة corrections fix sign in out',
+        'attendance_cards' => 'كروت الحضور attendance cards', 'leave_type' => 'نوع الإجازة الإجازات leave type',
+        'att_page_cards' => 'كروت صفحة الحضور attendance page cards', 'my_approvals' => 'موافقاتي طلباتي الموافقات الإجازات my approvals my requests leave return holidays',
+        'hub_reports' => 'تقارير مركز الطلبات hub reports', 'advances' => 'السلف سلفة مرتب advances salary loan',
+        'hr_letters' => 'خطابات HR خطاب شهادة letters certificate', 'occasions' => 'المناسبات عيد ميلاد تورتة occasions birthday cake founding',
+        'app_api' => 'واجهة التطبيق API التطبيق app api refresh', 'health' => 'صحة النظام الأداء system health performance',
+        'skeleton' => 'تحميل الصفحات هيكل skeleton loading', 'system_messages' => 'رسائل النظام system messages',
+        'substitutes' => 'البدلاء بديل substitutes replacement', 'signin_attempts' => 'محاولات الحضور المرفوضة دليل refused sign in attempts evidence offline',
+        'office_minimum' => 'الحد الأدنى للمكتب المكتب أقسام office minimum departments managers', 'ai_reports' => 'الذكاء الاصطناعي التقارير جيميني جروك ai reports gemini groq',
+        'leave_files' => 'مرفقات الإجازات ملفات طبية leave attachments files medical', 'whatsapp' => 'واتساب واتس رسائل whatsapp messages notifications',
+        'schedule_planner' => 'مخطط الجدول تخطيط الجدول جيميني schedule planner gemini', 'week_lock' => 'قفل الأسبوع قفل week lock cutoff',
+        'schedule_change' => 'طلبات تغيير الجدول تغيير الجدول schedule change requests hr', 'daily_workers' => 'العمالة اليومية يومية daily workers',
+        'presence' => 'طبقة التواجد التواجد QR كيو ار presence qr verification', 'breaks' => 'البريكات بريك استراحة breaks',
+        'early_leave' => 'الانصراف المبكر انصراف بدري early leave', 'face' => 'التحقق بالوش الوش الوجه بصمة الوجه face verification photo',
+        'offline_screen' => 'شاشة مفيش نت بدون نت أوف لاين offline screen no internet', 'offline_mode' => 'وضع الأوف لاين أوفلاين بدون نت offline mode',
+        'org_chart' => 'الهيكل التنظيمي المديرين organization chart org', 'splash' => 'شاشة البداية سبلاش splash screen pwa logo',
+        'recognition' => 'التقدير والشكر شكر تقدير recognition kudos', 'branches' => 'الفروع فرع branches locations',
+        'overtime' => 'الأوفرتايم الوقت الإضافي overtime', 'confirm' => 'رسائل التأكيد تأكيد confirmation dialogs',
+        'privacy' => 'الخصوصية الاحتفاظ بالبيانات الموقع privacy data retention location', 'uninstall' => 'مسح كل البيانات حذف البلجن delete all data uninstall',
+    ];
 
     /** Field-name prefixes owned by one section (WhatsApp's limits are named after WhatsAppSettings::BOUNDS). */
     public const PREFIXES = ['wa_' => 'whatsapp'];
@@ -164,8 +226,12 @@ final class FeatureSections
         'confirm' => ['card' => 'ews-confirm', 'tab' => 'app', 'label' => 'Confirmation Dialogs', 'fields' => ['confirm_global', 'confirm_actions'], 'required' => [],
             'options' => ['ews_confirm_global', 'ews_confirmation_actions']],
         'privacy' => ['card' => 'ews-privacy', 'tab' => 'reports', 'label' => 'Privacy & Data Retention',
-            'fields' => ['location_retention_days', 'face_delete_inactive', 'delete_data_on_uninstall'], 'required' => ['location_retention_days'],
-            'options' => ['ews_location_retention_days', 'ews_face_delete_inactive', 'ews_delete_data_on_uninstall']],
+            'fields' => ['location_retention_days', 'face_delete_inactive'], 'required' => ['location_retention_days'],
+            'options' => ['ews_location_retention_days', 'ews_face_delete_inactive']],
+        // Its own card for a site administrator (owner, 2026-12-11, 3.31.185); the classic page keeps it inside Privacy (its full post).
+        'uninstall' => ['card' => 'ews-uninstall', 'tab' => 'reports', 'label' => 'Delete all data when the plugin is deleted', 'cap' => 'admin',
+            'fields' => ['uninstall_present', 'delete_data_on_uninstall', 'delete_data_confirm'], 'required' => ['uninstall_present'],
+            'options' => ['ews_delete_data_on_uninstall'], 'audited' => ['ews_delete_data_on_uninstall']],
     ];
 
     /** @return array<string,array<string,mixed>> every section, with its defaults filled in */
@@ -179,6 +245,33 @@ final class FeatureSections
         $out['offline_screen']['required'] = array_merge($out['offline_screen']['required'], array_map(function ($k) { return 'offline_texts[' . $k . ']'; }, array_keys(OfflineScreen::TEXTS)));
         $out['face']['required'] = array_map(function ($k) { return 'face_signin_settings[' . $k . ']'; }, array_merge(array_keys(FeatureSettings::FACE_FIELDS), ['detector_input_size']));
         $out['splash']['required'] = array_map(function ($k) { return 'pwa_splash[' . $k . ']'; }, array_values(array_diff(array_keys(FeatureSettings::SPLASH_DEFAULTS), ['enabled'])));
+        return $out;
+    }
+
+    /**
+     * A refused save's section and fields to mark.
+     * @return array{section:string,fields:list<string>}
+     */
+    public static function errorFields(string $code): array
+    {
+        $e = self::ERROR_FIELDS[$code] ?? ['', []];
+        return ['section' => $e[0], 'fields' => $e[1]];
+    }
+
+    /**
+     * Each tab's sections on, sections with a switch, and whether one needs attention (the summary on top, 3.31.185).
+     * @param array<string,array{on:?bool,attention:list<mixed>}> $states section => state (on null: no switch, not counted)
+     * @return array<string,array{on:int,total:int,attention:bool}>
+     */
+    public static function tabCounts(array $states): array
+    {
+        $out = array_fill_keys(array_keys(self::TABS), ['on' => 0, 'total' => 0, 'attention' => false]);
+        foreach (self::all() as $k => $s) {
+            $st = $states[$k] ?? null;
+            if (!$st) continue;
+            if ($st['on'] !== null) { $out[$s['tab']]['total']++; if ($st['on']) $out[$s['tab']]['on']++; }
+            if (!empty($st['attention'])) $out[$s['tab']]['attention'] = true;
+        }
         return $out;
     }
 
