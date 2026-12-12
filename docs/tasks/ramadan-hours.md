@@ -132,3 +132,31 @@ daily workers.
 - **The deadline: 8 Feb 2027.**
 
 ### 6. Open questions → §10
+
+## 10. Owner's answers (cards, 2026-12-12) — binding
+- **Q3, payroll minute value:** from the **normal** shift all year (deductions and overtime pay do not get costlier in Ramadan).
+- **Q4, dates nobody reviewed:** the calculated dates apply on their own. **Seven days before**, Settings managers get an in-app
+  notification "Review the Ramadan dates", and the card shows an attention badge.
+- **Q11, auto attendance rules:** unchanged. While Ramadan is on, their page shows "Ramadan hours are on: review the rules' times".
+- **Q13, telling employees: both.**
+  - The "Ramadan hours" chip next to the times on the Sign In page, My profile and the Employee Profile.
+  - **And a notification the day before** to every employee it applies to (in the app, and on WhatsApp when it is on):
+    "From tomorrow, Ramadan hours: 9:00–15:00", with their own times.
+  - The same the day before normal hours come back.
+  - People excepted, and people whose shift has no Ramadan times, are not told.
+- **Q17, overtime pay:** confirmed. Two approved hours after the Ramadan end are paid at the normal minute value × the existing
+  overtime rate. Without an approved request they show as unapproved extra time, unpaid.
+- **Q7, edits during Ramadan:** **from today only**; past days stay as they were computed.
+- **Q2, breaks:** as configured (allowed, and their allowance is taken off the day's hours as on any day).
+- **Q6, exceptions:** by name, with a helper "add a department's people". Exceptions carry over to next year until removed.
+- **The other questions keep the design's recommendations:**
+  - Q1: each shift's grace and cutoff minutes, from the Ramadan start.
+  - Q5: moves of ±1 day.
+  - Q8: switching on or off during Ramadan counts from tomorrow; today stays as it started.
+  - Q9: company working hours get Ramadan times too.
+  - Q10: times crossing midnight are allowed, with the boundary-night handling.
+  - Q12: the Sign Out reminder time is unchanged.
+  - Q14: no special last-ten-days or Eid hours; Eid is added by hand as General Leave.
+  - Q16: WFH days get Ramadan hours like Office days.
+  - Q18: weekly caps are out of scope.
+  - Q19: the card goes in the Schedules tab.
