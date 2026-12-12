@@ -114,7 +114,7 @@ trait EWS_Leave_Admin_Trait {
         global $wpdb;$this->ensure_leave_schema();
         $table=$wpdb->prefix.'ews_leave_types';
         $id=absint($_POST['id']??0);$name=trim(sanitize_text_field(wp_unslash($_POST['name']??'')));
-        $ent=max(0,(float)($_POST['annual_entitlement']??0));$ded=!empty($_POST['deduct_balance'])?1:0;$active=!empty($_POST['active'])?1:0;
+        $ent=max(0,floatval(wp_unslash($_POST['annual_entitlement']??0)));$ded=!empty($_POST['deduct_balance'])?1:0;$active=!empty($_POST['active'])?1:0;
         // Share of a day's pay kept on this leave (Payroll); a form without the field keeps the saved value.
         $paid=isset($_POST['paid_percent'])?max(0,min(100,(int)$_POST['paid_percent'])):null;
         // Planned / unplanned and the year-end carry-over (3.31.99); a form without them keeps the saved values.
@@ -136,7 +136,7 @@ trait EWS_Leave_Admin_Trait {
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         check_admin_referer('ews_leave_balance_save');
         global $wpdb;$this->ensure_leave_schema();
-        $eid=absint($_POST['employee_id']??0);$tid=absint($_POST['leave_type_id']??0);$ent=max(0,(float)($_POST['entitlement']??0));
+        $eid=absint($_POST['employee_id']??0);$tid=absint($_POST['leave_type_id']??0);$ent=max(0,floatval(wp_unslash($_POST['entitlement']??0)));
         $y=absint($_POST['leave_year']??$this->leave_year());
         if(!in_array($y,AdminRecordRules::balanceYears($this->leave_year()),true))wp_die('Invalid leave year.');
         if(!$this->leave_active_employee($eid))wp_die('Employee not found.');

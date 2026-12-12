@@ -204,7 +204,7 @@ final class Occasions
     private static function line(string $v): string
     {
         $v = (string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $v);
-        return trim(strip_tags($v));
+        return trim(strip_tags($v)); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- a pure class that runs without WordPress (unit tests)
     }
 
     private static function length(string $v): int

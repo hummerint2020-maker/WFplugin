@@ -89,7 +89,7 @@ trait EWS_Auto_Attendance_Trait {
             if(!$this->valid_date($run_date))wp_die('Please provide a valid date.');
             $weekdays='';
         }else{
-            $run_date=null;$raw=$_POST['weekdays']??[];$days=[];
+            $run_date=null;$raw=map_deep(wp_unslash($_POST['weekdays']??[]),'absint');$days=[];
             if(is_array($raw))foreach($raw as $d){$d=absint($d);if($d>=0&&$d<=6)$days[$d]=$d;}
             if(!$days) $days=$this->working_days();
             sort($days,SORT_NUMERIC);$weekdays=implode(',',$days);

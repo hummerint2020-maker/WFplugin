@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Workforce One
  * Description: Workforce management platform for schedules, attendance, reporting and employee operations.
- * Version: 3.31.187
+ * Version: 3.31.188
  * Author: Wfoneapp.com
  * Author URI: https://wfoneapp.com
  * Text Domain: workforce-one
@@ -13,7 +13,7 @@
  * Copyright: (c) 2026 Wfoneapp.com. All rights reserved.
  */
 if (!defined('ABSPATH')) exit;
-if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.187');
+if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.188');
 // The version of the plugin's files in their addresses (?ver=) and in the app's offline cache (owner's test, 2026-11-30): the version
 // and the date of this file, so a build that keeps the version number (a test zip, a hotfix) still reaches every browser and the
 // installed app, instead of their copies of the old scripts. The version itself (the API, System Health) stays EWS_VERSION.
@@ -28,7 +28,7 @@ if (version_compare(PHP_VERSION, '7.4', '<')) {
 
 // The installed app's offline screen asks "are you back?" with ?ews_pwa=ping (3.31.182, review): answered here, while the plugins load,
 // so it never waits for the rest of WordPress (init jobs, the front page's query). The same empty answer as before.
-if (($_GET['ews_pwa'] ?? '') === 'ping' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && !is_admin() && !(defined('WP_CLI') && WP_CLI)) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a public "is the server up" check, no data
+if ('ping' === sanitize_key(wp_unslash($_GET['ews_pwa'] ?? '')) && 'GET' === sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'] ?? '')) && !is_admin() && !(defined('WP_CLI') && WP_CLI)) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a public "is the server up" check, no data
     nocache_headers();
     status_header(204);
     exit;
@@ -391,7 +391,7 @@ class EWS_Manager_V31_1 {
             add_option('ews_location_latitude','');
             add_option('ews_location_longitude','');
             add_option('ews_location_radius',200);
-            add_option('ews_feature_tasks',false,false);
+            add_option('ews_feature_tasks',false,'',false);
             // AI on reports (3.31.172): deactivating cleared the summary's hourly tick; it comes back with the plugin while the summary is on.
             if(get_option('ews_feature_ai_summary') && !wp_next_scheduled('ews_ai_summary_tick')) wp_schedule_event(time()+300,'hourly','ews_ai_summary_tick');
             ob_end_clean();

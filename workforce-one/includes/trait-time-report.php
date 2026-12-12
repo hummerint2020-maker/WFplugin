@@ -121,7 +121,7 @@ trait EWS_Time_Report_Trait {
             $pre_emp=absint($_GET['prefill_employee']??0);
             $pre_type=in_array($_GET['prefill_type']??'',['sign_in','sign_out'],true)?sanitize_key($_GET['prefill_type']):'sign_in';
             $pre_date=$this->valid_date(sanitize_text_field(wp_unslash($_GET['prefill_date']??'')))?sanitize_text_field(wp_unslash($_GET['prefill_date'])):$start;
-            $pre_at=preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',(string)($_GET['prefill_at']??''))?str_replace('T',' ',(string)$_GET['prefill_at']):$pre_date.' 09:00';
+            $pre_at=sanitize_text_field(wp_unslash($_GET['prefill_at']??''));$pre_at=preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$pre_at)?str_replace('T',' ',$pre_at):$pre_date.' 09:00';
             if($pre_emp && !$this->time_report_may_manage($pre_emp))$pre_emp=0;
             $form=[
                 'id'=>$edit?(int)$edit->id:0,'employee_id'=>$edit?(int)$edit->employee_id:$pre_emp,
@@ -135,7 +135,7 @@ trait EWS_Time_Report_Trait {
             'start'=>$start,'end'=>$end,'records'=>$records,'form'=>$form,'search'=>$search,'paged'=>$paged,'pages'=>$pages,'total'=>$total,
             'employees'=>$report->employees($form&&$form['employee_id']?(int)$form['employee_id']:0,$scope),
             'event_types'=>ManualRecordRules::EVENT_TYPES,
-            'saved'=>($_GET['time_notice']??'')==='saved',
+            'saved'=>'saved'===sanitize_key(wp_unslash($_GET['time_notice']??'')),
             'reset'=>isset($_GET['time_reset'])?[absint($_GET['time_reset']),absint($_GET['break_reset']??0)]:null,
             'error'=>$error!==''?ManualRecordRules::errorMessage($error):null,
             'page_url'=>admin_url('admin.php?page=ews31-time-report'),

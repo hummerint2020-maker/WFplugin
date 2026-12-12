@@ -78,7 +78,7 @@ trait EWS_Achievements_Admin_Trait {
         [$v,$error]=ManualGrant::check([
             'name'=>sanitize_text_field(wp_unslash($_POST['achievement_name']??'')),
             'description'=>sanitize_textarea_field(wp_unslash($_POST['achievement_description']??'')),
-            'icon'=>(string)wp_unslash($_POST['achievement_icon']??''),
+            'icon'=>(string)wp_unslash($_POST['achievement_icon']??''), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by ManualGrant::check()
             'style'=>sanitize_key($_POST['badge_style']??''),
             'employee_found'=>$employee_id&&(bool)$this->people_active_id($employee_id),
             'enabled'=>$this->achievements_enabled(),

@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.31.188
+### Plugin Check, batch 1: input and the Time page's notes (owner, 2026-12-12)
+No change to what anyone sees or saves, apart from the first point.
+
+- **The Time page's notes** ("Sign In recorded", "You are outside your work location", break notes) are now signed in the link
+  that shows them (`ews_note_sig`). A link someone makes up with their own text shows nothing; the plugin's own redirects show the
+  same notes as before. The template no longer reads the address itself.
+- **Request values are unslashed and sanitized where they are read** (`wp_unslash` + `sanitize_key` / `sanitize_text_field` /
+  `absint` / `map_deep`), across the admin and app handlers. Values that go on to the plugin's own validators, passwords, uploads
+  and JSON keep their exact text and say why on the line.
+  The no-JavaScript Attendance grid now unslashes its notes, so an apostrophe is saved as `'` rather than `\'`.
+- Swap requests: the `LIKE 'WAITING%'` query is prepared with `esc_like()`; the SQL sent is the same.
+- `ews_feature_tasks` is added with autoload off; `src/Platform/Services.php` exits when loaded directly; System Health's hourly slot uses
+  `wp_rand()` (its sampling roll keeps `mt_rand()`: it runs before WordPress defines `wp_rand()`).
+- Plugin Check: the batch-1 findings go from 189 to 0 (InputNotSanitized 109, MissingUnslash 55, InputNotValidated 5, LIKE 1,
+  add_option 1, strip_tags 10, parse_url 5, mt_rand 2, direct file access 1). The pure `src/` classes keep `strip_tags()` and
+  `parse_url()`, since they run without WordPress in the unit tests, and say so on the line.
+
 ## 3.31.187
 ### Plugin Check, batch 2: dates, PDF text without mbstring, a diagnostic log (owner, 2026-12-12; Plugin Check report items 12, 13, 20)
 **Nothing changes in what the plugin shows, counts or saves** (Golden compares every page and write with 3.31.186).

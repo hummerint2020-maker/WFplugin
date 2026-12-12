@@ -53,8 +53,8 @@ trait EWS_Schedule_Config_Trait {
         $start=sanitize_text_field(wp_unslash($_POST['work_start']??''));
         $end=sanitize_text_field(wp_unslash($_POST['work_end']??''));
         $overnight=!empty($_POST['allow_overnight_shift']);
-        $grace=ConfigRules::graceMinutes($_POST['grace_period']??10);
-        $absent=isset($_POST['absent_after'])?ConfigRules::absentAfterMinutes($_POST['absent_after']):null;
+        $grace=ConfigRules::graceMinutes(sanitize_text_field(wp_unslash($_POST['grace_period']??10)));
+        $absent=isset($_POST['absent_after'])?ConfigRules::absentAfterMinutes(sanitize_text_field(wp_unslash($_POST['absent_after']))):null;
         // Every check first, so a refused change saves nothing (3.31.116: grace and overnight were saved before the day was checked).
         if($error=ConfigRules::hoursError($start,$end,$overnight))$this->schedule_config_redirect(['schedule_error'=>$error]);
         $ramadan=$this->ramadan_times_posted([0]);
@@ -87,7 +87,7 @@ trait EWS_Schedule_Config_Trait {
 
     public function working_days_save_handler(){
         $this->schedule_config_guard('ews_working_days_save');
-        $days=ConfigRules::workingDays($_POST['working_days']??[]);
+        $days=ConfigRules::workingDays(map_deep(wp_unslash($_POST['working_days']??[]),'sanitize_text_field'));
         if(!$days)$this->schedule_config_redirect(['schedule_error'=>'days_empty']);
         update_option('ews_working_days',$days,false);
         $this->audit('working_days_update','settings',0,implode(',',$days));
@@ -101,7 +101,7 @@ trait EWS_Schedule_Config_Trait {
         $before=$this->shifts();
         $stored=array_map(function($s){return (int)$s['id'];},$before);
         $highest=max(array_merge([(int)$this->option('ews_shifts_highest_id')],$stored));
-        [$clean,$error]=ConfigRules::shifts(wp_unslash($_POST['shifts']??[]),wp_unslash($_POST['new_shift']??[]),$highest);
+        [$clean,$error]=ConfigRules::shifts(wp_unslash($_POST['shifts']??[]),wp_unslash($_POST['new_shift']??[]),$highest); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ConfigRules::shifts() validates each field
         if($error)$this->schedule_config_redirect(['schedule_error'=>$error]);
         foreach($clean as &$shift)$shift['name']=sanitize_text_field($shift['name']);
         unset($shift);
@@ -134,7 +134,7 @@ trait EWS_Schedule_Config_Trait {
         $this->schedule_config_guard('ews_schedule_config_save');
         global $wpdb;
         $used=array_map('strval',(array)$wpdb->get_col("SELECT DISTINCT status FROM {$this->schedule}"));
-        $posted=wp_unslash($_POST['types']??[]);
+        $posted=wp_unslash($_POST['types']??[]); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each type is validated below
         if(is_array($posted))foreach($posted as $k=>$row)if(is_array($row))foreach(['name','icon'] as $f)if(isset($row[$f]))$posted[$k][$f]=sanitize_text_field($row[$f]);
         [$clean,$error]=ConfigRules::types($posted,array_values($this->schedule_types_config(false)),$used);
         if($error)$this->schedule_config_redirect(['schedule_error'=>$error]);
@@ -146,7 +146,7 @@ trait EWS_Schedule_Config_Trait {
 
     public function general_leave_save(){
         $this->schedule_config_guard('ews_general_leave_save');
-        $date=$this->normalize_date($_POST['event_date']??'');
+        $date=$this->normalize_date(sanitize_text_field(wp_unslash($_POST['event_date']??'')));
         $title=trim(sanitize_text_field(wp_unslash($_POST['title']??'')));
         if(!$date||$title==='')$this->schedule_config_redirect(['schedule_error'=>'holiday_invalid']);
         global $wpdb;

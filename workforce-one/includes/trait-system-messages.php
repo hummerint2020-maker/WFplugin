@@ -77,11 +77,11 @@ trait EWS_System_Messages_Trait {
         $q=sanitize_text_field(wp_unslash($_GET['q']??''));
         $edited=!empty($_GET['edited']);
         $page=max(1,absint($_GET['paged']??1));
-        $edit_hash=preg_replace('/[^a-f0-9]/','',(string)($_GET['edit']??''));
+        $edit_hash=preg_replace('/[^a-f0-9]/','',sanitize_text_field(wp_unslash($_GET['edit']??'')));
         $done=sanitize_key($_GET['sm_done']??'');
         $error=sanitize_key($_GET['sm_error']??'');
         // What was typed, shown again only inside the textarea (esc_textarea): kept as typed, so %1$d or a tag stay visible to fix.
-        $draft=isset($_GET['sm_draft'])?substr((string)preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/','',wp_check_invalid_utf8((string)wp_unslash($_GET['sm_draft']))),0,2000):null;
+        $draft=isset($_GET['sm_draft'])?substr((string)preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/','',wp_check_invalid_utf8((string)wp_unslash($_GET['sm_draft']))),0,2000):null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a message text kept as written (escaped when shown); control characters removed
         $count=absint($_GET['sm_count']??0);
         // phpcs:enable
         $catalog=$this->services()->messageCatalog();
@@ -131,19 +131,19 @@ trait EWS_System_Messages_Trait {
     public function system_messages_save(){
         $this->system_messages_guard('ews_messages_save');
         $back=$this->system_messages_posted_filters();
-        $hash=preg_replace('/[^a-f0-9]/','',(string)($_POST['hash']??''));
+        $hash=preg_replace('/[^a-f0-9]/','',sanitize_text_field(wp_unslash($_POST['hash']??'')));
         $catalog=$this->services()->messageCatalog();
         $key=$catalog->byHash($hash);
         if($key===null){wp_safe_redirect($this->system_messages_url($back+['sm_error'=>'unknown']));exit;}
         // The text the form showed, to refuse a save over someone else's: kept exactly (it may hold tags), compared only.
-        $expected=str_replace("\r\n","\n",(string)wp_unslash($_POST['expected']??''));
+        $expected=str_replace("\r\n","\n",(string)wp_unslash($_POST['expected']??'')); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared with the stored text
         if(!empty($_POST['reset'])){
             $n=$this->services()->messages()->reset($back['lang'],'one',$key,$catalog);
             wp_safe_redirect($this->system_messages_url($back+['sm_done'=>$n?'reset':'none']));exit;
         }
         // Taken as typed: MessageRules::check() refuses any tag the original does not have, any < or >, and makes quotes typographic
         // (sanitize_textarea_field() would drop the original's own tags and %-sequences such as %1$s… in some texts).
-        $text=(string)preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/','',wp_check_invalid_utf8(str_replace("\r\n","\n",(string)wp_unslash($_POST['text']??''))));
+        $text=(string)preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/','',wp_check_invalid_utf8(str_replace("\r\n","\n",(string)wp_unslash($_POST['text']??'')))); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a message text kept as written (escaped when shown); control characters removed
         $r=$this->services()->messages()->save($back['lang'],$key,$text,$expected,$catalog);
         if($r['code']==='' || $r['code']==='reset'){
             wp_safe_redirect($this->system_messages_url($back+['sm_done'=>$r['code']===''?'saved':'reset']));exit;
@@ -161,7 +161,7 @@ trait EWS_System_Messages_Trait {
         $catalog=$this->services()->messageCatalog();
         if($scope==='one_review'){
             // One saved text that no longer applies (its language is the one it was saved in).
-            $hash=preg_replace('/[^a-f0-9]/','',(string)($_POST['hash']??''));
+            $hash=preg_replace('/[^a-f0-9]/','',sanitize_text_field(wp_unslash($_POST['hash']??'')));
             $lang=$this->system_messages_lang(sanitize_key($_POST['review_lang']??''));
             $n=0;
             foreach($catalog->needsReview($this->services()->messages()->all()) as $r){

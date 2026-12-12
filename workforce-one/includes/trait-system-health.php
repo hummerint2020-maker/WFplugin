@@ -172,11 +172,11 @@ trait EWS_System_Health_Trait {
             'split'=>$schema===HealthSettings::SCHEMA,'ext_calls'=>0,'ext_us'=>0,'http'=>[]];
         // Sample: the share chosen; always a heavy operation asked by a signed-in person, and every cron request (queries are written
         // only for a plugin job that ran). Never because of what an anonymous request asks for.
-        $script=isset($_SERVER['SCRIPT_NAME'])?basename((string)$_SERVER['SCRIPT_NAME']):'';
+        $script=isset($_SERVER['SCRIPT_NAME'])?basename(sanitize_text_field(wp_unslash($_SERVER['SCRIPT_NAME']))):'';
         $action=$script==='admin-post.php' && isset($_REQUEST['action'])?sanitize_key(wp_unslash($_REQUEST['action'])):'';   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only names the request
         $signed_in=defined('LOGGED_IN_COOKIE') && isset($_COOKIE[LOGGED_IN_COOKIE]);
         $always=wp_doing_cron() || ($signed_in && $action!=='' && Routes::alwaysSampled('post:'.$action));
-        if($always || mt_rand(1,10000)<=$rate*100){
+        if($always || mt_rand(1,10000)<=$rate*100){   // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_mt_rand -- runs while the plugins load, before WordPress defines the pluggable wp_rand()
             if(!defined('SAVEQUERIES')){define('SAVEQUERIES',true);$this->health['sampled']=true;$this->health['own_sq']=true;}
             elseif(SAVEQUERIES)$this->health['sampled']=true;   // the site already records them: only read
         }
@@ -306,7 +306,7 @@ trait EWS_System_Health_Trait {
     /** The classified name of this request (docs/tasks/system-health.md §2.5). */
     private function health_route(){
         if(wp_doing_cron())return 'cron:other';
-        $script=isset($_SERVER['SCRIPT_NAME'])?basename((string)$_SERVER['SCRIPT_NAME']):'';
+        $script=isset($_SERVER['SCRIPT_NAME'])?basename(sanitize_text_field(wp_unslash($_SERVER['SCRIPT_NAME']))):'';
         $f=['script'=>$script,'is_admin'=>is_admin()];
         if(!empty($this->health['rest']))$f+=['rest_route'=>$this->health['rest']['route'],'rest_method'=>$this->health['rest']['method']];
         if($script==='admin-post.php'){
@@ -415,7 +415,7 @@ trait EWS_System_Health_Trait {
         $inc=['n'=>1,'sampled'=>$sampled?1:0,'failed'=>$failed?1:0,'fatal'=>$fatal?1:0,'ms_sum'=>max(0,$ms),'b'.Stats::bucket(max(0,$ms))=>1,'q_sum'=>$nq,'pq_sum'=>$pq,'pq_us_sum'=>$pq_us,'pq_n'=>$sampled?1:0,'mem_sum'=>$mem,'mem_n'=>1,'err'=>$errors];
         if($split && !empty($this->health['split']))$inc+=$this->health_split_inc($route,max(0,$ms),$split);
         $max=['ms_max'=>max(0,$ms),'q_max'=>$nq,'mem_max'=>$mem,'mem_pct_max'=>$mem_pct];
-        $this->health_upsert($this->health_tables()['hourly'],['route'=>substr($route,0,120),'hour'=>$hour,'slot'=>mt_rand(0,3),'version'=>substr((string)EWS_VERSION,0,20)],$inc,$max,['last_at'=>gmdate('Y-m-d H:i:s')]);
+        $this->health_upsert($this->health_tables()['hourly'],['route'=>substr($route,0,120),'hour'=>$hour,'slot'=>wp_rand(0,3),'version'=>substr((string)EWS_VERSION,0,20)],$inc,$max,['last_at'=>gmdate('Y-m-d H:i:s')]);
     }
 
     /**
@@ -890,11 +890,11 @@ trait EWS_System_Health_Trait {
         $tab=sanitize_key($_GET['tab']??'overview');
         if(!in_array($tab,['overview','route','jobs','queries','errors','settings'],true))$tab='overview';
         if($tab==='route' && !isset($_GET['route']))$tab='overview';   // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $days=in_array((int)($_GET['days']??7),[1,7,30,90],true)?(int)($_GET['days']??7):7;
+        $days=intval(wp_unslash($_GET['days']??7));if(!in_array($days,[1,7,30,90],true))$days=7;
         $areas=['','wp-admin','App','Actions','API','Jobs','Other'];
-        $area=isset($_GET['area']) && in_array((string)wp_unslash($_GET['area']),$areas,true)?(string)wp_unslash($_GET['area']):'';
+        $area=sanitize_text_field(wp_unslash($_GET['area']??''));if(!in_array($area,$areas,true))$area='';
         $sort=sanitize_key($_GET['sort']??'cost');
-        $route=isset($_GET['route'])?preg_replace('/[^A-Za-z0-9_:\-\/{} .]/','',(string)wp_unslash($_GET['route'])):'';
+        $route=isset($_GET['route'])?preg_replace('/[^A-Za-z0-9_:\-\/{} .]/','',(string)wp_unslash($_GET['route'])):''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only route characters are kept
         $done=sanitize_key($_GET['health_done']??'');
         // phpcs:enable
         $vars=['on'=>$on,'tab'=>$tab,'days'=>$days,'area'=>$area,'areas'=>$areas,'sort'=>$sort,'route'=>$route,'base'=>admin_url('admin.php?page=ews31-system-health'),'features_url'=>admin_url('admin.php?page=ews31-features#ews-system-health'),
