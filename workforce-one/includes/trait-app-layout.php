@@ -16,10 +16,12 @@ trait EWS_App_Layout_Trait {
     private $app_header_greeting=null;
 
     public function app(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         // A daily worker's own page (mobile + PIN, no WordPress account): open without logging in.
         if(sanitize_key($_GET['ews_view']??'')==='worker')return $this->dw_worker_page();
         if(!is_user_logged_in())return $this->login_page();
         return $this->render_app_view(sanitize_key($_GET['ews_view']??'dashboard'));
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function app_forced_view($view){
@@ -48,6 +50,7 @@ trait EWS_App_Layout_Trait {
     }
 
     private function render_app_view($view){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         // A swap notification opened after the swap moved on, or the answer to the last swap waiting (3.31.124):
         // My approvals says so instead of the Dashboard.
         // The My approvals page reads every card in full, so the permission check below builds them once, in full, not light then full (3.31.148).
@@ -87,6 +90,7 @@ trait EWS_App_Layout_Trait {
         $titles=['pay'=>__('My Pay','workforce-one'),'dashboard'=>__('Dashboard','workforce-one'),'schedule'=>__('Schedule','workforce-one'),'time'=>__('Time','workforce-one'),'attendance'=>__('Attendance','workforce-one'),'employees'=>__('Employees','workforce-one'),'reports'=>__('Reports','workforce-one'),'attendance-insights'=>__('Attendance Insights','workforce-one'),'vacation'=>__('Leave','workforce-one'),'overtime'=>__('Overtime','workforce-one'),'corrections'=>__('Corrections','workforce-one'),'sites'=>__('My sites','workforce-one'),'payout'=>__('Payout','workforce-one'),'tasks'=>__('Tasks','workforce-one'),'notifications'=>__('Notifications','workforce-one'),'profile'=>__('My Profile','workforce-one'),'people'=>__('People','workforce-one'),'employee'=>__('Employee Profile','workforce-one'),'presence'=>__('Presence Verification','workforce-one'),'polls'=>__('Polls','workforce-one'),'team'=>__('My team','workforce-one'),'approvals'=>__('My approvals','workforce-one'),'requests'=>__('My requests','workforce-one')];
         // A colleague's profile belongs to People in the menu.
         return $this->layout($titles[$view]??ucwords(str_replace('-',' ',$view)),$content,$view==='employee'?'people':$view);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Menu items from View Navigation, limited to the views this user may open. */
@@ -181,6 +185,7 @@ trait EWS_App_Layout_Trait {
     }
 
     public function login_page(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- the sign-in page: the query values only pick the message shown and the validated return address
         wp_enqueue_style('workforce-one'); // already enqueued on the app page; needed for [employee_login] elsewhere
         $this->enqueue_login_assets();
         $cfg=$this->appearance();
@@ -218,6 +223,7 @@ trait EWS_App_Layout_Trait {
             'error'=>!isset($_GET['login_error'])?'':($_GET['login_error']==='empty'?__('Please enter your username and password.','workforce-one'):__('The username or password is incorrect. Please try again.','workforce-one')),
             'message'=>isset($_GET['loggedout'])?__('You have been logged out successfully.','workforce-one'):'',
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**

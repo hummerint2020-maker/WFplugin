@@ -387,6 +387,7 @@ trait EWS_Shift_History_Trait {
 
     /** For the Employee Profile: the periods, newest first, ready to show. @return array<string,mixed> */
     private function shift_history_view($employee_id){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $names=[0=>__('Company working hours','workforce-one')];
         foreach($this->shifts() as $s)$names[(int)$s['id']]=$s['name'];
         $today=current_time('Y-m-d');$rows=[];
@@ -405,6 +406,7 @@ trait EWS_Shift_History_Trait {
             'busy'=>__('This employee\'s shift is being saved by someone else. Try again in a moment.','workforce-one')];
         return ['rows'=>$rows,'shifts'=>$names,'today'=>$today,'can_past'=>$this->can('ews_manage_settings'),
             'notice'=>$done!==''?['type'=>'success','text'=>$done==='removed'?__('The upcoming change was removed.','workforce-one'):__('Shift saved.','workforce-one')]:($error!==''?['type'=>'error','text'=>$msg[$error]??$msg['date']]:null)];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** For the employee's own profile: an upcoming shift change ("From 1 Nov: Evening"), or null. */

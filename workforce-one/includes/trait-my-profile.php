@@ -37,6 +37,7 @@ trait EWS_My_Profile_Trait {
     }
 
     private function my_profile_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         global $wpdb;
         $emp=$this->current_employee();
         if(!$emp)return $this->ews_empty_state('Profile unavailable','Your Workforce One employee account is not linked to this login.');
@@ -107,5 +108,6 @@ trait EWS_My_Profile_Trait {
             'password_updated'=>sanitize_key($_GET['password_updated']??''),'password_error'=>sanitize_key($_GET['password_error']??''),
             'urls'=>['schedule'=>$this->app_view_url('schedule'),'vacation'=>$this->app_view_url($this->leave_page_view()),'time'=>$this->app_view_url('time')],
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

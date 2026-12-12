@@ -12,6 +12,7 @@ use WorkforceOne\Leave\Balance;
 trait EWS_Employee_Profile_Trait {
 
     public function admin_employee_profile(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_employees'))wp_die('Access denied');
         global $wpdb;
         $employee_id=absint($_GET['employee_id']??0);
@@ -102,5 +103,6 @@ trait EWS_Employee_Profile_Trait {
             'planner'=>$this->sp_profile_view($employee_id),   // schedule planner (3.31.170): null when off
             'shift_history'=>$this->shift_history_view($employee_id),'can_change_shift'=>$this->can('ews_manage_employees'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

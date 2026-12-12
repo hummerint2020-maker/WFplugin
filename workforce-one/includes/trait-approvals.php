@@ -602,6 +602,7 @@ trait EWS_Approvals_Trait {
 
     /** wp-admin → Approval Workflows: the mode and approvers of each workflow in use, and supervisors. */
     public function admin_approval_workflows(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!current_user_can('manage_options'))wp_die('Access denied');
         global $wpdb;$t=$this->approval_tables();$this->ensure_approval_schema();
         $employees=(array)$this->people_active_list();
@@ -640,6 +641,7 @@ trait EWS_Approvals_Trait {
         $this->print_template('admin/approvals',['cards'=>$cards,'not_in_use'=>\WorkforceOne\Approvals\Workflows::NOT_IN_USE,'mode_labels'=>\WorkforceOne\Approvals\Workflows::MODES,
             'employees'=>$employees,'listed'=>$listed,'search'=>$sup_search,'paged'=>$sup_paged,'pages'=>$sup_pages,'total'=>$sup_total,'page_url'=>admin_url('admin.php?page=ews31-approvals'),'users'=>$users,'supervisors'=>$supervisors,'saved'=>isset($_GET['approval_saved']),'error'=>$error,'self_decisions'=>$self_decisions,
             'settings'=>$this->approval_settings(),'resolver_labels'=>$W::RESOLVER_LABELS,'self_rules'=>$W::SELF_RULES,'max_levels'=>$W::MAX_LEVELS]); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function approval_workflow_save(){

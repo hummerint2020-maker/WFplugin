@@ -374,11 +374,13 @@ trait EWS_Task_Extras_Trait {
     /* ------------------------------------------------------------------ wp-admin → Tasks */
 
     public function admin_tasks_settings(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die(esc_html__('Access denied','workforce-one'));
         $this->print_template('admin/tasks',[
             'cfg'=>$this->task_settings(),'enabled'=>$this->tasks_enabled(),'saved'=>isset($_GET['tasks_saved']),
             'features_url'=>admin_url('admin.php?page=ews31-features'),'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function tasks_settings_save(){

@@ -18,6 +18,7 @@ trait EWS_Leave_Admin_Trait {
     }
 
     public function admin_leaves(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $this->ensure_leave_schema();
         global $wpdb;
@@ -50,6 +51,7 @@ trait EWS_Leave_Admin_Trait {
             'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),
             'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url(),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -186,7 +188,6 @@ trait EWS_Leave_Admin_Trait {
                     'in'=>isset($ev['sign_in'])?substr((string)$ev['sign_in']->event_at,11,5):'','out'=>isset($ev['sign_out'])?substr((string)$ev['sign_out']->event_at,11,5):'',
                     'closed'=>in_array(substr((string)$x->work_date,0,7),$closed,true)];
             }
-            // phpcs:enable
             return $base+['rows'=>$rows,'total'=>$res['total'],'paged'=>$pg,'pages'=>max(1,(int)ceil($res['total']/50)),'from'=>$from,'to'=>$to,'employee'=>$emp];
         }
         $emp=absint($_GET['lr_emp']??0);$lid=absint($_GET['lr_leave']??0);

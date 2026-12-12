@@ -26,6 +26,7 @@ trait EWS_Engagement_Admin_Trait {
     /* ------------------------------------------------------------------ smart nudges */
 
     public function admin_smart_nudges(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         $last=$this->option('ews_smart_nudges_last_result');
         $parts=[];
@@ -42,6 +43,7 @@ trait EWS_Engagement_Admin_Trait {
             'test_ok'=>$test===''?null:$test==='test_sent',
             'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function smart_nudges_save(){
@@ -62,6 +64,7 @@ trait EWS_Engagement_Admin_Trait {
     /* ------------------------------------------------------------------ employee moments */
 
     public function admin_employee_moments(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         global $wpdb;
         $employees=(array)$this->people_active_list();
@@ -75,6 +78,7 @@ trait EWS_Engagement_Admin_Trait {
             'error'=>($_GET['moments_error']??'')==='date'?'Nothing was saved: a date is not valid, or a birthday is in the future.':null,
             'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function employee_moments_save(){
@@ -99,11 +103,13 @@ trait EWS_Engagement_Admin_Trait {
     }
 
     public function admin_employee_profile_settings(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         $this->print_template('admin/profile-settings',[
             'cfg'=>$this->employee_profile_settings(),'labels'=>$this->profile_settings_labels(),
             'saved'=>($_GET['profile_notice']??'')==='saved','post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function profile_settings_save(){
@@ -120,12 +126,14 @@ trait EWS_Engagement_Admin_Trait {
     /* ------------------------------------------------------------------ view navigation */
 
     public function admin_navigation(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $notices=['saved'=>'Frontend navigation settings saved.','reset'=>'Frontend navigation restored to defaults.'];
         $this->print_template('admin/navigation',[
             'cfg'=>Navigation::config($this->option('ews_frontend_navigation')),'defaults'=>Navigation::DEFAULTS,
             'notice'=>$notices[sanitize_key($_GET['navigation_notice']??'')]??null,'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function navigation_save(){
@@ -149,6 +157,7 @@ trait EWS_Engagement_Admin_Trait {
     /* ------------------------------------------------------------------ recognition */
 
     public function admin_recognition(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         global $wpdb;$this->ensure_recognition_schema();
         $rows=(array)$wpdb->get_results("SELECT k.*,s.name sender_name,r.name recipient_name FROM {$wpdb->prefix}ews_kudos k LEFT JOIN {$this->employees} s ON s.id=k.sender_employee_id LEFT JOIN {$this->employees} r ON r.id=k.recipient_employee_id ORDER BY k.created_at DESC LIMIT 200");
@@ -160,12 +169,15 @@ trait EWS_Engagement_Admin_Trait {
                 'delete_url'=>$r->status==='active'?wp_nonce_url(add_query_arg(['action'=>'ews31_kudos_delete','kudos_id'=>(int)$r->id],admin_url('admin-post.php')),'ews_delete_kudos_'.(int)$r->id):''];
         }
         $this->print_template('admin/recognition',['kudos'=>$kudos,'deleted'=>isset($_GET['kudos_deleted'])]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function kudos_delete(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- the id names the nonce that engagement_guard() checks on the next line
         $id=absint($_GET['kudos_id']??0);
         $this->engagement_guard('ews_delete_kudos_'.$id);
         $this->recognition_delete($id);
         $this->engagement_redirect('ews31-recognition',['kudos_deleted'=>1]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

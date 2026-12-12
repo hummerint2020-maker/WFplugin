@@ -62,6 +62,7 @@ trait EWS_Schedule_View_Trait {
      * @return array{emps:object[],scope:string} scope '' when there is no choice to make
      */
     private function schedule_scope($emps,$current_emp_id){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$current_emp_id||current_user_can('manage_options'))return ['emps'=>$emps,'scope'=>''];
         global $wpdb;$t=$this->team_tables();
         $mates=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT DISTINCT m.employee_id FROM {$t['members']} m INNER JOIN {$t['teams']} tm ON tm.id=m.team_id AND tm.active=1 INNER JOIN {$t['members']} me ON me.team_id=m.team_id AND me.active=1 AND me.employee_id=%d WHERE m.active=1",$current_emp_id)));
@@ -69,6 +70,7 @@ trait EWS_Schedule_View_Trait {
         if(sanitize_key($_GET['scope']??'')==='department')return ['emps'=>$emps,'scope'=>'department'];
         $mates=array_flip($mates);$mates[$current_emp_id]=true;
         return ['emps'=>array_values(array_filter($emps,function($e)use($mates){return isset($mates[(int)$e->id]);})),'scope'=>'team'];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Team Schedule → PDF / WhatsApp: the shown week as a PDF file (src/Schedule/SchedulePdf.php). */
@@ -93,6 +95,7 @@ trait EWS_Schedule_View_Trait {
     }
 
     private function schedule_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $g=$this->schedule_week_grid();
         // A long list is searched and paged on the server (Ui\ListPage, 3.31.71); the swap form still offers everyone of one's own
         // department, administrators included (3.31.156, SW-a).
@@ -146,5 +149,6 @@ trait EWS_Schedule_View_Trait {
             'swap_approvals'=>$inbox?[]:$this->swap_awaiting_my_approval(),
             'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

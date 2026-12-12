@@ -100,6 +100,7 @@ trait EWS_Departments_Trait {
 
     /** wp-admin → Departments: create / edit a department and its manager; archive empty ones. */
     public function admin_departments(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!current_user_can('manage_options')) wp_die('Access denied');
         $this->ensure_departments_schema();
         $edit_id=absint($_GET['department_id']??0);
@@ -111,6 +112,7 @@ trait EWS_Departments_Trait {
             'notice'=>isset($_GET['department_saved'])?'Department saved successfully.':(isset($_GET['department_deleted'])?'Department archived successfully.':''),
             'error'=>OrgRules::message('department',sanitize_key(wp_unslash($_GET['department_error']??''))),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function department_save(){

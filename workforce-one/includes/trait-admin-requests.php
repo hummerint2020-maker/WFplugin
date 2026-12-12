@@ -101,6 +101,7 @@ trait EWS_Admin_Requests_Trait {
     }
 
     public function admin_requests(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!current_user_can('manage_options'))wp_die('Access denied');
         $notice_key=sanitize_key($_GET['request_notice']??'');
         if(!$this->hub_reports_enabled()){
@@ -124,6 +125,7 @@ trait EWS_Admin_Requests_Trait {
             'notice'=>Hub::hubNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
             'post_url'=>admin_url('admin-post.php'),'tabs'=>$tabs,
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Requests Hub reports (3.31.159, docs/tasks/hub-reports.md): off by default. */

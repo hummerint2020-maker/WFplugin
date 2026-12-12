@@ -182,6 +182,7 @@ trait EWS_Schedule_Planner_Trait {
      * @return array<string,mixed>|null
      */
     private function sp_attendance_view(array $dates,array $page_ids){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->sp_enabled()||!$this->sp_admin()||!$dates)return null;
         $wk=$this->sp_week($dates[0]);
         $uid=get_current_user_id();
@@ -213,6 +214,7 @@ trait EWS_Schedule_Planner_Trait {
             'names'=>array_map(function($p){return $p['name'];},$in['people']),'depts'=>$this->people_department_names(),
             'gemini'=>$this->sp_gemini_on()&&$wk['status']==='open','last_batch'=>$draft['batches']?end($draft['batches']):null,
             'warn_text'=>function($w)use($in){return $this->sp_warning_text($w,array_map(function($p){return $p['name'];},$in['people']),$this->people_department_names());}]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     private function sp_assets(){
@@ -645,6 +647,7 @@ trait EWS_Schedule_Planner_Trait {
 
     /** My Profile's card (null unless the planner and preferred days are on and the person's attendance is tracked). @param object $emp */
     private function sp_my_prefs_view($emp){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->sp_enabled()||!$emp)return null;
         $cfg=$this->sp_settings();
         if(!$cfg['prefs']||!$this->employee_attendance_enabled((int)$emp->id))return null;
@@ -652,6 +655,7 @@ trait EWS_Schedule_Planner_Trait {
         $this->sp_assets_profile();
         return ['prefs'=>PlannerPrefs::decode($row['prefs']??null),'days'=>$this->working_days(),'names'=>$this->working_day_names(),
             'office_days'=>$row['office_days']??$cfg['office_days'],'post_url'=>admin_url('admin-post.php'),'saved'=>sanitize_key($_GET['profile_updated']??'')==='prefs'];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     private function sp_assets_profile(){
@@ -675,12 +679,14 @@ trait EWS_Schedule_Planner_Trait {
 
     /** The employee's profile in wp-admin: their own number of office days (administrators) and their preferred days. @return array<string,mixed>|null */
     private function sp_profile_view($employee_id){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->sp_enabled())return null;
         $row=$this->sp_people_store()->one((int)$employee_id);
         $names=$this->working_day_names();$prefs=PlannerPrefs::decode($row['prefs']??null);$words=[];
         foreach($prefs as $w=>$c)$words[]=$names[$w].' '.($c==='o'?__('office','workforce-one'):__('home','workforce-one'));
         return ['default'=>$this->sp_settings()['office_days'],'own'=>$row['office_days']??null,'prefs'=>$words,'can'=>$this->sp_admin(),
             'working'=>count($this->working_days()),'post_url'=>admin_url('admin-post.php'),'saved'=>isset($_GET['sp_saved']),'error'=>isset($_GET['sp_error'])];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function sp_employee_save_handler(){

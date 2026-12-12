@@ -247,6 +247,7 @@ trait EWS_Tasks_Trait {
     private function task_display_priority($priority){ return ['urgent'=>__('Urgent','workforce-one'),'high'=>__('High','workforce-one'),'normal'=>__('Normal','workforce-one'),'low'=>__('Low','workforce-one')][$priority]??ucfirst($priority); }
 
     public function tasks_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->tasks_enabled()) return '<div class="ews-card"><h3>'.esc_html__('Tasks','workforce-one').'</h3><p>'.esc_html__('Tasks are currently disabled by your administrator.','workforce-one').'</p></div>';
         $this->ensure_tasks_schema();
         $this->tasks_tick_maybe();
@@ -356,6 +357,7 @@ trait EWS_Tasks_Trait {
             'employees'=>$employees,'edit'=>$edit,'base'=>$base,'tab_url'=>$tab_url,'filter_url'=>$filter_url,
             'error'=>sanitize_key($_GET['task_error']??''),'post_url'=>admin_url('admin-post.php'),'today'=>$today,
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
 }

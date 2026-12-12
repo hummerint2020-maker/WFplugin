@@ -53,6 +53,7 @@ trait EWS_Appearance_Trait {
     }
 
     public function admin_appearance(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         $stored=get_option('ews_appearance',null);
         $errors=get_transient('ews_appearance_errors_'.get_current_user_id());
@@ -66,6 +67,7 @@ trait EWS_Appearance_Trait {
             'font_css'=>implode('',array_map(function($key){return Appearance::fontFaces($key,function($file)use($key){return $this->plugin_url('assets/fonts/'.$key.'/'.$file);});},array_keys(Appearance::FONTS))),
             'min_contrast'=>Appearance::MIN_CONTRAST,
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function appearance_save(){

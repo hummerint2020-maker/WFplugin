@@ -141,9 +141,11 @@ function current_employee(){
      */
     /** The query values a server-side list search keeps (Ui\ListPage, 3.31.71): the view, the week, the page. @return array<string,string> */
     private function list_keep_args($view){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $out=['ews_view'=>(string)$view];
         foreach(['page_id','p','week','scope','branch'] as $k)if(isset($_GET[$k])&&is_scalar($_GET[$k])&&$_GET[$k]!=='')$out[$k]=sanitize_text_field(wp_unslash((string)$_GET[$k]));
         return $out;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     private function render_template($name,array $vars=[]){
@@ -184,6 +186,7 @@ function current_employee(){
         }
 
     public function prevent_dynamic_page_cache(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- only decides whether the page may be cached
             // Workforce One frontend pages are user-specific and contain live state
             // (authentication, attendance, notifications, requests, schedules, etc.).
             // Never allow a page cache to serve one user's rendered page to another user.
@@ -199,6 +202,7 @@ function current_employee(){
             if(!defined('DONOTMINIFY'))define('DONOTMINIFY',true);
             if(function_exists('nocache_headers'))nocache_headers();
             $GLOBALS['ews31_dynamic_no_cache']=true;
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
         public function send_dynamic_no_cache_headers(){

@@ -117,6 +117,7 @@ trait EWS_Attendance_Insights_Trait {
     }
 
     public function admin_attendance_insights(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_view_reports'))wp_die('Access denied');
         $today=current_time('Y-m-d');
         [$dates,$sun]=$this->week_dates_configured(sanitize_text_field(wp_unslash($_GET['week']??$today)));
@@ -140,6 +141,7 @@ trait EWS_Attendance_Insights_Trait {
             'nav'=>['prev_week'=>$url(['week'=>date('Y-m-d',strtotime('-7 days',$sun))]),'next_week'=>$url(['week'=>date('Y-m-d',strtotime('+7 days',$sun))]),
                 'prev_day'=>$url(['focus_date'=>date('Y-m-d',strtotime($focus.' -1 day'))]),'next_day'=>$url(['focus_date'=>date('Y-m-d',strtotime($focus.' +1 day'))])],
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**
@@ -148,6 +150,7 @@ trait EWS_Attendance_Insights_Trait {
      * View: templates/app/attendance-insights.php; drawer: assets/js/app-attendance-insights.js.
      */
     private function attendance_insights_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_view_reports'))return $this->ews_empty_state(__('Access denied','workforce-one'),__('Attendance Insights is not available for your account.','workforce-one'));
         $today=current_time('Y-m-d');
         $focus=Insights::validDate(sanitize_text_field(wp_unslash($_GET['focus_date']??$today)),$today);
@@ -172,5 +175,6 @@ trait EWS_Attendance_Insights_Trait {
             'nav'=>['prev_week'=>$url(date('Y-m-d',strtotime($week_start.' -7 days'))),'next_week'=>$url(date('Y-m-d',strtotime($week_start.' +7 days'))),
                 'prev_day'=>$url(date('Y-m-d',strtotime($focus.' -1 day'))),'next_day'=>$url(date('Y-m-d',strtotime($focus.' +1 day'))),'today'=>$url($today)],
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

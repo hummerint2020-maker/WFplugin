@@ -425,6 +425,7 @@ trait EWS_Hr_Letters_Trait {
 
     /** admin-post ews31_hr_letter_image: a letterhead image, to HR only (never a public link). */
     public function hr_letter_image(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- the nonce is checked by hr_letter_admin_guard() on the first line
         $this->hr_letter_admin_guard('ews31_hr_letter_image');
         $which=sanitize_key($_GET['which']??'');
         $key=in_array($which,['logo','signature','stamp'],true)?(string)$this->hr_letter_letterhead()[$which.'_key']:'';
@@ -432,6 +433,7 @@ trait EWS_Hr_Letters_Trait {
         if($bytes===null)wp_die(esc_html__('File not found.','workforce-one'),'',['response'=>404]);
         \WorkforceOne\Support\Download::image($bytes,substr($key,-4)==='.png'?'image/png':'image/jpeg',$which.substr($key,-4));
         exit;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** admin-post ews31_hr_letter_preview: a letter for an employee as it would be made now, not saved. A salary letter needs Manage Payroll (decision 6). */

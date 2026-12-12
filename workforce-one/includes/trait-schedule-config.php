@@ -21,6 +21,7 @@ trait EWS_Schedule_Config_Trait {
     }
 
     public function admin_schedule_config(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $types=$this->schedule_types_config(false);
         $events=(array)$this->company_calendar_events(current_time('Y-m-d'),'2099-12-31');
@@ -46,6 +47,7 @@ trait EWS_Schedule_Config_Trait {
             // Ramadan working hours (3.31.186): each shift's Ramadan times, shown only while it is on.
             'ramadan'=>$this->ramadan_on()?$this->ramadan_times_now():null,
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function working_hours_save_handler(){

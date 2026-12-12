@@ -161,9 +161,11 @@ trait EWS_Payroll_Trait {
     }
 
     private function payroll_month_param(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $m=sanitize_text_field(wp_unslash($_GET['month']??''));
         if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$m))$m=date('Y-m',strtotime('first day of last month',current_time('timestamp')));
         return $m;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     private function payroll_redirect($args){
@@ -172,6 +174,7 @@ trait EWS_Payroll_Trait {
     }
 
     public function admin_payroll(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_payroll'))wp_die('Access denied');
         $this->ensure_payroll_schema();
         $tab=sanitize_key($_GET['tab']??'month');
@@ -210,6 +213,7 @@ trait EWS_Payroll_Trait {
             $vars['selected']=absint($_GET['employee']??0);
         }
         $this->print_template('admin/payroll',$vars+['run'=>null,'can_close'=>false,'pdf_url'=>'','no_last_day'=>[]]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** The closed run of a month, if any. */
@@ -372,6 +376,7 @@ trait EWS_Payroll_Trait {
 
     /** Employee app → My Pay: a closed month's payslip, or the current month as an estimate. Only the employee's own. */
     private function pay_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $emp=$this->current_employee();
         if(!$emp)return $this->ews_empty_state('Employee profile required','Your account is not linked to an active employee.');
         global $wpdb;$t=$this->payroll_tables();
@@ -405,6 +410,7 @@ trait EWS_Payroll_Trait {
             'preparing'=>$month===$current&&!isset($closed[$previous])?date('F Y',strtotime($previous.'-01')):'',
             'pdf_url'=>isset($closed[$month])?wp_nonce_url(add_query_arg(['action'=>'ews_payslip_pdf','month'=>$month],admin_url('admin-post.php')),'ews_payslip_pdf'):'',
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** A payslip row of a closed month: [data, closed_at] or null. */

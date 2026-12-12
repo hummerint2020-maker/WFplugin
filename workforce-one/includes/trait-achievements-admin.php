@@ -26,6 +26,7 @@ trait EWS_Achievements_Admin_Trait {
     }
 
     public function admin_achievements(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied.');
         global $wpdb;
         $this->ensure_achievements_schema();
@@ -59,6 +60,7 @@ trait EWS_Achievements_Admin_Trait {
             'error'=>$error!==''?ManualGrant::errorMessage($error):null,
             'page_url'=>admin_url('admin.php?page=ews31-achievements'),'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function achievements_settings_save(){

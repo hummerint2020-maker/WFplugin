@@ -197,6 +197,7 @@ trait EWS_Frontend_Trait {
             return '<div id="'.esc_attr($id).'" class="ews-ux-modal" data-type="'.esc_attr($type).'" role="dialog" aria-modal="true"><div class="ews-ux-modal-card"><button type="button" class="ews-ux-close" aria-label="'.esc_attr__('Close','workforce-one').'">×</button><div class="ews-ux-icon">'.$icon.'</div><h3>'.esc_html($title).'</h3><p>'.esc_html($message).'</p><div class="ews-ux-actions">'.$actions.'</div></div></div>';
         }
         private function ux_notice_from_query(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             if(isset($_GET['grid_locked'])){
                 // Week lock (3.31.121): the week became final while the grid was open.
                 $count=absint($_GET['grid_locked']);
@@ -238,9 +239,11 @@ trait EWS_Frontend_Trait {
                 'overtime_rejected'=>['success',__('Overtime Rejected','workforce-one'),__('The overtime request has been rejected.','workforce-one')],
             ];
             foreach($map as $key=>$v){if(isset($_GET[$key]))return $this->ux_modal($v[1],$v[2],$v[0]);}
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended -- the next lines show text from the URL, which batch 3 leaves for its own fix
             if(isset($_GET['time_error']))return $this->ux_modal(__('Attendance Action Not Completed','workforce-one'),rawurldecode(sanitize_text_field(wp_unslash($_GET['time_error']))),'error');
             if(isset($_GET['break_error']))return $this->ux_modal(__('Break Action Not Completed','workforce-one'),rawurldecode(sanitize_text_field(wp_unslash($_GET['break_error']))),'error');
             if(isset($_GET['break_success']))return $this->ux_modal(__('Break Updated','workforce-one'),rawurldecode(sanitize_text_field(wp_unslash($_GET['break_success']))),'success');
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             if(isset($_GET['overtime_error'])){
                 $m=['self'=>__('You cannot decide your own request. Another approver must.','workforce-one'),'disabled'=>__('Overtime Requests are currently disabled.','workforce-one'),'access'=>__('You do not have permission to perform this action.','workforce-one'),'invalid'=>__('Please review the overtime request and try again.','workforce-one'),'not_found'=>__('The overtime request could not be found.','workforce-one'),'save'=>__('The overtime request could not be updated. Please try again.','workforce-one'),'employee'=>__('Your account is not linked to an active employee.','workforce-one'),'date'=>__('Please select a valid future date.','workforce-one'),'time'=>__('Please enter a valid overtime time range.','workforce-one'),'reason'=>__('Please enter a reason for the overtime request.','workforce-one'),'overlap'=>__('The requested overtime overlaps another overtime request.','workforce-one'),'busy'=>__('Another request of yours is being saved. Try again in a moment.','workforce-one'),'note'=>__('Write why you reject it, then reject it again.','workforce-one'),'moved'=>__('This request moved to another approval level since you opened the page, so nothing was changed. Open it again to see where it is.','workforce-one')];
                 return $this->ux_modal(__('Overtime Action Not Completed','workforce-one'),$m[sanitize_key($_GET['overtime_error'])]??__('Please review the overtime request and try again.','workforce-one'),'error');
@@ -275,6 +278,7 @@ trait EWS_Frontend_Trait {
                 return $this->ux_modal(__('Early Leave Not Available','workforce-one'),$m[sanitize_key($_GET['early_error'])]??__('Please review the Early Leave details and try again.','workforce-one'),'error');
             }
             return '';
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
         private function ux_clean_url(){
             $url=remove_query_arg(['leave_error','leave_sent','leave_done','leave_cancel_sent','early_error','time_success','time_error','break_success','break_error','overtime_sent','overtime_error','saved','imported','grid_saved','time_reset','time_saved']);
@@ -295,6 +299,7 @@ trait EWS_Frontend_Trait {
 
 
     public function enqueue_frontend_assets(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- only picks which scripts and styles the view loads
             $root=plugin_dir_url(dirname(__DIR__) . '/employee-schedule-manager.php');
             $ver=defined('EWS_ASSET_VERSION') ? EWS_ASSET_VERSION : '3.22.81';
             // Page-specific scripts: registered on every front-end request (a view can also be
@@ -409,6 +414,7 @@ trait EWS_Frontend_Trait {
             wp_enqueue_script('workforce-one', $root.'assets/js/workforce-one.js', ['wp-i18n'], $ver, true);
             wp_set_script_translations('workforce-one', 'workforce-one', dirname(__DIR__).'/languages');
             wp_add_inline_script('workforce-one','window.ewsConfirmationConfig='.wp_json_encode($this->frontend_confirmation_config()).';','before');
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     private function smart_nudge_settings(){
@@ -634,8 +640,10 @@ trait EWS_Frontend_Trait {
     }
 
     private function week_dates(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             $raw=sanitize_text_field(wp_unslash($_GET['week']??current_time('Y-m-d')));
             return $this->week_dates_configured($raw);
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     /* Request statuses are stored in English (and compared in code); translate only for display. */

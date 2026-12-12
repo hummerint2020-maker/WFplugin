@@ -199,6 +199,7 @@ trait EWS_Locations_Trait {
 
     /** The Employee Branches list (Work Locations, and its own page for managers): 50 a page, a search, each row one form. */
     private function employee_branches_section(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             global $wpdb;
             $map=$this->ews_v321_ensure_employee_map();
             $scoped=!(current_user_can('manage_options')||current_user_can('ews_manage_locations'));
@@ -218,19 +219,23 @@ trait EWS_Locations_Trait {
                 'page_slug'=>$slug,'page_url'=>admin_url('admin.php?page='.$slug),
                 'post_url'=>admin_url('admin-post.php'),'features_url'=>admin_url('admin.php?page=ews31-features#ews-branches'),
             ]);
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     /** wp-admin → Employee Branches: the same list for a manager with "Manage Employee Branches" (their department). */
     public function admin_employee_branches(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             if(!$this->can('ews_manage_employee_branches')&&!$this->can('ews_manage_locations'))wp_die('Access denied');
             echo '<div class="wrap"><h1>Employee Branches</h1>';
             if(isset($_GET['employee_saved']))echo '<div class="notice notice-success is-dismissible"><p>Branches saved.</p></div>';
             echo $this->employee_branches_section(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the template
             echo '</div>';
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     /** wp-admin → Work Locations: add / edit a location, assign employees, the list of locations. */
     public function admin_multi_locations_v321(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
             if(!$this->can('ews_manage_locations'))wp_die('Access denied');
             global $wpdb;
             $this->ews_v321_ensure_locations_table();
@@ -247,6 +252,7 @@ trait EWS_Locations_Trait {
                 'warn_pct'=>\WorkforceOne\Reports\Capacity::warnPercent($this->option('ews_capacity_warn_percent')),
                 'notice'=>isset($_GET['capacity_saved'])?'Capacity warning saved.':(isset($_GET['saved'])?'Location saved successfully.':(isset($_GET['archived'])?'Location archived successfully.':(isset($_GET['employee_saved'])?'Employee location saved successfully.':''))),
             ]);
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     /** Work Locations → when a day counts as "near capacity" in the Location Capacity report. */

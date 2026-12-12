@@ -19,8 +19,10 @@ trait EWS_Reports_Trait {
 
     /** The report type from the request, if the Report Center offers it. */
     private function report_request_type($default='summary'){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $type=sanitize_key($_GET['report_type']??$default);
         return isset($this->report_catalog()[$type])?$type:$default;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Quick ranges of the period picker: key => [label, start, end] (site time). */
@@ -438,6 +440,7 @@ trait EWS_Reports_Trait {
 
     /** Daily Log: every employee-day, paged. */
     private function attendance_report_builder($s,$e){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         [$team,$employee_id,$status,$employee_status]=$this->report_request_filters();
         [$rows,$summary,,$emps]=$this->report_attendance_data($s,$e,$team,$employee_id,$status,$employee_status);
         $per=25;$total=count($rows);$pages=max(1,(int)ceil($total/$per));$page=min(max(1,absint($_GET['report_page']??1)),$pages);
@@ -455,6 +458,7 @@ trait EWS_Reports_Trait {
             'page_url'=>function($i)use($base){return add_query_arg(array_merge($base,['report_page'=>$i]),$this->app_view_url('reports'));},
             'csv_url'=>$export('ews31_report_download'),'xlsx_url'=>$export('ews31_report_xlsx'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Workforce: planned distribution per day (src/Reports/Workforce.php). */
@@ -473,21 +477,25 @@ trait EWS_Reports_Trait {
 
     /** The report period from the request; by default this month to date (site time), and the next two weeks for Location Capacity (a plan). */
     private function period(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $today=current_time('Y-m-d');$month_start=current_time('Y-m-01');
         if(!isset($_GET['start'])&&sanitize_key($_GET['report_type']??'')==='capacity')return [$today,date('Y-m-d',strtotime('+13 days',strtotime($today)))];
         $s=sanitize_text_field(wp_unslash($_GET['start']??$month_start));$e=sanitize_text_field(wp_unslash($_GET['end']??$today));
         if(!$this->valid_date($s)||!$this->valid_date($e)||$e<$s){$s=$month_start;$e=$today;}
         return [$s,$e];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
 
     /** Report filters from the request (the same ones the screen uses). */
     private function report_request_filters(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $employee_status=sanitize_key($_GET['employee_status']??'active');
         if(!in_array($employee_status,['active','inactive','all'],true))$employee_status='active';
         $status=sanitize_text_field(wp_unslash($_GET['status']??'all'));
         if($status!=='all'&&!in_array($status,\WorkforceOne\Reports\Summary::BUCKETS,true))$status='all';
         return [sanitize_text_field(wp_unslash($_GET['team']??'all')),absint($_GET['employee']??0),$status,$employee_status];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**

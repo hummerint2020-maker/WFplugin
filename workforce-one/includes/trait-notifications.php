@@ -370,6 +370,7 @@ trait EWS_Notifications_Trait {
     }
 
     public function notifications_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!is_user_logged_in())return $this->login_page();
         $filter=sanitize_key($_GET['notification_tab']??'all');
         if(!in_array($filter,['all','unread'],true))$filter='all';
@@ -401,6 +402,7 @@ trait EWS_Notifications_Trait {
             'all_url'=>$all_url,'unread_url'=>add_query_arg('notification_tab','unread',$all_url),
             'post_url'=>admin_url('admin-post.php'),'push_key'=>(string)$this->get_vapid_public_key(),'push_nonce'=>wp_create_nonce('ews_push_subscription'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function cleanup_notifications(){

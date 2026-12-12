@@ -179,6 +179,7 @@ trait EWS_Face_Reset_Trait {
     /* ------------------------------------------------------------------ wp-admin page */
 
     public function admin_face_reset_requests(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_employees')) wp_die('Access denied');
         $workflow_active=$this->face_reset_workflow_active();
         $pending=[];$history=[];
@@ -218,6 +219,7 @@ trait EWS_Face_Reset_Trait {
             'notice'=>Hub::faceResetNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
             'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function face_reset_admin_approve(){ $this->face_reset_admin_handle('approve'); }

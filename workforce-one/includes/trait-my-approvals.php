@@ -291,6 +291,7 @@ trait EWS_My_Approvals_Trait {
 
     /** App → My requests. */
     private function requests_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $emp=$this->current_employee();
         // Leave in My requests (3.31.158): ?req_kind=leave lists leave and early leave only, the whole history in pages of 20 (owner).
         $lr=$this->my_requests_leave_on();
@@ -331,6 +332,7 @@ trait EWS_My_Approvals_Trait {
         elseif(isset($_GET['req_error']))$notice=['type'=>'error','text'=>sanitize_key($_GET['req_error'])==='face'?__('The face reset could not be asked. Register your face first on the Sign In page.','workforce-one'):(sanitize_key($_GET['req_error'])==='done'?__('It was already decided, so it can no longer be withdrawn.','workforce-one'):__('It could not be withdrawn. Try again.','workforce-one'))];
         elseif($this->leave_files_on() && ($lfn=$this->leave_files_notice()))$notice=$lfn;   // leave attachments (3.31.174): a file added or removed
         // phpcs:enable
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $new=$this->my_requests_new($emp);
         $this->leave_files_assets();   // leave attachments (3.31.174): the files field and tiles, only while on
         $base=$this->my_approvals_clean_url('requests');
@@ -339,6 +341,7 @@ trait EWS_My_Approvals_Trait {
         return $this->render_template('app/requests',['items'=>$items,'post_url'=>admin_url('admin-post.php'),'notice'=>$notice,'filter'=>sanitize_key($_GET['req_state']??''),'base_url'=>$kind?add_query_arg('req_kind','leave',$base):$base, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
             'new'=>$new,'open_new'=>!empty($_GET['new']),'leave'=>$leave,
             'cx_balance'=>$kind===''?($new['cx_balance']??null):null]);   // not in the Leave filter // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**

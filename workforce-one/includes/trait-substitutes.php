@@ -294,12 +294,14 @@ trait EWS_Substitutes_Trait {
 
     /** A notice for ?sub_done / ?sub_error. @return array{type:string,text:string}|null */
     private function substitute_notice(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $done=sanitize_key($_GET['sub_done']??'');$error=sanitize_key($_GET['sub_error']??'');
         if($done!==''){
             $m=['saved'=>__('Substitute saved.','workforce-one'),'ended'=>__('Substitute ended. What still waits goes back to the manager.','workforce-one'),'cancelled'=>__('Substitute cancelled.','workforce-one')];
             return ['type'=>'ok','text'=>$m[$done]??$m['saved']];
         }
         return $error!==''?['type'=>'bad','text'=>$this->substitute_error_text($error)]:null;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /* ------------------------------------------------------------------ wp-admin */

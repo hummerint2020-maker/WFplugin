@@ -157,6 +157,7 @@ trait EWS_Office_Minimum_Trait {
 
     /** The Attendance page's part (null when off). @param string[] $dates @param array<int,array<string,string>> $override the planner's draft (3.31.170) */
     private function om_attendance($dates,array $override=[]){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->om_enabled())return null;
         // By department (3.31.154): the viewer's department when it has its own settings, or the one an administrator picked; else the company.
         $dept=$this->om_viewer_dept(absint(wp_unslash($_GET['om_dept']??0)));
@@ -186,6 +187,7 @@ trait EWS_Office_Minimum_Trait {
             if($dept)$out['people']=array_keys($p['people']);
         }
         return $out;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /**

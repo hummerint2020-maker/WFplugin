@@ -24,6 +24,7 @@ trait EWS_PWA_Trait {
         }
 
     public function pwa_manifest_route(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- public app manifest and icon route: the value only picks which static file to serve
             if(isset($_GET['ews_pwa']) && $_GET['ews_pwa']==='manifest'){
                 nocache_headers();
                 header('Content-Type: application/manifest+json; charset=utf-8');
@@ -38,9 +39,11 @@ trait EWS_PWA_Trait {
                 echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#101828"/><rect x="100" y="110" width="312" height="292" rx="42" fill="#fff"/><path d="M150 185h212M150 245h150M150 305h110" stroke="#101828" stroke-width="28" stroke-linecap="round"/><circle cx="355" cy="318" r="45" fill="#2563eb"/><path d="M355 292v52M329 318h52" stroke="#fff" stroke-width="16" stroke-linecap="round"/></svg>';
                 exit;
             }
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     public function pwa_sw_route(){
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- public service worker route: the value only picks which static file to serve
             if(isset($_GET['ews_pwa']) && $_GET['ews_pwa']==='sw'){
                 nocache_headers();
                 header('Content-Type: application/javascript; charset=utf-8');
@@ -58,6 +61,7 @@ trait EWS_PWA_Trait {
                 ]);
                 exit;
             }
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
         }
 
     public function pwa_head(){

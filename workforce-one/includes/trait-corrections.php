@@ -889,6 +889,7 @@ trait EWS_Corrections_Trait {
     private function cx_admin_url($args=[]){ return add_query_arg($args,admin_url('admin.php?page=ews31-corrections')); }
 
     public function admin_corrections(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->cx_is_hr())wp_die('Access denied');
         $this->ensure_corrections_schema_once();
         $tab=sanitize_key($_GET['tab']??'list');
@@ -925,6 +926,7 @@ trait EWS_Corrections_Trait {
                 'old'=>isset($_GET['cx_error'])?(array)get_transient('ews_cx_direct_'.get_current_user_id()):[]];
         }
         $this->print_template('admin/corrections',$data);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Corrections per employee and department in a month, by type and outcome. */

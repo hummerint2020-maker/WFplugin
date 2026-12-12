@@ -131,6 +131,7 @@ trait EWS_Auto_Attendance_Trait {
 
     /** wp-admin → Auto Attendance: add / edit rules, switch them on or off, bulk Sign Out. */
     public function admin_auto_attendance(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_auto_attendance'))wp_die('Access denied');
         $edit_id=absint($_GET['edit_rule']??0);
         $edit=$edit_id?$this->services()->autoRuleStore()->find($edit_id):null;
@@ -152,5 +153,6 @@ trait EWS_Auto_Attendance_Trait {
             'bulk_url'=>wp_nonce_url(admin_url('admin-post.php?action=ews_auto_attendance_bulk_sign_out'),'ews_auto_attendance_bulk_sign_out'),
             'ramadan_on'=>$this->ramadan_on(),   // 3.31.186: the rules' times stay as set (owner Q11): a note says so
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

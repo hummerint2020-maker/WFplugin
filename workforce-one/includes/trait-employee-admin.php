@@ -107,6 +107,7 @@ trait EWS_Employee_Admin_Trait {
     }
 
     public function admin_employees(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_employees'))wp_die('Access denied');
         // Employees → Update details from a file (HR letters HL2).
         if(sanitize_key($_GET['view']??'')==='details-import'){$this->admin_employee_details_import();return;} // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a view, no change
@@ -149,5 +150,6 @@ trait EWS_Employee_Admin_Trait {
             'titles'=>$this->org_enabled()?$svc->activeTitles():[],
             'profile_url'=>admin_url('admin.php?page=ews31-employee-profile'),'today'=>current_time('Y-m-d'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }

@@ -55,6 +55,7 @@ trait EWS_Settings_Pages_Trait {
     }
 
     public function admin_roles(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_roles'))wp_die('Access denied');
         // The AI permissions show only while an AI feature is on (3.31.172): with both off the page is as before.
         $this->print_template('admin/roles',[
@@ -63,6 +64,7 @@ trait EWS_Settings_Pages_Trait {
             'error'=>($_GET['roles_error']??'')==='lockout'?'You cannot remove "Manage Roles & Permissions" from every role you hold: you would lose access to this page. Ask a WordPress administrator to make that change.':null,
             'post_url'=>admin_url('admin-post.php'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function admin_roles_save(){
@@ -89,6 +91,7 @@ trait EWS_Settings_Pages_Trait {
     }
 
     public function admin_notification_settings(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         global $wpdb;
         $push_table=$this->push_table();
@@ -112,6 +115,7 @@ trait EWS_Settings_Pages_Trait {
             'wa_people'=>$this->whatsapp_people_summary(),   // ...and who linked it (names only), null while off
             'last_delivery'=>is_array($this->option('ews_push_last_delivery'))?$this->option('ews_push_last_delivery'):[],
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function admin_notification_policy_save(){

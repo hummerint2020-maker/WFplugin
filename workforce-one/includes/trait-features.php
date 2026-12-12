@@ -28,6 +28,7 @@ trait EWS_Features_Trait {
      * @return array{dept:int,own:bool,settings:array<string,mixed>,departments:array<int,array{name:string,own:bool,people:int}>}
      */
     private function features_om_tab(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $departments=$this->om_admin_departments();
         $dept=absint(wp_unslash($_GET['om_dept']??0));
         if(!isset($departments[$dept]))$dept=0;
@@ -35,6 +36,7 @@ trait EWS_Features_Trait {
         $settings=$own?$this->om_cfg($dept):$this->om_settings();
         if($dept&&!$own)$settings['teams']=[];
         return ['dept'=>$dept,'own'=>$own,'settings'=>$settings,'departments'=>$departments];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function admin_features(){
@@ -48,6 +50,7 @@ trait EWS_Features_Trait {
 
     /** What the Feature Configuration page shows (both layouts). @return array<string,mixed> */
     private function features_page_data(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $om_tab=$this->features_om_tab();
         $error=sanitize_key($_GET['features_error']??'');
         return [
@@ -125,6 +128,7 @@ trait EWS_Features_Trait {
                 return function_exists('get_plugin_page_hookname')&&isset($GLOBALS['_registered_pages'][get_plugin_page_hookname((string)$slug,'ews31')]);
             },
         ];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     // ------------------------------------------------------------------ the new layout (3.31.185, docs/tasks/features-page-ui.md)

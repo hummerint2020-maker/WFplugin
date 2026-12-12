@@ -54,6 +54,7 @@ trait EWS_Leave_View_Trait {
     }
 
     private function vacation_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!is_user_logged_in())return $this->login_page();
         $this->ensure_leave_schema();
         global $wpdb;
@@ -100,6 +101,7 @@ trait EWS_Leave_View_Trait {
             'working_days'=>array_values($this->working_days()),
             'post_url'=>admin_url('admin-post.php'),'empty'=>$this->leave_view_empty_state(),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Leave in My requests (3.31.158): balances, asking to cancel, the leave history; only while My approvals is on. */

@@ -352,6 +352,7 @@ trait EWS_Advances_Trait {
     }
 
     public function admin_advances(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->advances_can_pay())wp_die('Access denied');
         global $wpdb;$t=$this->advances_tables();
         $rows=$this->advances_enabled()?(array)$wpdb->get_results("SELECT * FROM {$t['advances']} WHERE status IN ('Approved','Paid','Pending') ORDER BY CASE status WHEN 'Approved' THEN 0 WHEN 'Paid' THEN 1 ELSE 2 END,id DESC LIMIT 300"):[];
@@ -373,6 +374,7 @@ trait EWS_Advances_Trait {
             'moves'=>__('This advance was already moved the most times allowed.','workforce-one')][$err]??$this->advance_error_text($err)];
         $this->print_template('admin/advances',['on'=>$this->advances_enabled(),'rows'=>$list,'notice'=>$notice,'post_url'=>admin_url('admin-post.php'),'today'=>current_time('Y-m-d'),
             'money'=>function($v){return $this->advance_money($v);},'features_url'=>admin_url('admin.php?page=ews31-features#ews-advances'),'settings'=>$this->advance_settings()]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** admin-post ews_advance_paid: Finance records an approved advance as paid; its instalments are planned. */

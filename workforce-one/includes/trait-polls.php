@@ -167,6 +167,7 @@ trait EWS_Polls_Trait {
 
     /** The thank-you or error after a vote, for the poll it is about. @return array{type:string,text:string}|null */
     private function poll_flash($poll_id){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(absint($_GET['poll_id']??($_GET['poll_voted']??0))!==(int)$poll_id)return null;
         if(isset($_GET['poll_voted']))return ['type'=>'success','text'=>__('Thanks for voting!','workforce-one')];
         $code=sanitize_key($_GET['poll_error']??'');
@@ -174,10 +175,12 @@ trait EWS_Polls_Trait {
         $text=['closed'=>__('This poll is closed.','workforce-one'),'not_for_you'=>__('This poll is not for your department.','workforce-one'),
             'choice'=>__('Please choose one of the poll\'s choices.','workforce-one'),'already'=>__('You have already voted in this poll.','workforce-one')];
         return isset(PollRules::ERRORS[$code])?['type'=>'error','text'=>$text[$code]??PollRules::ERRORS[$code]]:null;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Employee app → Polls: open polls to answer and past polls with their results. */
     private function polls_content(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         $emp=$this->current_employee();
         if(!$emp)return $this->ews_empty_state('Employee profile required','Your account is not linked to an active employee.');
         [$open,$past]=$this->employee_polls($emp);
@@ -187,6 +190,7 @@ trait EWS_Polls_Trait {
         $about=absint($_GET['poll_id']??0);$listed=array_map(function($p){return (int)$p->id;},array_merge($open,$past));
         $error=$about&&!in_array($about,$listed,true)?($this->poll_flash($about)['text']??''):'';
         return $this->render_template('app/polls',['open'=>array_map($card,$open),'past'=>array_map($card,$past),'error'=>$error]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     /** Tell the poll's audience that it is open (once). */
@@ -210,6 +214,7 @@ trait EWS_Polls_Trait {
 
     /** wp-admin → Employee Polls: create / edit a poll, and the list with results and participation. */
     public function admin_polls(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_manage_settings')) wp_die('Access denied.');
         global $wpdb; $this->ensure_polls_schema(); $this->ensure_departments_schema(); $t=$this->polls_table_names();
         $departments=(array)$wpdb->get_results("SELECT id,name FROM {$wpdb->prefix}ews_departments WHERE active=1 ORDER BY name ASC");
@@ -231,6 +236,7 @@ trait EWS_Polls_Trait {
             'notice'=>isset($_GET['poll_saved'])?'Poll saved successfully.'.(isset($_GET['notified'])?' '.absint($_GET['notified']).' employees were told it is open.':''):(isset($_GET['poll_status'])?'Poll visibility/status updated.':(isset($_GET['poll_deleted'])?'Poll archived. Its votes are kept and employees see it under past polls.':'')),
             'error'=>PollRules::ERRORS[$code]??'',
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
     public function poll_save(){

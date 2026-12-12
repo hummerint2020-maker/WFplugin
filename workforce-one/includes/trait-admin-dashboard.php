@@ -97,6 +97,7 @@ trait EWS_Admin_Dashboard_Trait {
     }
 
     public function admin_audit(){
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view: the query values only choose what to show (filters, paging, notices); nothing is saved
         if(!$this->can('ews_view_audit_log'))wp_die('Access denied');
         global $wpdb;
         [$from,$to]=AuditFilters::range(sanitize_text_field(wp_unslash($_GET['audit_from']??'')),sanitize_text_field(wp_unslash($_GET['audit_to']??'')));
@@ -127,5 +128,6 @@ trait EWS_Admin_Dashboard_Trait {
             'rows'=>array_map(function($r)use($labels){return ['date'=>$r->created_at,'actor'=>$r->user_login?:'System','action'=>$r->action,'entity'=>$r->entity,'id'=>(int)$r->entity_id,'target'=>$labels[$r->entity.':'.(int)$r->entity_id]??'—','details'=>$r->details];},$rows),
             'reset_url'=>admin_url('admin.php?page=ews31-audit'),
         ]);
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 }
