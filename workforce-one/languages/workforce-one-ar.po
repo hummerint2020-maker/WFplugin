@@ -13640,11 +13640,7 @@ msgstr "رمضان %1$d: %2$s – %3$s · %4$d يومًا"
 msgid "Day %1$d of %2$d"
 msgstr "اليوم %1$d من %2$d"
 
-msgid "calculated (Umm al-Qura)"
-msgstr "محسوبة (أم القرى)"
 
-msgid "calculated (tabular calendar: it may differ by a day, check it)"
-msgstr "محسوبة (التقويم الجدولي: قد تختلف بيوم، راجعها)"
 
 msgid "Off: nothing changes. Once on, review the dates, choose who is excepted, and set each shift's Ramadan times in Schedule Configuration."
 msgstr "معطّلة: لا يتغير شيء. بعد التفعيل راجع التواريخ، واختر المستثنين، وحدد مواعيد رمضان لكل وردية في إعدادات الجداول."

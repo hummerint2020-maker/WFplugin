@@ -3695,8 +3695,6 @@ return [
 'basic'=>['m'=>'payroll','r'=>['templates/app/pay.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'blink once'=>['m'=>'app','r'=>['assets/js/workforce-one.js'],'n'=>1,'c'=>'','p'=>0,'j'=>1,'k'=>'ui'],
 'by code (number hidden)'=>['m'=>'platform','r'=>['templates/admin/features-whatsapp.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
-'calculated (Umm al-Qura)'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
-'calculated (tabular calendar: it may differ by a day, check it)'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'cancelled'=>['m'=>'approvals','r'=>['templates/admin/requests-reports.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'change waiting'=>['m'=>'daily_workers','r'=>['templates/app/dw-day.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'characters at least (a reason is always required)'=>['m'=>'platform','r'=>['templates/admin/features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

@@ -505,8 +505,7 @@ if ($ramadan['status'][0] === 'now') echo esc_html(sprintf(/* translators: 1: da
 elseif ($ramadan['status'][0] === 'ahead' && $ramadan['review']) echo esc_html(sprintf(/* translators: %d: days */ _n('Starts in %d day: review the dates', 'Starts in %d days: review the dates', (int) $ramadan['status'][1], 'workforce-one'), (int) $ramadan['status'][1]));
 elseif ($ramadan['status'][0] === 'ahead') echo esc_html(sprintf(/* translators: %d: days */ _n('Starts in %d day', 'Starts in %d days', (int) $ramadan['status'][1], 'workforce-one'), (int) $ramadan['status'][1]));
 else esc_html_e('Ended', 'workforce-one');
-?></span>
-<span class="description"><?php echo $ramadan['calendar'] === 'umalqura' ? esc_html__('calculated (Umm al-Qura)', 'workforce-one') : esc_html__('calculated (tabular calendar: it may differ by a day, check it)', 'workforce-one'); ?></span></div>
+?></span></div>
 <?php if (empty($ramadan['on'])): ?>
 <p class="description"><?php esc_html_e('Off: nothing changes. Once on, review the dates, choose who is excepted, and set each shift\'s Ramadan times in Schedule Configuration.', 'workforce-one'); ?></p>
 <?php else: ?>

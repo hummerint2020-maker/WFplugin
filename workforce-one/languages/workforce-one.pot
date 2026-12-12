@@ -17177,11 +17177,7 @@ msgstr ""
 msgid "Day %1$d of %2$d"
 msgstr ""
 
-msgid "calculated (Umm al-Qura)"
-msgstr ""
 
-msgid "calculated (tabular calendar: it may differ by a day, check it)"
-msgstr ""
 
 msgid "Off: nothing changes. Once on, review the dates, choose who is excepted, and set each shift's Ramadan times in Schedule Configuration."
 msgstr ""

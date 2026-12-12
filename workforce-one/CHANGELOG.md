@@ -5,7 +5,7 @@
 **Off by default.** While it is off nothing changes: no query, no column, no chip, and every day counts as before.
 
 - **Feature Configuration → Schedules → Ramadan working hours:** the switch, the year's days and who is excepted.
-  - **The days** are calculated (Umm al-Qura; the tabular calendar where PHP has no intl, with a note to check it). The first and
+  - **The days** are calculated (the card does not say how; owner, 2026-12-12). The first and
     the last day can each move by a day either side of the calculation, for the sighting; Ramadan is 29 or 30 days.
   - **Every change counts from today** (the switch from tomorrow, or from the first day when Ramadan is ahead): a past day, and a
     closed payroll month, never change. A day that has begun cannot move.
