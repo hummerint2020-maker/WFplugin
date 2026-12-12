@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.31.189
+### Plugin Check, batch 3: escaping when printing, table names through `%i`, nonce checks in helpers (owner, 2026-12-12; Plugin Check report items 5, 6, 7, 9, 11, 14)
+**Nothing changes in what the plugin shows, counts or saves** (Golden compares every page and write with 3.31.187; the only
+difference in the SQL text is the backticks `%i` puts round table names, which Golden ignores).
+
+- **Requires WordPress 6.2** (was 6.0): `%i`, the placeholder for table and column names, came in 6.2. WordPress refuses to
+  activate or update the plugin on an older version.
+- **Escaping when printing** (600 places): templates print themselves instead of echoing a whole rendered string, and values
+  are escaped where they are echoed (`esc_html`, `esc_attr`, `esc_url`). The few prints of HTML the plugin built and escaped
+  itself carry a `phpcs:ignore` naming where. Nothing is run through `wp_kses` on each print.
+- **SQL:** about 280 statements pass the table name through `%i` instead of putting it in the text. The rest (schema upkeep,
+  `IN` lists with one placeholder per value, fixed fragments) carry a `phpcs:ignore` with the reason. A CI step fails if any
+  `prepare()` gets a different number of values than placeholders.
+- **Nonces:** helpers that read the request after the caller checked the nonce say so; read-only screens say why no nonce is
+  needed. The lines in report item 4 are left for 3.31.188.
+- **Exceptions:** the ten thrown messages are caught by the plugin or are programmer errors, never shown as HTML; each carries a
+  `phpcs:ignore` saying so.
+
 ## 3.31.187
 ### Plugin Check, batch 2: dates, PDF text without mbstring, a diagnostic log (owner, 2026-12-12; Plugin Check report items 12, 13, 20)
 **Nothing changes in what the plugin shows, counts or saves** (Golden compares every page and write with 3.31.186).
