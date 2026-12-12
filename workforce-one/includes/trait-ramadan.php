@@ -42,11 +42,19 @@ trait EWS_Ramadan_Trait {
     /** Whether the feature has ever stored a period (the cheap gate for the two nights around a change). */
     private function ramadan_any(){ return (bool)$this->ramadan_state()['years']; }
 
+    /** Whether Ramadan days start or stop between yesterday and $today (the only night that can belong to other times; no query). */
+    private function ramadan_boundary($today){ return RamadanRules::boundary($this->ramadan_state()['years'],(string)$today); }
+
+    /** Inside a lock: the options as stored now (another request may have written them since this one loaded them). */
+    private function ramadan_reload(){ wp_cache_delete('alloptions','options'); $this->ramadan_forget(); }
+
     /** The Hijri year shown and its period: as stored, else as computed now. @return array{0:int,1:array<string,mixed>,2:bool} year, period, stored */
     private function ramadan_current(){
         $today=current_time('Y-m-d');
         $hy=HijriDate::ramadanYear($today);
         $st=$this->ramadan_state();
+        // The last day moved a day later (the sighting): the calendar already says Shawwal, but that year still runs today (review).
+        if(isset($st['years'][$hy-1]['last'])&&(string)$st['years'][$hy-1]['last']>=$today)$hy--;
         if(isset($st['years'][$hy]))return [$hy,$st['years'][$hy],true];
         $c=HijriDate::ramadan($hy);
         return [$hy,['calc_first'=>$c['first'],'calc_last'=>$c['last'],'calendar'=>$c['calendar'],'first'=>$c['first'],'last'=>$c['last'],'on'=>[]],false];
@@ -103,26 +111,39 @@ trait EWS_Ramadan_Trait {
         $wanted=null;
         if(isset($post['ramadan_except_present'])){
             $wanted=array_map('intval',(array)($post['ramadan_except']??[]));
+            // A department's people: every active employee in it, with an app account or not (review: kiosk-only people too).
             $dept=absint($post['ramadan_except_dept']??0);
-            if($dept)foreach($this->people_active_users() as $e)if((int)$e->department_id===$dept)$wanted[]=(int)$e->id;
+            if($dept)$wanted=array_merge($wanted,$this->services()->people()->departmentMemberIds($dept));
         }
         return ['on'=>!empty($post['ramadan_enabled']),'year'=>$hy,'move'=>$move,'except'=>$wanted];
     }
 
-    /** Saves a checked card (under a lock with the daily check, re-read inside it); one Audit Log row when something changed. @param array<string,mixed> $plan */
+    /**
+     * Saves a checked card (under a lock with the daily check, re-read inside it); one Audit Log row when something changed. A lock
+     * that stays busy saves nothing and says so. A change for tomorrow is told (or corrected) at once.
+     * @param array<string,mixed> $plan
+     */
     private function ramadan_features_save(array $plan){
-        $this->ews_with_lock('ramadan',function()use($plan){
-            $this->ramadan_forget();
+        // Nothing to change (the classic page posts this card with every save): no lock, no write.
+        if(!$plan['move']&&$plan['on']===$this->ramadan_on()){
+            $today=current_time('Y-m-d');$now=[];
+            foreach($this->ramadan_state()['except'] as $eid=>$r)if(RamadanRules::excepted([(int)$eid=>$r],(int)$eid,$today))$now[]=(int)$eid;
+            $want=$plan['except']===null?$now:array_values(array_unique(array_filter(array_map('intval',$plan['except']))));
+            sort($now);sort($want);
+            if($now===$want)return;
+        }
+        $done=$this->ews_with_lock('ramadan',function()use($plan){
+            $this->ramadan_reload();
             $today=current_time('Y-m-d');
             $was=$this->ramadan_on();
             $st=$this->ramadan_state();
             $before=['years'=>$st['years'],'except'=>$st['except']];
             $state=$before;
             [$hy,$y]=$this->ramadan_current();
-            if($plan['move']){$y['first']=$plan['move'][0];$y['last']=$plan['move'][1];$state['years'][$hy]=$y;}
-            if($plan['on']&&!$was)$state=RamadanRules::switchOn($state,$hy,['first'=>(string)$y['calc_first'],'last'=>(string)$y['calc_last'],'calendar'=>(string)$y['calendar']]+[],$today);
-            if($plan['on']&&!$was&&$plan['move'])$state['years'][$hy]=array_merge($state['years'][$hy],['first'=>$plan['move'][0],'last'=>$plan['move'][1]]);
+            if($plan['on']&&!$was)$state=RamadanRules::switchOn($state,$hy,['first'=>(string)$y['calc_first'],'last'=>(string)$y['calc_last'],'calendar'=>(string)$y['calendar']],$today);
             if(!$plan['on']&&$was)$state=RamadanRules::switchOff($state,$today);
+            // A move (the sighting): the days, and the range that counts from the first day, move together (review 3.31.186).
+            if($plan['move'])$state['years'][$hy]=RamadanRules::moveYear((array)($state['years'][$hy]??$y),$plan['move'][0],$plan['move'][1]);
             if($plan['except']!==null)$state['except']=RamadanRules::exceptionsUpdate($state['except'],$plan['except'],$today);
             $changed=[];
             if($state!==$before){update_option('ews_ramadan',['v'=>1]+$state,true);$changed[]='saved';}
@@ -134,13 +155,16 @@ trait EWS_Ramadan_Trait {
                 $n=0;foreach((array)$state['except'] as $eid=>$r)if(RamadanRules::excepted([(int)$eid=>$r],(int)$eid,$today))$n++;
                 $this->audit('ramadan_update','settings',0,($plan['on']?'enabled':'disabled').'; year='.$hy.'; days='.$p['first'].'..'.$p['last'].'; excepted='.$n);
             }
-        });
+            return true;
+        },false);
+        if($done!==true)$this->features_redirect(['features_error'=>'ramadan_busy']);
+        $this->ramadan_notices();
     }
 
     /**
-     * Once a day while on (on init, after the shift history's): next year's period is kept as computed; seven days before, Settings
-     * managers are told to review the dates (owner Q4); the day before, the people it applies to are told their Ramadan times, and the
-     * day before normal hours come back, those (owner Q13).
+     * Once a day while on (on init, after the shift history's): next year's days are kept as calculated once that year comes; seven
+     * days before, Settings managers are told to review them (owner Q4); then the day-before notices (owner Q13). Another request
+     * that finds the lock taken skips it (it never waits), and the day is recorded before anyone is told.
      */
     public function ramadan_daily(){
         if(!$this->ramadan_on())return;
@@ -148,12 +172,10 @@ trait EWS_Ramadan_Trait {
         $all=wp_load_alloptions();
         $chk=isset($all['ews_ramadan_checked'])?maybe_unserialize($all['ews_ramadan_checked']):[];
         if(is_array($chk)&&($chk['day']??'')===$today)return;
-        $this->ews_with_lock('ramadan',function()use($today){
-            wp_cache_delete('alloptions','options');
-            $this->ramadan_forget();
+        $ran=$this->ews_with_lock('ramadan',function()use($today){
+            $this->ramadan_reload();
             $chk=get_option('ews_ramadan_checked',[]);$chk=is_array($chk)?$chk:[];
-            if(($chk['day']??'')===$today)return;
-            $told=is_array($chk['told']??null)?$chk['told']:[];
+            if(($chk['day']??'')===$today)return false;
             [$hy,$y,$stored]=$this->ramadan_current();
             if(!$stored){
                 $st=$this->ramadan_state();
@@ -162,29 +184,72 @@ trait EWS_Ramadan_Trait {
                 $this->ramadan_forget();
                 [$hy,$y]=$this->ramadan_current();
             }
-            $first=(string)$y['first'];$last=(string)$y['last'];
-            if(RamadanRules::daysBetween($today,$first)<=7&&$today<$first&&empty($told[$hy.':review'])){
-                $told[$hy.':review']=$today;
-                $msg=sprintf(/* translators: 1: first day, 2: last day */ __('Ramadan hours start on %1$s and end on %2$s (calculated). Check the dates in Feature Configuration if the sighting differs.','workforce-one'),$first,$last);
-                foreach(get_users(['capability'=>'ews_manage_settings','fields'=>['ID']]) as $u)$this->notify((int)$u->ID,'system',__('Review the Ramadan dates','workforce-one'),$msg,['url'=>admin_url('admin.php?page=ews31-features#ews-ramadan')]);
-            }
-            $tomorrow=RamadanRules::day($today,1);
-            if($tomorrow===$first&&empty($told[$hy.':start'])){$told[$hy.':start']=$today;$this->ramadan_tell($tomorrow,true);}
-            if($today===$last&&empty($told[$hy.':end'])){$told[$hy.':end']=$today;$this->ramadan_tell($tomorrow,false);}
-            update_option('ews_ramadan_checked',['day'=>$today,'told'=>array_slice($told,-12,null,true)],true);
-        });
+            $review=null;
+            $first=(string)$y['first'];
+            $seen=is_array($chk['review']??null)?$chk['review']:[];
+            if($today<$first&&RamadanRules::daysBetween($today,$first)<=7&&empty($seen[$hy])){$seen[$hy]=$today;$review=[$first,(string)$y['last']];}
+            $chk['day']=$today;$chk['review']=array_slice($seen,-3,null,true);
+            update_option('ews_ramadan_checked',$chk,true);
+            return $review?:true;
+        },false,0);
+        if(is_array($ran)){
+            $msg=sprintf(/* translators: 1: first day, 2: last day */ __('Ramadan hours start on %1$s and end on %2$s (calculated). Check the dates in Feature Configuration if the sighting differs.','workforce-one'),$ran[0],$ran[1]);
+            foreach(get_users(['capability'=>'ews_manage_settings','fields'=>['ID']]) as $u)$this->notify((int)$u->ID,'system',__('Review the Ramadan dates','workforce-one'),$msg,['url'=>admin_url('admin.php?page=ews31-features#ews-ramadan')]);
+        }
+        if($ran!==false)$this->ramadan_notices();
     }
 
-    /** Tells each active person their hours from $day: Ramadan's (only those it applies to) or the normal ones back. */
-    private function ramadan_tell($day,$starting){
+    /**
+     * The day-before notice (owner Q13), by what tomorrow is compared with today: Ramadan hours from tomorrow, or normal hours back.
+     * What was told about a day is kept with who was told, so a change for tomorrow made after it (a sighting a day apart, the switch)
+     * is told again to the same people, and nobody is told the same twice. Recorded before sending: a request that stops midway never
+     * repeats it.
+     */
+    private function ramadan_notices(){
+        if(!$this->ramadan_any())return;
+        $today=current_time('Y-m-d');$tomorrow=RamadanRules::day($today,1);
+        $send=$this->ews_with_lock('ramadan_tell',function()use($today,$tomorrow){
+            $this->ramadan_reload();
+            $years=$this->ramadan_state()['years'];
+            $rm=RamadanRules::isRamadanDay($years,$tomorrow);
+            $chk=get_option('ews_ramadan_checked',[]);$chk=is_array($chk)?$chk:[];
+            $told=is_array($chk['told']??null)?$chk['told']:[];
+            $prev=$told['day:'.$tomorrow]??null;
+            if(!is_array($prev)){
+                if($rm===RamadanRules::isRamadanDay($years,$today))return null;   // tomorrow is like today: nothing to tell
+                $who=$this->ramadan_affected($tomorrow,$rm);
+            }elseif((bool)($prev['rm']??false)===$rm)return null;                // already told
+            else $who=array_map('intval',(array)($prev['to']??[]));             // a correction, to those told
+            $told['day:'.$tomorrow]=['rm'=>$rm?1:0,'to'=>$who];
+            $chk['told']=array_slice($told,-4,null,true);
+            update_option('ews_ramadan_checked',$chk,true);
+            return [$rm,$who];
+        },null,0);
+        if(is_array($send)&&$send[1])$this->ramadan_tell($tomorrow,$send[0],$send[1]);
+    }
+
+    /** The active people whose hours change on $day: Ramadan's start for them, or end. @return list<int> employee ids */
+    private function ramadan_affected($day,$rm){
         $this->invalidate_working_hours_runtime_cache();
+        $out=[];
         foreach($this->people_active_users() as $e){
             $h=$this->working_hours((int)$e->id,(string)$day);
             $prev=$this->working_hours((int)$e->id,RamadanRules::day((string)$day,-1));
-            if($starting?empty($h['ramadan']):empty($prev['ramadan']))continue;   // not theirs: nothing to tell
-            $title=$starting?__('Ramadan hours from tomorrow','workforce-one'):__('Normal hours are back tomorrow','workforce-one');
+            if($rm?(!empty($h['ramadan'])&&empty($prev['ramadan'])):(!empty($prev['ramadan'])&&empty($h['ramadan'])))$out[]=(int)$e->id;
+        }
+        return $out;
+    }
+
+    /** Tells these people their hours from $day: Ramadan's, or the normal ones back. @param list<int> $eids */
+    private function ramadan_tell($day,$rm,array $eids){
+        $this->invalidate_working_hours_runtime_cache();
+        $eids=array_flip($eids);
+        foreach($this->people_active_users() as $e){
+            if(!isset($eids[(int)$e->id]))continue;
+            $h=$this->working_hours((int)$e->id,(string)$day);
+            $title=$rm?__('Ramadan hours from tomorrow','workforce-one'):__('Normal hours are back tomorrow','workforce-one');
             /* translators: 1: start time, 2: end time */
-            $msg=sprintf($starting?__('From tomorrow your hours are %1$s – %2$s. Ramadan Kareem.','workforce-one'):__('From tomorrow your hours are %1$s – %2$s again.','workforce-one'),$h['start'],$h['end']);
+            $msg=sprintf($rm?__('From tomorrow your hours are %1$s – %2$s. Ramadan Kareem.','workforce-one'):__('From tomorrow your hours are %1$s – %2$s again.','workforce-one'),$h['start'],$h['end']);
             $this->notify((int)$e->wp_user_id,'schedule',$title,$msg,['entity'=>'schedule']);
         }
     }
@@ -207,11 +272,11 @@ trait EWS_Ramadan_Trait {
         return $out;
     }
 
-    /** Schedule Configuration's Ramadan times (shift id => [start, end]), saved from today; null when the post has none. @param array<int,array{0:string,1:string}> $wanted */
+    /** Schedule Configuration's Ramadan times (shift id => [start, end]), saved from today. A lock that stays busy saves none and says so. @param array<int,array{0:string,1:string}> $wanted */
     private function ramadan_times_save(array $wanted){
         $today=current_time('Y-m-d');
-        $this->ews_with_lock('ramadan',function()use($wanted,$today){
-            $this->ramadan_forget();
+        $done=$this->ews_with_lock('ramadan',function()use($wanted,$today){
+            $this->ramadan_reload();
             $times=$this->ramadan_state()['times'];$before=$times;
             $said=[];
             foreach($wanted as $id=>[$s,$e]){
@@ -225,6 +290,8 @@ trait EWS_Ramadan_Trait {
             }
             $this->ramadan_forget();
             $this->invalidate_working_hours_runtime_cache();
-        });
+            return true;
+        },false);
+        if($done!==true)$this->schedule_config_redirect(['schedule_error'=>'ramadan_busy']);
     }
 }

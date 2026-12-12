@@ -17254,3 +17254,6 @@ msgid "Starts in %d day"
 msgid_plural "Starts in %d days"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Ramadan working hours were not saved: another save of them was running. Try again."
+msgstr ""

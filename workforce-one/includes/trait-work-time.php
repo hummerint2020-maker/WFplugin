@@ -192,8 +192,8 @@ trait EWS_Work_Time_Trait {
             $overnight=!empty($cfg['overnight']) && $start_time>$end_time;
             $back=$overnight && date('H:i',$now)<=$end_time;   // after midnight: still yesterday's shift
             // Ramadan working hours (3.31.186): when yesterday's hours differ from today's (the night before its first day or after its
-            // last), yesterday's own hours decide whether now is still yesterday's shift. Never reached on a site that never used it.
-            if($this->ramadan_any()){
+            // last), yesterday's own hours decide whether now is still yesterday's shift. Only on those two nights (no query to know).
+            if($this->ramadan_boundary($today)){
                 $y=$this->working_hours($employee_id,date('Y-m-d',strtotime($today.' -1 day')));
                 if([(string)$y['start'],(string)$y['end'],(int)!empty($y['overnight'])]!==[$start_time,$end_time,(int)!empty($cfg['overnight'])]){
                     $back=!empty($y['overnight'])&&$y['start']>$y['end']&&date('H:i',$now)<=$y['end'];

@@ -21,7 +21,9 @@
   start; breaks are as configured. **The pay minute value stays the normal shift's** (owner), so overtime is the normal minute value ×
   the overtime rate. The night between the last normal day and the first Ramadan day (and back) is resolved across the two days.
 - **Employees are told** the day before, with their own times (in the app, and on WhatsApp when it is on), and the day before normal
-  hours come back; only the people it applies to. "Ramadan hours" shows beside the day's times on the Sign In page, in My profile and
+  hours come back; only the people it applies to. A change for tomorrow made after that (a sighting a day apart, the switch during
+  Ramadan) is told at once, and a notice already sent is corrected for the same people; nobody is told the same twice. The offline
+  screen's week shows each day's own times. "Ramadan hours" shows beside the day's times on the Sign In page, in My profile and
   on the Employee Profile.
 - **Auto Attendance:** its rules keep their fixed times (owner); a note on the page says so while Ramadan hours are on.
 - Audit Log: one row for each change of the card, and one for each change of Ramadan times.

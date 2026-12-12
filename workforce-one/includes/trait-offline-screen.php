@@ -116,7 +116,9 @@ trait EWS_Offline_Screen_Trait {
                 if(!$lid && $this->schedule_type_requires_location($status))$lid=$this->branch_main_id($eid);
                 if($lid && isset($locs[$lid]))$place=(string)$locs[$lid]->name;
             }
-            $hours=$r && $this->schedule_type_requires_sign_in($status)?$h['start'].' – '.$h['end']:'';
+            // Ramadan working hours (3.31.186): each day its own times (the week can cross its first or last day).
+            $hd=$this->ramadan_any()?$this->working_hours($eid,$date):$h;
+            $hours=$r && $this->schedule_type_requires_sign_in($status)?$hd['start'].' – '.$hd['end']:'';
             $out[]=['date'=>$date,'day'=>gmdate('D',$t),'label'=>gmdate('D j M',$t),'status'=>$status,'place'=>$place,'hours'=>$hours];
         }
         return $out;

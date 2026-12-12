@@ -366,7 +366,9 @@
         "ramadan_times_posted",
         "ramadan_times_save",
         "ramadan_current",
-        "ramadan_state"
+        "ramadan_state",
+        "ramadan_boundary",
+        "ramadan_notices"
       ],
       "layered": [
         {

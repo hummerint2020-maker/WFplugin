@@ -136,4 +136,28 @@ final class RamadanRulesTest extends TestCase
         $this->assertSame('2027-03-09', ShiftDay::resolve('2027-03-09', '01:00', '09:00', '17:00', false, false), '(resolve alone would say today)');
         $this->assertSame('2027-02-08', ShiftDay::resolveAcross('2027-02-08', '01:00', $day, $rm, false), 'the night before the first: today\'s');
     }
+
+    public function testMoveYearMovesTheRangeFromTheFirstDay(): void
+    {
+        $y = ['calc_first' => '2027-02-08', 'calc_last' => '2027-03-08', 'first' => '2027-02-08', 'last' => '2027-03-08', 'on' => [['2027-02-08', null]]];
+        $m = R::moveYear($y, '2027-02-07', '2027-03-07');
+        $this->assertSame([['2027-02-07', null]], $m['on']);
+        $this->assertTrue(R::isRamadanDay([1448 => $m], '2027-02-07'), 'the new first day counts');
+        $this->assertFalse(R::isRamadanDay([1448 => $m], '2027-03-08'), 'the old last day does not');
+        $later = R::moveYear($y, '2027-02-09', '2027-03-09');
+        $this->assertFalse(R::isRamadanDay([1448 => $later], '2027-02-08'));
+        $this->assertTrue(R::isRamadanDay([1448 => $later], '2027-02-09'));
+        $y['on'] = [['2027-02-20', null]];   // switched on during Ramadan: that range is not "from the first day"
+        $this->assertSame([['2027-02-20', null]], R::moveYear($y, '2027-02-07', '2027-03-07')['on']);
+    }
+
+    public function testBoundaryOnlyWhenRamadanStartsOrStops(): void
+    {
+        $years = [1448 => ['first' => '2027-02-08', 'last' => '2027-03-08', 'on' => [['2027-02-08', null]]]];
+        $this->assertTrue(R::boundary($years, '2027-02-08'));
+        $this->assertTrue(R::boundary($years, '2027-03-09'));
+        $this->assertFalse(R::boundary($years, '2027-02-15'));
+        $this->assertFalse(R::boundary($years, '2027-04-01'));
+        $this->assertFalse(R::boundary([], '2027-02-08'));
+    }
 }

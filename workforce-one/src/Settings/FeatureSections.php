@@ -55,7 +55,7 @@ final class FeatureSections
         'wa_quiet' => ['whatsapp', ['wa_quiet_from', 'wa_quiet_until']],
         'early_leave_monthly' => ['early_leave', ['early_leave_monthly']],
         'ramadan_first' => ['ramadan', ['ramadan_first']], 'ramadan_last' => ['ramadan', ['ramadan_last']], 'ramadan_length' => ['ramadan', ['ramadan_first', 'ramadan_last']],
-        'ramadan_started' => ['ramadan', ['ramadan_first', 'ramadan_last']],
+        'ramadan_started' => ['ramadan', ['ramadan_first', 'ramadan_last']], 'ramadan_busy' => ['ramadan', ['ramadan_enabled']],
         'nonce' => ['', []], 'section_unknown' => ['', []], 'section_forbidden' => ['', []], 'section_missing' => ['', []], 'section_confirm' => ['', []],
         'section_offline_admin' => ['', []], 'section_stale' => ['', []], 'uninstall_confirm' => ['uninstall', ['delete_data_confirm']],
     ];

@@ -275,14 +275,15 @@ trait EWS_Features_Trait {
         $ai=$this->ai_features_validate($post);   // AI on reports (3.31.172)
         [$early,$error]=FeatureSettings::earlyLeave($post['early_leave_max']??120,$post['early_leave_monthly']??240);
         if($error&&$in('early_leave'))$this->features_redirect(['features_error'=>$error]);
+        // Ramadan working hours (3.31.186): only a post that carries its card (null otherwise: nothing read, nothing written). Checked
+        // before the checks below that make tables or ask another site (review: a refused date must not come after them).
+        $rm=$in('ramadan')?$this->ramadan_features_validate($post):null;
         // Leave attachments (3.31.174), checked last: turning it on asks the site about private files and makes its table.
         $lf=$this->leave_files_features_validate($post);
         // WhatsApp (3.31.178), checked after everything else: turning it on asks Unlimited Messaging whether the number works.
         $wa=$this->whatsapp_features_validate($post);
         // Offline mode (3.31.183): turning it on needs the Offline screen and Attendance Corrections, and makes its tables.
         $om_off=$this->offline_mode_features_validate($post);
-        // Ramadan working hours (3.31.186): only a post that carries its card (null otherwise: nothing read, nothing written).
-        $rm=$in('ramadan')?$this->ramadan_features_validate($post):null;
         // A section save asks about what goes off with it only once its values are valid (3.31.185: a post that is refused for a wrong
         // value is not asked to confirm first). Nothing has been written yet.
         if($key!=='')$this->features_section_dependents($key,$post);

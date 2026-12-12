@@ -125,6 +125,35 @@ final class RamadanRules
     }
 
     /**
+     * A checked move applied (review 3.31.186): the first and last day, and the ranges that counted "from the first day" start from
+     * the new first day (moveCheck already made sure no changed day is today or earlier).
+     * @param array<string,mixed> $y the year @return array<string,mixed>
+     */
+    public static function moveYear(array $y, string $first, string $last): array
+    {
+        $old = (string) ($y['first'] ?? '');
+        $on = [];
+        foreach ((array) ($y['on'] ?? []) as $r) {
+            if ((string) $r[0] === $old) $r[0] = $first;
+            $on[] = $r;
+        }
+        $y['first'] = $first;
+        $y['last'] = $last;
+        $y['on'] = $on;
+        return $y;
+    }
+
+    /**
+     * Whether the company's Ramadan days start or stop between yesterday and today (only then can the night between them be
+     * yesterday's shift with other times; pure, from the state already loaded).
+     * @param array<int|string,array<string,mixed>> $years
+     */
+    public static function boundary(array $years, string $today): bool
+    {
+        return $years && self::isRamadanDay($years, self::day($today, -1)) !== self::isRamadanDay($years, $today);
+    }
+
+    /**
      * The people excepted from today: those added count from today, those removed stop yesterday (a range that started today goes).
      * Exceptions stay until removed (next year too: owner Q6).
      * @param array<int|string,list<array{0:string,1:?string}>> $except @param list<int> $wanted @return array<int,list<array{0:string,1:?string}>>

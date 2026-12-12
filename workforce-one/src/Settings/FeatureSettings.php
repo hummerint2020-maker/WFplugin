@@ -182,6 +182,7 @@ final class FeatureSettings
             'ramadan_first' => 'Ramadan: the first day can move by a day either side of the calculation only. Nothing was saved.',
             'ramadan_last' => 'Ramadan: the last day can move by a day either side of the calculation only. Nothing was saved.',
             'ramadan_length' => 'Ramadan: it is 29 or 30 days. Nothing was saved.',
+            'ramadan_busy' => 'Ramadan working hours were not saved: another save of them was running. Try again.',
             'ramadan_started' => 'Ramadan: a day that has begun cannot change; only days after today can. Nothing was saved.',
             'section_stale' => 'Someone else changed this section since you opened the page. Nothing was saved, so their change is not overwritten: load the saved values and make your change again.',
             'offline_mode_needs' => 'Offline mode needs the Offline Screen and Attendance Corrections on first. Nothing was saved.',

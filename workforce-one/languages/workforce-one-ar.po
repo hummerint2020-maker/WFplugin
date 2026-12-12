@@ -13725,3 +13725,6 @@ msgstr[2] "يبدأ بعد %d يوم"
 msgstr[3] "يبدأ بعد %d يوم"
 msgstr[4] "يبدأ بعد %d يوم"
 msgstr[5] "يبدأ بعد %d يوم"
+
+msgid "Ramadan working hours were not saved: another save of them was running. Try again."
+msgstr "لم تُحفظ مواعيد رمضان: كان هناك حفظ آخر لها جارٍ. حاول مرة أخرى."

@@ -176,7 +176,11 @@ st, r = card(adm, ramadan_first='2027-02-10', ramadan_last='2027-03-09')
 check('two days from the calculation: refused', st == 422 and isinstance(r, dict) and r.get('error') == 'ramadan_first' and opt('ews_ramadan')['years']['1448']['first'] == '2027-02-09', (st, r))
 st, r = card(adm, ramadan_first='2027-02-07', ramadan_last='2027-03-09')
 check('31 days: refused', st == 422 and isinstance(r, dict) and r.get('error') == 'ramadan_length', (st, r))
+st, r = card(adm, ramadan_first='2027-02-07', ramadan_last='2027-03-07')
+check('the first day moved a day earlier (review): that day counts as Ramadan, the old last day does not',
+      isinstance(r, dict) and r.get('ok') and hours('2027-02-07').get('ramadan') == 1 and 'ramadan' not in hours('2027-03-08'), (r, opt('ews_ramadan')['years']['1448']))
 card(adm, ramadan_first='2027-02-08', ramadan_last='2027-03-08')
+check('...and back', hours('2027-02-08').get('ramadan') == 1 and 'ramadan' not in hours('2027-02-07'))
 
 # ---------------------------------------------------------------- the daily check
 st0 = opt('ews_ramadan')
@@ -194,6 +198,12 @@ php("$wpdb->query(\"DELETE FROM {$p}ews_notifications\");")
 daily(fake)
 n = q("SELECT user_id,title,message FROM {p}ews_notifications WHERE title='Ramadan hours from tomorrow'")
 check('the day before: the employee is told their Ramadan times', len(n) == 1 and int(n[0]['user_id']) == UID and '09:00' in n[0]['message'] and '15:00' in n[0]['message'], n)
+st, r = card(adm, ramadan_first=today(2), ramadan_last=today(30))
+n2 = q("SELECT user_id,title,message FROM {p}ews_notifications WHERE title='Normal hours are back tomorrow'")
+check('...the first day moved a day later that evening (the sighting): the same people are told tomorrow is normal after all',
+      isinstance(r, dict) and r.get('ok') and len(n2) == 1 and int(n2[0]['user_id']) == UID and '08:00' in n2[0]['message'], (r, n2))
+php("$o=new EWS_Manager_V31_1();$m=new ReflectionMethod($o,'ramadan_notices');$m->setAccessible(true);$m->invoke($o);")
+check('...told once', len(q("SELECT id FROM {p}ews_notifications WHERE title IN ('Normal hours are back tomorrow','Ramadan hours from tomorrow')")) == 2)
 
 # ---------------------------------------------------------------- during Ramadan
 fake['years']['1448'].update(first=today(-2), last=today(26), calc_first=today(-2), calc_last=today(26), on=[[today(-2), None]])

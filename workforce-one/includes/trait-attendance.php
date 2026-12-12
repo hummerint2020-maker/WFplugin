@@ -42,7 +42,7 @@ trait EWS_Attendance_Trait {
             if(isset($cache[$key]))return $cache[$key];
             $h=$at===null?$this->working_hours($eid):$this->working_hours($eid,$today);
             // Ramadan working hours (3.31.186): the night before its first day or after its last, yesterday's own hours decide.
-            if($eid&&$this->ramadan_any()){
+            if($eid&&$this->ramadan_boundary($today)){
                 $yesterday=date('Y-m-d',strtotime($today.' -1 day'));
                 $y=$this->working_hours($eid,$yesterday);
                 if([$y['start'],$y['end'],(int)$y['overnight']]!==[$h['start'],$h['end'],(int)$h['overnight']]){
