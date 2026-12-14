@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee app redesign</title>
+<!-- Concept mockup (owner request 2026-12-14): the employee app after the three UI/UX reviews (Opus, Sonnet, Haiku).
+     Static HTML, no plugin code. Screens: Home, Sign In, Requests + New request sheet, Schedule, More. -->
+<style>
+@font-face{font-family:Alexandria;src:url(../../../workforce-one/assets/fonts/alexandria/alexandria-latin.woff2) format("woff2");font-weight:100 900}
+:root{
+  --navy:#13235B; --brand:#4B3BD1; --brand-50:#EEECFC; --amber:#F5A524; --amber-50:#FFF6E5; --amber-ink:#7A4D00;
+  --green:#1E7A46; --green-50:#E7F6EC; --red:#B42318; --red-50:#FDECEC; --grey-50:#F4F5F8; --line:#E7E9F0;
+  --ink:#141A33; --ink-2:#4A5070; --ink-3:#6B7190; --bg:#F6F7FB; --card:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#E9EBF3;font-family:Alexandria,system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink)}
+.wrap{padding:28px 20px 40px;max-width:1500px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+.lead{color:var(--ink-2);font-size:14px;margin:0 0 22px;max-width:900px;line-height:1.6}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.shot{width:360px}
+.cap{font-size:13px;font-weight:700;color:var(--navy);margin:0 0 8px}
+.cap span{display:block;font-weight:400;color:var(--ink-3);margin-top:2px;line-height:1.5}
+.phone{position:relative;width:360px;height:760px;background:var(--bg);border-radius:34px;overflow:hidden;box-shadow:0 18px 40px rgba(19,35,91,.18);border:8px solid #0E1330}
+.scr{position:absolute;inset:0 0 72px 0;overflow:hidden}
+/* header: short and flat */
+.hd{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 10px;background:var(--bg)}
+.hd h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.2px}
+.hd small{display:block;font-size:12px;color:var(--ink-3);font-weight:500;margin-bottom:2px}
+.bell{position:relative;width:38px;height:38px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--navy)}
+.bell i{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.pad{padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.sec{font-size:15px;font-weight:700;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.sec a{font-size:13px;font-weight:600;color:var(--brand);text-decoration:none}
+/* today card (the one dark card) */
+.today{background:var(--navy);color:#fff;border:0;padding:16px}
+.today .k{font-size:12px;color:#B9C0E6;font-weight:500}
+.today .v{font-size:20px;font-weight:700;margin:2px 0 10px}
+.today .meta{display:flex;gap:14px;font-size:13px;color:#DDE1F6;flex-wrap:wrap}
+.today .meta b{color:#fff;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:15px;width:100%;margin-top:14px}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.light{background:#fff;color:var(--navy)}
+.btn.ghost{background:var(--brand-50);color:var(--brand)}
+.btn[disabled]{background:#E4E6EF;color:#8A8FA8}
+/* attention */
+.att{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.att .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.att .t{flex:1;min-width:0}
+.att .t b{display:block;font-size:14px}
+.att .t span{font-size:12.5px;color:var(--ink-2)}
+.att .go{font-size:13px;font-weight:700;color:var(--brand);white-space:nowrap}
+.ic.amber{background:var(--amber-50);color:var(--amber-ink)} .ic.brand{background:var(--brand-50);color:var(--brand)} .ic.green{background:var(--green-50);color:var(--green)} .ic.grey{background:var(--grey-50);color:var(--ink-2)}
+/* week strip */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{text-align:center;padding:8px 0;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:11px;color:var(--ink-3)}
+.day b{display:block;font-size:16px;color:var(--ink);margin:2px 0}
+.day.on{border:2px solid var(--brand)}
+.day .st{font-size:10.5px;font-weight:600}
+.st.o{color:var(--green)} .st.h{color:var(--brand)} .st.f{color:var(--ink-3)}
+/* chips */
+.chips{display:flex;gap:8px;overflow:hidden}
+.chip{flex:none;padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.chip b{display:block;font-size:17px;color:var(--ink)}
+.seg{display:flex;background:#E9EBF3;border-radius:12px;padding:3px;gap:2px;font-size:12.5px;font-weight:600}
+.seg span{flex:1;text-align:center;padding:7px 0;border-radius:10px;color:var(--ink-2)}
+.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* lists */
+.list{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-size:14px}
+.li:first-child{border-top:0}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-weight:600}
+.li .t span{font-size:12.5px;color:var(--ink-3)}
+.pill{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.pill.wait{background:var(--amber-50);color:var(--amber-ink)} .pill.ok{background:var(--green-50);color:var(--green)} .pill.no{background:var(--red-50);color:var(--red)} .pill.off{background:var(--grey-50);color:var(--ink-3)} .pill.wfh{background:var(--brand-50);color:var(--brand)}
+.chev{color:#B3B8CC}
+.grp{font-size:12px;font-weight:700;color:var(--ink-3);text-transform:none;margin:14px 4px 6px}
+.badge{min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+/* tab bar */
+.tabs{position:absolute;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;font-size:11px;color:var(--ink-3);font-weight:600}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tab.on{color:var(--brand)}
+.tab .dot{position:relative}
+.tab .dot:after{content:"";position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--amber);border:2px solid #fff}
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(14,19,48,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:10px 16px 22px}
+.grab{width:40px;height:4px;border-radius:2px;background:#D6D9E5;margin:0 auto 12px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type{border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13.5px;font-weight:600;display:flex;flex-direction:column;gap:8px}
+.type span{font-weight:400;font-size:12px;color:var(--ink-3)}
+/* sign in */
+.clock{text-align:center;padding:18px 0 6px}
+.clock .now{font-size:40px;font-weight:700;letter-spacing:-1px}
+.clock .sub{font-size:13px;color:var(--ink-3)}
+.block{background:var(--amber-50);border:1px solid #F7D58F;border-radius:16px;padding:14px;display:flex;gap:12px}
+.block b{display:block;color:var(--amber-ink);font-size:14px}
+.block span{font-size:12.5px;color:#8A5A00;line-height:1.5}
+.checks .li{font-size:13.5px}
+.ok-ic{color:var(--green)} .warn-ic{color:var(--amber-ink)}
+.note{font-size:12px;color:var(--ink-3);line-height:1.6;margin:22px 0 0;max-width:1100px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:0 0 18px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Employee app: new look (concept)</h1>
+<p class="lead">Based on the three UI/UX reviews. One place for each thing; every switched-on page reachable from the tab bar or More; one main button colour (purple), amber only for "needs you", one dark card (Today); short flat headers; no duplicated tiles.</p>
+<div class="legend"><span><i style="background:var(--brand)"></i>Main action</span><span><i style="background:var(--navy)"></i>Today card only</span><span><i style="background:var(--amber)"></i>Needs your attention</span><span><i style="background:var(--green)"></i>Approved / working</span><span><i style="background:var(--red)"></i>Declined / unread</span></div>
+
+<div class="row">
+
+<!-- ============================== 1. HOME -->
+<div class="shot"><p class="cap">1 · Home<span>Today first, then only what needs you. No tile grid (everything is in the tab bar or More).</span></p>
+<div class="phone"><div class="scr">
+  <div class="hd"><div><small>Monday, 14 December</small><h2>Hi, Sara</h2></div><div class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i></i></div></div>
+  <div class="pad">
+    <div class="card today">
+      <div class="k">Today · Office</div>
+      <div class="v">Not signed in yet</div>
+      <div class="meta"><span>Shift <b>9:00 – 17:00</b></span><span>Cairo HQ</span></div>
+      <button class="btn light"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>Sign In</button>
+    </div>
+    <div class="sec">Needs you</div>
+    <div class="list">
+      <div class="att"><div class="ic amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t"><b>No sign-out yesterday</b><span>Sunday 13 Dec</span></div><span class="go">Correct</span></div>
+      <div class="att" style="border-top:1px solid var(--line)"><div class="ic brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><div class="t"><b>2 tasks due this week</b><span>Next: Q4 report · Wed</span></div><span class="go">Open</span></div>
+    </div>
+    <div class="sec">This week <a href="#">Schedule</a></div>
+    <div class="week">
+      <div class="day">Sun<b>13</b><span class="st o">Office</span></div>
+      <div class="day on">Mon<b>14</b><span class="st o">Office</span></div>
+      <div class="day">Tue<b>15</b><span class="st o">Office</span></div>
+      <div class="day">Wed<b>16</b><span class="st h">Home</span></div>
+      <div class="day">Thu<b>17</b><span class="st o">Office</span></div>
+      <div class="day">Fri<b>18</b><span class="st f">Off</span></div>
+      <div class="day">Sat<b>19</b><span class="st f">Off</span></div>
+    </div>
+    <div class="sec">Leave left <a href="#">Requests</a></div>
+    <div class="chips"><div class="chip"><b>21</b>Annual</div><div class="chip"><b>10</b>Sick</div><div class="chip"><b>3</b>Casual</div><div class="chip"><b>20</b>Corrections</div></div>
+  </div>
+</div>
+<div class="tabs">
+  <div class="tab on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule</div>
+  <div class="tab"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg></span>Sign In</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Requests</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</div>
+</div></div></div>
+
+<!-- ============================== 2. SIGN IN -->
+<div class="shot"><p class="cap">2 · Sign In<span>The clock and one button. What blocks the press comes first, with its one next step; the checks below; history behind a link.</span></p>
+<div class="phone"><div class="scr">
+  <div class="hd"><div><small>Office · Cairo HQ</small><h2>Sign In</h2></div><div class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div></div>
+  <div class="pad">
+    <div class="card" style="padding:6px 16px 16px">
+      <div class="clock"><div class="now">08:52</div><div class="sub">Shift 9:00 – 17:00 · Sign In opens 8:30</div></div>
+      <div class="block"><svg class="warn-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><div><b>Set up your face check first</b><span>Sign In needs it at this site. It takes 20 seconds.</span></div></div>
+      <button class="btn primary">Set up face check</button>
+      <button class="btn" disabled>Sign In</button>
+    </div>
+    <div class="sec">Checks</div>
+    <div class="list checks">
+      <div class="li"><svg class="ok-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><div class="t">At Cairo HQ <span>· 40 m away</span></div></div>
+      <div class="li"><svg class="ok-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><div class="t">Sign In window open</div></div>
+      <div class="li"><svg class="warn-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><div class="t">Face check not set up</div></div>
+    </div>
+    <div class="sec">Recent days <a href="#">History</a></div>
+    <div class="list">
+      <div class="li"><div class="t"><b>Sun 13</b><span>8:57 → no sign-out</span></div><span class="pill wait">Correct</span></div>
+      <div class="li"><div class="t"><b>Thu 10</b><span>9:02 → 17:05</span></div><span class="pill ok">On time</span></div>
+    </div>
+  </div>
+</div>
+<div class="tabs">
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule</div>
+  <div class="tab on"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg></span>Sign In</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Requests</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</div>
+</div></div></div>
+
+<!-- ============================== 3. REQUESTS -->
+<div class="shot"><p class="cap">3 · Requests<span>One tab for every request: leave, early leave, overtime, corrections, swaps. Balances on top, one list, one "New request" button.</span></p>
+<div class="phone"><div class="scr">
+  <div class="hd"><div><small>Everything you asked for</small><h2>Requests</h2></div><div class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div></div>
+  <div class="pad">
+    <div class="chips" style="margin-bottom:12px"><div class="chip"><b>21</b>Annual</div><div class="chip"><b>10</b>Sick</div><div class="chip"><b>3</b>Casual</div><div class="chip"><b>20</b>Corrections</div></div>
+    <button class="btn primary" style="margin:0 0 14px">+ New request</button>
+    <div class="seg"><span class="on">All</span><span>Waiting</span><span>Approved</span><span>Declined</span></div>
+    <div class="list" style="margin-top:12px">
+      <div class="li"><div class="ic grey att" style="padding:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center">🌴</div><div class="t"><b>Annual leave · 3 days</b><span>22 – 24 Dec · sent today</span></div><span class="pill wait">Waiting</span></div>
+      <div class="li"><div class="ic grey att" style="padding:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center">⏱️</div><div class="t"><b>Overtime · 2 h</b><span>Thu 10 Dec</span></div><span class="pill ok">Approved</span></div>
+      <div class="li"><div class="ic grey att" style="padding:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center">✏️</div><div class="t"><b>Correction · sign-out 17:00</b><span>Mon 7 Dec</span></div><span class="pill ok">Approved</span></div>
+      <div class="li"><div class="ic grey att" style="padding:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center">🚪</div><div class="t"><b>Early leave · 1 h</b><span>Tue 1 Dec</span></div><span class="pill no">Declined</span></div>
+      <div class="li"><div class="ic grey att" style="padding:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center">🔁</div><div class="t"><b>Swap with Omar · Wed 16</b><span>Office ↔ Home</span></div><span class="pill ok">Approved</span></div>
+    </div>
+  </div>
+</div>
+<div class="tabs">
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule</div>
+  <div class="tab"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg></span>Sign In</div>
+  <div class="tab on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Requests</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</div>
+</div></div></div>
+
+<!-- ============================== 4. NEW REQUEST SHEET -->
+<div class="shot"><p class="cap">4 · New request<span>One sheet lists every request type that is switched on; picking one opens its short form in the same sheet.</span></p>
+<div class="phone"><div class="scr">
+  <div class="hd"><div><small>Everything you asked for</small><h2>Requests</h2></div><div class="bell"></div></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:17px">New request</b><span style="color:var(--ink-3);font-size:22px">×</span></div>
+    <div class="types">
+      <div class="type">🌴 Leave<span>Annual, sick, casual…</span></div>
+      <div class="type">🚪 Early leave<span>Leave before shift end</span></div>
+      <div class="type">⏱️ Overtime<span>Extra hours worked</span></div>
+      <div class="type">✏️ Correction<span>Fix a sign-in or out</span></div>
+      <div class="type">🔁 Swap a day<span>Trade with a colleague</span></div>
+      <div class="type">📄 HR letter<span>Salary, experience…</span></div>
+    </div>
+  </div>
+</div>
+<div class="tabs" style="z-index:-1"></div></div></div>
+
+<!-- ============================== 5. SCHEDULE -->
+<div class="shot"><p class="cap">5 · Schedule<span>My shifts first; team and export below, only when there is a team.</span></p>
+<div class="phone"><div class="scr">
+  <div class="hd"><div><small>13 – 19 Dec</small><h2>Schedule</h2></div><div class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div></div>
+  <div class="pad">
+    <div class="seg" style="margin-bottom:12px"><span>‹ Last week</span><span class="on">This week</span><span>Next week ›</span></div>
+    <div class="list">
+      <div class="li"><div class="t"><b>Sun 13</b><span>9:00 – 17:00</span></div><span class="pill ok">Office</span></div>
+      <div class="li" style="background:var(--brand-50)"><div class="t"><b>Mon 14 · Today</b><span>9:00 – 17:00</span></div><span class="pill ok">Office</span></div>
+      <div class="li"><div class="t"><b>Tue 15</b><span>9:00 – 17:00</span></div><span class="pill ok">Office</span></div>
+      <div class="li"><div class="t"><b>Wed 16</b><span>Swapped with Omar</span></div><span class="pill wfh">Home</span></div>
+      <div class="li"><div class="t"><b>Thu 17</b><span>9:00 – 17:00</span></div><span class="pill ok">Office</span></div>
+      <div class="li"><div class="t"><b>Fri 18</b></div><span class="pill off">Off</span></div>
+      <div class="li"><div class="t"><b>Sat 19</b></div><span class="pill off">Off</span></div>
+    </div>
+    <button class="btn ghost">Swap a day</button>
+    <div class="sec">My team <a href="#">Share</a></div>
+    <div class="list"><div class="li"><div class="t"><b>See who is in the office</b><span>8 people this week</span></div><span class="chev">›</span></div></div>
+  </div>
+</div>
+<div class="tabs">
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+  <div class="tab on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule</div>
+  <div class="tab"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg></span>Sign In</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Requests</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</div>
+</div></div></div>
+
+<!-- ============================== 6. MORE -->
+<div class="shot"><p class="cap">6 · More<span>A grouped list with every page that is switched on, so nothing is reachable only from Home. Profile is short; settings have their own rows.</span></p>
+<div class="phone"><div class="scr">
+  <div class="hd"><div><small>BA Team</small><h2>More</h2></div><div class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div></div>
+  <div class="pad">
+    <div class="list"><div class="li"><div style="width:42px;height:42px;border-radius:50%;background:var(--brand-50);color:var(--brand);display:grid;place-items:center;font-weight:700">SA</div><div class="t"><b>Sara Adel</b><span>My profile</span></div><span class="chev">›</span></div></div>
+    <div class="grp">Work</div>
+    <div class="list">
+      <div class="li"><span class="ic brand att" style="padding:0;width:32px;height:32px;border-radius:9px;display:grid;place-items:center">✓</span><div class="t"><b>Tasks</b></div><span class="badge">2</span></div>
+      <div class="li"><span class="ic grey att" style="padding:0;width:32px;height:32px;border-radius:9px;display:grid;place-items:center">🔔</span><div class="t"><b>Notifications</b></div><span class="badge">3</span></div>
+      <div class="li"><span class="ic grey att" style="padding:0;width:32px;height:32px;border-radius:9px;display:grid;place-items:center">🗓️</span><div class="t"><b>Attendance history</b></div><span class="chev">›</span></div>
+      <div class="li"><span class="ic grey att" style="padding:0;width:32px;height:32px;border-radius:9px;display:grid;place-items:center">⭐</span><div class="t"><b>Achievements</b></div><span class="chev">›</span></div>
+    </div>
+    <div class="grp">Settings</div>
+    <div class="list">
+      <div class="li"><div class="t"><b>Preferred days</b></div><span class="chev">›</span></div>
+      <div class="li"><div class="t"><b>Face check</b><span>Not set up</span></div><span class="pill wait">Set up</span></div>
+      <div class="li"><div class="t"><b>This phone &amp; offline</b></div><span class="chev">›</span></div>
+      <div class="li"><div class="t"><b>Password</b></div><span class="chev">›</span></div>
+    </div>
+    <div class="list" style="margin-top:12px"><div class="li" style="color:var(--red);font-weight:600">Log out</div></div>
+  </div>
+</div>
+<div class="tabs">
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule</div>
+  <div class="tab"><span class="dot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg></span>Sign In</div>
+  <div class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Requests</div>
+  <div class="tab on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</div>
+</div></div></div>
+
+</div>
+<p class="note">Concept only: sample data, English first (Arabic right-to-left follows once the direction is approved). Pages that are switched off do not appear (for example HR letter, Tasks, Achievements). Managers keep their Approvals and Team pages; this mockup is the employee's view.</p>
+</div>
+</body>
+</html>
