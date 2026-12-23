@@ -32,9 +32,25 @@ figure{margin:0}figcaption{margin-top:10px;font-size:14px;line-height:1.65;color
 .wide{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:var(--card);direction:ltr}
 .wide table{width:100%;min-width:760px;border-collapse:collapse;font:500 13.5px/1.5 Montserrat,Arial,sans-serif;text-align:left}.wide th,.wide td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}.wide thead th{color:var(--mut);font-size:12.5px}.wide tr:last-child>*{border-bottom:0}
 ol{margin:0;padding-inline-start:22px;display:grid;gap:10px;max-width:70ch}
+
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:34px;align-items:start}
+.try .s{min-height:560px}.who{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.who button,.go{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Alexandria,Tahoma,sans-serif;cursor:pointer}
+.who button[aria-pressed=true]{background:var(--soft);border-color:var(--pri)}.go{border-radius:14px;background:#5b3fd9;border-color:#5b3fd9;color:#fff}.go.g{background:none;color:inherit;border-color:var(--line)}
+.say{font-size:17px;max-width:46ch;margin:0 0 16px}.steps{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px}.steps li{display:flex;gap:10px;align-items:center;color:var(--mut)}
+.steps i{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 12px Montserrat,sans-serif}.steps .y{color:var(--ink)}.steps .y i{background:var(--oks);border-color:var(--ok);color:var(--ok)}.steps .now{color:var(--ink);font-weight:700}.steps .now i{border-color:var(--pri)}
+.s button{cursor:pointer}.s textarea{width:100%;font:500 13px/1.5 Montserrat,Arial,sans-serif;color:inherit;background:transparent;resize:vertical}.bt.sel{border-color:var(--pri);background:var(--soft)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline-offset:2px}button:active{transform:scale(.97)}
+@media(max-width:820px){.try{grid-template-columns:minmax(0,1fr)}.try .s{max-width:400px;width:100%;margin-inline:auto;order:-1;min-height:430px}}
 </style>
 <div dir="rtl" lang="ar">
-<div class="top"><div class="in"><h1>الجزاءات المباشرة</h1><p>رسم للنسخة الأولى حسب اختياراتك. لسه مفيش كود. الأسماء والمبالغ ونِسب الجزاء كلها أمثلة، واللايحة الحقيقية إنت اللي بتكتبها.</p></div></div>
+<div class="top"><div class="in"><h1>الجزاءات المباشرة</h1><p>موكب تقدر تدوس عليه، بقراراتك كلها. لسه مفيش كود في البرنامج نفسه. الأسماء والمبالغ ونِسب الجزاء كلها أمثلة، واللايحة الحقيقية إنت اللي بتكتبها.</p></div></div>
+
+<section class="alt"><div class="in"><h2>جرّب بنفسك: كريم اتأخر للمرة التالتة</h2><div class="try"><div>
+<p class="say" id="say" role="status"></p><ol class="steps" id="steps"></ol>
+<p style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 26px"><button class="go" id="next" type="button"></button><button class="go g" id="again" type="button">ابدأ من الأول</button></p>
+<p style="margin:0 0 8px;color:var(--mut);font-size:14px">شوف الشاشة من عند:</p><div class="who" id="who"></div></div>
+<div class="s" id="app"></div></div></div></section>
 
 <section><div class="in"><h2>اللايحة: إنت بتكتبها مرة واحدة</h2>
 <div class="wide"><table><thead><tr><th>Violation</th><th>1st time</th><th>2nd time</th><th>3rd time</th><th>4th time</th><th>Suggested by</th></tr></thead><tbody>
@@ -45,50 +61,97 @@ ol{margin:0;padding-inline-start:22px;display:grid;gap:10px;max-width:70ch}
 </tbody></table></div>
 <p style="color:var(--mut);font-size:14px;margin:12px 0 0">الجزاء المباشر أقصاه يوم واحد. اللي أكبر من كده بيتكتب عليه Investigation، وده شغل النسخة التانية.</p></div></section>
 
-<section class="alt"><div class="in"><h2>الرحلة من أولها لآخرها</h2><div class="ph">
-
-<figure><div class="s"><div class="hd"><small>HR</small><b>Penalties</b></div><div class="bd">
-<div class="tabs"><span class="on">Suggested 3</span><span>Waiting for reply 2</span><span>To decide 1</span><span>Done</span></div>
-<div class="c"><div class="r"><h3>Karim Adel</h3><span class="k w">3rd time</span></div><p>Late 22 minutes, Mon 14 Dec</p><p class="m">Suggested: ½ day · Sales</p></div>
-<div class="c"><div class="r"><h3>Dina Sami</h3><span class="k">1st time</span></div><p>Forgot to sign out, Tue 15 Dec</p><p class="m">Suggested: reminder · Design</p></div>
-<div class="c"><div class="r"><h3>Omar Fathy</h3><span class="k w">2nd time</span></div><p>Left without permission, Wed 16 Dec</p><p class="m">Reported by Nour Hany · ½ day · Sales</p></div>
-</div></div><figcaption><b>1. الاقتراحات عند HR</b>من الحضور، أو بلاغ من مدير. الاقتراح لوحده مش جزاء، والموظف مابيشوفوش.</figcaption></figure>
-
-<figure><div class="s"><div class="hd"><small>Suggested</small><b>Karim Adel</b></div><div class="bd">
-<div class="c"><h3>Late 15 to 30 minutes</h3><p>Mon 14 Dec: signed in 9:22, shift starts 9:00</p><div class="st"><span><b>1st</b>Warning<br>3 Nov</span><span><b>2nd</b>¼ day<br>24 Nov</span><span class="on"><b>3rd</b>½ day<br>now</span><span><b>4th</b>1 day</span></div></div>
-<div class="c"><div class="r"><span>½ day of basic pay</span><b class="big">150 EGP</b></div><p class="m">This month: ½ of 5 days allowed</p><p class="n">Payroll had 13.75 EGP for this lateness. The penalty replaces it, so the day is deducted once.</p></div>
-<button class="bt p">Ask Karim for a reply</button><div class="two"><button class="bt">Change it</button><button class="bt d">Dismiss</button></div>
-</div></div><figcaption><b>2. تفاصيل الاقتراح</b>المرة الكام، والمبلغ، وكام فاضل من حد الشهر. والخصم مرة واحدة زي ما اخترت.</figcaption></figure>
-
-<figure><div class="s"><div class="hd"><small>Karim's app</small><b>A note about 14 Dec</b></div><div class="bd">
-<div class="c"><span class="k w" style="justify-self:start">Reply by Thu 17 Dec</span><h3>You signed in at 9:22. Your shift starts at 9:00.</h3><p class="m">This is the third time. No decision has been made yet. Tell HR what happened.</p></div>
-<div class="c"><b>Your reply</b><div class="fld">There was an accident on the ring road. I told my manager on the phone at 8:50.</div><button class="bt">Add a photo or PDF</button></div>
-<button class="bt p">Send my reply</button>
-</div></div><figcaption><b>3. الموظف بيرد الأول</b>إبلاغ مكتوب وسماع أقواله قبل أي قرار. لو مردّش لحد الميعاد، HR يقدر يكمل ويتسجل إنه مردّش.</figcaption></figure>
-
-<figure><div class="s"><div class="hd"><small>To decide</small><b>Karim Adel</b></div><div class="bd">
-<div class="c"><b>Karim's reply</b><p>"There was an accident on the ring road. I told my manager on the phone at 8:50."</p><p class="m">Wed 16 Dec, 10:40 am</p></div>
-<div class="c"><b>The decision</b><div class="two"><span class="bt">½ day</span><span class="bt" style="border-color:var(--pri);background:var(--soft)">Warning</span></div><b>Why</b><div class="fld">He told his manager before the shift, so a warning is enough.</div></div>
-<button class="bt p">Confirm the decision</button><button class="bt">No penalty</button>
-</div></div><figcaption><b>4. HR بيقرر</b>السبب إجباري. يقدر يخفّف عن اللايحة أو يلغي، ومينفعش يزوّد عنها.</figcaption></figure>
-
-<figure><div class="s"><div class="hd"><small>Nour Hany, manager</small><b>Report a violation</b></div><div class="bd">
-<div class="c"><b>Who</b><span class="bt" style="text-align:left">Omar Fathy</span><b>What happened</b><span class="bt" style="text-align:left">Left the workplace without permission</span><b>When</b><span class="bt" style="text-align:left">Wed 16 Dec</span><b>Details</b><div class="fld">Left at 2 pm and did not come back. A customer was waiting.</div></div>
-<button class="bt p">Send to HR</button>
-</div></div><figcaption><b>بلاغ المدير</b>على اللي تحته بس. وبيشوف النتيجة، مش بيقررها.</figcaption></figure>
-
-<figure><div class="s"><div class="hd"><small>Mostafa Ali</small><b>My Pay, December</b></div><div class="bd">
-<div class="c"><div class="r"><span>Basic</span><b>9,000.00</b></div><div class="li"><span>Penalty: ½ day<br><span class="m">Late, Sun 6 Dec</span></span><b>−150.00</b></div><div class="li"><span>Late, Sun 6 Dec<br><span class="m">Replaced by the penalty</span></span><b>0.00</b></div><div class="li"><b>Net</b><b>8,850.00</b></div></div>
-<button class="bt">I do not agree with this penalty</button>
-</div></div><figcaption><b>في المرتب</b>الجزاء سطر لوحده بسببه، ومنه الموظف يقدر يتظلّم.</figcaption></figure>
+<section><div class="in"><h2>حالات تانية</h2><div class="ph">
+<figure><div class="s"><div class="hd"><small>HR</small><b>Mostafa Ali</b></div><div class="bd"><div class="c"><span class="k w" style="justify-self:start">Needs a check</span><h3>Late, Sun 6 Dec</h3><p>His correction for that day was approved after the decision. He was on time.</p><p class="n w">The ½ day is on hold and will not be deducted until you choose.</p></div><span class="bt p">Cancel the penalty</span><span class="bt">Keep it</span></div></div><figcaption><b>الحضور اتغيّر بعد القرار</b>الخصم بيقف لوحده لحد ما HR يراجع.</figcaption></figure>
+<figure><div class="s"><div class="hd"><small>HR</small><b>Tarek Zaki</b></div><div class="bd"><div class="c"><h3>Absent without notice</h3><p class="m">3rd time</p><p class="n w">The regulation says: Investigation. A direct penalty is not possible here.</p></div><span class="bt p">Record what was done</span><span class="bt d">Dismiss</span></div></div><figcaption><b>محتاجة تحقيق</b>لحد النسخة التانية، التحقيق بيتعمل بره البرنامج ونتيجته بتتسجل هنا.</figcaption></figure>
+<figure><div class="s"><div class="hd"><small>HR</small><b>Hana Magdy</b></div><div class="bd"><div class="c"><div class="r"><h3>1 day</h3><span class="k">2nd time</span></div><p>Absent without notice, Sun 13 Dec</p><p class="m">December already has 4½ of 5 days</p><p class="n">It lands in January, the first month with room.</p></div><span class="bt p">Confirm for January</span></div></div><figcaption><b>حد الشهر اتملى</b>الجزاء كله بيترحّل، وHR شايف ده قبل ما يأكد.</figcaption></figure>
 </div></div></section>
 
 <section><div class="in"><h2>قواعد البرنامج بيحافظ عليها</h2><ol>
 <li>مفيش جزاء بيتطبق لوحده. لازم شخص يعتمده، ولازم الموظف يتبلّغ الأول.</li>
-<li>نفس اليوم ونفس المخالفة مابياخدوش جزاءين، والمرتبات مابتخصمش عليهم تاني.</li>
-<li>خصومات الجزاءات في الشهر ليها حد أقصى. بنقترح 5 أيام من الأساسي.</li>
+<li>خصم واحد لنفس اليوم ونفس المخالفة، بقيمة الأكبر: الجزاء أو خصم المرتب العادي.</li>
+<li>خصومات الجزاءات في الشهر ليها حد أقصى. بنقترح 5 أيام من الأساسي، والزيادة بتترحّل.</li>
 <li>شهر مرتباته اتقفلت مابيتغيرش. الجزاء بينزل على الشهر المفتوح.</li>
 <li>كل خطوة متسجلة: مين، وإمتى، وليه. الجزاء الملغي بيفضل في السجل ومابيتعدّش في التكرار.</li>
 <li>الإضافة مقفولة لحد ما تشغّلها إنت، وليها صلاحيات في Roles &amp; Permissions.</li>
 </ol><p style="color:var(--mut);font-size:14px;max-width:70ch">الحدود والمهل دي من ملخصات منشورة لقانون العمل 14 لسنة 2025، مش من نص القانون. لازم محامي يراجعها هي واللايحة قبل التشغيل.</p></div></section>
 </div>
+<script>
+(function () {
+  var S, T = { hr: 'HR', emp: 'كريم، الموظف', mgr: 'نور، المدير', pay: 'المرتبات' }, $ = function (i) { return document.getElementById(i); };
+  function reset() { S = { at: 0, who: 'hr', out: '', reply: 'There was an accident on the ring road. I told my manager on the phone at 8:50.', why: '', gr: '', ans: '', open: false }; }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function frame(small, title, body) { return '<div class="hd"><small>' + small + '</small><b>' + title + '</b></div><div class="bd">' + body + '</div>'; }
+  function card(h) { return '<div class="c">' + h + '</div>'; }
+  function btn(act, t, c) { return '<button type="button" class="bt ' + (c || '') + '" data-act="' + act + '">' + t + '</button>'; }
+  var fact = '<h3>Late 15 to 30 minutes</h3><p>Mon 14 Dec: signed in 9:22, shift starts 9:00</p>';
+  var strip = '<div class="st"><span><b>1st</b>Warning<br>3 Nov</span><span><b>2nd</b>¼ day<br>24 Nov</span><span class="on"><b>3rd</b>½ day<br>now</span><span><b>4th</b>1 day</span></div>';
+  function outcome() { return S.ans === 'cancel' ? 'Cancelled' : S.out === 'day' ? (S.ans === 'warn' ? 'Warning' : '½ day') : S.out === 'warn' ? 'Warning' : 'No penalty'; }
+  // at: 0 suggested, 1 asked, 2 replied, 3 decided, 4 grievance, 5 answered
+  function hr() {
+    if (!S.open && S.at === 0) return frame('HR', 'Penalties', '<div class="tabs"><span class="on">Suggested 3</span><span>Waiting 2</span><span>To decide 1</span><span>Done</span></div>'
+      + '<button type="button" class="c" style="width:100%;border:0;text-align:left;font:inherit;color:inherit" data-act="open"><span class="r"><b>Karim Adel</b><span class="k w">3rd time</span></span><span>Late 22 minutes, Mon 14 Dec</span><span class="m">Suggested: ½ day · Sales</span></button>'
+      + card('<div class="r"><b>Dina Sami</b><span class="k">1st time</span></div><p>Forgot to sign out, Tue 15 Dec</p><p class="m">Suggested: reminder · Design</p>')
+      + card('<div class="r"><b>Omar Fathy</b><span class="k w">2nd time</span></div><p>Left without permission, Wed 16 Dec</p><p class="m">Reported by Nour Hany · ½ day · Sales</p>'));
+    var h = card(fact + strip);
+    if (S.at === 0) return frame('Suggested', 'Karim Adel', h + card('<div class="r"><span>Suggested</span><b class="big">½ day</b></div><p class="m">Of basic pay · December has 0 of 5 days so far</p>') + btn('ask', 'Ask Karim for a reply', 'p') + btn('dismiss', 'Dismiss', 'd'));
+    if (S.at === 1) return frame('Waiting for a reply', 'Karim Adel', h + card('<span class="k w" style="justify-self:start">Reply by Thu 17 Dec</span><p>Asked today. You can decide when he replies, or after that day.</p>'));
+    var r = card('<b>Karim\'s reply</b><p>' + esc(S.reply) + '</p>');
+    if (S.at === 2) return frame('To decide', 'Karim Adel', r + card('<b>The decision</b><div class="two">' + btn('day', '½ day', S.out === 'day' ? 'sel' : '') + btn('warn', 'Warning', S.out === 'warn' ? 'sel' : '') + '</div>' + btn('none', 'No penalty', S.out === 'none' ? 'sel' : '')
+      + '<label for="why"><b>Why</b></label><textarea class="fld" id="why">' + esc(S.why) + '</textarea>' + (S.need ? '<p class="n w">' + S.need + '</p>' : '') + (S.out === 'day' ? '<p class="n">It lands in December.</p>' : '')) + btn('decide', 'Confirm the decision', 'p'));
+    var d = card('<div class="r"><b>' + outcome() + '</b><span class="k o">Decided</span></div><p>' + esc(S.why) + '</p>');
+    if (S.at === 4) return frame('Hany Lotfy, HR', 'A grievance', card('<b>Karim does not agree</b><p>' + esc(S.gr) + '</p><p class="m">Decided by Mona Adel, so it came to you. The ½ day is on hold.</p>') + d + btn('keep', 'Keep ½ day') + btn('lower', 'Make it a warning') + btn('cancel', 'Cancel it', 'd'));
+    return frame('Done', 'Karim Adel', d + r + (S.at === 5 ? card('<b>Grievance answered</b><p>' + { keep: 'The ½ day stays.', warn: 'Lowered to a warning.', cancel: 'The penalty was cancelled.' }[S.ans] + '</p>') : ''));
+  }
+  function emp() {
+    if (S.at === 0) return frame('Karim\'s app', 'Dashboard', card('<b>Good morning, Karim</b><p class="m">Nothing new for you. A suggestion is not shown to the employee.</p>'));
+    if (S.at === 1) return frame('Karim\'s app', 'A note about 14 Dec', card('<span class="k w" style="justify-self:start">Reply by Thu 17 Dec</span><h3>You signed in at 9:22. Your shift starts at 9:00.</h3><p class="m">This is the third time. No decision has been made yet. Tell HR what happened.</p>')
+      + card('<label for="rep"><b>Your reply</b></label><textarea class="fld" id="rep">' + esc(S.reply) + '</textarea>') + btn('reply', 'Send my reply', 'p'));
+    if (S.at === 2) return frame('Karim\'s app', 'A note about 14 Dec', card('<span class="k o" style="justify-self:start">Reply sent</span><p>' + esc(S.reply) + '</p><p class="m">You will be told the decision and its reason.</p>'));
+    var d = card('<div class="r"><h3>' + outcome() + '</h3><span class="k">Late, 14 Dec</span></div><p>' + esc(S.why) + '</p>');
+    if (S.at === 3) return frame('Karim\'s app', 'The decision', d + (S.out === 'none' ? '' : card('<label for="gr"><b>I do not agree</b></label><textarea class="fld" id="gr">I called my manager before the shift. Please check with Nour.</textarea><p class="m">Until Thu 24 Dec. Someone else answers it, and nothing is deducted until then.</p>') + btn('grieve', 'Send it')));
+    if (S.at === 4) return frame('Karim\'s app', 'The decision', d + card('<span class="k w" style="justify-self:start">Waiting for an answer</span><p>' + esc(S.gr) + '</p><p class="m">Nothing is deducted until it is answered.</p>'));
+    return frame('Karim\'s app', 'The answer', card('<h3>' + { keep: 'The ½ day stays', warn: 'Lowered to a warning', cancel: 'The penalty was cancelled' }[S.ans] + '</h3><p class="m">Answered by HR.</p>'));
+  }
+  function mgr() { return frame('Nour Hany, manager', 'My team', card('<div class="r"><b>Karim Adel</b><span class="k">' + (S.at < 3 ? 'With HR' : outcome()) + '</span></div><p>Late, Mon 14 Dec</p><p class="m">You see the result, not his reply or the money.</p>') + card('<b>Report a violation</b><span class="bt" style="text-align:left">Omar Fathy</span><span class="bt" style="text-align:left">Left the workplace without permission</span><div class="fld">Left at 2 pm and did not come back.</div>') + btn('sent', S.sent ? 'Sent to HR' : 'Send to HR', S.sent ? '' : 'p')); }
+  function pay() {
+    var cut = S.at >= 3 && S.at !== 4 && outcome() === '½ day', hold = S.at === 4;
+    return frame('Payroll', 'Karim Adel, December', card('<div class="r"><span>Basic</span><b>9,000.00</b></div>'
+      + (cut ? '<div class="li"><span>Penalty: ½ day<br><span class="m">Late, Mon 14 Dec</span></span><b>−150.00</b></div><div class="li"><span>Late 22 minutes<br><span class="m">Replaced by the penalty</span></span><b>0.00</b></div>' : '<div class="li"><span>Late 22 minutes<br><span class="m">Mon 14 Dec</span></span><b>−13.75</b></div>')
+      + (hold ? '<p class="n w">½ day on hold: a grievance is open.</p>' : '') + '<div class="li"><b>Net</b><b>' + (cut ? '8,850.00' : '8,986.25') + '</b></div>') + '<p class="m">' + (cut ? 'One deduction, the larger of the two.' : 'No penalty is deducted now, so the normal lateness deduction applies.') + '</p>');
+  }
+  var STEPS = ['البرنامج اقترح الجزاء', 'HR بعت للموظف', 'الموظف كتب رده', 'HR قرر وكتب السبب', 'الموظف اتظلّم', 'حد تاني رد على التظلّم'];
+  function hint() {
+    if (S.at === 0) return S.open ? ['دوس Ask Karim for a reply عشان تبعت لكريم.', 'hr'] : ['دي قايمة HR. افتح كريم.', 'hr'];
+    if (S.at === 1) return ['دلوقتي الدور على كريم يكتب رده.', 'emp'];
+    if (S.at === 2) return ['HR بيقرا الرد، يختار القرار ويكتب السبب. نص يوم ده أقصى حاجة في اللايحة للمرة التالتة.', 'hr'];
+    if (S.at === 3) return S.out === 'none' ? ['اتقفلت من غير جزاء، ومش هتتعد في التكرار. شوف المرتبات.', 'pay'] : S.out === 'warn' ? ['إنذار من غير خصم. شوف المرتبات، أو كريم لو عايز يتظلّم.', 'pay'] : ['شوف الخصم في المرتبات، أو كريم لو عايز يتظلّم.', 'pay'];
+    if (S.at === 4) return ['التظلّم راح لحد تاني في HR، والخصم واقف لحد ما يرد.', 'hr'];
+    return ['خلصت. شوف المرتبات بعد الرد.', 'pay'];
+  }
+  function draw() {
+    $('app').innerHTML = { hr: hr, emp: emp, mgr: mgr, pay: pay }[S.who]();
+    var h = hint(); $('say').textContent = h[0];
+    $('next').hidden = S.who === h[1]; $('next').textContent = 'روح لشاشة ' + T[h[1]]; $('next').onclick = function () { S.who = h[1]; draw(); };
+    $('steps').innerHTML = STEPS.map(function (t, k) { var done = k <= S.at, now = k === S.at + 1 && !(S.at === 3 && S.out === 'none'); return '<li class="' + (done ? 'y' : now ? 'now' : '') + '"><i>' + (done ? '✓' : k + 1) + '</i>' + t + '</li>'; }).join('');
+    $('who').innerHTML = Object.keys(T).map(function (k) { return '<button type="button" data-who="' + k + '" aria-pressed="' + (S.who === k) + '">' + T[k] + '</button>'; }).join('');
+  }
+  $('who').addEventListener('click', function (e) { var b = e.target.closest('[data-who]'); if (b) { S.who = b.dataset.who; draw(); } });
+  $('again').addEventListener('click', function () { reset(); draw(); });
+  $('app').addEventListener('input', function (e) { if (e.target.id === 'why') S.why = e.target.value; if (e.target.id === 'rep') S.reply = e.target.value; });
+  $('app').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return; var a = b.dataset.act; S.need = '';
+    if (a === 'open') S.open = true;
+    else if (a === 'ask') S.at = 1;
+    else if (a === 'dismiss') reset();
+    else if (a === 'reply') { if (!S.reply.trim()) return; S.at = 2; }
+    else if (a === 'day' || a === 'warn' || a === 'none') { S.out = a; if (!S.why) S.why = { day: 'The third time in two months.', warn: 'He told his manager before the shift, so a warning is enough.', none: 'The road was closed that morning.' }[a]; }
+    else if (a === 'decide') { if (!S.out) S.need = 'Choose a decision first.'; else if (!S.why.trim()) S.need = 'Write the reason.'; else S.at = 3; }
+    else if (a === 'grieve') { S.gr = $('gr').value; S.at = 4; }
+    else if (a === 'keep') { S.ans = 'keep'; S.at = 5; } else if (a === 'lower') { S.ans = 'warn'; S.at = 5; } else if (a === 'cancel') { S.ans = 'cancel'; S.at = 5; }
+    else if (a === 'sent') S.sent = true;
+    draw();
+  });
+  reset(); draw();
+}());
+</script>
