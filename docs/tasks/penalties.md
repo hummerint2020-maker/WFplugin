@@ -285,4 +285,8 @@ Release to the owner only after PR 4: cases without payroll would deduct twice o
 - Q4: while a grievance is open the penalty is not deducted; it waits for the answer.
 - Q6: when only one person decides penalties, the same person answers the grievance (the recommendation was a WordPress administrator). When there is
   someone else who may decide, it goes to them.
-- Q1, Q2, Q3, Q5: not answered yet.
+- Q1: one deduction, the larger of the two (absence too).
+- Q2: over the monthly cap, the whole penalty moves to the next month with room; HR sees the month before confirming. The lawyer confirms it is allowed.
+- Q3: a missing Sign Out is cleared by the employee's own approved request, not by a fix HR makes.
+- Q5: the amount in money is seen by people with Manage Payroll and by the employee in their pay; other HR see the days only (the mockup's 150 EGP on the
+  HR case page is for them only).
