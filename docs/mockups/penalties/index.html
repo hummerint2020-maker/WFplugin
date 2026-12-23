@@ -1,0 +1,94 @@
+<title>الجزاءات المباشرة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&family=Montserrat:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#fff;--ink:#13193a;--mut:#5a6180;--pan:#f0eefb;--line:#dcdcec;--pri:#5b3fd9;--soft:#ebe8fa;--app:#f3f4fa;--card:#fff;--ok:#0b7a52;--oks:#e3f5ec;--wa:#8a5200;--was:#fff0d9;--bad:#a51d3e;--bads:#ffe8ec;--hd1:#13235b;--hd2:#5b3fd9}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1226;--ink:#eceefb;--mut:#a7aecb;--pan:#12182f;--line:#2b3259;--pri:#8f79ff;--soft:#2a2556;--app:#10152b;--card:#1a2040;--ok:#6fd6a8;--oks:#143a2d;--wa:#ffc97a;--was:#3d2c10;--bad:#ff9db2;--bads:#43182a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1226;--ink:#eceefb;--mut:#a7aecb;--pan:#12182f;--line:#2b3259;--pri:#8f79ff;--soft:#2a2556;--app:#10152b;--card:#1a2040;--ok:#6fd6a8;--oks:#143a2d;--wa:#ffc97a;--was:#3d2c10;--bad:#ff9db2;--bads:#43182a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.75 Alexandria,Tahoma,sans-serif;overflow-x:clip}
+.in{max-width:1180px;margin:auto}
+.top,section{padding-block:clamp(28px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:#14235b;color:#fff}.top p{margin:0;max-width:62ch;color:#d5daf5}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.3;margin:0 0 8px}h2{font-size:clamp(21px,3vw,28px);margin:0 0 18px;line-height:1.35;text-wrap:balance}
+.alt{background:var(--pan)}
+.ph{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:34px 26px;align-items:start}
+figure{margin:0}figcaption{margin-top:10px;font-size:14px;line-height:1.65;color:var(--mut)}figcaption b{display:block;color:var(--ink);font-size:15.5px}
+/* the app */
+.s{direction:ltr;text-align:left;font:500 13.5px/1.5 Montserrat,Arial,sans-serif;background:var(--app);border:1px solid var(--line);border-radius:26px;overflow:hidden;color:var(--ink)}
+.s .hd{background:linear-gradient(110deg,var(--hd1),var(--hd2));color:#fff;padding:16px 18px;border-radius:0 0 20px 20px}.s .hd small{display:block;opacity:.8;font-size:11px}.s .hd b{font-size:19px}
+.s .bd{padding:14px;display:grid;gap:12px}
+.c{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:8px}
+.s h3{margin:0;font-size:15.5px;line-height:1.4}.s p{margin:0}.m{color:var(--mut);font-size:12.5px}
+.k{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--soft);color:var(--ink)}.k.w{background:var(--was);color:var(--wa)}.k.o{background:var(--oks);color:var(--ok)}.k.b{background:var(--bads);color:var(--bad)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs span{padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600}.tabs .on{background:var(--soft);border-color:var(--pri)}
+.r{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.big{font-size:24px;font-weight:700;line-height:1.2}
+.bt{display:block;width:100%;min-height:44px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 13.5px Montserrat,Arial,sans-serif;text-align:center}.bt.p{background:#5b3fd9;border-color:#5b3fd9;color:#fff}.bt.d{color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.st span{padding:8px 4px;border-radius:10px;background:var(--app);text-align:center;font-size:11px;line-height:1.35;color:var(--mut)}.st b{display:block;font-size:12px}.st .on{background:var(--was);color:var(--wa);outline:2px solid var(--wa)}
+.n{padding:10px 12px;border-radius:12px;background:var(--soft);font-size:12.5px}.n.w{background:var(--was);color:var(--wa)}
+.fld{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:74px;font-size:13px}
+.li{display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line)}
+.wide{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:var(--card);direction:ltr}
+.wide table{width:100%;min-width:760px;border-collapse:collapse;font:500 13.5px/1.5 Montserrat,Arial,sans-serif;text-align:left}.wide th,.wide td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}.wide thead th{color:var(--mut);font-size:12.5px}.wide tr:last-child>*{border-bottom:0}
+ol{margin:0;padding-inline-start:22px;display:grid;gap:10px;max-width:70ch}
+</style>
+<div dir="rtl" lang="ar">
+<div class="top"><div class="in"><h1>الجزاءات المباشرة</h1><p>رسم للنسخة الأولى حسب اختياراتك. لسه مفيش كود. الأسماء والمبالغ ونِسب الجزاء كلها أمثلة، واللايحة الحقيقية إنت اللي بتكتبها.</p></div></div>
+
+<section><div class="in"><h2>اللايحة: إنت بتكتبها مرة واحدة</h2>
+<div class="wide"><table><thead><tr><th>Violation</th><th>1st time</th><th>2nd time</th><th>3rd time</th><th>4th time</th><th>Suggested by</th></tr></thead><tbody>
+<tr><td><b>Late 15 to 30 minutes</b></td><td>Written warning</td><td>¼ day</td><td>½ day</td><td>1 day</td><td><span class="k">Attendance</span></td></tr>
+<tr><td><b>Forgot to sign out</b></td><td>Reminder</td><td>Written warning</td><td>¼ day</td><td>½ day</td><td><span class="k">Attendance</span></td></tr>
+<tr><td><b>Absent without notice</b></td><td>½ day</td><td>1 day</td><td><span class="k w">Investigation</span></td><td><span class="k w">Investigation</span></td><td><span class="k">Attendance</span></td></tr>
+<tr><td><b>Left the workplace without permission</b></td><td>Written warning</td><td>½ day</td><td>1 day</td><td><span class="k w">Investigation</span></td><td><span class="k">Manager</span></td></tr>
+</tbody></table></div>
+<p style="color:var(--mut);font-size:14px;margin:12px 0 0">الجزاء المباشر أقصاه يوم واحد. اللي أكبر من كده بيتكتب عليه Investigation، وده شغل النسخة التانية.</p></div></section>
+
+<section class="alt"><div class="in"><h2>الرحلة من أولها لآخرها</h2><div class="ph">
+
+<figure><div class="s"><div class="hd"><small>HR</small><b>Penalties</b></div><div class="bd">
+<div class="tabs"><span class="on">Suggested 3</span><span>Waiting for reply 2</span><span>To decide 1</span><span>Done</span></div>
+<div class="c"><div class="r"><h3>Karim Adel</h3><span class="k w">3rd time</span></div><p>Late 22 minutes, Mon 14 Dec</p><p class="m">Suggested: ½ day · Sales</p></div>
+<div class="c"><div class="r"><h3>Dina Sami</h3><span class="k">1st time</span></div><p>Forgot to sign out, Tue 15 Dec</p><p class="m">Suggested: reminder · Design</p></div>
+<div class="c"><div class="r"><h3>Omar Fathy</h3><span class="k w">2nd time</span></div><p>Left without permission, Wed 16 Dec</p><p class="m">Reported by Nour Hany · ½ day · Sales</p></div>
+</div></div><figcaption><b>1. الاقتراحات عند HR</b>من الحضور، أو بلاغ من مدير. الاقتراح لوحده مش جزاء، والموظف مابيشوفوش.</figcaption></figure>
+
+<figure><div class="s"><div class="hd"><small>Suggested</small><b>Karim Adel</b></div><div class="bd">
+<div class="c"><h3>Late 15 to 30 minutes</h3><p>Mon 14 Dec: signed in 9:22, shift starts 9:00</p><div class="st"><span><b>1st</b>Warning<br>3 Nov</span><span><b>2nd</b>¼ day<br>24 Nov</span><span class="on"><b>3rd</b>½ day<br>now</span><span><b>4th</b>1 day</span></div></div>
+<div class="c"><div class="r"><span>½ day of basic pay</span><b class="big">150 EGP</b></div><p class="m">This month: ½ of 5 days allowed</p><p class="n">Payroll had 13.75 EGP for this lateness. The penalty replaces it, so the day is deducted once.</p></div>
+<button class="bt p">Ask Karim for a reply</button><div class="two"><button class="bt">Change it</button><button class="bt d">Dismiss</button></div>
+</div></div><figcaption><b>2. تفاصيل الاقتراح</b>المرة الكام، والمبلغ، وكام فاضل من حد الشهر. والخصم مرة واحدة زي ما اخترت.</figcaption></figure>
+
+<figure><div class="s"><div class="hd"><small>Karim's app</small><b>A note about 14 Dec</b></div><div class="bd">
+<div class="c"><span class="k w" style="justify-self:start">Reply by Thu 17 Dec</span><h3>You signed in at 9:22. Your shift starts at 9:00.</h3><p class="m">This is the third time. No decision has been made yet. Tell HR what happened.</p></div>
+<div class="c"><b>Your reply</b><div class="fld">There was an accident on the ring road. I told my manager on the phone at 8:50.</div><button class="bt">Add a photo or PDF</button></div>
+<button class="bt p">Send my reply</button>
+</div></div><figcaption><b>3. الموظف بيرد الأول</b>إبلاغ مكتوب وسماع أقواله قبل أي قرار. لو مردّش لحد الميعاد، HR يقدر يكمل ويتسجل إنه مردّش.</figcaption></figure>
+
+<figure><div class="s"><div class="hd"><small>To decide</small><b>Karim Adel</b></div><div class="bd">
+<div class="c"><b>Karim's reply</b><p>"There was an accident on the ring road. I told my manager on the phone at 8:50."</p><p class="m">Wed 16 Dec, 10:40 am</p></div>
+<div class="c"><b>The decision</b><div class="two"><span class="bt">½ day</span><span class="bt" style="border-color:var(--pri);background:var(--soft)">Warning</span></div><b>Why</b><div class="fld">He told his manager before the shift, so a warning is enough.</div></div>
+<button class="bt p">Confirm the decision</button><button class="bt">No penalty</button>
+</div></div><figcaption><b>4. HR بيقرر</b>السبب إجباري. يقدر يخفّف عن اللايحة أو يلغي، ومينفعش يزوّد عنها.</figcaption></figure>
+
+<figure><div class="s"><div class="hd"><small>Nour Hany, manager</small><b>Report a violation</b></div><div class="bd">
+<div class="c"><b>Who</b><span class="bt" style="text-align:left">Omar Fathy</span><b>What happened</b><span class="bt" style="text-align:left">Left the workplace without permission</span><b>When</b><span class="bt" style="text-align:left">Wed 16 Dec</span><b>Details</b><div class="fld">Left at 2 pm and did not come back. A customer was waiting.</div></div>
+<button class="bt p">Send to HR</button>
+</div></div><figcaption><b>بلاغ المدير</b>على اللي تحته بس. وبيشوف النتيجة، مش بيقررها.</figcaption></figure>
+
+<figure><div class="s"><div class="hd"><small>Mostafa Ali</small><b>My Pay, December</b></div><div class="bd">
+<div class="c"><div class="r"><span>Basic</span><b>9,000.00</b></div><div class="li"><span>Penalty: ½ day<br><span class="m">Late, Sun 6 Dec</span></span><b>−150.00</b></div><div class="li"><span>Late, Sun 6 Dec<br><span class="m">Replaced by the penalty</span></span><b>0.00</b></div><div class="li"><b>Net</b><b>8,850.00</b></div></div>
+<button class="bt">I do not agree with this penalty</button>
+</div></div><figcaption><b>في المرتب</b>الجزاء سطر لوحده بسببه، ومنه الموظف يقدر يتظلّم.</figcaption></figure>
+</div></div></section>
+
+<section><div class="in"><h2>قواعد البرنامج بيحافظ عليها</h2><ol>
+<li>مفيش جزاء بيتطبق لوحده. لازم شخص يعتمده، ولازم الموظف يتبلّغ الأول.</li>
+<li>نفس اليوم ونفس المخالفة مابياخدوش جزاءين، والمرتبات مابتخصمش عليهم تاني.</li>
+<li>خصومات الجزاءات في الشهر ليها حد أقصى. بنقترح 5 أيام من الأساسي.</li>
+<li>شهر مرتباته اتقفلت مابيتغيرش. الجزاء بينزل على الشهر المفتوح.</li>
+<li>كل خطوة متسجلة: مين، وإمتى، وليه. الجزاء الملغي بيفضل في السجل ومابيتعدّش في التكرار.</li>
+<li>الإضافة مقفولة لحد ما تشغّلها إنت، وليها صلاحيات في Roles &amp; Permissions.</li>
+</ol><p style="color:var(--mut);font-size:14px;max-width:70ch">الحدود والمهل دي من ملخصات منشورة لقانون العمل 14 لسنة 2025، مش من نص القانون. لازم محامي يراجعها هي واللايحة قبل التشغيل.</p></div></section>
+</div>
