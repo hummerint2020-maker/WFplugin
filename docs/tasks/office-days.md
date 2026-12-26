@@ -129,3 +129,11 @@ template with a banner; totals over what the viewer may see; the time left as it
 3. A team manager sees another manager's copy when someone under them is in it, and their own people in it only; copies saved at the whole-company level
    are not shown to them.
 4. At most 50 a person (offered with "start 3.31.221", accepted).
+
+### As built in 3.31.221: what differs from the design
+- The head keeps `people_count` too: a copy with someone missing is said to be unreadable instead of showing smaller numbers.
+- `print` is worked out only where a result can be saved; the copy's own Excel is the existing export with `od_saved`.
+- A team-level person cannot open, or learn the name of, a copy with nobody of theirs in it, unless they saved it.
+- A failure to make the tables does not stop a run in the same request.
+- Measured (500 people, attendance every day, the test container): saving 8 weeks 2 s, a year 7.6 s and 55 MB (as the run itself); opening the year
+  0.13 s and 47 MB; 0.6 MB and 3.6 MB in the table.
