@@ -1,0 +1,82 @@
+# Employee journey (idea, not approved for building)
+
+Mockup: `docs/mockups/employee-journey/index.html`. No design yet; nothing is built. The owner asked for it to be prepared on 2026-12-26, beside the
+company rules (`docs/tasks/company-rules.md`).
+
+One road for each person: before the first day, the first week, the probation, every year, the last day. Each station has its list: what, who, by when.
+
+Already in the plugin: the hiring date, the last working day, tasks with checklists and templates, HR letters (experience, salary), advances left when
+someone leaves, leave balances, the approval engine, private files, achievements and recognition.
+New: lists that start from a date, documents that expire, equipment handed over and returned, the probation decision, goals and the yearly review.
+
+Proposed releases: 1 the first days and the leaving (lists); 2 documents and equipment; 3 probation; 4 goals and review.
+
+Assumed in the mockup, to be confirmed: the lists differ by job; a probation of 90 days, with a reminder two weeks before; the decision passes through
+the approvals; someone's leaving is not complete before every step is done; the review shows the numbers and the manager decides; the employee reads and
+answers it before it is kept; nothing is paid out by itself.
+
+## After five rounds on the mockup (2026-12-26, asked for by the owner)
+1. The first screen is the whole company on the road and what is asked of whoever looks (HR, a manager, IT, payroll), not five people.
+2. HR sees their own steps and those late elsewhere, with a reminder button; the lists are written once, by job, in working days from the first or the
+   last day, and move with it.
+3. The employee's own screens: before the first day (a private link, no account yet), the first day, the end of the probation (the manager's numbers, and
+   their own words), the last day.
+4. When someone forgets: reminders, then HR; the plugin never confirms, dismisses, renews or deducts by itself. Who sees what, as a table.
+5. A new person added, or a last day written, moves the road and reaches everyone's list; a manager sees no personal papers or contract.
+
+New questions it raises: the private link before there is an account (what it may open, for how long); whether the manager may see the contract's end date;
+who may write a last day.
+
+## Seven more rounds (2026-12-26), each through someone's eyes
+6. HR: everyone can be found by name, a station lists all its people, "remind all".
+7. A manager: a decision needs its reason, goes to HR, comes back with a remark or is approved; then the person moves and the letter follows.
+8. A new employee: the four screens work and reach the others (papers close HR's step; their own words reach the manager; IT's receipt shows on the last day).
+9. The owner: where the work is waiting, and three numbers of the last three months.
+10. On a phone: the road and what is due come first; three explanations share one place.
+11. Mistakes: undo, a log for each person, a moved first day, someone who declines the job.
+12. A critic: goals by job, real yearly numbers, only HR adds people, the yearly review needs a reason and goes to the employee.
+
+## Release 1, the first days and the leaving: the architect's design (2026-12-26, base 3.31.221, shortened)
+
+**What the mockup cannot keep.** A hiring date in the future is refused today. An active employee counts everywhere at once (absence, leave, payroll lists),
+so someone who has not started lives on the road only, until HR presses "Add to employees". A planned last day has no place: archiving with a later date
+stops the person today, so the plan is kept on the road. Nothing closes an account by itself: archiving ends the app's sessions and unlinks. "Not complete"
+is the road's own state; it stops neither archiving nor payroll. HR, IT and payroll are not roles here: they are groups of named people. Job titles are free
+text; departments are records. The experience letter starts as an uploaded file; the step links to HR letters. Not in this release: probation, yearly
+stations, papers, equipment, the private link, the quarterly numbers, farewell messages.
+
+**Own tables, not Tasks:** tasks need an employee, have no relative dates and no late reminders, and whoever manages tasks sees all of them.
+
+**Data** (module `journey`): `ews_journey_list` (kind join|leave, department or all, title, owner hr|manager|it|payroll|employee, day_offset, position, rev);
+`ews_journeys` (kind, employee_id once linked, name, job, department, manager, anchor, floor_on, status open|done|cancelled, outcome, rev, submit_token,
+open_key: one open road of each kind a person); `ews_journey_steps` (title, owner, day_offset, system add_employee|archive, state open|done|skipped, by whom
+and when, reminder marks). The log is the audit log. Opening copies the lists: editing a list changes new roads only; a step can be added to or skipped for
+one person.
+
+**Dates are worked out, never stored:** day_offset in working days (company days without holidays) from the first or the last day. Moving the day moves every
+open step. Nothing is due before the day the road was opened or last moved, so a sudden leaving is due today, not late.
+
+**Who owes:** the named group; the direct manager and an active substitute; the employee. Nobody there: HR, and it says why. System steps close only when the
+thing is really done. Others: ticked by their owner or HR, undone by whoever ticked or HR.
+
+**Screens** (`ews_view=journey`, all without JavaScript): the road (a number for everyone at work), what is due from me, a person, the lists and who is who;
+the employee's own steps on the Dashboard. Privacy: HR all; the direct manager their reports, without advance and balance; IT and payroll their own steps
+only; the employee theirs. Phone and WhatsApp texts never say who is leaving.
+
+**Work in the background:** a tick only while on; one message a day a person; on the due day, once more after two working days with HR, then silence.
+
+**On and off:** tables on turning on; nothing opens for existing employees; off keeps the data.
+
+**Split:** 1a (3.31.222) lists, groups, joining, the road, what is due, reminders, declined, "Add to employees". 1b (3.31.223) leaving, archive and
+reactivation, advance and balance, the letter link, the leaving person's screen. All tables in 1a.
+
+### The owner's answers for release 1 (2026-12-26)
+1. Someone who has not started is on the road only, until HR presses "Add to employees".
+2. "I want a department for IT": each group (HR, IT, payroll) is a department, people chosen by name, or both; any one of them can finish a step.
+3. One list for everyone, with extra steps by department.
+4. A reminder on the due day, a second one two working days later with HR told, then silence; one message a day a person.
+5. Someone who declined: kept 6 months, then deleted by itself.
+6. The first days first (3.31.222), the leaving after it (3.31.223).
+
+Still to ask before 3.31.223: whether HR presses the archiving on the last day (recommended) or it happens by itself; when the leaving person sees their list
+(recommended: only after HR presses "They have been told").
