@@ -26,3 +26,12 @@ answers it before it is kept; nothing is paid out by itself.
 
 New questions it raises: the private link before there is an account (what it may open, for how long); whether the manager may see the contract's end date;
 who may write a last day.
+
+## Seven more rounds (2026-12-26), each through someone's eyes
+6. HR: everyone can be found by name, a station lists all its people, "remind all".
+7. A manager: a decision needs its reason, goes to HR, comes back with a remark or is approved; then the person moves and the letter follows.
+8. A new employee: the four screens work and reach the others (papers close HR's step; their own words reach the manager; IT's receipt shows on the last day).
+9. The owner: where the work is waiting, and three numbers of the last three months.
+10. On a phone: the road and what is due come first; three explanations share one place.
+11. Mistakes: undo, a log for each person, a moved first day, someone who declines the job.
+12. A critic: goals by job, real yearly numbers, only HR adds people, the yearly review needs a reason and goes to the employee.
