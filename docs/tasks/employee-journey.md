@@ -69,3 +69,14 @@ only; the employee theirs. Phone and WhatsApp texts never say who is leaving.
 
 **Split:** 1a (3.31.222) lists, groups, joining, the road, what is due, reminders, declined, "Add to employees". 1b (3.31.223) leaving, archive and
 reactivation, advance and balance, the letter link, the leaving person's screen. All tables in 1a.
+
+### The owner's answers for release 1 (2026-12-26)
+1. Someone who has not started is on the road only, until HR presses "Add to employees".
+2. "I want a department for IT": each group (HR, IT, payroll) is a department, people chosen by name, or both; any one of them can finish a step.
+3. One list for everyone, with extra steps by department.
+4. A reminder on the due day, a second one two working days later with HR told, then silence; one message a day a person.
+5. Someone who declined: kept 6 months, then deleted by itself.
+6. The first days first (3.31.222), the leaving after it (3.31.223).
+
+Still to ask before 3.31.223: whether HR presses the archiving on the last day (recommended) or it happens by itself; when the leaving person sees their list
+(recommended: only after HR presses "They have been told").
