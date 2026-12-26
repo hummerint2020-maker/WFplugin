@@ -51,7 +51,8 @@ trait EWS_Notifications_Trait {
             'attendance'=>['label'=>'Refused Sign In','description'=>'An employee was refused Sign In several times in a day (to their managers).','push_default'=>1],
             'poll'=>['label'=>'Polls','description'=>'A new poll to answer.','push_default'=>1],
             'presence'=>['label'=>'Presence Verification','description'=>'A request to verify your presence, which expires in minutes.','push_default'=>1],
-        ]+($this->announce_on()?['announcement'=>['label'=>'Announcements','description'=>'A company announcement, and the reminder to confirm an important one.','push_default'=>1]]:[]);   // 3.31.205: only while on
+        ]+($this->announce_on()?['announcement'=>['label'=>'Announcements','description'=>'A company announcement, and the reminder to confirm an important one.','push_default'=>1]]:[])   // 3.31.205: only while on
+         +($this->journey_on()?['journey'=>['label'=>'Employee journey','description'=>'Steps for a new colleague: new ones, and the reminders. Never a name.','push_default'=>1]]:[]);   // 3.31.222: the same
     }
 
     private function notification_policy_defaults(){
@@ -374,7 +375,7 @@ trait EWS_Notifications_Trait {
     private function notification_look($n){
         $by_entity=['leave'=>['leave','leave'],'vacation'=>['leave','leave'],'early_leave'=>['leave','leave'],'overtime'=>['overtime','away'],
             'swap'=>['swap','away'],'schedule'=>['calendar','wfh'],'break'=>['clock','teal'],'presence'=>['attendance','teal'],'attendance'=>['attendance','teal'],
-            'poll'=>['polls','pri'],'announcement'=>['megaphone','pri'],'kudos'=>['trophy','gold'],'recognition'=>['trophy','gold'],'achievement'=>['trophy','gold'],'task'=>['tasks','wfh'],'payroll'=>['pay','office'],'signout_reminder'=>['clock','away']];
+            'poll'=>['polls','pri'],'announcement'=>['megaphone','pri'],'journey'=>['people','pri'],'kudos'=>['trophy','gold'],'recognition'=>['trophy','gold'],'achievement'=>['trophy','gold'],'task'=>['tasks','wfh'],'payroll'=>['pay','office'],'signout_reminder'=>['clock','away']];
         $e=sanitize_key((string)($n->entity??''));
         if(isset($by_entity[$e]))return $by_entity[$e];
         $by_type=['success'=>['check','office'],'warning'=>['alert','away'],'error'=>['alert','absent']];

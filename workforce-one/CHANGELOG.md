@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.31.222
+### Employee journey: the first days (owner, 2026-12-26; docs/tasks/employee-journey.md)
+New switch, off by default (Features → People): **Employee journey**. Off, nothing changes: no menu, no tables, no job.
+- **One list, written once**, with more steps for a department: what, who does it (HR, their manager, IT, payroll, the new colleague) and how many
+  working days before or after the first day. A suggested list to start from.
+- **HR puts someone on the road** with their first day. Every step gets its day by itself, without days off and holidays; a first day that moves takes
+  every open step with it. Someone who has not started counts nowhere in attendance, leave or payroll until HR adds them to Employees, which opens the
+  usual form filled in; only for them may the hiring date be ahead of today.
+- **Everyone sees what is asked of them**, on the new Journey page and on the Dashboard. HR sees everyone, a manager their own people, IT and payroll
+  their own steps, the new colleague theirs.
+- **HR, IT and payroll** are each a department, people chosen by name, or both; any one of them finishes a step. With nobody there, HR has it.
+- **Reminders** from 9:00 on working days, one message a day a person: on the day, once more two working days later with HR told, then silence. No
+  message names anyone.
+- Someone who declines is taken off the road, and deleted after six months.
+
+### Internal
+- Three tables, `ews_journey_list`, `ews_journeys` and `ews_journey_steps`, made when it is turned on. `src/Journey/`, `includes/trait-journey.php`,
+  `includes/trait-journey-tick.php`, `templates/app/journey*.php`. Job: `ews_journey_tick`, every five minutes, only while on.
+
 ## 3.31.221
 ### Office days report: saved results (owner, 2026-12-26; docs/tasks/office-days.md)
 Part of the office days report's switch (Features → Reports & AI); off, nothing changes.

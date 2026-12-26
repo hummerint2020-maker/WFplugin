@@ -1,6 +1,6 @@
-# Employee journey (idea, not approved for building)
+# Employee journey
 
-Mockup: `docs/mockups/employee-journey/index.html`. No design yet; nothing is built. The owner asked for it to be prepared on 2026-12-26, beside the
+Mockup: `docs/mockups/employee-journey/index.html`. Built: 3.31.222, the first days (release 1a, at the end of this file). The rest is an idea. The owner asked for it to be prepared on 2026-12-26, beside the
 company rules (`docs/tasks/company-rules.md`).
 
 One road for each person: before the first day, the first week, the probation, every year, the last day. Each station has its list: what, who, by when.
@@ -80,3 +80,24 @@ reactivation, advance and balance, the letter link, the leaving person's screen.
 
 Still to ask before 3.31.223: whether HR presses the archiving on the last day (recommended) or it happens by itself; when the leaving person sees their list
 (recommended: only after HR presses "They have been told").
+
+## 3.31.222 as built (2026-12-26)
+Files: `src/Journey/` (rules, suggested list, hooks, store), `includes/trait-journey.php`, `includes/trait-journey-tick.php`, `templates/app/journey*.php`,
+`assets/css/app-journey.css`. Tests: `tests/unit/JourneyTest.php`, `tests/e2e_journey.py`. Switch: Features → People.
+
+**What differs from the design, and why**
+- "One message a day a person" is the reminder: gathered, from 9:00 on working days, once. A new or moved step is told at once, in its own message; what is
+  due already counts as reminded with it, so nobody hears of one step twice on a day.
+- A step has its own floor (`floor_on`): one added by hand for a day that has passed is due today, not late.
+- The road shows Before, The first days, At work. The last day joins it with 3.31.223, not as an empty station now.
+- "First days" lasts until every step is done, not seven days: someone with open steps does not disappear.
+- "They are in Employees already": someone added the usual way can be put on the road too, or be named as the person on it.
+- The person is archived in Employees while on the road: it ends by itself ("left before the end"); no step is asked for any more.
+- "Not needed" is one form on the person's page, not a link on every step.
+- The audit log never carries the newcomer's name (it stays after they are deleted), only the road's number.
+- A file of employee details may hold a hiring date ahead of today when it is the one saved already; no other.
+
+**Limits**
+- At most 500 people on the road at once, 60 steps for everyone and 60 for each department.
+- Only whoever manages employees can add them to Employees or move the first day of someone who is there already; HR without that permission is told so.
+- Reminders do not look at leave: the others of the group have them, and a manager's substitute.
