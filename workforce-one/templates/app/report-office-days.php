@@ -14,8 +14,8 @@
  * @var array<string,mixed> $urls         page(n), show(what), xlsx
  * @var string[] $open                    locations where a Sign In from elsewhere is not refused
  * @var string $level                     all | team
- * @var array{id:int,name:string,by:string,delete:bool}|null $copy   the saved result on the page; null = a run
- * @var array{rows:list<array<string,mixed>>,total:int,page:int,pages:int}|null $saved   the list of them; null = none can be saved, or not read
+ * @var array{id:int,part:bool,name:string,by:string,delete:bool}|null $copy   the saved result on the page (part: not everyone in it is shown); null = a run
+ * @var array{failed:bool,rows:list<array<string,mixed>>,total:int,page:int,pages:int}|null $saved   the list of them; null = none can be saved
  * @var array{token:string,print:string}|null $save   what the save form sends; null = it cannot be saved
  * @var array{done:string,error:string,name:string} $say   after an action
  */
@@ -36,8 +36,8 @@ $errors = ['nobody' => $level === 'team' ? __('There is nobody under you in the 
 $asked = $r !== null && $r['error'] === '';
 $left = static function (int $d) use ($n, $copy): string { return $d === 0 ? ($copy ? __('Last day', 'workforce-one') : __('Last day today', 'workforce-one')) : sprintf(/* translators: %s: number of days */ _n('%s day left', '%s days left', $d, 'workforce-one'), $n($d)); };
 $rule = static function (array $q) use ($n): string { return implode(' · ', array_filter([sprintf(/* translators: %s: number of days */ _n('%s day a week', '%s days a week', $q['need'], 'workforce-one'), $n($q['need'])), sprintf(/* translators: %s: number of weeks */ _n('%s week to make a day up', '%s weeks to make a day up', $q['weeks'], 'workforce-one'), $n($q['weeks'])), $q['free'] ? __('The first late day of a month is not counted', 'workforce-one') : ''])); };
-$done = ['saved' => __('The result is saved.', 'workforce-one'), 'deleted' => __('The result is deleted.', 'workforce-one')][$say['done']] ?? '';
-$wrong = ['save' => __('The result could not be saved. Nothing was kept. Try again.', 'workforce-one'), 'busy' => __('The result is still being saved. Look at the list in a moment.', 'workforce-one'), 'name' => __('Write a name, up to 60 letters.', 'workforce-one'),
+$done = ['saved' => __('The result is saved.', 'workforce-one'), 'already' => __('This result was saved already, under the name above.', 'workforce-one'), 'deleted' => __('The result is deleted.', 'workforce-one')][$say['done']] ?? '';
+$wrong = ['save' => __('The result could not be saved. Nothing was kept. Try again.', 'workforce-one'), 'busy' => __('The result is still being saved. Press Save again in a moment.', 'workforce-one'), 'name' => __('Write a name, up to 60 letters.', 'workforce-one'),
     'changed' => __('Something changed since this result was shown, so it was not saved. These are the numbers now. Save them if they are right.', 'workforce-one'), 'full' => __('You already have 50 saved results. Delete one first.', 'workforce-one'),
     'gone' => __('This saved result is not available.', 'workforce-one'), 'copy_read' => __('The saved result could not be read. Try again.', 'workforce-one'), 'delete' => __('The result could not be deleted. Try again.', 'workforce-one')][$say['error']] ?? '';
 $remove = static function (int $id, string $name) use ($urls): void { ?>
@@ -51,7 +51,7 @@ $remove = static function (int $id, string $name) use ($urls): void { ?>
     </nav>
     <?php endif; ?>
 <?php if ($copy): ?>
-    <section class="wfo-od-copy"><div><h3><?php echo esc_html($copy['name']); ?></h3><p><?php echo esc_html($copy['by'] . '. ' . __('A fixed copy, as it was on that day.', 'workforce-one')); ?></p><p><?php echo esc_html(($q['team'] !== '' ? $q['team'] . ' · ' : '') . $rule($q)); ?></p></div>
+    <section class="wfo-od-copy"><div><h3><?php echo esc_html($copy['name']); ?></h3><p><?php echo esc_html($copy['by'] . '. ' . __('A fixed copy, as it was on that day.', 'workforce-one') . ($copy['part'] ? ' ' . __('Only the people under you now are shown.', 'workforce-one') : '')); ?></p><p><?php echo esc_html(($q['team'] !== '' ? $q['team'] . ' · ' : '') . $rule($q)); ?></p></div>
         <div class="wfo-od-act"><a class="ews-btn secondary wfo-report-btn is-ghost" href="<?php echo esc_url($urls['new']); ?>"><?php esc_html_e('New run', 'workforce-one'); ?></a><?php if ($copy['delete']) $remove($copy['id'], $copy['name']); ?></div></section>
 <?php else: ?>
     <form class="ews-report-filter-card wfo-report-filters wfo-od-form" method="get" action="#wfo-od-result">
@@ -92,7 +92,7 @@ $remove = static function (int $id, string $name) use ($urls): void { ?>
         <?php if ($open): ?><p class="wfo-od-note"><?php echo esc_html($level === 'team' ? __('A Sign In from outside is not refused at some locations. Someone may have signed in from elsewhere on an office day.', 'workforce-one') : sprintf(/* translators: %s: names of locations */ __('A Sign In from outside is not refused at: %s. Someone may have signed in from elsewhere on an office day.', 'workforce-one'), implode(', ', array_slice($open, 0, 3)) . (count($open) > 3 ? ' +' . $n(count($open) - 3) : ''))); ?></p><?php endif; ?>
         <dl class="wfo-od-kpis"><div><dt><?php esc_html_e('Owe days', 'workforce-one'); ?></dt><dd><?php echo esc_html($n($t['owe'])); ?></dd></div><div class="<?php echo $t['over'] ? 'is-over' : ''; ?>"><dt><?php esc_html_e('Past their time', 'workforce-one'); ?></dt><dd><?php echo esc_html($n($t['over'])); ?></dd></div><div><dt><?php esc_html_e('Days made up', 'workforce-one'); ?></dt><dd><?php echo esc_html($n($t['made'])); ?></dd></div></dl>
         <nav class="wfo-od-chips" aria-label="<?php esc_attr_e('Show', 'workforce-one'); ?>"><?php foreach (['owe' => __('Owe days', 'workforce-one'), 'over' => __('Past their time', 'workforce-one'), 'all' => __('Everyone', 'workforce-one')] as $k => $label): ?><a href="<?php echo esc_url($urls['show']($k)); ?>"<?php echo $q['show'] === $k ? ' aria-current="true"' : ''; ?>><?php echo esc_html($label); ?></a><?php endforeach; ?></nav>
-        <?php if (!$list): ?><p class="wfo-od-empty"><?php echo esc_html($q['show'] === 'over' ? __('Nobody is past their time.', 'workforce-one') : (!$r['people'] ? $errors['nobody'] : __('Nobody owes an office day.', 'workforce-one'))); ?></p><?php else: ?>
+        <?php if (!$list): ?><p class="wfo-od-empty"><?php echo esc_html($q['show'] === 'over' ? __('Nobody is past their time.', 'workforce-one') : (!$r['people'] ? ($copy ? __('None of the people in this result are under you now.', 'workforce-one') : $errors['nobody']) : __('Nobody owes an office day.', 'workforce-one'))); ?></p><?php else: ?>
         <div class="wfo-od-cols" aria-hidden="true"><span><?php esc_html_e('Owes', 'workforce-one'); ?></span><span><?php esc_html_e('Employee', 'workforce-one'); ?></span><span><?php esc_html_e('Since', 'workforce-one'); ?></span><span><?php esc_html_e('Why', 'workforce-one'); ?></span><span><?php esc_html_e('Came', 'workforce-one'); ?></span><span><?php esc_html_e('Time left', 'workforce-one'); ?></span></div>
         <?php foreach ($list as $p): ?>
         <details class="wfo-od-person <?php echo esc_attr($tone($p)); ?>">
@@ -124,7 +124,9 @@ $remove = static function (int $id, string $name) use ($urls): void { ?>
             <li><?php esc_html_e('Someone with their own number of office days is measured by it.', 'workforce-one'); ?></li></ul></details>
     </section>
 <?php endif; ?>
-<?php if ($saved && $saved['total']): ?>
+<?php if ($saved && $saved['failed']): ?>
+    <p class="wfo-od-note" role="status"><?php esc_html_e('The saved results could not be read. Try again.', 'workforce-one'); ?></p>
+<?php elseif ($saved && $saved['total']): ?>
     <details class="wfo-od-saved" id="wfo-od-saved"<?php echo $r === null ? ' open' : ''; ?>><summary><?php esc_html_e('Saved results', 'workforce-one'); ?> <span class="wfo-od-tag"><?php echo esc_html($n($saved['total'])); ?></span></summary>
         <ul><?php foreach ($saved['rows'] as $x): ?><li><div><?php if ($x['url'] !== ''): ?><a href="<?php echo esc_url($x['url']); ?>"><?php echo esc_html($x['name']); ?></a><?php else: ?><b><?php echo esc_html($x['name']); ?></b><?php endif; ?><small><?php echo esc_html(implode(' · ', array_filter([$x['by'], $x['team'], sprintf(/* translators: 1: a date, 2: a date */ __('From %1$s to %2$s', 'workforce-one'), $day($x['from']), $day($x['to']))]))); ?></small><?php if ($x['url'] === ''): ?><small><?php esc_html_e('For the whole company: you can delete it, not open it.', 'workforce-one'); ?></small><?php endif; ?></div><?php if ($x['delete']) $remove($x['id'], $x['name']); ?></li><?php endforeach; ?></ul>
         <?php if ($saved['pages'] > 1): ?><nav class="wfo-od-pages" aria-label="<?php esc_attr_e('Saved results', 'workforce-one'); ?>"><?php if ($saved['page'] > 1): ?><a href="<?php echo esc_url($urls['list']($saved['page'] - 1)); ?>"><?php esc_html_e('Previous', 'workforce-one'); ?></a><?php endif; ?><span><?php echo esc_html(sprintf(/* translators: 1: page, 2: number of pages */ __('Page %1$s of %2$s', 'workforce-one'), $n($saved['page']), $n($saved['pages']))); ?></span><?php if ($saved['page'] < $saved['pages']): ?><a href="<?php echo esc_url($urls['list']($saved['page'] + 1)); ?>"><?php esc_html_e('Next', 'workforce-one'); ?></a><?php endif; ?></nav><?php endif; ?>

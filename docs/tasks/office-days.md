@@ -1,6 +1,6 @@
 # Office days report
 
-Mockup: `docs/mockups/office-days/index.html` (https://claude.ai/artifact/LzBx5M4PtBqVAs43v3MTN5). Built: 3.31.220 (the report); 3.31.221 (saving) is not.
+Mockup: `docs/mockups/office-days/index.html` (https://claude.ai/artifact/LzBx5M4PtBqVAs43v3MTN5). Built: 3.31.220 (the report); 3.31.221 (saving results).
 
 ## The owner's words so far (2026-12-25)
 - People come to the office two days a week. A missed day, or a day late past the grace, is owed as an extra office day. Today it is simply forgotten.
@@ -137,3 +137,13 @@ template with a banner; totals over what the viewer may see; the time left as it
 - A failure to make the tables does not stop a run in the same request.
 - Measured (500 people, attendance every day, the test container): saving 8 weeks 2 s, a year 7.6 s and 55 MB (as the run itself); opening the year
   0.13 s and 47 MB; 0.6 MB and 3.6 MB in the table.
+
+### The review of 3.31.221 (2026-12-26, read-only)
+No permission leak and no way to save wrong numbers found. Fixed:
+- A connection lost while saving could leave people's rows without their result, and one lost while deleting was reported as deleted.
+- After a delete the message was above the part of the page that opened; a list that could not be read looked like an empty one.
+- A copy says when only the reader's own people are shown (also in Excel), and why when none are; it no longer blames the organization chart.
+- "These are the numbers now" was shown when there were none; the same form again under another name says it was saved already; "still being saved"
+  keeps the same form, so pressing again makes no second copy.
+- Turning the report on makes the tables again if they are missing; a site where it was turned on without the Features page gets the roles' ticks.
+- The tests: a save that fails after the write, a lost connection, four presses at once on a server with several workers, the second page of the list.

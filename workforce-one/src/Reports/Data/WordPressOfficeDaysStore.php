@@ -102,7 +102,7 @@ PRIMARY KEY  (result_id,employee_id)
 
     public function byToken(string $token): ?object
     {
-        $r = $this->db->get_row($this->db->prepare("SELECT id,saved_by FROM {$this->r} WHERE submit_token=%s", $token));
+        $r = $this->db->get_row($this->db->prepare("SELECT id,name,saved_by FROM {$this->r} WHERE submit_token=%s", $token));
         return is_object($r) ? $r : null;
     }
 
@@ -154,9 +154,15 @@ PRIMARY KEY  (result_id,employee_id)
         // The result's own row first: of two at the same time, one removes it and the other finds nothing.
         $ok = $this->db->query($this->db->prepare("DELETE FROM {$this->r} WHERE id=%d", $id)) === 1
             && $this->db->query($this->db->prepare("DELETE FROM {$this->p} WHERE result_id=%d", $id)) !== false;
-        if ($ok && $this->commit()) return true;
+        // Looked at after the commit: a connection lost on the way comes back by itself, and the first DELETE is undone.
+        if ($ok && $this->commit()) return $this->number($this->db->prepare("SELECT COUNT(*) FROM {$this->r} WHERE id=%d", $id)) === 0;
         $this->rollback();
         return false;
+    }
+
+    public function discard(int $id): void
+    {
+        foreach (["DELETE FROM {$this->r} WHERE id=%d", "DELETE FROM {$this->p} WHERE result_id=%d"] as $sql) $this->db->query($this->db->prepare($sql, $id));
     }
 
     /** @return object[]|null */

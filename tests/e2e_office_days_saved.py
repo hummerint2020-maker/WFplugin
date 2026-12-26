@@ -3,17 +3,19 @@
 Pins: off = no tables, and both actions refuse; turning it on makes them, and so does the next request of a site that had 3.31.220's report on (an
 unticked permission stays unticked; a failure is tried again later and the report works meanwhile); a copy is what the screen showed and stays so
 after attendance, names, teams and the plan change; the same form twice, also at the same moment, is one copy; a change between Run and Save saves
-nothing and keeps the name; a write that fails midway leaves nothing; 50 a person; who sees, opens, exports and deletes what: the whole company,
+nothing and keeps the name; a write that fails midway, or a connection lost on the way, leaves nothing; 50 a person; who sees, opens, exports and deletes what: the whole company,
 a manager and their own people only, someone who moved, a level that changed; a failed read shows no number.
 
 Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_office_days_saved.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin, emp1/emp1pass) at http://127.0.0.1:8080. Wipes attendance test data.
+WFO_RACE_URL: a server with several workers (default: the same one), for the same form sent at the same moment.
 """
-import datetime, html, io, json, os, re, shutil, sys, threading, urllib.parse, zipfile
+import datetime, html, io, json, os, re, shutil, sys, threading, urllib.error, urllib.parse, urllib.request, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import HERE, Session, check, php, q, results, wp  # noqa: E402
 
+RACE = os.environ.get('WFO_RACE_URL', 'http://127.0.0.1:8080')
 wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))
 OPTS = ['ews_feature_office_days', 'ews_office_days_made', 'ews_office_days_grants', 'ews_e2e_od', 'ews_role_permissions']
 DROP = "foreach(['ews_office_day_results','ews_office_day_result_people'] as $t)$wpdb->query(\"DROP TABLE IF EXISTS {$p}$t\");delete_transient('ews_office_days_wait');"
@@ -84,7 +86,9 @@ def main():
     count = lambda t='results': int(q("SELECT COUNT(*) n FROM {p}ews_office_day_%s" % t)[0]['n'])
     tables = lambda: len(q("SHOW TABLES LIKE '{p}ews_office_day_%'"))
     grants = lambda **g: php("update_option('ews_office_days_grants',[%s],true);" % ','.join("%d=>'%s'" % (ids[k], v) for k, v in g.items()))
-    broken = lambda what='': php("update_option('ews_e2e_od',['fail'=>'%s'],false);" % what if what else "delete_option('ews_e2e_od');")
+    broken = lambda what='', how='fail': php("update_option('ews_e2e_od',['%s'=>'%s'],false);" % (how, what) if what else "delete_option('ews_e2e_od');")
+    P = php('echo $p;')
+    alone = lambda: int(q("SELECT COUNT(*) n FROM {p}ews_office_day_result_people p LEFT JOIN {p}ews_office_day_results r ON r.id=p.result_id WHERE r.id IS NULL")[0]['n'])   # people without their result
 
     def form(p, action='ews_office_days_save', at=0):
         f = [x for x in re.findall(r'<form method="post".*?</form>', p, re.S) if 'value="%s"' % action in x][at]
@@ -137,16 +141,17 @@ def main():
     check('nothing saved: no list; the result can be saved', 'wfo-od-saved' not in p and 'Save result' in p and count() == 0)
     check('before Run there is nothing to save', 'ews_office_days_save' not in page(adm))
     f = form(p)
-    r = post(adm, {**f, 'od_name': 'December "review" <b>'})
+    r = post(adm, {**f, 'od_name': 'December "review" & Co'})
     check('saved: it opens the copy', r.get('od_saved') and r.get('od_done') == 'saved' and count() == 1 and count('result_people') == len(rows(p)), r)
     a = int(r['od_saved'])
     c = page(adm, od_saved=a, od_show='all', od_done='saved')
     shown, summary = rows(p), kpis(p)
     check('the copy is what was on the screen', rows(c) == shown and kpis(c) == summary, [rows(c).get('Od Ann'), shown.get('Od Ann')])
-    check('...with its name as typed, who and when, the rule, and no form to run', 'December &quot;review&quot;' in c and 'Saved by you on' in c and '2 days a week' in c and 'A fixed copy' in c and 'wfo-od-form' not in c and 'The result is saved' in note(c))
-    check('...in the audit log', q("SELECT id FROM {p}ews_audit_log WHERE action='office_days_saved' AND entity_id=%d" % a) or q("SELECT id FROM {p}ews_audit_log WHERE action='office_days_saved'"))
+    check('...with its name as typed, who and when, the rule, and no form to run', 'December &quot;review&quot; &amp; Co' in c and 'Saved by you on' in c and '2 days a week' in c and 'A fixed copy' in c and 'wfo-od-form' not in c and 'The result is saved' in note(c))
+    check('...in the audit log', any(str(a) in map(str, x.values()) and 'December' in x['details'] for x in q("SELECT * FROM {p}ews_audit_log WHERE action='office_days_saved'")))
     r2 = post(adm, {**f, 'od_name': 'Again'})
-    check('the same form again: the same copy', int(r2['od_saved']) == a and count() == 1)
+    check('the same form again under another name: the same copy, and it says so', int(r2['od_saved']) == a and count() == 1 and r2.get('od_done') == 'already' and 'saved already' in note(page(adm, od_saved=a, od_done='already')))
+    check('...under the same name: saved', post(adm, {**f, 'od_name': 'December "review" & Co'}).get('od_done') == 'saved' and count() == 1)
     php("""$wpdb->query("DELETE FROM {$p}ews_time_logs WHERE employee_id=%d");$wpdb->update($p.'ews_employees',['name'=>'Od Changed'],['id'=>%d]);$wpdb->query("DELETE FROM {$p}ews_schedule WHERE employee_id=%d");$wpdb->query("UPDATE {$p}ews_teams SET name='Od Renamed' WHERE name='Od One'");""" % (ids['ann'], ids['ann'], ids['cat']))
     c = page(adm, od_saved=a, od_show='all')
     check('the attendance, a name, a plan and a team changed: the copy is the same, a new run is not', rows(c) == shown and kpis(c) == summary and rows(page(adm, **RUN)) != shown)
@@ -166,20 +171,39 @@ def main():
     check('other choices than those shown: nothing is saved', post(adm, {**f, 'od_need': '1', 'od_name': 'x'}).get('od_error') == 'changed' and post(adm, {**f, 'od_print': '', 'od_name': 'x'}).get('od_error') == 'changed' and count() == 2)
     check('without a name, too long, or without a token', post(adm, {**f, 'od_name': '  '}).get('od_error') == 'name' and post(adm, {**f, 'od_name': 'x' * 61}).get('od_error') == 'name' and post(adm, {**f, 'od_token': 'x', 'od_name': 'x'}).get('od_error') == 'save' and count() == 2)
     check('without its nonce', post(adm, {**f, '_wpnonce': 'x', 'od_name': 'x'})['_st'] == 403 and count() == 2)
-    for what in ('ews_office_day_result_people (result_id', 'COMMIT', 'COUNT(*) FROM'):
-        broken(what)
+    for what, how in (('ews_office_day_result_people (result_id', 'fail'), ('COMMIT', 'fail'), ('COUNT(*) FROM ' + P + 'ews_office_day_results', 'fail'), ('COUNT(*) FROM ' + P + 'ews_office_day_result_people', 'fail'), ('ews_office_day_result_people (result_id', 'lost')):
+        broken(what, how)
         r = post(adm, {**f, 'od_name': 'Broken'})
         broken()
-        check('a write that fails (%s) leaves nothing' % what, r.get('od_error') == 'save' and count() == 2 and int(q("SELECT COUNT(DISTINCT result_id) n FROM {p}ews_office_day_result_people")[0]['n']) == 2, r)
+        check('a save that fails (%s, %s) leaves nothing' % (how, what.replace(P, '')), r.get('od_error') == 'save' and count() == 2 and alone() == 0, [r, alone()])
+    broken('1', 'busy')
+    r = post(adm, {**f, 'od_name': 'Twice'})
+    n = page(adm, **{k: v for k, v in r.items() if k.startswith('od_')})
+    broken()
+    check('the first press is still saving: it says so, and the form it gives is the same one', r.get('od_error') == 'busy' and 'still being saved' in note(n) and form(n)['od_token'] == f['od_token'] and 'value="Twice"' in n and count() == 2, r)
     out = []
-    th = [threading.Thread(target=lambda: out.append(post(adm, {**f, 'od_name': 'Twice'}))) for _ in range(3)]
+
+    def at_once():
+        body = urllib.parse.urlencode({**f, 'od_name': 'Twice'}).encode()
+        try:
+            adm.op.open(urllib.request.Request(RACE + '/wp-admin/admin-post.php', data=body))
+        except urllib.error.HTTPError as e:
+            out.append({k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(e.headers.get('Location', '')).query).items()})
+    th = [threading.Thread(target=at_once) for _ in range(4)]
     [t.start() for t in th], [t.join() for t in th]
-    check('the same form sent three times at once: one copy', count() == 3 and len({x.get('od_saved') for x in out}) == 1 and out[0].get('od_saved'), out)
+    check('the same form sent four times at once: one copy', count() == 3 and len(out) == 4 and len({x.get('od_saved') for x in out}) == 1 and out[0].get('od_saved'), out)
     php("for($i=0;$i<47;$i++)$wpdb->query(\"INSERT INTO {$p}ews_office_day_results (submit_token,name,scope,period_start,period_end,need,make_up_weeks,counted_from,meta,saved_by,saved_at) VALUES ('fill-$i','Fill $i','all','2026-01-04','2026-01-08',2,4,'2026-01-08','{}',1,'2026-01-09 10:00:00')\");")
     check('the 51st is refused, none is removed', post(adm, {**form(page(adm, **RUN)), 'od_name': 'One more'}).get('od_error') == 'full' and count() == 50)
     lp = page(adm)
     check('50 in the list, newest first', len(listed(lp)) == 50 and 'Fill 46' in listed(lp)[0][1])
+    php("for($i=50;$i<55;$i++)$wpdb->query(\"INSERT INTO {$p}ews_office_day_results (submit_token,name,scope,period_start,period_end,need,make_up_weeks,counted_from,meta,saved_by,saved_at) VALUES ('fill-$i','Fill $i','all','2026-01-04','2026-01-08',2,4,'2026-01-08','{}',99999,'2026-01-09 10:00:00')\");")
+    l1, l2 = listed(page(adm)), listed(page(adm, od_list=2))
+    check('more than 50: the rest on the next page', len(l1) == 50 and len(l2) == 5 and not {x[1] for x in l1} & {x[1] for x in l2}, [len(l1), len(l2)])
     php("$wpdb->query(\"DELETE FROM {$p}ews_office_day_results WHERE submit_token LIKE 'fill-%'\");")
+    broken('COUNT(*) FROM ' + P + 'ews_office_day_results')
+    n = page(adm)
+    broken()
+    check('the list cannot be read: it says so', 'saved results could not be read' in note(n) and not listed(n))
 
     # ---------------------------------------------------------------- a manager and their own people
     grants(m1='team', m2='team')
@@ -195,9 +219,10 @@ def main():
     check('...in Excel too', 'Od Ben' in (x := excel(m2, xurl(c))) and 'Od Changed' not in x and 'Od Ann' not in x, x[:300])
     check('...and who saved it no longer sees that person', list(rows(page(m1, od_saved=s1, od_show='all'))) == ['Od Changed'])
     check('a manager may not delete another\'s', 'ews_office_days_delete' not in c and 'ews_office_days_delete' in page(m1, od_saved=s1))
+    check('a part of it says that it is one, on the page and in Excel', 'Only the people under you now are shown' in c and 'only the people under the reader now' in excel(m2, xurl(c)) and 'Only the people' not in page(adm, od_saved=s1))
     boss('ann', None)
     c = page(m1, od_saved=s1, od_show='all')
-    check('nobody left under them: it stays in their list, empty', [x[1] for x in listed(page(m1))] == ['Mona team'] and not rows(c) and 'wfo-od-copy' in c and kpis(c)[0] == '0')
+    check('nobody left under them: it stays in their list, empty', [x[1] for x in listed(page(m1))] == ['Mona team'] and not rows(c) and 'wfo-od-copy' in c and kpis(c)[0] == '0' and 'None of the people in this result are under you now' in c and 'There is nobody under you' not in c)
     boss('ann', 'm1'), boss('ben', 'm1')
     check('the whole company sees all of it', len(rows(page(adm, od_saved=s1, od_show='all'))) == 2 and 'Mona team' in [x[1] for x in listed(page(adm))])
 
@@ -229,6 +254,10 @@ def main():
     r = post(m1, f)
     broken()
     check('a delete that fails says so', r.get('od_error') == 'delete' and q("SELECT id FROM {p}ews_office_day_results WHERE id=%d" % s1), r)
+    broken('DELETE FROM ' + P + 'ews_office_day_result_people', 'lost')
+    r = post(m1, f)
+    broken()
+    check('a connection lost while deleting: not said to be deleted, and it can be deleted again', r.get('od_error') == 'delete' and q("SELECT id FROM {p}ews_office_day_results WHERE id=%d" % s1) and not q("SELECT id FROM {p}ews_audit_log WHERE action='office_days_deleted' AND details LIKE 'Mona%'"), r)
     r = post(m1, f)
     check('deleted, with its people, in the audit log', r.get('od_done') == 'deleted' and not q("SELECT employee_id FROM {p}ews_office_day_result_people WHERE result_id=%d" % s1) and 'Mona team' in ''.join(x['details'] for x in q("SELECT details FROM {p}ews_audit_log WHERE action='office_days_deleted'")))
     check('a second press changes nothing', post(m1, f).get('od_error') == 'gone' and len(q("SELECT id FROM {p}ews_audit_log WHERE action='office_days_deleted'")) == 2)

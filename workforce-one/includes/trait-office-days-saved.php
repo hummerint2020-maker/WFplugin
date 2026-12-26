@@ -27,7 +27,7 @@ trait EWS_Office_Days_Saved_Trait {
     private function office_days_features_validate(array $post){
         if(!isset($post['office_days_present']))return null;
         $on=!empty($post['office_days_enabled']);
-        if($on && !$this->office_days_on() && (int)$this->option('ews_office_days_made')<self::$office_days_made && !$this->services()->officeDays()->ensureSchema())$this->features_redirect(['features_error'=>'od_table']);
+        if($on && !$this->office_days_on() && !$this->services()->officeDays()->ensureSchema())$this->features_redirect(['features_error'=>'od_table']);
         return $on;
     }
 
@@ -37,8 +37,11 @@ trait EWS_Office_Days_Saved_Trait {
         $this->ews_with_lock('office_days_tables',function(){
             wp_cache_delete('alloptions','options');
             if($this->office_days_saving())return;
-            if($this->services()->officeDays()->ensureSchema())update_option('ews_office_days_made',self::$office_days_made,true);
-            else set_transient('ews_office_days_wait',1,10*MINUTE_IN_SECONDS);
+            if($this->services()->officeDays()->ensureSchema()){
+                $first=(int)get_option('ews_office_days_made')<1;   // turned on without the Features page: the roles have no ticks yet
+                update_option('ews_office_days_made',self::$office_days_made,true);
+                if($first)$this->ensure_roles_permissions();
+            }else set_transient('ews_office_days_wait',1,10*MINUTE_IN_SECONDS);
         },null,0);
     }
 
@@ -55,27 +58,28 @@ trait EWS_Office_Days_Saved_Trait {
         [$q,$scope,$teams]=$this->office_days_choice($_POST);
         $post=wp_unslash($_POST);
         $name=trim(sanitize_text_field(is_string($post['od_name']??'')?($post['od_name']??''):''));$token=is_string($post['od_token']??'')?($post['od_token']??''):'';
-        $back=function($error)use($q,$name){$this->office_days_go($this->office_days_url($q,['od_run'=>1,'od_error'=>$error,'od_name'=>mb_substr($name,0,60)]).'#wfo-od-result');};
+        $back=function($error,$more=[])use($q,$name){$this->office_days_go($this->office_days_url($q,$more+['od_run'=>1,'od_error'=>$error,'od_name'=>mb_substr($name,0,60)]).'#wfo-od-result');};
         if(!$this->office_days_saving() || !preg_match('/^[a-f0-9-]{36}$/',$token))$back('save');
         if($name==='' || mb_strlen($name)>60)$back('name');
         $print=is_string($post['od_print']??'')?($post['od_print']??''):'';
         // One at a time for each person: a second press waits, then finds what the first saved.
         $done=$this->ews_with_lock('office_days_save_'.get_current_user_id(),function()use($q,$scope,$teams,$name,$token,$print){return $this->office_days_store($q,$scope,$teams,$name,$token,$print);},'busy',20);
-        if(!is_int($done))$back($done);
-        $this->office_days_go($this->office_days_copy_url($done,['od_done'=>'saved']));
+        if($done==='busy')$back($done,['od_token'=>$token]);   // pressed again, it finds what the first press saved
+        if(!is_array($done))$back($done);
+        $this->office_days_go($this->office_days_copy_url($done[0],['od_done'=>$done[1]===$name?'saved':'already']));
     }
 
-    /** @return int|string the result's id, or the error: save | full | changed */
+    /** @return array{0:int,1:string}|string the result's id and name, or the error: save | full | changed */
     private function office_days_store(array $q,array $scope,array $teams,string $name,string $token,string $print){
         $store=$this->services()->officeDays();$uid=get_current_user_id();
         $old=$store->byToken($token);
-        if($old)return (int)$old->saved_by===$uid?(int)$old->id:'save';
+        if($old)return (int)$old->saved_by===$uid?[(int)$old->id,(string)$old->name]:'save';
         $mine=$store->countBy($uid);
         if($mine===null)return 'save';
         if($mine>=self::$office_days_keep)return 'full';
         $open=$this->locations_not_enforced();
         $r=$this->office_days_run($q,$scope,$teams);
-        if($r['error']!=='')return $r['error']==='read'?'save':'changed';
+        if($r['error']!=='')return 'save';   // the page says why under it
         if(!hash_equals($this->office_days_print($r),$print))return 'changed';   // an attendance, a plan or a team changed since it was shown: they see it first
         $people=[];
         foreach($r['people'] as $p){$id=$p['id'];unset($p['id']);$people[$id]=(string)wp_json_encode($p);if($people[$id]==='')return 'save';}
@@ -87,9 +91,9 @@ trait EWS_Office_Days_Saved_Trait {
             'saved_by'=>$uid,'saved_by_name'=>mb_substr($emp?(string)$emp->name:(string)wp_get_current_user()->display_name,0,190),'saved_at'=>current_time('mysql')]);
         $ok=$id && $store->addPeople($id,$people) && $store->commit();
         // Read back: a connection lost on the way comes back by itself, without what was written before it.
-        if(!$ok || !$store->get($id) || $store->countPeople($id)!==count($people)){$store->rollback();if($id)$store->delete($id);return 'save';}
+        if(!$ok || !$store->get($id) || $store->countPeople($id)!==count($people)){$store->rollback();if($id)$store->discard($id);return 'save';}
         $this->audit('office_days_saved','report',$id,sprintf('%s · %s to %s · team: %s · %d people',$name,$w[0]['start'],$w[count($w)-1]['end'],$q['team']?:'all',count($people)));
-        return $id;
+        return [$id,$name];
     }
 
     /* ------------------------------------------------------------------ open */
@@ -120,7 +124,7 @@ trait EWS_Office_Days_Saved_Trait {
             $people[]=['id'=>(int)$e]+$p;
         }
         usort($people,[OfficeDays::class,'order']);
-        return ['error'=>'','copy'=>$c,'open'=>(array)($meta['open']??[]),
+        return ['error'=>'','copy'=>$c,'part'=>count($people)<(int)$c->people_count,'open'=>(array)($meta['open']??[]),
             'q'=>['from'=>(string)$c->period_start,'to'=>(string)$c->period_end,'team'=>(string)$c->team,'need'=>(int)$c->need,'weeks'=>(int)$c->make_up_weeks,'free'=>(bool)(int)$c->free_late],
             'r'=>['error'=>'','weeks'=>$meta['weeks'],'people'=>$people,'totals'=>OfficeDays::totals($people),'types'=>(array)($meta['types']??[]),'as_of'=>(string)$c->counted_from,'counted_from'=>(string)$c->counted_from]];
     }
@@ -129,18 +133,19 @@ trait EWS_Office_Days_Saved_Trait {
     private function office_days_may_delete($c){ return $this->office_days_level()==='all' || (int)$c->saved_by===get_current_user_id(); }
 
     /**
-     * The list under the form. @return array{rows:list<array<string,mixed>>,total:int,page:int,pages:int}|null null: it cannot be read, or nothing can be saved yet
+     * The list under the form. @return array{failed:bool,rows:list<array<string,mixed>>,total:int,page:int,pages:int}|null null: nothing can be saved yet
      */
     private function office_days_list(int $page){
         if(!$this->office_days_saving())return null;
         $store=$this->services()->officeDays();$uid=get_current_user_id();$all=$this->office_days_level()==='all';
         $who=$all?null:$uid;$under=$all?[]:(array)$this->office_days_under();
-        $total=$store->countFor($who,$under);
-        if($total===null)return null;
+        $bad=['failed'=>true,'rows'=>[],'total'=>0,'page'=>1,'pages'=>1];
+        $total=$this->office_days_read_failed(true)?null:$store->countFor($who,$under);   // the chart too: a part of the list would look like all of it
+        if($total===null)return $bad;
         $pages=max(1,(int)ceil($total/50));$page=min($page,$pages);
         $rows=$total?$store->listFor($who,$under,50,50*($page-1)):[];
-        if($rows===null)return null;
-        return ['total'=>$total,'page'=>$page,'pages'=>$pages,'rows'=>array_map(function($c)use($all){
+        if($rows===null)return $bad;
+        return ['failed'=>false,'total'=>$total,'page'=>$page,'pages'=>$pages,'rows'=>array_map(function($c)use($all){
             return ['id'=>(int)$c->id,'name'=>(string)$c->name,'by'=>$this->office_days_by($c),'team'=>(string)$c->team,'from'=>(string)$c->period_start,'to'=>(string)$c->period_end,
                 'url'=>$all || $c->scope==='team'?$this->office_days_copy_url((int)$c->id):'','delete'=>$this->office_days_may_delete($c)];
         },$rows)];
@@ -159,7 +164,7 @@ trait EWS_Office_Days_Saved_Trait {
         $id=absint($_POST['od_saved']??0);
         check_admin_referer('ews_office_days_delete_'.$id);
         $store=$this->services()->officeDays();$c=$this->office_days_saving()?$store->get($id):null;
-        $home=function($more){$this->office_days_go(add_query_arg(['ews_view'=>'reports','report_type'=>'office-days']+$more,$this->app_home_url()).'#wfo-od-saved');};
+        $home=function($more){$this->office_days_go(add_query_arg(['ews_view'=>'reports','report_type'=>'office-days']+$more,$this->app_home_url()).'#wfo-od-result');};
         if(!$c || !$this->office_days_may_delete($c))$home(['od_error'=>$this->office_days_read_failed(true)?'delete':'gone']);
         if(!$store->delete($id))$home(['od_error'=>$store->get($id) || $this->office_days_read_failed(true)?'delete':'gone']);
         $this->audit('office_days_deleted','report',$id,sprintf('%s · %s to %s · saved by %s',$c->name,$c->period_start,$c->period_end,$c->saved_by_name));

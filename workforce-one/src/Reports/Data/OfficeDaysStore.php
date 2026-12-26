@@ -46,4 +46,7 @@ interface OfficeDaysStore
 
     /** Removes a result and its people. @return bool false: it was not there, or it could not be removed */
     public function delete(int $id): bool;
+
+    /** Clears what a save that failed may have left, whatever is there: also people without their result. */
+    public function discard(int $id): void;
 }

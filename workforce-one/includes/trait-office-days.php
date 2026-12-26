@@ -222,6 +222,8 @@ trait EWS_Office_Days_Trait {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only: which saved result, and the message after an action
         $id=absint($_GET['od_saved']??0);
         $say=['done'=>sanitize_key($_GET['od_done']??''),'error'=>sanitize_key($_GET['od_error']??''),'name'=>is_string($_GET['od_name']??'')?mb_substr(sanitize_text_field(wp_unslash($_GET['od_name']??'')),0,60):''];
+        $again=is_string($_GET['od_token']??'')?($_GET['od_token']??''):'';   // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- matched as a token on the next line
+        if($say['error']!=='busy' || !preg_match('/^[a-f0-9-]{36}$/',$again))$again='';
         $list_page=max(1,absint($_GET['od_list']??1));
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $copy=null;$saved=null;$options=[];$save=null;
@@ -230,7 +232,7 @@ trait EWS_Office_Days_Trait {
             $c=$this->office_days_copy($id);
             if($c['error']===''){
                 $q=$c['q']+$ask;$r=$c['r'];$open=$c['open'];$h=$c['copy'];
-                $copy=['id'=>$id,'name'=>(string)$h->name,'by'=>$this->office_days_by($h),'delete'=>$this->office_days_may_delete($h)];
+                $copy=['id'=>$id,'part'=>$c['part'],'name'=>(string)$h->name,'by'=>$this->office_days_by($h),'delete'=>$this->office_days_may_delete($h)];
             }else $say['error']=$c['error']==='read'?'copy_read':'gone';
         }
         if(!$copy){
@@ -239,7 +241,7 @@ trait EWS_Office_Days_Trait {
             $open=$q['run']?$this->locations_not_enforced():[];
             $r=$q['run']?$this->office_days_run($q,$scope,$teams):null;
             $saved=$this->office_days_list($list_page);
-            if($r && $r['error']==='' && $this->office_days_saving())$save=['token'=>wp_generate_uuid4(),'print'=>$this->office_days_print($r)];
+            if($r && $r['error']==='' && $this->office_days_saving())$save=['token'=>$again!==''?$again:wp_generate_uuid4(),'print'=>$this->office_days_print($r)];
         }
         $tabs=[];
         if($this->can('ews_view_reports'))foreach($this->report_catalog() as $key=>$c)$tabs[$key]=['title'=>$c[0],'hint'=>$c[1],'url'=>add_query_arg(['ews_view'=>'reports','report_type'=>$key],$this->app_home_url())];
@@ -276,7 +278,7 @@ trait EWS_Office_Days_Trait {
         if($id){   // a saved result (3.31.221): the numbers of that day, for whom this person may see
             $c=$this->office_days_copy($id);
             $q=$c['q']??[];$r=$c['r']??['error'=>$c['error']];
-            if($c['error']==='')$note=sprintf(' · %s, saved by %s on %s',$c['copy']->name,$c['copy']->saved_by_name,substr((string)$c['copy']->saved_at,0,10));
+            if($c['error']==='')$note=sprintf(' · %s, saved by %s on %s',$c['copy']->name,$c['copy']->saved_by_name,substr((string)$c['copy']->saved_at,0,10)).($c['part']?', only the people under the reader now':'');
         }else{
             $q=$this->office_days_request();
             [$scope,$teams]=$this->office_days_people();

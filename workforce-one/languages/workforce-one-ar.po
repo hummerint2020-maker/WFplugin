@@ -15709,8 +15709,8 @@ msgstr "تم حذف النتيجة."
 msgid "The result could not be saved. Nothing was kept. Try again."
 msgstr "تعذّر حفظ النتيجة، ولم يُحفظ شيء. حاول مرة أخرى."
 
-msgid "The result is still being saved. Look at the list in a moment."
-msgstr "ما زال حفظ النتيجة جاريًا. راجع القائمة بعد لحظات."
+msgid "The result is still being saved. Press Save again in a moment."
+msgstr "ما زال حفظ النتيجة جاريًا. اضغط حفظ مرة أخرى بعد لحظات."
 
 msgid "Write a name, up to 60 letters."
 msgstr "اكتب اسمًا لا يزيد على 60 حرفًا."
@@ -15780,3 +15780,15 @@ msgstr[2] "مهلة التعويض أسبوعان"
 msgstr[3] "مهلة التعويض %s أسابيع"
 msgstr[4] "مهلة التعويض %s أسبوعًا"
 msgstr[5] "مهلة التعويض %s أسبوع"
+
+msgid "This result was saved already, under the name above."
+msgstr "هذه النتيجة محفوظة بالفعل، بالاسم الظاهر أعلاه."
+
+msgid "Only the people under you now are shown."
+msgstr "يظهر فقط من يتبعك الآن."
+
+msgid "None of the people in this result are under you now."
+msgstr "لا أحد ممن في هذه النتيجة يتبعك الآن."
+
+msgid "The saved results could not be read. Try again."
+msgstr "تعذّرت قراءة النتائج المحفوظة. حاول مرة أخرى."
