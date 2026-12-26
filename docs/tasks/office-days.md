@@ -121,3 +121,11 @@ template with a banner; totals over what the viewer may see; the time left as it
 **Delete.** The saver or the whole company; confirm; the head's row first, so a second press does nothing. Audited.
 
 **Risks.** Saving costs a run (up to 8 s). Copies keep the names and lateness of people who left, until deleted.
+
+### The owner's answers for 3.31.221 (2026-12-26)
+1. The records changed between Run and Save: nothing is saved, the new numbers are shown and it says so, the typed name stays.
+2. Someone whose level went from the whole company to their own team: they still see the names of the whole-company results they saved and can delete
+   them, but not open them.
+3. A team manager sees another manager's copy when someone under them is in it, and their own people in it only; copies saved at the whole-company level
+   are not shown to them.
+4. At most 50 a person (offered with "start 3.31.221", accepted).

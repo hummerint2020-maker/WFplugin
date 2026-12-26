@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.31.221
+### Office days report: saved results (owner, 2026-12-26; docs/tasks/office-days.md)
+Part of the office days report's switch (Features → Reports & AI); off, nothing changes.
+- **Save result**, after a Run: kept under a name with who saved it and when, the period and the rule, exactly as it was that day. It is opened again
+  from the list under the form, goes to Excel, and is deleted by whoever saved it or by someone with the whole-company permission.
+- Whoever may see the whole company sees all of them. "Their own team" sees those saved by them or by another manager with someone under them in it,
+  and only their own people in it.
+- If something changed between Run and Save, nothing is saved: the new numbers are shown first. At most 50 a person.
+
+### Internal
+- Two tables, `ews_office_day_results` and `ews_office_day_result_people`, made when the report is turned on, or on the next request where it is on
+  already. `src/Reports/Data/OfficeDaysStore.php`, `includes/trait-office-days-saved.php`.
+
 ## 3.31.220
 ### Office days report (owner, 2026-12-25 and 26; docs/tasks/office-days.md)
 New switch, off by default (Features → Reports & AI): **Office days report**, a tab of the app's Reports.

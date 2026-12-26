@@ -296,6 +296,7 @@ trait EWS_Features_Trait {
         // Leave attachments (3.31.174), checked last: turning it on asks the site about private files and makes its table.
         $lf=$this->leave_files_features_validate($post);
         $an=$this->announce_features_validate($post);   // Announcements (3.31.205): turning it on makes its tables
+        $od=$this->office_days_features_validate($post);   // the office days report: turning it on makes the tables of its saved results (3.31.221)
         // WhatsApp (3.31.178), checked after everything else: turning it on asks Unlimited Messaging whether the number works.
         $wa=$this->whatsapp_features_validate($post);
         // Offline mode (3.31.183): turning it on needs the Offline screen and Attendance Corrections, and makes its tables.
@@ -413,7 +414,7 @@ trait EWS_Features_Trait {
         $this->ai_features_save($ai);
         $this->leave_files_features_save($lf);
         $this->announce_features_save($an);   // Announcements (3.31.205): written only when switched
-        $this->office_days_features_save(isset($post['office_days_present'])?!empty($post['office_days_enabled']):null);
+        $this->office_days_features_save($od);
         $this->whatsapp_features_save($wa);
         $this->offline_mode_features_save($om_off);
         // System health (3.31.110): the switch, how many requests give query detail, how long the daily history is kept.
