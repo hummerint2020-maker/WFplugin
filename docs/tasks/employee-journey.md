@@ -35,3 +35,37 @@ who may write a last day.
 10. On a phone: the road and what is due come first; three explanations share one place.
 11. Mistakes: undo, a log for each person, a moved first day, someone who declines the job.
 12. A critic: goals by job, real yearly numbers, only HR adds people, the yearly review needs a reason and goes to the employee.
+
+## Release 1, the first days and the leaving: the architect's design (2026-12-26, base 3.31.221, shortened)
+
+**What the mockup cannot keep.** A hiring date in the future is refused today. An active employee counts everywhere at once (absence, leave, payroll lists),
+so someone who has not started lives on the road only, until HR presses "Add to employees". A planned last day has no place: archiving with a later date
+stops the person today, so the plan is kept on the road. Nothing closes an account by itself: archiving ends the app's sessions and unlinks. "Not complete"
+is the road's own state; it stops neither archiving nor payroll. HR, IT and payroll are not roles here: they are groups of named people. Job titles are free
+text; departments are records. The experience letter starts as an uploaded file; the step links to HR letters. Not in this release: probation, yearly
+stations, papers, equipment, the private link, the quarterly numbers, farewell messages.
+
+**Own tables, not Tasks:** tasks need an employee, have no relative dates and no late reminders, and whoever manages tasks sees all of them.
+
+**Data** (module `journey`): `ews_journey_list` (kind join|leave, department or all, title, owner hr|manager|it|payroll|employee, day_offset, position, rev);
+`ews_journeys` (kind, employee_id once linked, name, job, department, manager, anchor, floor_on, status open|done|cancelled, outcome, rev, submit_token,
+open_key: one open road of each kind a person); `ews_journey_steps` (title, owner, day_offset, system add_employee|archive, state open|done|skipped, by whom
+and when, reminder marks). The log is the audit log. Opening copies the lists: editing a list changes new roads only; a step can be added to or skipped for
+one person.
+
+**Dates are worked out, never stored:** day_offset in working days (company days without holidays) from the first or the last day. Moving the day moves every
+open step. Nothing is due before the day the road was opened or last moved, so a sudden leaving is due today, not late.
+
+**Who owes:** the named group; the direct manager and an active substitute; the employee. Nobody there: HR, and it says why. System steps close only when the
+thing is really done. Others: ticked by their owner or HR, undone by whoever ticked or HR.
+
+**Screens** (`ews_view=journey`, all without JavaScript): the road (a number for everyone at work), what is due from me, a person, the lists and who is who;
+the employee's own steps on the Dashboard. Privacy: HR all; the direct manager their reports, without advance and balance; IT and payroll their own steps
+only; the employee theirs. Phone and WhatsApp texts never say who is leaving.
+
+**Work in the background:** a tick only while on; one message a day a person; on the due day, once more after two working days with HR, then silence.
+
+**On and off:** tables on turning on; nothing opens for existing employees; off keeps the data.
+
+**Split:** 1a (3.31.222) lists, groups, joining, the road, what is due, reminders, declined, "Add to employees". 1b (3.31.223) leaving, archive and
+reactivation, advance and balance, the letter link, the leaving person's screen. All tables in 1a.
