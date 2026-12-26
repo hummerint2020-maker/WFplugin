@@ -150,14 +150,9 @@ PRIMARY KEY  (result_id,employee_id)
 
     public function delete(int $id): bool
     {
-        $this->begin();
-        // The result's own row first: of two at the same time, one removes it and the other finds nothing.
-        $ok = $this->db->query($this->db->prepare("DELETE FROM {$this->r} WHERE id=%d", $id)) === 1
-            && $this->db->query($this->db->prepare("DELETE FROM {$this->p} WHERE result_id=%d", $id)) !== false;
-        // Looked at after the commit: a connection lost on the way comes back by itself, and the first DELETE is undone.
-        if ($ok && $this->commit()) return $this->number($this->db->prepare("SELECT COUNT(*) FROM {$this->r} WHERE id=%d", $id)) === 0;
-        $this->rollback();
-        return false;
+        // One statement for the result and its people, so it needs no transaction to be all or nothing: a connection lost between two of them
+        // would undo the first and leave the second done (wpdb connects again by itself). Of two at the same time, one finds nothing.
+        return (int) $this->db->query($this->db->prepare("DELETE r,p FROM {$this->r} r LEFT JOIN {$this->p} p ON p.result_id=r.id WHERE r.id=%d", $id)) > 0;
     }
 
     public function discard(int $id): void

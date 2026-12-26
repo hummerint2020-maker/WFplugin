@@ -44,7 +44,7 @@ interface OfficeDaysStore
     /** How many this person saved. */
     public function countBy(int $userId): ?int;
 
-    /** Removes a result and its people. @return bool false: it was not there, or it could not be removed */
+    /** Removes a result with its people, all or nothing. @return bool false: it was not there, or it could not be removed and all of it is still there */
     public function delete(int $id): bool;
 
     /** Clears what a save that failed may have left, whatever is there: also people without their result. */

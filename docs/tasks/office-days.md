@@ -147,3 +147,6 @@ No permission leak and no way to save wrong numbers found. Fixed:
   keeps the same form, so pressing again makes no second copy.
 - Turning the report on makes the tables again if they are missing; a site where it was turned on without the Features page gets the roles' ticks.
 - The tests: a save that fails after the write, a lost connection, four presses at once on a server with several workers, the second page of the list.
+- After a second review of the PR (the owner's, 2026-12-26): a connection lost between deleting a result and deleting its people kept the result without
+  its people, while the message said the delete had failed. Both now go in one statement. The test cuts the connection exactly there (it failed on the
+  code before), holds one person's row so that the delete stops halfway, and after a delete that failed opens and exports the result with everyone in it.
