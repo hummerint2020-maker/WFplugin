@@ -96,3 +96,28 @@ Fixed:
 
 Not changed: an account that is not an active employee, and not a WordPress administrator, sees nothing even with the role's tick, as in the
 announcements. Ramadan, corrections and shift history come from the report engine and its own tests; here they are not repeated end to end.
+
+## 3.31.221: saving a result (the architect's design, 2026-12-26, base 3.31.220, shortened)
+
+**Tables.** `ews_office_day_results` (id, submit_token unique, name, scope all|team, team, period_start, period_end, need, make_up_weeks, free_late, as_of,
+meta JSON: weeks, types, open locations; saved_by, saved_by_name, saved_at; key saved_by) and `ews_office_day_result_people` (result_id, employee_id:
+primary key; data MEDIUMTEXT JSON: the person's row as `office_days_run()` gives it). Read whole: a run is capped anyway. 500 people: 8 weeks 0.7 MB,
+53 weeks 4 to 6 MB, at worst 20 MB.
+
+**Code.** Store pair in `src/Reports/Data/`, `includes/trait-office-days-saved.php`, `OfficeDays::totals()` pure. The run also returns `counted_from` (always a
+date) and `print` (md5 of what it found).
+
+**Tables when.** `ews_office_days_made`: 1 = role ticks (3.31.220), 2 = tables too. Turning on makes them before anything is written; a site already on gets
+them on the next request, under a lock, tried again after 10 minutes if it fails (the report works meanwhile, without Save). `ews_schema_target()` stays,
+or sites with the feature off would run a whole upgrade.
+
+**Save.** A POST form in the result's head: name (1 to 60), the shown choices, a token, `print`, a nonce. Level, nonce, name; a lock per person; the same token
+= the same copy; at most 50 a person (never removes the oldest itself); run again on the server; `print` is only compared, no number from the browser is
+kept; one transaction; the count is checked after the commit; any failure leaves nothing. Audited.
+
+**Open** (`od_saved=ID`). Whole company: any copy. Own team: team-level copies, only the people under them now. Missing and not allowed say the same. The same
+template with a banner; totals over what the viewer may see; the time left as it was that day. Excel through the existing action.
+
+**Delete.** The saver or the whole company; confirm; the head's row first, so a second press does nothing. Audited.
+
+**Risks.** Saving costs a run (up to 8 s). Copies keep the names and lateness of people who left, until deleted.
