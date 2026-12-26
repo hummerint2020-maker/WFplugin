@@ -1,0 +1,105 @@
+<title>قواعد الشركة</title>
+<meta name="claude:search" content="Working mockup of a company rules builder in an employee app: write a rule in plain Arabic, get it back as a sentence whose parts can be changed, and see at once whom it would have touched in the last three months, name by name. Start it by only watching or for real, see the list of rules, what they did and why, approve suggested deductions, and what the employee receives on a phone. Peach band, white panels, purple controls; right to left.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1430);--ink:light-dark(#13235B,#eef0ff);--mut:light-dark(#4d567a,#b3b9dc);--line:light-dark(#dfe2f0,#333d78);--soft:light-dark(#FFF3EC,#1a2149);--band:light-dark(#FFCDB5,#5a2f3f);--s:light-dark(#fff,#1B2145);--b:light-dark(#F4F4FA,#11162F);--p:light-dark(#5B3FD9,#B3A2FF);--on:light-dark(#fff,#11162F);--ps:light-dark(#EBE8FA,#2C2763);--w:light-dark(#8A4F00,#FFD48A);--ws:light-dark(#FFF2DE,#46371B);--g:light-dark(#0F6B43,#7FE0B2);--gs:light-dark(#E3F5EB,#173B33);--r:light-dark(#B3261E,#FFB0A8);--rs:light-dark(#FDE3DF,#4A2130)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 Alexandria,system-ui,Tahoma,Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1180px;margin:auto}.alt{background:var(--soft)}
+.top{background:var(--band);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2rem)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.2;margin:0 0 6px;font-weight:800}h2{font-size:clamp(23px,3vw,30px);line-height:1.3;margin:0 0 6px}h3{font-size:18px;margin:0 0 8px;line-height:1.4}p{margin:0}h1+p,h2+p{max-width:62ch;margin:0 0 22px}
+button,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.app{scroll-margin-top:12px;background:var(--b);border-radius:20px;box-shadow:0 22px 44px rgba(60,25,25,.2);overflow:hidden}
+nav{display:flex;gap:4px;background:var(--s);padding:8px;border-bottom:1px solid var(--line)}nav button{flex:0 1 auto;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:none;font-weight:600;font-size:15px}nav [aria-selected=true]{background:var(--p);color:var(--on)}
+.pane{padding:clamp(14px,2.4vw,26px)}.card{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2vw,20px);margin-bottom:14px}
+.write{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch}textarea{width:100%;min-height:62px;font-size:17px;border:1px solid var(--line);border-radius:12px;background:var(--b);padding:12px 14px;resize:vertical;display:block}
+.pri{background:var(--p);color:var(--on);border:0;border-radius:12px;min-height:48px;padding:0 20px;font-weight:700}.x{border:1px solid var(--line);background:var(--s);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ex button,.do button{min-height:40px;border:1px solid var(--line);background:none;border-radius:99px;padding:4px 14px;font-size:14px;font-weight:500;text-align:start}
+.msg{background:var(--ws);color:var(--w);border-radius:12px;padding:10px 14px;margin-top:12px;font-weight:500}.msg.ok{background:var(--gs);color:var(--g);margin:0 0 14px}
+.say{font-size:clamp(19px,2.6vw,27px);font-weight:600;line-height:2.1;margin:0}.say select{border:0;border-bottom:3px solid var(--p);background:var(--ps);color:var(--p);font-weight:700;border-radius:10px 10px 0 0;padding:2px 10px;min-height:44px;max-width:100%;field-sizing:content}
+.do{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.do [aria-pressed=true]{background:var(--ps);border-color:var(--p);color:var(--p);font-weight:700}
+.lab{font-size:14px;color:var(--mut);font-weight:600;margin-top:14px}.sub{color:var(--mut);font-size:14px}
+.res{padding-top:10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:12px}.res b{font-size:clamp(34px,5vw,50px);font-weight:800;line-height:1.1;color:var(--r)}.res b.z{color:var(--g)}
+.mon{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mon section{background:var(--b);border-radius:14px;padding:12px}.mon h4{margin:0 0 8px;display:flex;justify-content:space-between;font-size:15px}.ppl{display:flex;flex-wrap:wrap;gap:5px}
+.ppl button{border:0;border-radius:9px;min-height:34px;padding:0 9px;font-size:13px;background:none;color:var(--mut);cursor:default}.ppl .h{background:var(--rs);color:var(--r);font-weight:700;cursor:pointer}.ppl .h.good{background:var(--gs);color:var(--g)}.ppl [aria-pressed=true]{outline:2px solid currentColor}
+.why{background:var(--ps);border-radius:12px;padding:10px 14px;margin-top:12px}.go{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}.go .sub{flex:1 1 260px}
+ul{list-style:none;margin:0;padding:0}.li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.li>div:first-child{flex:1 1 300px}.li b{display:block;font-size:16px}
+.tag{display:inline-block;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:700;background:var(--ps);color:var(--p)}.tag.g{background:var(--gs);color:var(--g)}.tag.w{background:var(--ws);color:var(--w)}.tag.o{background:var(--b);color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.ph{background:#0b0e1f;border-radius:38px;padding:10px;max-width:350px;width:100%;margin:auto;box-shadow:0 22px 44px rgba(60,25,25,.24)}.ph>div{background:var(--b);border-radius:29px;padding:22px 14px 26px;min-height:380px}.ph h3{font-size:20px}.ph .x,.ph .pri{width:100%;margin-top:8px}
+.facts li{padding:13px 0;border-top:1px solid var(--line)}.facts li:first-child{border:0}.facts b{display:block;font-size:18px}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.st>div{background:var(--soft);border-radius:18px;padding:20px}.st b{display:block;font-size:20px;margin-bottom:6px}.st span{font-weight:700;color:var(--r)}
+@media(max-width:820px){.mon,.two,.st{grid-template-columns:minmax(0,1fr)}.write{grid-template-columns:minmax(0,1fr)}nav button{padding:0 10px;flex:1 1 auto;font-size:14px}}
+</style>
+<div dir="rtl" lang="ar">
+<div class="band top"><div class="in"><h1>قواعد الشركة</h1><p>اكتب القاعدة بكلامك، شوف كانت هتمس مين آخر 3 شهور، وبعدين شغّلها. جرّب بنفسك: غيّر أي كلمة بنفسجي والأسماء هتتغير.</p>
+<div class="app"><nav role="tablist"><button role="tab" data-t="new" id="t-new">قاعدة جديدة</button><button role="tab" data-t="list" id="t-list">القواعد</button><button role="tab" data-t="log" id="t-log">ما تم تنفيذه</button></nav><div class="pane" id="pane"></div></div>
+<p class="sub" style="margin-top:12px;color:inherit">الأسماء والأرقام تجريبية. الرسمة بتفهم التأخير والغياب والإجازات والطلبات المستنية بس.</p></div></div>
+
+<div class="band"><div class="in two"><div class="ph"><div id="phone"></div></div>
+<div><h2>الموظف يعرف السبب دايمًا</h2><p>دي الرسالة اللي هتوصل من القاعدة المكتوبة فوق. بتتغير معاها.</p><ul class="facts">
+<li><b>مفيش حكم من الذكاء الاصطناعي</b>هو بيحوّل كلامك لقاعدة بس. بعدها الحساب ثابت، ونفس الأرقام تدّي نفس النتيجة كل مرة.</li>
+<li><b>بيشوف القاعدة، مش الموظفين</b>اللي بيتبعت له هو الجملة اللي كتبتها. الأسماء والحضور ما بيخرجوش من موقعك.</li>
+<li><b>الفلوس والجزاءات بموافقة</b>القاعدة تقترح، وإنسان يوافق أو يرفض.</li>
+<li><b>القاعدة ما بترجعش لورا</b>تبدأ من يوم التشغيل. اللي فات للتجربة بس.</li></ul></div></div></div>
+
+<div class="band alt"><div class="in"><h2>تتبني على 3 مراحل</h2><p>كل مرحلة تنفع لوحدها، ومقفولة لحد ما تشغّلها.</p><div class="st" id="steps">
+<div style="background:var(--s)"><b>اكتب وجرّب</b>الكتابة، تعديل القاعدة، والتجربة على اللي فات. <span>مفيش أي تنفيذ.</span></div>
+<div style="background:var(--s)"><b>تنبيه ومهام</b>مراقبة ثم تشغيل: رسالة للموظف، تبليغ المدير، واتساب، ومهمة لـ HR. مع سجل بالسبب وزرار إيقاف.</div>
+<div style="background:var(--s)"><b>فلوس وجزاءات</b>اقتراح خصم أو مكافأة يدخل في الموافقات، وقواعد جاهزة زي أيام المكتب.</div></div></div></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const M=[['أكتوبر',9,31],['نوفمبر',10,30],['ديسمبر',11,24]],TEAMS=['المبيعات','خدمة العملاء','التصميم','التقنية'];
+let seed=11;const rnd=()=>(seed=(seed*48271)%2147483647)/2147483647;
+const P='أحمد نورا كريم سارة عمر هنا يوسف منى طارق ليلى حسام دينا مروان ريم خالد فرح باسم سلمى زياد آية شريف جنى وليد نادين'.split(' ').map((n,i)=>{const k=[.02,.05,.09,.16][i*7%4];
+ return{n,f:'نورا سارة هنا منى ليلى دينا ريم فرح سلمى آية جنى نادين'.split(' ').includes(n),t:TEAMS[i%4],nw:i%8===5,bal:Math.round(3+rnd()*22),m:M.map(([,mo,end])=>{const late=[],abs=[];let wait=0;for(let d=1;d<=end;d++){const w=new Date(Date.UTC(2026,mo,d)).getUTCDay();if(w>4)continue;const x=rnd();if(x<k)late.push(d);else if(x>.985)abs.push(d)}if(rnd()<.3)wait=1+Math.floor(rnd()*6);return{late,abs,wait}})}});
+const K={late:{t:'تأخر',ns:[1,2,3,4,5,6],n:3},absent:{t:'غاب دون إذن',ns:[1,2,3],n:1},balance:{t:'وصل رصيد إجازاته',ns:[5,10,15,20],n:15},wait:{t:'ينتظر طلبه الرد',ns:[1,2,3,5],n:2},clean:{t:'أكمل الشهر بلا تأخير',ns:[]}};
+const A={emp:'نبّه الموظف',mgr:'بلّغ مديره',wa:'أرسل على واتساب',task:'افتح مهمة لـ HR',thx:'أرسل شكرًا',pen:'اقترح خصمًا (بموافقة)'};
+const cnt=(n,o,t,f,m)=>n===1?o:n===2?t:n<11?`${n} ${f}`:`${n} ${m}`,times=n=>cnt(n,'مرة واحدة','مرتين','مرات','مرة'),days=n=>cnt(n,'يومًا واحدًا','يومين','أيام','يومًا'),ppl=n=>n===0?'لا أحد':cnt(n,'موظف واحد','موظفان','موظفين','موظفًا');
+const unit=(k,n)=>k==='late'||k==='absent'?times(n):days(n);
+const EX=[['اللي يتأخر 3 مرات في الشهر، نبّهه وبلّغ مديره'],['اللي رصيد إجازاته 15 يوم أو أكتر، ابعتله على واتساب يخطط إجازته'],['أي طلب مستني أكتر من يومين، بلّغ المدير'],['اللي كمّل الشهر من غير تأخير، ابعتله شكر'],['اللي يغيب من غير إذن مرتين، اقترح خصم']];
+const hit=(r,p,i)=>{const m=p.m[i];if(r.team&&p.t!==r.team||r.nw&&p.nw)return 0;return r.k==='late'?m.late.length>=r.n:r.k==='absent'?m.abs.length>=r.n:r.k==='balance'?i===2&&p.bal>=r.n:r.k==='wait'?m.wait>r.n:!m.late.length};
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join('، ')+' و'+a[a.length-1];
+const why=(r,p,i)=>{const m=p.m[i],f=p.f?1:0,mn=M[i][0];return r.k==='late'?`${f?'تأخرت':'تأخر'} ${times(m.late.length)} في ${mn}: يوم ${list(m.late)}`:r.k==='absent'?`${f?'غابت':'غاب'} دون إذن ${times(m.abs.length)} في ${mn}: يوم ${list(m.abs)}`:r.k==='balance'?`${f?'رصيدها':'رصيده'} ${days(p.bal)}، والسنة تنتهي قريبًا`:r.k==='wait'?`${f?'طلبها':'طلبه'} انتظر الرد ${days(m.wait)} في ${mn}`:`${f?'أكملت':'أكمل'} ${mn} بلا أي تأخير`};
+const name=r=>(r.team?r.team+': ':'')+(r.k==='clean'?'من أكمل الشهر بلا تأخير':r.k==='balance'?`من رصيده ${days(r.n)} أو أكثر`:r.k==='wait'?`كل طلب ينتظر أكثر من ${days(r.n)}`:`من ${K[r.k].t} ${times(r.n)} في الشهر`);
+const acts=r=>r.do.map(a=>A[a]).join('، ')||'لا شيء بعد';
+let tab='new',cur={k:'late',n:3,team:'',nw:false,do:['emp','mgr']},text=EX[0][0],note='',sel=null,toast='';
+let rules=[{r:{k:'wait',n:2,team:'',nw:false,do:['mgr']},s:'on'},{r:{k:'clean',team:'',nw:false,do:['thx']},s:'on'},{r:{k:'absent',n:2,team:'',nw:false,do:['mgr','pen']},s:'on'},{r:{k:'late',n:4,team:'خدمة العملاء',nw:true,do:['emp']},s:'watch'}],said={};
+const read=s=>{let t=s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const no=/(من غير|بدون|بلا)\s*(أي |اي )?تأخير/.test(t),k=no?'clean':/تأخ|تاخ/.test(t)?'late':/غاب|يغيب|غياب/.test(t)?'absent':/رصيد/.test(t)?'balance':/طلب|مستن|معلق|ينتظر/.test(t)?'wait':'';if(!k)return null;
+ let n=+(t.match(/\d+/)||[])[0]||(/مرتين|يومين/.test(t)?2:/ثلاث|تلات/.test(t)?3:/أسبوع|اسبوع/.test(t)?5:0),ns=K[k].ns;n=ns.length?(n?ns.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a):K[k].n):0;
+ const d=[];if(/شكر/.test(t))d.push('thx');if(/خصم|جزا/.test(t))d.push('pen');if(/واتس/.test(t))d.push('wa');if(/مهمة|مهمه/.test(t))d.push('task');if(/مدير/.test(t))d.push('mgr');if(/نبّه|نبه|تنبيه/.test(t)||!d.length)d.unshift('emp');
+ return{k,n,team:TEAMS.find(x=>t.includes(x))||'',nw:/جديد|جداد/.test(t),do:d}};
+const pick=(id,v,o)=>`<select id="${id}" aria-label="${id}">${o.map(([a,b])=>`<option value="${esc(a)}"${a==v?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+const all=r=>M.map((_,i)=>P.filter(p=>hit(r,p,i)));
+function vNew(){const r=cur,h=all(r),n=h.reduce((a,x)=>a+x.length,0),who=new Set(h.flat()).size,good=r.k==='clean';
+ if(!sel||!hit(r,P[sel[0]],sel[1])){const i=[2,1,0].find(i=>h[i].length);sel=i===undefined?null:[P.indexOf(h[i][0]),i]}
+ const K2=pick('ما يحدث',r.k,Object.entries(K).map(([a,b])=>[a,b.t])),N=K[r.k].ns.length?pick('العدد',r.n,K[r.k].ns.map(x=>[x,unit(r.k,x)])):'';
+ return`<div class="card"><div class="write"><textarea id="text" rows="2" aria-label="اكتب القاعدة">${esc(text)}</textarea><button class="pri" data-read>حوّلها إلى قاعدة</button></div>${note?`<p class="msg">${note}</p>`:''}<div class="ex">${EX.map((e,i)=>`<button data-ex="${i}">${esc(e[0])}</button>`).join('')}</div></div>
+<div class="card"><p class="say">إذا ${pick('على من',r.team,[['','أي موظف في الشركة'],...TEAMS.map(t=>[t,'موظف في '+t])])} ${K2} ${r.k==='wait'?'أكثر من ':''}${N}${r.k==='balance'?' أو أكثر':r.k==='clean'||r.k==='wait'?'':' في الشهر'}، نفّذ:</p><div class="do">${Object.entries(A).map(([a,b])=>`<button data-do="${a}" aria-pressed="${r.do.includes(a)}">${b}</button>`).join('')}</div><p class="lab">استثناء</p><div class="do"><button data-nw aria-pressed="${r.nw}">الموظفون الجدد (أول 3 شهور)</button></div></div>
+<div class="card"><h3>لو كانت تعمل آخر 3 شهور</h3><div class="res"><b class="${good||!n?'z':''}">${ppl(who)}</b><span>${n?`من ${P.length}، وكانت ستُنفَّذ ${times(n)}`:'لم تكن ستُنفَّذ على أحد'}</span></div>
+<div class="mon">${h.map((x,i)=>`<section><h4><span>${M[i][0]}</span><span>${r.k==='balance'&&i<2?'–':x.length}</span></h4><div class="ppl">${P.map((p,j)=>hit(r,p,i)?`<button class="h${good?' good':''}" data-p="${j},${i}" aria-pressed="${sel&&sel[0]===j&&sel[1]===i}">${p.n}</button>`:`<button disabled>${p.n}</button>`).join('')}</div></section>`).join('')}</div>
+${sel?`<p class="why"><b>${P[sel[0]].n}</b> (${P[sel[0]].t}): ${why(r,P[sel[0]],sel[1])}. ${acts(r)}.</p>`:''}${!good&&r.k!=='balance'&&who>P.length*.4?`<p class="msg">هذه القاعدة كانت ستمس ${Math.round(who/P.length*100)}% من الموظفين. ربما العدد قليل، أو المشكلة ليست في الأشخاص.</p>`:''}
+<div class="go"><button class="pri" data-start="watch"${r.do.length?'':' disabled'}>ابدأ بالمراقبة</button><button class="x" data-start="on"${r.do.length?'':' disabled'}>شغّلها الآن</button><span class="sub">المراقبة: تسجّل من كانت ستُنفَّذ عليه، ولا تفعل شيئًا.</span></div></div>`}
+function vList(){const S={on:['g','تعمل'],watch:['w','مراقبة فقط'],off:['o','متوقفة']};return`${toast?`<p class="msg ok">${toast}</p>`:''}<ul>${rules.map((x,i)=>{const n=P.filter(p=>hit(x.r,p,2)).length;return`<li class="card li"><div><b>${esc(name(x.r))}</b><span class="sub">${acts(x.r)}${x.r.nw?' · ما عدا الجدد':''}</span></div><div><span class="tag ${S[x.s][0]}">${S[x.s][1]}</span> <span class="sub">${x.s==='watch'?'كانت ستُنفَّذ على':'ديسمبر:'} ${ppl(n)}</span></div><div>${x.s==='on'?`<button class="x" data-s="${i},off">إيقاف</button>`:`<button class="x" data-s="${i},on">تشغيل</button>`} <button class="x" data-edit="${i}">فتح</button></div></li>`}).join('')}</ul>`}
+function vLog(){const e=[];rules.forEach((x,i)=>{if(x.s!=='off')P.forEach((p,j)=>{if(hit(x.r,p,2)&&!(x.r.k==='clean'&&e.filter(z=>z.x.r.k==='clean').length>2))e.push({x,p,id:i+'-'+j,d:x.r.k==='late'?p.m[2].late[x.r.n-1]:x.r.k==='absent'?p.m[2].abs[x.r.n-1]:x.r.k==='clean'?24:5+j%18})})});e.sort((a,b)=>(b.x.r.do.includes('pen')-a.x.r.do.includes('pen'))||b.d-a.d);
+ return`<ul>${e.slice(0,14).map(({x,p,id,d})=>`<li class="card li"><div><b>${p.n} · ${d} ديسمبر</b><span>${why(x.r,p,2)}</span><br><span class="sub">القاعدة: ${esc(name(x.r))}</span></div><div>${x.s==='watch'?'<span class="tag w">مراقبة: لم يُنفَّذ شيء</span>':x.r.do.includes('pen')?(said[id]?`<span class="tag ${said[id]==='y'?'g':'o'}">${said[id]==='y'?'تمت الموافقة على الخصم':'رُفض الخصم'}</span>`:`<span class="sub">خصم مقترح</span> <button class="pri" data-say="${id},y">موافقة</button> <button class="x" data-say="${id},n">رفض</button>`):`<span class="tag g">تم: ${acts(x.r)}</span>`}</div></li>`).join('')||'<li class="card">لا شيء بعد.</li>'}</ul>`}
+function phone(){const r=cur,s=sel;if(!s)return $('phone').innerHTML='<p class="sub">لا أحد تصله رسالة من هذه القاعدة.</p>';const p=P[s[0]],m=p.m[s[1]],mn=M[s[1]][0],f=p.f?1:0,emp=r.do.some(a=>['emp','wa','thx'].includes(a));
+ const T={late:['تنبيه حضور',`تأخرت ${times(m.late.length)} في ${mn}: يوم ${list(m.late)}.`,'فيه يوم غلط؟ اطلب تصحيحًا'],absent:['غياب دون إذن',`لا يوجد تسجيل دخول ولا إجازة يوم ${list(m.abs)} ${mn}.`,'اطلب تصحيحًا أو إجازة'],balance:['رصيدك من الإجازات',`عندك ${days(p.bal)}. اختر أيامك قبل نهاية السنة.`,'اطلب إجازة'],wait:['طلبك ما زال ينتظر',`مرّ عليه ${days(m.wait)}، وذكّرنا مديرك بالرد.`,'افتح الطلب'],clean:['شكرًا يا '+p.n,`أكملت ${mn} بلا أي تأخير.`,'شاهد إنجازاتك']}[r.k];
+ $('phone').innerHTML=emp||r.k==='wait'?`<h3>${T[0]}</h3><div class="card"><p>${T[1]}</p></div><div class="card"><span class="sub">لماذا وصلتني؟</span><p>قاعدة الشركة: ${esc(name(r))}.</p></div><button class="pri">${T[2]}</button>`:`<h3>${p.n} لا ${f?'تصلها':'تصله'} رسالة</h3><p class="card">القاعدة تنفّذ: ${acts(r)}. أضف «${A.emp}» لو تريد أن ${f?'تعرف':'يعرف'}.</p>`}
+function draw(){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.t===tab);$('pane').innerHTML=tab==='new'?vNew():tab==='list'?vList():vLog();phone()}
+const from=s=>{text=s;const r=read(s);note=r?'':'لم أفهم هذه القاعدة. اكتب ما الذي يحدث (تأخير، غياب، رصيد، طلب ينتظر)، وماذا نفعل بعدها.';if(r){cur=r;sel=null}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.t){tab=d.t;toast=''}else if('read'in d)from($('text').value);else if(d.ex)from(EX[d.ex][0]);else if(d.do){cur.do=cur.do.includes(d.do)?cur.do.filter(x=>x!==d.do):[...cur.do,d.do]}else if('nw'in d)cur.nw=!cur.nw;else if(d.p)sel=d.p.split(',').map(Number);
+ else if(d.start){rules.unshift({r:{...cur,do:[...cur.do]},s:d.start});tab='list';toast=d.start==='on'?'القاعدة تعمل من اليوم. ما فات لا يُحسب.':'المراقبة بدأت من اليوم. راجعها بعد أسبوعين ثم شغّلها.'}
+ else if(d.s){const[i,s]=d.s.split(',');rules[i].s=s;toast=''}else if(d.edit){cur={...rules[d.edit].r,do:[...rules[d.edit].r.do]};text=name(cur);note='';sel=null;tab='new'}else if(d.say){const[i,v]=d.say.split(',');said[i]=v}else return;
+ const y=scrollY;draw();scrollTo(0,y);if(d.start||d.edit)document.querySelector('.app').scrollIntoView({block:'start'})});
+document.addEventListener('input',e=>{if(e.target.id==='text')text=e.target.value});
+document.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='على من')cur.team=v;else if(i==='العدد')cur.n=+v;else if(i==='ما يحدث'){cur.k=v;cur.n=K[v].n||0;if(v==='clean')cur.do=['thx'];else if(cur.do.includes('thx'))cur.do=['emp']}else return;sel=null;draw();$(i)?.focus()});
+draw();
+}
+</script>
