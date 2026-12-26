@@ -2,14 +2,14 @@
 # This file is distributed under the Proprietary (commercial, see LICENSE.txt).
 msgid ""
 msgstr ""
-"Project-Id-Version: Workforce One 3.31.220\n"
+"Project-Id-Version: Workforce One 3.31.221\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/workforce-one\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T00:46:11+00:00\n"
+"POT-Creation-Date: 2026-12-26T07:23:47+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: workforce-one\n"
@@ -518,7 +518,7 @@ msgstr ""
 #: includes/trait-app-layout.php:111
 #: includes/trait-system-messages.php:42
 #: templates/admin/daily-workers.php:61
-#: templates/app/report-office-days.php:37
+#: templates/app/report-office-days.php:49
 #: templates/app/reports.php:32
 msgid "Reports"
 msgstr ""
@@ -987,7 +987,7 @@ msgstr ""
 #: templates/app/attendance.php:360
 #: templates/app/report-ask-table.php:57
 #: templates/app/report-ask-table.php:118
-#: templates/app/report-office-days.php:71
+#: templates/app/report-office-days.php:96
 #: templates/app/reports.php:55
 #: templates/app/schedule.php:130
 msgid "Employee"
@@ -1065,7 +1065,7 @@ msgstr ""
 #: includes/trait-admin-requests.php:417
 #: includes/trait-admin-requests.php:432
 #: includes/trait-admin-requests.php:433
-#: includes/trait-office-days.php:237
+#: includes/trait-office-days.php:287
 #: includes/trait-reports.php:681
 #: includes/trait-reports.php:701
 #: includes/trait-reports.php:882
@@ -1876,7 +1876,7 @@ msgstr ""
 #: templates/admin/leave-return.php:95
 #: templates/admin/requests-reports.php:39
 #: templates/app/announcement-form.php:47
-#: templates/app/report-office-days.php:69
+#: templates/app/report-office-days.php:94
 msgid "Everyone"
 msgstr ""
 
@@ -2786,7 +2786,8 @@ msgstr ""
 #: templates/app/announcement-form.php:76
 #: templates/app/announcement-preview.php:19
 #: templates/app/list-pager.php:19
-#: templates/app/report-office-days.php:92
+#: templates/app/report-office-days.php:117
+#: templates/app/report-office-days.php:132
 #: templates/app/whatsapp-card.php:52
 msgid "Next"
 msgstr ""
@@ -4181,21 +4182,21 @@ msgstr ""
 msgid "Offline mode stopped: it needs the Offline Screen and Attendance Corrections"
 msgstr ""
 
-#: includes/trait-features.php:313
+#: includes/trait-features.php:314
 msgid "Delete all data when the plugin is deleted?"
 msgstr ""
 
-#: includes/trait-features.php:313
+#: includes/trait-features.php:314
 msgid "Yes, turn it on"
 msgstr ""
 
 #. translators: %d: Sign Outs kept on phones while offline, waiting to be sent
-#: includes/trait-features.php:684
+#: includes/trait-features.php:685
 msgid "Offline mode goes off too."
 msgstr ""
 
 #. translators: %d: Sign Outs kept on phones while offline, waiting to be sent
-#: includes/trait-features.php:684
+#: includes/trait-features.php:685
 #, php-format
 msgid "%d Sign Out waiting from an offline phone is kept as a Sign In attempt."
 msgid_plural "%d Sign Outs waiting from offline phones are kept as Sign In attempts."
@@ -4203,7 +4204,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: phones set up to work offline
-#: includes/trait-features.php:686
+#: includes/trait-features.php:687
 #, php-format
 msgid "%d phone set up stops working offline."
 msgid_plural "%d phones set up stop working offline."
@@ -4211,7 +4212,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: waiting schedule change requests to HR
-#: includes/trait-features.php:689
+#: includes/trait-features.php:690
 #, php-format
 msgid "%d waiting change request to HR is closed and its manager told."
 msgid_plural "%d waiting change requests to HR are closed and their managers told."
@@ -6090,12 +6091,24 @@ msgstr ""
 msgid "Hide decorations"
 msgstr ""
 
-#: includes/trait-office-days.php:226
-#: templates/app/report-office-days.php:43
+#. translators: %s: a date
+#: includes/trait-office-days-saved.php:157
+#, php-format
+msgid "Saved by you on %s"
+msgstr ""
+
+#. translators: 1: a name, 2: a date
+#: includes/trait-office-days-saved.php:157
+#, php-format
+msgid "Saved by %1$s on %2$s"
+msgstr ""
+
+#: includes/trait-office-days.php:269
+#: templates/app/report-office-days.php:59
 msgid "Office days"
 msgstr ""
 
-#: includes/trait-office-days.php:226
+#: includes/trait-office-days.php:269
 msgid "Who owes office days, since when, and why. Choose a period and press Run."
 msgstr ""
 
@@ -9189,7 +9202,7 @@ msgstr ""
 #: includes/trait-whatsapp-log.php:226
 #: includes/trait-whatsapp-log.php:240
 #: templates/admin/org-chart.php:127
-#: templates/app/report-office-days.php:71
+#: templates/app/report-office-days.php:96
 msgid "Why"
 msgstr ""
 
@@ -9550,7 +9563,7 @@ msgstr ""
 #: templates/app/insights-pulse.php:64
 #: templates/app/leave-files.php:24
 #: templates/app/office-minimum-scope.php:18
-#: templates/app/report-office-days.php:69
+#: templates/app/report-office-days.php:94
 #: templates/app/requests-waiting.php:125
 #: templates/app/requests.php:50
 msgid "Show"
@@ -10337,7 +10350,7 @@ msgstr ""
 
 #: templates/admin/employee-details-import.php:45
 #: templates/app/attendance.php:360
-#: templates/app/report-office-days.php:62
+#: templates/app/report-office-days.php:83
 #: templates/app/reports.php:58
 msgid "Result"
 msgstr ""
@@ -10400,6 +10413,7 @@ msgstr ""
 #: templates/app/announcement-edit.php:32
 #: templates/app/my-profile.php:133
 #: templates/app/planner-prefs.php:26
+#: templates/app/report-office-days.php:90
 #: templates/app/substitutes-bar.php:56
 #: templates/app/whatsapp-card.php:92
 msgid "Save"
@@ -11679,7 +11693,7 @@ msgstr ""
 #: templates/app/insights-pulse.php:62
 #: templates/app/my-profile.php:110
 #: templates/app/office-minimum-teams.php:21
-#: templates/app/report-office-days.php:48
+#: templates/app/report-office-days.php:64
 #: templates/app/reports.php:54
 #: templates/app/tasks.php:169
 msgid "Team"
@@ -11819,7 +11833,7 @@ msgid "Office days report"
 msgstr ""
 
 #: templates/admin/features.php:406
-msgid "In the employee app, under Reports: who owes office days, since when, and why. A day missing from the week, or late past the grace, is made up by an extra day in the office. It runs only when someone presses Run, for any period; nothing is saved and nobody is told. Off by default."
+msgid "In the employee app, under Reports: who owes office days, since when, and why. A day missing from the week, or late past the grace, is made up by an extra day in the office. It runs only when someone presses Run, for any period; a result is kept only when someone saves it under a name, and nobody is told. Off by default."
 msgstr ""
 
 #: templates/admin/features.php:406
@@ -12335,6 +12349,7 @@ msgid "A day either side of the calculation, if the sighting differs."
 msgstr ""
 
 #: templates/admin/features.php:570
+#: templates/app/report-office-days.php:37
 msgid "Last day"
 msgstr ""
 
@@ -13373,7 +13388,7 @@ msgid "Enter a number from 0 to %d. Nothing was saved."
 msgstr ""
 
 #: templates/admin/planner-profile.php:15
-#: templates/app/report-office-days.php:49
+#: templates/app/report-office-days.php:65
 msgid "Office days a week"
 msgstr ""
 
@@ -13476,7 +13491,7 @@ msgstr[1] ""
 #. translators: 1: days came, 2: days asked for
 #: templates/admin/requests-reports.php:72
 #: templates/app/achievements-progress.php:47
-#: templates/app/report-office-days.php:79
+#: templates/app/report-office-days.php:104
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
@@ -14847,7 +14862,7 @@ msgstr ""
 
 #. translators: %s: a date
 #: templates/app/achievements-year.php:22
-#: templates/app/report-office-days.php:77
+#: templates/app/report-office-days.php:102
 #, php-format
 msgid "Since %s"
 msgstr ""
@@ -14934,7 +14949,7 @@ msgstr ""
 #: templates/app/correction-days.php:43
 #: templates/app/insights-pulse-today.php:14
 #: templates/app/report-ask-table.php:18
-#: templates/app/report-office-days.php:28
+#: templates/app/report-office-days.php:31
 #: templates/app/requests-waiting.php:100
 msgid "Late"
 msgstr ""
@@ -15875,7 +15890,7 @@ msgstr ""
 
 #: templates/app/approvals-overdue.php:178
 #: templates/app/list-pager.php:15
-#: templates/app/report-office-days.php:92
+#: templates/app/report-office-days.php:117
 #: templates/app/requests-waiting.php:146
 #: templates/app/requests.php:81
 msgid "Pages"
@@ -15983,7 +15998,7 @@ msgstr ""
 
 #: templates/app/attendance-insights.php:47
 #: templates/app/people.php:20
-#: templates/app/report-office-days.php:48
+#: templates/app/report-office-days.php:64
 #: templates/app/reports.php:54
 msgid "All Teams"
 msgstr ""
@@ -16165,7 +16180,7 @@ msgstr ""
 
 #. translators: %s: number of days
 #: templates/app/attendance.php:171
-#: templates/app/report-office-days.php:86
+#: templates/app/report-office-days.php:111
 msgid "Day by day"
 msgstr ""
 
@@ -18050,8 +18065,10 @@ msgid "%1$d–%2$d of %3$d"
 msgstr ""
 
 #. translators: 1: first row, 2: last row, 3: number of people
+#. translators: 1: a date, 2: a date
 #: templates/app/list-pager.php:17
-#: templates/app/report-office-days.php:92
+#: templates/app/report-office-days.php:117
+#: templates/app/report-office-days.php:132
 msgid "Previous"
 msgstr ""
 
@@ -19882,7 +19899,7 @@ msgid "Schedule change request"
 msgstr ""
 
 #: templates/app/report-ask-table.php:57
-#: templates/app/report-office-days.php:71
+#: templates/app/report-office-days.php:96
 msgid "Since"
 msgstr ""
 
@@ -20033,20 +20050,8 @@ msgstr[1] ""
 msgid "What is sent?"
 msgstr ""
 
-#: templates/app/report-office-days.php:25
-msgid "Last day today"
-msgstr ""
-
-#. translators: %s: number of days
-#: templates/app/report-office-days.php:25
-#, php-format
-msgid "%s day left"
-msgid_plural "%s days left"
-msgstr[0] ""
-msgstr[1] ""
-
 #. translators: %s: number of minutes
-#: templates/app/report-office-days.php:27
+#: templates/app/report-office-days.php:30
 #, php-format
 msgid "%s minute late"
 msgid_plural "%s minutes late"
@@ -20054,103 +20059,203 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of minutes
-#: templates/app/report-office-days.php:28
+#: templates/app/report-office-days.php:31
 msgid "Day missing"
 msgstr ""
 
 #. translators: %s: number of minutes
-#: templates/app/report-office-days.php:28
+#: templates/app/report-office-days.php:31
 msgid "Day missing and late"
 msgstr ""
 
-#: templates/app/report-office-days.php:29
+#: templates/app/report-office-days.php:32
 msgid "There is nobody under you in the organization chart."
 msgstr ""
 
-#: templates/app/report-office-days.php:29
+#: templates/app/report-office-days.php:32
 msgid "There is nobody to show."
 msgstr ""
 
-#: templates/app/report-office-days.php:30
+#: templates/app/report-office-days.php:33
 msgid "Choose a period with at least one whole week that is over."
 msgstr ""
 
-#: templates/app/report-office-days.php:30
+#: templates/app/report-office-days.php:33
 msgid "Choose a year at most."
 msgstr ""
 
-#: templates/app/report-office-days.php:31
+#: templates/app/report-office-days.php:34
 msgid "That is too much for one run. Choose a team or a shorter period."
 msgstr ""
 
-#: templates/app/report-office-days.php:31
+#: templates/app/report-office-days.php:34
 msgid "No schedule type is a day in the office. Ask an administrator to check the schedule types."
 msgstr ""
 
-#: templates/app/report-office-days.php:32
+#: templates/app/report-office-days.php:35
 msgid "The attendance could not be read. Nothing is shown, so no wrong number is. Try again."
 msgstr ""
 
-#: templates/app/report-office-days.php:43
+#: templates/app/report-office-days.php:37
+msgid "Last day today"
+msgstr ""
+
+#. translators: %s: number of days
+#: templates/app/report-office-days.php:37
+#, php-format
+msgid "%s day left"
+msgid_plural "%s days left"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of days
+#: templates/app/report-office-days.php:38
+#: templates/app/report-office-days.php:101
+#, php-format
+msgid "%s day a week"
+msgid_plural "%s days a week"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of weeks
+#: templates/app/report-office-days.php:38
+#, php-format
+msgid "%s week to make a day up"
+msgid_plural "%s weeks to make a day up"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of weeks
+#: templates/app/report-office-days.php:38
+#: templates/app/report-office-days.php:68
+msgid "The first late day of a month is not counted"
+msgstr ""
+
+#. translators: %s: number of weeks
+#: templates/app/report-office-days.php:39
+msgid "The result is saved."
+msgstr ""
+
+#. translators: %s: number of weeks
+#: templates/app/report-office-days.php:39
+msgid "This result was saved already, under the name above."
+msgstr ""
+
+#. translators: %s: number of weeks
+#: templates/app/report-office-days.php:39
+msgid "The result is deleted."
+msgstr ""
+
+#: templates/app/report-office-days.php:40
+msgid "The result could not be saved. Nothing was kept. Try again."
+msgstr ""
+
+#: templates/app/report-office-days.php:40
+msgid "The result is still being saved. Press Save again in a moment."
+msgstr ""
+
+#: templates/app/report-office-days.php:40
+msgid "Write a name, up to 60 letters."
+msgstr ""
+
+#: templates/app/report-office-days.php:41
+msgid "Something changed since this result was shown, so it was not saved. These are the numbers now. Save them if they are right."
+msgstr ""
+
+#: templates/app/report-office-days.php:41
+msgid "You already have 50 saved results. Delete one first."
+msgstr ""
+
+#: templates/app/report-office-days.php:42
+msgid "This saved result is not available."
+msgstr ""
+
+#: templates/app/report-office-days.php:42
+msgid "The saved result could not be read. Try again."
+msgstr ""
+
+#: templates/app/report-office-days.php:42
+msgid "The result could not be deleted. Try again."
+msgstr ""
+
+#: templates/app/report-office-days.php:44
+#: templates/app/tasks.php:98
+msgid "Delete"
+msgstr ""
+
+#: templates/app/report-office-days.php:44
+msgid "Confirm delete"
+msgstr ""
+
+#: templates/app/report-office-days.php:54
+msgid "A fixed copy, as it was on that day."
+msgstr ""
+
+#: templates/app/report-office-days.php:54
+msgid "Only the people under you now are shown."
+msgstr ""
+
+#: templates/app/report-office-days.php:55
+msgid "New run"
+msgstr ""
+
+#: templates/app/report-office-days.php:59
 msgid "Who in your team owes office days, since when, and why."
 msgstr ""
 
-#: templates/app/report-office-days.php:43
+#: templates/app/report-office-days.php:59
 msgid "Who owes office days, since when, and why."
 msgstr ""
 
 #. translators: %s: number of weeks
-#: templates/app/report-office-days.php:44
+#: templates/app/report-office-days.php:60
 #, php-format
 msgid "Last %s week"
 msgid_plural "Last %s weeks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/app/report-office-days.php:46
+#: templates/app/report-office-days.php:62
 #: templates/app/reports.php:52
 msgid "From Date"
 msgstr ""
 
-#: templates/app/report-office-days.php:47
+#: templates/app/report-office-days.php:63
 #: templates/app/reports.php:53
 msgid "To Date"
 msgstr ""
 
-#: templates/app/report-office-days.php:48
+#: templates/app/report-office-days.php:64
 msgid "Everyone under me"
 msgstr ""
 
-#: templates/app/report-office-days.php:50
+#: templates/app/report-office-days.php:66
 msgid "Weeks to make a day up"
 msgstr ""
 
-#: templates/app/report-office-days.php:52
-msgid "The first late day of a month is not counted"
-msgstr ""
-
-#: templates/app/report-office-days.php:52
+#: templates/app/report-office-days.php:68
 msgid "Run"
 msgstr ""
 
-#: templates/app/report-office-days.php:55
+#: templates/app/report-office-days.php:72
 msgid "The choices changed. Press Run to update the result."
 msgstr ""
 
-#: templates/app/report-office-days.php:57
-msgid "Choose a period and press Run. Nothing is saved, and nobody is told."
+#: templates/app/report-office-days.php:78
+msgid "Choose a period and press Run. Nothing is kept unless you save it, and nobody is told."
 msgstr ""
 
 #. translators: 1: a date, 2: a date
 #. translators: 1: creator, 2: assignee
-#: templates/app/report-office-days.php:63
+#: templates/app/report-office-days.php:84
+#: templates/app/report-office-days.php:131
 #: templates/app/tasks.php:275
 #, php-format
 msgid "From %1$s to %2$s"
 msgstr ""
 
 #. translators: %s: number of weeks
-#: templates/app/report-office-days.php:64
+#: templates/app/report-office-days.php:85
 #, php-format
 msgid "%s whole week"
 msgid_plural "%s whole weeks"
@@ -20158,85 +20263,107 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: schedule types, as "Office, Branch"
-#: templates/app/report-office-days.php:64
+#: templates/app/report-office-days.php:85
 #, php-format
 msgid "In the office: %s"
 msgstr ""
 
 #. translators: %s: a date
-#: templates/app/report-office-days.php:65
+#: templates/app/report-office-days.php:86
+#, php-format
+msgid "The time left is counted from %s."
+msgstr ""
+
+#. translators: %s: a date
+#: templates/app/report-office-days.php:86
 #, php-format
 msgid "A past period: the time left is counted from %s."
 msgstr ""
 
 #. translators: %s: a date
-#: templates/app/report-office-days.php:66
+#: templates/app/report-office-days.php:87
 msgid "Excel"
 msgstr ""
 
-#: templates/app/report-office-days.php:67
+#: templates/app/report-office-days.php:88
+msgid "Save result"
+msgstr ""
+
+#: templates/app/report-office-days.php:90
+msgid "Name of the result"
+msgstr ""
+
+#: templates/app/report-office-days.php:90
+msgid "For example: December review"
+msgstr ""
+
+#: templates/app/report-office-days.php:91
+msgid "Seen by you, by whoever may see the whole company, and by a manager of someone in it, for their own people only."
+msgstr ""
+
+#: templates/app/report-office-days.php:91
+msgid "Seen by whoever may see the whole company."
+msgstr ""
+
+#: templates/app/report-office-days.php:92
 msgid "A Sign In from outside is not refused at some locations. Someone may have signed in from elsewhere on an office day."
 msgstr ""
 
 #. translators: %s: names of locations
-#: templates/app/report-office-days.php:67
+#: templates/app/report-office-days.php:92
 #, php-format
 msgid "A Sign In from outside is not refused at: %s. Someone may have signed in from elsewhere on an office day."
 msgstr ""
 
 #. translators: %s: names of locations
-#: templates/app/report-office-days.php:68
-#: templates/app/report-office-days.php:69
+#: templates/app/report-office-days.php:93
+#: templates/app/report-office-days.php:94
 msgid "Owe days"
 msgstr ""
 
 #. translators: %s: names of locations
-#: templates/app/report-office-days.php:68
-#: templates/app/report-office-days.php:69
+#: templates/app/report-office-days.php:93
+#: templates/app/report-office-days.php:94
 msgid "Past their time"
 msgstr ""
 
 #. translators: %s: names of locations
-#: templates/app/report-office-days.php:68
+#: templates/app/report-office-days.php:93
 msgid "Days made up"
 msgstr ""
 
-#: templates/app/report-office-days.php:70
+#: templates/app/report-office-days.php:95
 msgid "Nobody is past their time."
 msgstr ""
 
-#: templates/app/report-office-days.php:70
+#: templates/app/report-office-days.php:95
+msgid "None of the people in this result are under you now."
+msgstr ""
+
+#: templates/app/report-office-days.php:95
 msgid "Nobody owes an office day."
 msgstr ""
 
-#: templates/app/report-office-days.php:71
-#: templates/app/report-office-days.php:75
+#: templates/app/report-office-days.php:96
+#: templates/app/report-office-days.php:100
 msgid "Owes"
 msgstr ""
 
-#: templates/app/report-office-days.php:71
+#: templates/app/report-office-days.php:96
 msgid "Came"
 msgstr ""
 
-#: templates/app/report-office-days.php:71
+#: templates/app/report-office-days.php:96
 msgid "Time left"
 msgstr ""
 
 #. translators: %s: number of days
-#: templates/app/report-office-days.php:76
-#, php-format
-msgid "%s day a week"
-msgid_plural "%s days a week"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %s: number of days
-#: templates/app/report-office-days.php:76
+#: templates/app/report-office-days.php:101
 msgid "No office days asked"
 msgstr ""
 
 #. translators: %s: number of weeks
-#: templates/app/report-office-days.php:76
+#: templates/app/report-office-days.php:101
 #, php-format
 msgid "%s week without a plan"
 msgid_plural "%s weeks without a plan"
@@ -20244,91 +20371,107 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: days came, 2: days asked for
-#: templates/app/report-office-days.php:80
+#: templates/app/report-office-days.php:105
 msgid "Owes nothing"
 msgstr ""
 
 #. translators: 1: days came, 2: days asked for
 #. translators: %s: a date
-#: templates/app/report-office-days.php:80
-#: templates/app/report-office-days.php:87
+#: templates/app/report-office-days.php:105
+#: templates/app/report-office-days.php:112
 msgid "Past the time"
 msgstr ""
 
-#: templates/app/report-office-days.php:83
+#: templates/app/report-office-days.php:108
 msgid "Days in the office, by week"
 msgstr ""
 
-#: templates/app/report-office-days.php:85
+#: templates/app/report-office-days.php:110
 msgid "No plan"
 msgstr ""
 
-#: templates/app/report-office-days.php:85
+#: templates/app/report-office-days.php:110
 msgid "Nothing asked"
 msgstr ""
 
 #. translators: %s: number of days
-#: templates/app/report-office-days.php:85
+#: templates/app/report-office-days.php:110
 #, php-format
 msgid "%s asked"
 msgstr ""
 
 #. translators: %s: a date
-#: templates/app/report-office-days.php:87
+#: templates/app/report-office-days.php:112
 #, php-format
 msgid "Day missing · week of %s"
 msgstr ""
 
 #. translators: %s: a date
-#: templates/app/report-office-days.php:87
+#: templates/app/report-office-days.php:112
 #, php-format
 msgid "Made up in the week of %s"
 msgstr ""
 
 #. translators: %s: a date
-#: templates/app/report-office-days.php:87
+#: templates/app/report-office-days.php:112
 #, php-format
 msgid "To make up by %s"
 msgstr ""
 
 #. translators: %s: a date
-#: templates/app/report-office-days.php:87
+#: templates/app/report-office-days.php:112
 msgid "Made up"
 msgstr ""
 
 #. translators: %s: a date
-#: templates/app/report-office-days.php:88
+#: templates/app/report-office-days.php:113
 msgid "The first of the month, not counted"
 msgstr ""
 
 #. translators: 1: page, 2: number of pages
-#: templates/app/report-office-days.php:92
+#: templates/app/report-office-days.php:117
+#: templates/app/report-office-days.php:132
 #, php-format
 msgid "Page %1$s of %2$s"
 msgstr ""
 
-#: templates/app/report-office-days.php:94
+#: templates/app/report-office-days.php:119
 msgid "How it is counted"
 msgstr ""
 
-#: templates/app/report-office-days.php:95
+#: templates/app/report-office-days.php:120
 msgid "A day in the office is a day planned there with a Sign In. A forgotten Sign Out does not lose it."
 msgstr ""
 
-#: templates/app/report-office-days.php:96
+#: templates/app/report-office-days.php:121
 msgid "Leave, holidays, business trips and training lower the days asked for. A week nobody planned is left out."
 msgstr ""
 
-#: templates/app/report-office-days.php:97
+#: templates/app/report-office-days.php:122
 msgid "A missing day, or a late one, is owed. Any day beyond those asked for pays the oldest, in the same week too. Days ahead are not kept."
 msgstr ""
 
-#: templates/app/report-office-days.php:98
+#: templates/app/report-office-days.php:123
 msgid "Weeks are whole: from the start of the first one, and the week still running is left out. What was owed before the period is not in it."
 msgstr ""
 
-#: templates/app/report-office-days.php:99
+#: templates/app/report-office-days.php:124
 msgid "Someone with their own number of office days is measured by it."
+msgstr ""
+
+#: templates/app/report-office-days.php:128
+msgid "The saved results could not be read. Try again."
+msgstr ""
+
+#. translators: 1: a date, 2: a date
+#: templates/app/report-office-days.php:130
+#: templates/app/report-office-days.php:132
+msgid "Saved results"
+msgstr ""
+
+#. translators: 1: a date, 2: a date
+#: templates/app/report-office-days.php:131
+msgid "For the whole company: you can delete it, not open it."
 msgstr ""
 
 #: templates/app/reports.php:38
@@ -20989,10 +21132,6 @@ msgstr ""
 #: templates/app/tasks.php:96
 #: templates/app/tasks.php:285
 msgid "Reopen"
-msgstr ""
-
-#: templates/app/tasks.php:98
-msgid "Delete"
 msgstr ""
 
 #: templates/app/tasks.php:98

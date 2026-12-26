@@ -77,6 +77,8 @@ use WorkforceOne\Schedule\ScheduleChangeService;
 use WorkforceOne\Schedule\Data\ScheduleChangeSchema;
 use WorkforceOne\Schedule\Data\ScheduleChangeStore;
 use WorkforceOne\Schedule\Data\WordPressScheduleChangeStore;
+use WorkforceOne\Reports\Data\OfficeDaysStore;
+use WorkforceOne\Reports\Data\WordPressOfficeDaysStore;
 use WorkforceOne\Announcements\Data\AnnouncementQuery;
 use WorkforceOne\Announcements\Data\AnnouncementStore;
 use WorkforceOne\Announcements\Data\WordPressAnnouncementQuery;
@@ -532,6 +534,13 @@ final class Services
     public function whatsApp(): WhatsAppStore
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressWhatsAppStore($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** The saved results of the office days report (3.31.221). */
+    public function officeDays(): OfficeDaysStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressOfficeDaysStore($this->db);
         return $this->made[__FUNCTION__];
     }
 

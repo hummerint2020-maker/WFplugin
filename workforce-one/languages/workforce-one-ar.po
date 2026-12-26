@@ -15490,8 +15490,8 @@ msgstr "فريقه"
 msgid "Office days report"
 msgstr "تقرير أيام المكتب"
 
-msgid "In the employee app, under Reports: who owes office days, since when, and why. A day missing from the week, or late past the grace, is made up by an extra day in the office. It runs only when someone presses Run, for any period; nothing is saved and nobody is told. Off by default."
-msgstr "في تطبيق الموظفين، ضمن التقارير: من عليه أيام مكتب، ومنذ متى، ولماذا. اليوم الناقص من الأسبوع، أو المتأخر بعد فترة السماح، يُعوَّض بيوم إضافي في المكتب. يعمل فقط عند الضغط على Run، ولأي فترة، ولا يُحفظ شيء ولا يُبلَّغ أحد. متوقف افتراضيًا."
+msgid "In the employee app, under Reports: who owes office days, since when, and why. A day missing from the week, or late past the grace, is made up by an extra day in the office. It runs only when someone presses Run, for any period; a result is kept only when someone saves it under a name, and nobody is told. Off by default."
+msgstr "في تطبيق الموظفين، ضمن التقارير: من عليه أيام مكتب، ومنذ متى، ولماذا. اليوم الناقص من الأسبوع، أو المتأخر بعد فترة السماح، يُعوَّض بيوم إضافي في المكتب. يعمل فقط عند الضغط على Run، ولأي فترة، ولا تبقى النتيجة إلا إذا حفظها أحد باسم، ولا يُبلَّغ أحد. متوقف افتراضيًا."
 
 msgid "Who may see it:"
 msgstr "من يراه:"
@@ -15532,8 +15532,8 @@ msgstr "Run"
 msgid "The choices changed. Press Run to update the result."
 msgstr "تغيّرت الاختيارات. اضغط Run لتحديث النتيجة."
 
-msgid "Choose a period and press Run. Nothing is saved, and nobody is told."
-msgstr "اختر فترة واضغط Run. لا يُحفظ شيء، ولا يُبلَّغ أحد."
+msgid "Choose a period and press Run. Nothing is kept unless you save it, and nobody is told."
+msgstr "اختر فترة واضغط Run. لا تبقى النتيجة إلا إذا حفظتها، ولا يُبلَّغ أحد."
 
 msgid "There is nobody under you in the organization chart."
 msgstr "لا أحد يتبعك في الهيكل التنظيمي."
@@ -15699,3 +15699,96 @@ msgstr "فترة سابقة: المهلة محسوبة من %s."
 
 msgid "A Sign In from outside is not refused at some locations. Someone may have signed in from elsewhere on an office day."
 msgstr "تسجيل الدخول من خارج المكان غير ممنوع في بعض المواقع. ربما سجّل أحدهم دخوله من مكان آخر في يوم مكتب."
+
+msgid "The result is saved."
+msgstr "تم حفظ النتيجة."
+
+msgid "The result is deleted."
+msgstr "تم حذف النتيجة."
+
+msgid "The result could not be saved. Nothing was kept. Try again."
+msgstr "تعذّر حفظ النتيجة، ولم يُحفظ شيء. حاول مرة أخرى."
+
+msgid "The result is still being saved. Press Save again in a moment."
+msgstr "ما زال حفظ النتيجة جاريًا. اضغط حفظ مرة أخرى بعد لحظات."
+
+msgid "Write a name, up to 60 letters."
+msgstr "اكتب اسمًا لا يزيد على 60 حرفًا."
+
+msgid "Something changed since this result was shown, so it was not saved. These are the numbers now. Save them if they are right."
+msgstr "تغيّر شيء منذ عرض هذه النتيجة، فلم تُحفظ. هذه هي الأرقام الآن. احفظها إذا كانت صحيحة."
+
+msgid "You already have 50 saved results. Delete one first."
+msgstr "لديك 50 نتيجة محفوظة بالفعل. احذف واحدة أولًا."
+
+msgid "This saved result is not available."
+msgstr "هذه النتيجة المحفوظة غير متاحة."
+
+msgid "The saved result could not be read. Try again."
+msgstr "تعذّرت قراءة النتيجة المحفوظة. حاول مرة أخرى."
+
+msgid "The result could not be deleted. Try again."
+msgstr "تعذّر حذف النتيجة. حاول مرة أخرى."
+
+msgid "Confirm delete"
+msgstr "تأكيد الحذف"
+
+msgid "A fixed copy, as it was on that day."
+msgstr "نسخة ثابتة كما كانت في ذلك اليوم."
+
+msgid "New run"
+msgstr "تشغيل جديد"
+
+msgid "The time left is counted from %s."
+msgstr "المهلة محسوبة من %s."
+
+msgid "Save result"
+msgstr "حفظ النتيجة"
+
+msgid "Name of the result"
+msgstr "اسم النتيجة"
+
+msgid "For example: December review"
+msgstr "مثال: مراجعة ديسمبر"
+
+msgid "Seen by you, by whoever may see the whole company, and by a manager of someone in it, for their own people only."
+msgstr "تراها أنت، ومن له صلاحية الشركة كلها، ومدير أي شخص فيها، وكل مدير يرى موظفيه فقط."
+
+msgid "Seen by whoever may see the whole company."
+msgstr "يراها من له صلاحية الشركة كلها."
+
+msgid "Saved results"
+msgstr "النتائج المحفوظة"
+
+msgid "For the whole company: you can delete it, not open it."
+msgstr "للشركة كلها: يمكنك حذفها، لا فتحها."
+
+msgid "Saved by you on %s"
+msgstr "محفوظة منك في %s"
+
+msgid "Saved by %1$s on %2$s"
+msgstr "محفوظة من %1$s في %2$s"
+
+msgid "The office days report could not be turned on: its tables could not be made. Nothing was saved."
+msgstr "تعذّر تشغيل تقرير أيام المكتب: لم يمكن إنشاء جداوله. لم يُحفظ شيء."
+
+msgid "%s week to make a day up"
+msgid_plural "%s weeks to make a day up"
+msgstr[0] "مهلة التعويض %s أسبوع"
+msgstr[1] "مهلة التعويض أسبوع"
+msgstr[2] "مهلة التعويض أسبوعان"
+msgstr[3] "مهلة التعويض %s أسابيع"
+msgstr[4] "مهلة التعويض %s أسبوعًا"
+msgstr[5] "مهلة التعويض %s أسبوع"
+
+msgid "This result was saved already, under the name above."
+msgstr "هذه النتيجة محفوظة بالفعل، بالاسم الظاهر أعلاه."
+
+msgid "Only the people under you now are shown."
+msgstr "يظهر فقط من يتبعك الآن."
+
+msgid "None of the people in this result are under you now."
+msgstr "لا أحد ممن في هذه النتيجة يتبعك الآن."
+
+msgid "The saved results could not be read. Try again."
+msgstr "تعذّرت قراءة النتائج المحفوظة. حاول مرة أخرى."

@@ -403,7 +403,7 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </fieldset></div>
 
 <?php $mark('office_days'); ?><div class="wfo-feature-section" id="ews-office-days"><div class="wfo-feature-head">
-    <div><div class="wfo-feature-title"><?php esc_html_e('Office days report', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('In the employee app, under Reports: who owes office days, since when, and why. A day missing from the week, or late past the grace, is made up by an extra day in the office. It runs only when someone presses Run, for any period; nothing is saved and nobody is told. Off by default.', 'workforce-one'); ?> <?php esc_html_e('Who may see it:', 'workforce-one'); ?> <a href="<?php echo esc_url($announcements['roles_url']); ?>"><?php esc_html_e('Roles & Permissions', 'workforce-one'); ?></a></div></div>
+    <div><div class="wfo-feature-title"><?php esc_html_e('Office days report', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('In the employee app, under Reports: who owes office days, since when, and why. A day missing from the week, or late past the grace, is made up by an extra day in the office. It runs only when someone presses Run, for any period; a result is kept only when someone saves it under a name, and nobody is told. Off by default.', 'workforce-one'); ?> <?php esc_html_e('Who may see it:', 'workforce-one'); ?> <a href="<?php echo esc_url($announcements['roles_url']); ?>"><?php esc_html_e('Roles & Permissions', 'workforce-one'); ?></a></div></div>
     <input type="hidden" name="office_days_present" value="1"><?php $switch('office_days_enabled', $office_days); ?>
 </div></div>
 

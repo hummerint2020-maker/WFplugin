@@ -1262,12 +1262,16 @@
       "traits": [
         "reports",
         "office-days",
+        "office-days-saved",
         "ai-reports",
         "ai-reports-requests",
         "ai-reports-schedule",
         "ai-summary"
       ],
-      "tables": [],
+      "tables": [
+        "office_day_results",
+        "office_day_result_people"
+      ],
       "api": [
         "report_xlsx_from_table",
         "office_days_on",
@@ -1279,7 +1283,30 @@
         "office_days_grants_view",
         "office_days_grants_save",
         "office_days_features_save",
-        "ais_card"
+        "ais_card",
+        "office_days_features_validate",
+        "office_days_upgrade"
+      ],
+      "layered": [
+        {
+          "slice": "office_days",
+          "namespace": [
+            "Reports"
+          ],
+          "tables": [
+            "office_day_results",
+            "office_day_result_people"
+          ],
+          "store": [
+            "workforce-one/src/Reports/Data/WordPressOfficeDaysStore.php"
+          ],
+          "services": [],
+          "reads": [],
+          "moved": [],
+          "traits_clean": [
+            "office-days-saved"
+          ]
+        }
       ]
     },
     "app": {
