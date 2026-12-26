@@ -47,3 +47,12 @@ backdating; money and penalties become approval requests.
 
 **Split.** A: the sentence, the examples, the three attendance conditions, the trial, drafts. B: writing with AI, waiting requests, balances. The name
 "4.0" is best kept for the step where rules act; the owner's call.
+
+### The owner's answers for release A (2026-12-26)
+1. Administrators, and whoever they name, for the whole company. Managers with their own team: not now.
+2. Absent = no Sign In and no leave, and the days a manager marked Absent. A day whose leave or correction request is still waiting is shown, not counted.
+3. A month without lateness = the full-month badge's own rule.
+4. The last three finished months.
+
+Still to ask before release B: which leave type a balance is about and that it is as of today; which days a waiting request counts; employees' names in
+the sentence.
