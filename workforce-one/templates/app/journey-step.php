@@ -28,6 +28,7 @@ $note = $s['state'] === 'open' ? $why($s) : '';
         <b dir="auto"><?php if ($s['state'] === 'done') echo Icons::svg('check', 16, 2.6); ?><?php echo esc_html($s['title']); ?></b>
         <small><?php if ($who !== '' && empty($s['who']['own'])): ?><a href="<?php echo esc_url($s['who']['url']); ?>"><bdi><?php echo esc_html($who); ?></bdi></a> · <?php endif; ?><?php
         if ($s['state'] === 'done') echo esc_html(sprintf(/* translators: 1: a name, 2: a day */ __('Done by %1$s, %2$s', 'workforce-one'), $s['done_name'], $day($s['done_at'])));
+        elseif ($s['state'] === 'skipped' && $s['note'] === '') esc_html_e('Not needed', 'workforce-one');
         elseif ($s['state'] === 'skipped') echo esc_html(sprintf(/* translators: 1: a name, 2: the reason */ __('Not needed, says %1$s: %2$s', 'workforce-one'), $s['done_name'], $s['note']));
         else {
             if ($s['when'] === 'late') echo '<em class="is-bad">' . esc_html(sprintf(/* translators: %s: a day */ __('Late, was due %s', 'workforce-one'), $day($s['due']))) . '</em>';

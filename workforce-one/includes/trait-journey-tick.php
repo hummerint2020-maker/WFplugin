@@ -26,14 +26,14 @@ trait EWS_Journey_Tick_Trait {
             if($this->journey_follow($roads))$roads=$this->journey_open_roads();
             if(!$roads)return;
             if($this->journey_tell_new($roads))$roads=$this->journey_open_roads();   // what it told is not reminded about again below
-            $this->journey_tell_due($roads);
+            if($roads)$this->journey_tell_due($roads);
         },null,0);
     }
 
-    /** Everyone on the road, as it is now. @return list<array<string,mixed>> none also when it could not be read: the next run tries again */
+    /** Everyone on the road, as it is now. @return list<array<string,mixed>>|null null when it could not be read: the next run tries again */
     private function journey_open_roads(){
         $rows=$this->journey_store()->open(self::$journey_most);
-        return $rows?(array)$this->journey_build($rows):[];
+        return $rows===null?null:$this->journey_build($rows);
     }
 
     /** What changed outside the road: the person was archived, their hiring date was changed on their profile, or everything is done and their day came. */
@@ -44,41 +44,40 @@ trait EWS_Journey_Tick_Trait {
                 if($store->close($r['id'],'cancelled','left','',0,$now)){$this->audit('journey_left','journey',$r['id']);$any=true;}
                 continue;
             }
-            if($r['anchor']!==(string)$r['row']->anchor && $store->setDay($r['id'],(int)$r['row']->rev,$r['anchor'],$today,$now)){$this->audit('journey_day_changed','journey',$r['id'],$r['row']->anchor.' → '.$r['anchor']);$any=true;}
+            if($r['anchor']!==(string)$r['row']->anchor && $store->setDay($r['id'],(int)$r['row']->rev,$r['anchor'],$today,0)){$this->audit('journey_day_changed','journey',$r['id'],$r['row']->anchor.' → '.$r['anchor']);$any=true;}
             if(!$r['open'] && $this->journey_finish($r))$any=true;
         }
         return $any;
     }
 
-    /** New steps, and those of a first day that moved: one message a person, whatever the number of people on the road. */
+    /** New steps, those of a first day that moved, and those that are someone else's now: one message a person, whatever the number of people on the road. */
     private function journey_tell_new(array $roads){
-        $by=[];$ids=[];$mine=[];
-        foreach($roads as $r)foreach($r['steps'] as $s)if($s['state']==='open' && !$s['told']){$ids[]=$s['id'];$by[$s['id']]=['r'=>$r,'s'=>$s];}
-        if(!$ids)return false;
-        $ids=array_slice($ids,0,500);$today=current_time('Y-m-d');$at=current_time('Y-m-d H:i:s');
-        return $this->journey_send(function($store)use($ids,$by,$today,$at){
-            $ids=$store->lockUntold($ids);
+        $by=[];
+        foreach($roads as $r)foreach($r['steps'] as $s)if($s['state']==='open' && !$s['told'])$by[$s['id']]=['r'=>$r,'s'=>$s];
+        if(!$by)return false;
+        $by=array_slice($by,0,500,true);$today=current_time('Y-m-d');$at=current_time('mysql');
+        return $this->journey_send(function($store,&$undo)use($by,$today,$at){
+            $ids=$this->journey_same_ones($store,$by);
             if($ids===null)return null;
-            if(!$ids)return [];
-            if(!$store->told($ids,$at))return null;
-            $n=[];$due=[];
+            $undo=function()use($store,$ids,$by){foreach($ids as $id){$x=$by[$id]['s'];$store->told([$id],$x['told_was'][0],$x['told_was'][1]);$store->reminded([$id],$x['reminded_was'][0],$x['reminded_was'][1]);}};
+            $n=[];$to=[];$due=[];$later=[];
             foreach($ids as $id){
-                $r=$by[$id]['r'];$s=$by[$id]['s'];
-                // One that is due already is in this message: no reminder about it on top, today.
-                if($s['stage'])$due[$s['due'].'|'.$s['stage']][]=$id;
+                $r=$by[$id]['r'];$s=$by[$id]['s'];$to[$s['to']][]=$id;
+                // One that is due already is in this message: its first reminder is this one. The second still comes, with HR told.
+                if($s['due']<=$today)$due[$s['due']][]=$id;else $later[]=$id;
                 foreach($s['owes']['to'] as $e){
-                    $own=$e===$r['employee'];
-                    $n[$e]=$n[$e]??['own'=>0,'new'=>0,'today'=>0,'by'=>[]];
-                    $n[$e][$own?'own':'new']++;
-                    if(!$own && $s['due']<=$today)$n[$e]['today']++;
-                    $n[$e]['by'][(int)$r['row']->created_by]=1;
+                    $n[$e]=$n[$e]??['own'=>0,'new'=>0,'today'=>0,'late'=>0,'by'=>[]];
+                    if($e===$r['employee'])$n[$e]['own']++;
+                    else{$n[$e]['new']++;if($s['due']<=$today)$n[$e][$s['due']<$today?'late':'today']++;}
+                    $n[$e]['by'][$s['asked_by']]=1;
                 }
             }
-            foreach($due as $k=>$x){[$d,$stage]=explode('|',$k);if(!$store->reminded($x,$d,(int)$stage))return null;}
-            return $n;
+            foreach($to as $k=>$x)if(!$store->told($x,(string)$k,$at))return null;
+            foreach($due as $d=>$x)if(!$store->reminded($x,(string)$d,1))return null;
+            return $later && !$store->reminded($later,null,0)?null:$n;
         },function($uid,$c){
-            // Whoever put them on the road has just seen the steps.
-            if(!$c['own'] && array_keys($c['by'])===[$uid])return null;
+            // Whoever did it themselves has just seen the steps; one that is due already they still hear of.
+            if(!$c['own'] && !$c['today'] && !$c['late'] && array_keys($c['by'])===[$uid])return null;
             $t=[];
             /* translators: %d: how many steps */
             if($c['own'])$t[]=sprintf(_n('%d step is yours in your first days.','%d steps are yours in your first days.',$c['own'],'workforce-one'),$c['own']);
@@ -86,22 +85,38 @@ trait EWS_Journey_Tick_Trait {
             if($c['new'])$t[]=sprintf(_n('%d step for a new colleague is new or has a new day.','%d steps for new colleagues are new or have a new day.',$c['new'],'workforce-one'),$c['new']);
             /* translators: %d: how many steps */
             if($c['today'])$t[]=sprintf(_n('%d is for today.','%d are for today.',$c['today'],'workforce-one'),$c['today']);
+            /* translators: %d: how many steps */
+            if($c['late'])$t[]=sprintf(_n('%d is late.','%d are late.',$c['late'],'workforce-one'),$c['late']);
             return [$c['new']?__('Something to prepare','workforce-one'):__('Your first days','workforce-one'),implode(' ',$t)];
         });
+    }
+
+    /**
+     * Of these steps, the ones still open on a road that has not changed since it was read, locked: a first day moved in between is told by the next run.
+     * @param array<int,array{r:array<string,mixed>,s:array<string,mixed>}> $by @return list<int>|null null: not read
+     */
+    private function journey_same_ones($store,array $by){
+        $rev=$store->lockOpen(array_keys($by));
+        return $rev===null?null:array_values(array_filter(array_keys($by),function($id)use($rev,$by){return isset($rev[$id]) && $rev[$id]===(int)$by[$id]['r']['row']->rev;}));
     }
 
     /** The reminders of the day: from 9:00 on a working day, once. */
     private function journey_tell_due(array $roads){
         $now=current_time('mysql');$today=substr($now,0,10);
-        if((int)substr($now,11,2)<Road::FROM_HOUR || (string)get_option('ews_journey_reminded_on')===$today || !Road::works($today,$this->working_days(),$this->leave_company_holidays($today,$today)))return;
+        if((int)substr($now,11,2)<Road::FROM_HOUR || (string)get_option('ews_journey_reminded_on')===$today)return;
+        $errors=count((array)($GLOBALS['EZSQL_ERROR']??[]));
+        $works=Road::works($today,$this->working_days(),$this->leave_company_holidays($today,$today));
+        if(!$works || $this->journey_read_failed($errors))return;
         $by=[];
-        foreach($roads as $r)foreach($r['steps'] as $s)if($s['state']==='open' && $s['stage'])$by[$s['id']]=['stage'=>$s['stage'],'due'=>$s['due'],'to'=>$s['owes']['to'],'employee'=>$r['employee']];
+        // One told today is not reminded about today as well.
+        foreach($roads as $r)foreach($r['steps'] as $s)if($s['state']==='open' && $s['stage'] && $s['told'] && !$s['told_today'])$by[$s['id']]=['r'=>$r,'s'=>$s];
         $hr=$this->journey_group_people()['hr'];
-        $sent=!$by || $this->journey_send(function($store)use($by,$hr){
-            $ids=$store->lockOpen(array_keys($by));
+        $sent=!$by || $this->journey_send(function($store,&$undo)use($by,$hr){
+            $ids=$this->journey_same_ones($store,$by);
             if($ids===null)return null;
+            $undo=function()use($store,$ids,$by){foreach($ids as $id){$w=$by[$id]['s']['reminded_was'];$store->reminded([$id],$w[0],$w[1]);}};
             $sets=[];$steps=[];
-            foreach($ids as $id){$sets[$by[$id]['due'].'|'.$by[$id]['stage']][]=$id;$steps[]=$by[$id];}
+            foreach($ids as $id){$s=$by[$id]['s'];$sets[$s['due'].'|'.$s['stage']][]=$id;$steps[]=['stage'=>$s['stage'],'to'=>$s['owes']['to'],'employee'=>$by[$id]['r']['employee']];}
             foreach($sets as $k=>$x){[$d,$stage]=explode('|',$k);if(!$store->reminded($x,$d,(int)$stage))return null;}
             return Road::digest($steps,$hr);
         },function($uid,$c){
@@ -126,8 +141,9 @@ trait EWS_Journey_Tick_Trait {
         if(!$to)return 'nobody';
         if($s['nudged'])return 'nudged';
         $none=false;$name=$this->journey_me()['name'];
-        $ok=$this->journey_send(function($store)use($s,$to,&$none){
+        $ok=$this->journey_send(function($store,&$undo)use($s,$to,&$none){
             if(!$store->nudge($s['id'],current_time('Y-m-d'))){$none=true;return null;}
+            $undo=function()use($store,$s){$store->unnudge($s['id']);};
             return array_fill_keys($to,1);
         },function()use($name){
             /* translators: %s: a name */
@@ -138,7 +154,9 @@ trait EWS_Journey_Tick_Trait {
 
     /**
      * Saves what is told and its notifications together. With an error nothing of it is kept, and nothing of it leaves.
-     * @param callable $claim gets the store; employee id => what the text counts, or null when it could not be saved
+     * wpdb connects again by itself when the connection is lost, and what was written before is then gone while what follows is kept: so the marks
+     * are put back as they were and the notifications taken back, and the next run starts again.
+     * @param callable $claim gets the store, and sets what puts its marks back; employee id => what the text counts, or null when it could not be saved
      * @param callable $text user id, count => [title, text] in the current language, or null for nothing
      */
     private function journey_send(callable $claim,callable $text){
@@ -146,7 +164,8 @@ trait EWS_Journey_Tick_Trait {
         $this->push_flush();   // what this request had waiting before is not this one's
         if($this->whatsapp_on())$this->whatsapp_flush();
         if(!$store->begin())return false;
-        $n=$claim($store);$ok=$n!==null;
+        $undo=null;$ids=[];
+        $n=$claim($store,$undo);$ok=$n!==null;
         $people=$n?$this->people_by_ids(array_keys($n),true):[];
         foreach($n?:[] as $e=>$c){
             $uid=(int)($people[$e]->wp_user_id??0);
@@ -155,9 +174,15 @@ trait EWS_Journey_Tick_Trait {
             $t=$text($uid,$c);
             $id=$t?$this->notify($uid,'journey',$t[0],$t[1],['url'=>$this->journey_url()]):0;
             if($switched)restore_previous_locale();
+            if($id)$ids[]=(int)$id;
             if($t && !$id && $this->notification_in_app_allowed('journey')){$ok=false;break;}
         }
-        if(!$ok || !$store->commit()){$store->rollback();self::$ews_push_queue=[];self::$ews_wa_queue=[];return false;}
+        if(!$ok || !$store->commit()){
+            $store->rollback();self::$ews_push_queue=[];self::$ews_wa_queue=[];
+            $this->notification_forget($ids);
+            if($undo)$undo();
+            return false;
+        }
         $this->push_flush();
         if($this->whatsapp_on())$this->whatsapp_flush();
         return true;

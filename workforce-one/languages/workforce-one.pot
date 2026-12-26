@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T09:52:15+00:00\n"
+"POT-Creation-Date: 2026-12-26T12:01:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: workforce-one\n"
@@ -243,7 +243,7 @@ msgstr ""
 #: templates/app/insights-pulse-today.php:25
 #: templates/app/insights-pulse.php:40
 #: templates/app/insights-pulse.php:59
-#: templates/app/journey-step.php:34
+#: templates/app/journey-step.php:35
 #: templates/app/journey.php:28
 #: templates/app/new-request.php:89
 #: templates/app/notifications.php:21
@@ -360,7 +360,7 @@ msgid "Kiosks"
 msgstr ""
 
 #: includes/trait-admin-nav.php:56
-#: includes/trait-journey.php:215
+#: includes/trait-journey.php:233
 #: includes/trait-whatsapp.php:216
 msgid "Payroll"
 msgstr ""
@@ -443,8 +443,8 @@ msgstr ""
 #: includes/trait-admin-nav.php:68
 #: includes/trait-app-layout.php:95
 #: includes/trait-dashboard-view.php:27
-#: includes/trait-notifications.php:912
 #: includes/trait-notifications.php:915
+#: includes/trait-notifications.php:918
 #: includes/trait-system-messages.php:40
 #: includes/trait-whatsapp-log.php:240
 #: templates/admin/system-messages.php:24
@@ -990,7 +990,7 @@ msgstr ""
 #: templates/app/attendance.php:286
 #: templates/app/attendance.php:360
 #: templates/app/journey-person.php:53
-#: templates/app/journey.php:63
+#: templates/app/journey.php:65
 #: templates/app/report-ask-table.php:57
 #: templates/app/report-ask-table.php:118
 #: templates/app/report-office-days.php:96
@@ -1007,7 +1007,7 @@ msgstr ""
 #: templates/admin/corrections.php:126
 #: templates/admin/org-chart.php:45
 #: templates/app/journey-lists.php:48
-#: templates/app/journey.php:57
+#: templates/app/journey.php:59
 #: templates/app/report-ask-table.php:57
 #: templates/app/report-ask-table.php:119
 msgid "Department"
@@ -1409,7 +1409,7 @@ msgstr ""
 
 #: includes/trait-advances.php:377
 #: includes/trait-hr-letters.php:311
-#: includes/trait-journey.php:246
+#: includes/trait-journey.php:264
 #: templates/admin/system-health.php:44
 #: templates/app/whatsapp-card.php:31
 msgid "Saved."
@@ -1910,7 +1910,7 @@ msgstr ""
 #: includes/trait-announcements.php:264
 #: templates/app/announcement-check.php:25
 #: templates/app/announcement-form.php:33
-#: templates/app/journey.php:48
+#: templates/app/journey.php:50
 #, php-format
 msgid "%s person"
 msgid_plural "%s people"
@@ -2217,7 +2217,7 @@ msgstr ""
 #: templates/app/dw-day.php:137
 #: templates/app/employees.php:24
 #: templates/app/employees.php:45
-#: templates/app/journey.php:54
+#: templates/app/journey.php:56
 #: templates/app/my-profile.php:105
 msgid "Name"
 msgstr ""
@@ -2758,7 +2758,7 @@ msgstr ""
 
 #: includes/trait-approvals.php:479
 #: includes/trait-corrections.php:1132
-#: includes/trait-journey.php:215
+#: includes/trait-journey.php:233
 #: includes/trait-my-approvals.php:369
 #: templates/admin/corrections.php:85
 #: templates/admin/substitutes.php:19
@@ -5211,7 +5211,7 @@ msgid "The letter was made for the employee."
 msgstr ""
 
 #. translators: %d: how many steps
-#: includes/trait-journey-tick.php:84
+#: includes/trait-journey-tick.php:83
 #: templates/app/journey-card.php:18
 #, php-format
 msgid "%d step is yours in your first days."
@@ -5220,7 +5220,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many steps
-#: includes/trait-journey-tick.php:86
+#: includes/trait-journey-tick.php:85
 #, php-format
 msgid "%d step for a new colleague is new or has a new day."
 msgid_plural "%d steps for new colleagues are new or have a new day."
@@ -5228,41 +5228,16 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many steps
-#: includes/trait-journey-tick.php:88
+#: includes/trait-journey-tick.php:87
 #, php-format
 msgid "%d is for today."
 msgid_plural "%d are for today."
 msgstr[0] ""
 msgstr[1] ""
 
+#. translators: %d: how many steps
 #: includes/trait-journey-tick.php:89
-msgid "Something to prepare"
-msgstr ""
-
-#: includes/trait-journey-tick.php:89
-#: includes/trait-journey-tick.php:117
-#: templates/app/journey-card.php:20
-msgid "Your first days"
-msgstr ""
-
-#. translators: %d: how many steps
-#: includes/trait-journey-tick.php:110
-#, php-format
-msgid "%d step of your first days is waiting."
-msgid_plural "%d steps of your first days are waiting."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: how many steps
-#: includes/trait-journey-tick.php:112
-#, php-format
-msgid "%d step for a new colleague is due."
-msgid_plural "%d steps for new colleagues are due."
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: how many steps
-#: includes/trait-journey-tick.php:114
+#: includes/trait-journey-tick.php:129
 #: templates/app/journey-card.php:16
 #, php-format
 msgid "%d is late."
@@ -5270,8 +5245,34 @@ msgid_plural "%d are late."
 msgstr[0] ""
 msgstr[1] ""
 
+#: includes/trait-journey-tick.php:90
+msgid "Something to prepare"
+msgstr ""
+
+#: includes/trait-journey-tick.php:90
+#: includes/trait-journey-tick.php:132
+#: templates/app/journey-card.php:20
+msgid "Your first days"
+msgstr ""
+
 #. translators: %d: how many steps
-#: includes/trait-journey-tick.php:116
+#: includes/trait-journey-tick.php:125
+#, php-format
+msgid "%d step of your first days is waiting."
+msgid_plural "%d steps of your first days are waiting."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many steps
+#: includes/trait-journey-tick.php:127
+#, php-format
+msgid "%d step for a new colleague is due."
+msgid_plural "%d steps for new colleagues are due."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: how many steps
+#: includes/trait-journey-tick.php:131
 #, php-format
 msgid "%d step is late with someone else."
 msgid_plural "%d steps are late with someone else."
@@ -5279,63 +5280,63 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: a name
-#: includes/trait-journey-tick.php:117
-#: includes/trait-journey-tick.php:134
+#: includes/trait-journey-tick.php:132
+#: includes/trait-journey-tick.php:150
 msgid "New colleagues: what is waiting"
 msgstr ""
 
 #. translators: %s: a name
-#: includes/trait-journey-tick.php:134
+#: includes/trait-journey-tick.php:150
 #, php-format
 msgid "%s is asking about a step that is with you."
 msgstr ""
 
-#: includes/trait-journey.php:164
+#: includes/trait-journey.php:173
 msgid "Add them to Employees"
 msgstr ""
 
-#: includes/trait-journey.php:215
-#: templates/app/journey.php:58
+#: includes/trait-journey.php:233
+#: templates/app/journey.php:60
 msgid "Their manager"
 msgstr ""
 
-#: includes/trait-journey.php:215
+#: includes/trait-journey.php:233
 msgid "IT"
 msgstr ""
 
-#: includes/trait-journey.php:215
+#: includes/trait-journey.php:233
 msgid "The new colleague"
 msgstr ""
 
 #. translators: %s: IT or payroll
-#: includes/trait-journey.php:222
+#: includes/trait-journey.php:240
 #, php-format
 msgid "Nobody is chosen for %s yet, so HR has it."
 msgstr ""
 
 #. translators: %s: IT or payroll
-#: includes/trait-journey.php:223
+#: includes/trait-journey.php:241
 msgid "They have no manager yet, so HR has it."
 msgstr ""
 
-#: includes/trait-journey.php:224
+#: includes/trait-journey.php:242
 msgid "Their manager left or has no app account, so HR has it."
 msgstr ""
 
-#: includes/trait-journey.php:225
+#: includes/trait-journey.php:243
 msgid "They have no app account yet, so HR has it."
 msgstr ""
 
-#: includes/trait-journey.php:226
+#: includes/trait-journey.php:244
 msgid "They are not in Employees yet, so HR has it."
 msgstr ""
 
-#: includes/trait-journey.php:233
+#: includes/trait-journey.php:251
 msgid "On the first day"
 msgstr ""
 
 #. translators: %d: how many working days
-#: includes/trait-journey.php:235
+#: includes/trait-journey.php:253
 #, php-format
 msgid "%d working day before"
 msgid_plural "%d working days before"
@@ -5343,222 +5344,240 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many working days
-#: includes/trait-journey.php:235
+#: includes/trait-journey.php:253
 #, php-format
 msgid "%d working day after"
 msgid_plural "%d working days after"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/trait-journey.php:243
+#: includes/trait-journey.php:261
 msgid "On the road. Everyone who has a step will be told in a few minutes."
 msgstr ""
 
-#: includes/trait-journey.php:243
+#: includes/trait-journey.php:261
 msgid "This was saved already."
 msgstr ""
 
-#: includes/trait-journey.php:243
+#: includes/trait-journey.php:261
 msgid "Done."
 msgstr ""
 
-#: includes/trait-journey.php:244
+#: includes/trait-journey.php:262
 msgid "Done. That was the last step."
 msgstr ""
 
-#: includes/trait-journey.php:244
+#: includes/trait-journey.php:262
 msgid "Open again."
 msgstr ""
 
-#: includes/trait-journey.php:244
+#: includes/trait-journey.php:262
 msgid "Marked as not needed."
 msgstr ""
 
-#: includes/trait-journey.php:244
+#: includes/trait-journey.php:262
 msgid "The step was added."
 msgstr ""
 
-#: includes/trait-journey.php:245
+#: includes/trait-journey.php:263
 msgid "The first day was changed, and every open step moved with it."
 msgstr ""
 
-#: includes/trait-journey.php:245
+#: includes/trait-journey.php:263
 msgid "Taken off the road. Nobody is asked for anything about them any more."
 msgstr ""
 
-#: includes/trait-journey.php:246
+#: includes/trait-journey.php:264
+msgid "Taken back: they are not in Employees yet."
+msgstr ""
+
+#: includes/trait-journey.php:264
 msgid "Back on the road."
 msgstr ""
 
-#: includes/trait-journey.php:246
+#: includes/trait-journey.php:264
 msgid "They are in Employees now."
 msgstr ""
 
-#: includes/trait-journey.php:246
+#: includes/trait-journey.php:264
 msgid "Reminded."
 msgstr ""
 
-#: includes/trait-journey.php:246
+#: includes/trait-journey.php:264
 msgid "Deleted."
 msgstr ""
 
-#: includes/trait-journey.php:247
-#: includes/trait-journey.php:271
+#: includes/trait-journey.php:265
+#: includes/trait-journey.php:289
 msgid "This was not found, or it is not yours to see."
 msgstr ""
 
-#: includes/trait-journey.php:247
-#: includes/trait-journey.php:271
-#: includes/trait-journey.php:282
-#: includes/trait-journey.php:339
-#: includes/trait-journey.php:351
+#: includes/trait-journey.php:265
+#: includes/trait-journey.php:289
+#: includes/trait-journey.php:300
+#: includes/trait-journey.php:358
+#: includes/trait-journey.php:370
 msgid "It could not be read right now. Please try again."
 msgstr ""
 
-#: includes/trait-journey.php:247
+#: includes/trait-journey.php:265
 msgid "It could not be saved. Nothing was changed. Please try again."
 msgstr ""
 
-#: includes/trait-journey.php:248
+#: includes/trait-journey.php:266
 msgid "Someone changed this in the meantime. Look at it again, then try once more."
 msgstr ""
 
-#: includes/trait-journey.php:248
+#: includes/trait-journey.php:266
 msgid "Write their name."
 msgstr ""
 
-#: includes/trait-journey.php:248
+#: includes/trait-journey.php:266
 msgid "Write the step."
 msgstr ""
 
-#: includes/trait-journey.php:249
+#: includes/trait-journey.php:267
 msgid "Choose a first day between a month ago and a year from now."
 msgstr ""
 
-#: includes/trait-journey.php:249
+#: includes/trait-journey.php:267
 msgid "Choose a department from the list."
 msgstr ""
 
-#: includes/trait-journey.php:249
+#: includes/trait-journey.php:267
 msgid "Choose the manager from the list."
 msgstr ""
 
-#: includes/trait-journey.php:250
+#: includes/trait-journey.php:268
 msgid "Choose the employee from the list."
 msgstr ""
 
-#: includes/trait-journey.php:250
+#: includes/trait-journey.php:268
+msgid "This employee has a hiring date already. Leave the day empty, or change the date on their profile first."
+msgstr ""
+
+#: includes/trait-journey.php:268
+msgid "This employee's hiring date is more than a month ago, or over a year away. Check it on their profile, or that this is them."
+msgstr ""
+
+#: includes/trait-journey.php:268
 msgid "This employee is on the road already."
 msgstr ""
 
-#: includes/trait-journey.php:250
+#: includes/trait-journey.php:268
 msgid "Write how many working days, from 0 to 60."
 msgstr ""
 
-#: includes/trait-journey.php:251
+#: includes/trait-journey.php:269
 msgid "Choose who does it."
 msgstr ""
 
-#: includes/trait-journey.php:251
+#: includes/trait-journey.php:269
 msgid "Write why it is not needed."
 msgstr ""
 
-#: includes/trait-journey.php:251
+#: includes/trait-journey.php:269
 msgid "The same step is there already."
 msgstr ""
 
-#: includes/trait-journey.php:251
+#: includes/trait-journey.php:269
 msgid "There is no room for more. Delete or finish something first."
 msgstr ""
 
-#: includes/trait-journey.php:252
+#: includes/trait-journey.php:270
 msgid "First say who HR is, under Lists and people: steps without anyone go to them."
 msgstr ""
 
-#: includes/trait-journey.php:252
+#: includes/trait-journey.php:270
 msgid "First write the list of steps, under Lists and people."
 msgstr ""
 
-#: includes/trait-journey.php:253
+#: includes/trait-journey.php:271
 msgid "They were reminded today already."
 msgstr ""
 
-#: includes/trait-journey.php:253
+#: includes/trait-journey.php:271
 msgid "Nobody can be told about it: whoever has it has no app account."
 msgstr ""
 
-#: includes/trait-journey.php:253
+#: includes/trait-journey.php:271
 msgid "Only whoever manages employees can do this."
 msgstr ""
 
-#: includes/trait-journey.php:254
+#: includes/trait-journey.php:272
 msgid "Someone you typed was not found: choose them from the list. The rest was saved."
 msgstr ""
 
-#: includes/trait-journey.php:319
+#: includes/trait-journey.php:337
 msgid "The plugin"
 msgstr ""
 
-#: includes/trait-journey.php:332
+#: includes/trait-journey.php:351
 msgid "Put on the road"
 msgstr ""
 
-#: includes/trait-journey.php:332
+#: includes/trait-journey.php:351
 #: templates/app/approvals-overdue.php:189
 #: templates/app/approvals.php:121
 #: templates/app/dashboard.php:120
-#: templates/app/journey-person.php:70
-#: templates/app/journey-step.php:40
+#: templates/app/journey-person.php:73
+#: templates/app/journey-step.php:41
 #: templates/app/tasks.php:91
 #: templates/app/tasks.php:92
 #: templates/app/tasks.php:284
 msgid "Done"
 msgstr ""
 
-#: includes/trait-journey.php:332
+#: includes/trait-journey.php:351
 msgid "Opened again"
 msgstr ""
 
-#: includes/trait-journey.php:332
+#. translators: 1: a name, 2: a day
+#: includes/trait-journey.php:351
+#: templates/app/journey-step.php:31
 msgid "Not needed"
 msgstr ""
 
-#: includes/trait-journey.php:333
+#: includes/trait-journey.php:352
 msgid "Step added"
 msgstr ""
 
-#: includes/trait-journey.php:333
+#: includes/trait-journey.php:352
 msgid "First day changed"
 msgstr ""
 
-#: includes/trait-journey.php:333
-#: templates/app/journey-person.php:56
+#: includes/trait-journey.php:352
+#: templates/app/journey-person.php:59
 msgid "They declined"
 msgstr ""
 
-#: includes/trait-journey.php:333
+#: includes/trait-journey.php:352
 msgid "Back on the road"
 msgstr ""
 
-#: includes/trait-journey.php:334
+#: includes/trait-journey.php:353
 msgid "Added to Employees"
 msgstr ""
 
-#: includes/trait-journey.php:334
-#: includes/trait-journey.php:344
+#: includes/trait-journey.php:353
+msgid "Not them after all"
+msgstr ""
+
+#: includes/trait-journey.php:353
+#: includes/trait-journey.php:363
 msgid "Everything is done"
 msgstr ""
 
-#: includes/trait-journey.php:334
+#: includes/trait-journey.php:353
 msgid "Reminded"
 msgstr ""
 
-#: includes/trait-journey.php:334
-#: includes/trait-journey.php:344
+#: includes/trait-journey.php:353
+#: includes/trait-journey.php:363
 msgid "Left before the end"
 msgstr ""
 
-#: includes/trait-journey.php:344
+#: includes/trait-journey.php:363
 #: templates/app/approvals-overdue.php:48
 msgid "Declined"
 msgstr ""
@@ -6344,7 +6363,7 @@ msgstr ""
 msgid "Already asked, waiting"
 msgstr ""
 
-#: includes/trait-notifications.php:401
+#: includes/trait-notifications.php:404
 #: templates/app/approvals-overdue.php:105
 msgid "Just now"
 msgstr ""
@@ -6354,8 +6373,8 @@ msgstr ""
 #. translators: %s: time ago
 #. translators: %s: time
 #. translators: %s: time, e.g. "2 hours"
-#: includes/trait-notifications.php:401
-#: includes/trait-notifications.php:901
+#: includes/trait-notifications.php:404
+#: includes/trait-notifications.php:904
 #: templates/admin/features-whatsapp.php:32
 #: templates/admin/system-health.php:40
 #: templates/app/approvals.php:74
@@ -6364,21 +6383,21 @@ msgid "%s ago"
 msgstr ""
 
 #. translators: %s: time
-#: includes/trait-notifications.php:402
+#: includes/trait-notifications.php:405
 #, php-format
 msgid "Yesterday · %s"
 msgstr ""
 
-#: includes/trait-notifications.php:909
+#: includes/trait-notifications.php:912
 msgid "You’re all caught up"
 msgstr ""
 
-#: includes/trait-notifications.php:909
+#: includes/trait-notifications.php:912
 msgid "No new notifications."
 msgstr ""
 
 #. translators: %d: unread count
-#: includes/trait-notifications.php:915
+#: includes/trait-notifications.php:918
 #, php-format
 msgid "%d unread"
 msgid_plural "%d unread"
@@ -6386,11 +6405,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: unread count
-#: includes/trait-notifications.php:915
+#: includes/trait-notifications.php:918
 msgid "All caught up"
 msgstr ""
 
-#: includes/trait-notifications.php:917
+#: includes/trait-notifications.php:920
 msgid "View all notifications →"
 msgstr ""
 
@@ -9579,7 +9598,7 @@ msgstr ""
 
 #: includes/trait-whatsapp-log.php:226
 #: templates/admin/whatsapp-log.php:74
-#: templates/app/journey-person.php:71
+#: templates/app/journey-person.php:74
 msgid "What happened"
 msgstr ""
 
@@ -10072,7 +10091,7 @@ msgstr ""
 #: templates/admin/org-chart.php:48
 #: templates/app/announcement-reads.php:54
 #: templates/app/employees.php:52
-#: templates/app/journey.php:57
+#: templates/app/journey.php:59
 msgid "No department"
 msgstr ""
 
@@ -12801,8 +12820,8 @@ msgstr ""
 #: templates/app/employees.php:51
 #: templates/app/journey-person.php:40
 #: templates/app/journey-person.php:49
-#: templates/app/journey.php:55
-#: templates/app/journey.php:64
+#: templates/app/journey.php:57
+#: templates/app/journey.php:66
 msgid "First day"
 msgstr ""
 
@@ -13777,10 +13796,12 @@ msgid "Set manager"
 msgstr ""
 
 #. translators: %d: number of other employees
+#. translators: %d: how many more
 #. translators: %d: people
 #. translators: %d: more people
 #: templates/admin/org-chart.php:162
-#: templates/app/journey.php:45
+#: templates/app/journey.php:31
+#: templates/app/journey.php:47
 #: templates/app/office-minimum-teams.php:26
 #: templates/app/om-leave-note.php:15
 #, php-format
@@ -16268,7 +16289,7 @@ msgstr ""
 
 #: templates/app/approvals-overdue.php:118
 #: templates/app/employees.php:50
-#: templates/app/journey.php:56
+#: templates/app/journey.php:58
 msgid "Job title"
 msgstr ""
 
@@ -16858,7 +16879,7 @@ msgstr ""
 #. translators: 1: who has it, 2: a step
 #: templates/app/attendance.php:338
 #: templates/app/attendance.php:345
-#: templates/app/journey-step.php:44
+#: templates/app/journey-step.php:45
 msgid "Undo"
 msgstr ""
 
@@ -18250,7 +18271,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: templates/app/journey-line.php:14
-#: templates/app/journey-person.php:68
+#: templates/app/journey-person.php:71
 msgid "The step"
 msgstr ""
 
@@ -18331,7 +18352,7 @@ msgstr ""
 
 #. translators: %s: such as "3 working days before"
 #: templates/app/journey-lists.php:39
-#: templates/app/journey-person.php:64
+#: templates/app/journey-person.php:67
 msgid "Add the step"
 msgstr ""
 
@@ -18371,8 +18392,8 @@ msgstr ""
 
 #: templates/app/journey-lists.php:50
 #: templates/app/journey-person.php:53
-#: templates/app/journey.php:58
-#: templates/app/journey.php:63
+#: templates/app/journey.php:60
+#: templates/app/journey.php:65
 msgid "Type a name, then choose it"
 msgstr ""
 
@@ -18405,7 +18426,7 @@ msgstr ""
 
 #. translators: %s: a name
 #: templates/app/journey-mine.php:23
-#: templates/app/journey-person.php:61
+#: templates/app/journey-person.php:64
 msgid "Your steps"
 msgstr ""
 
@@ -18432,7 +18453,7 @@ msgstr[1] ""
 
 #: templates/app/journey-person.php:35
 #: templates/app/journey-top.php:16
-#: templates/app/journey.php:41
+#: templates/app/journey.php:43
 msgid "The road"
 msgstr ""
 
@@ -18444,7 +18465,7 @@ msgstr ""
 
 #. translators: 1: steps done, 2: steps in all
 #: templates/app/journey-person.php:41
-#: templates/app/journey.php:32
+#: templates/app/journey.php:34
 #, php-format
 msgid "%1$d of %2$d done"
 msgstr ""
@@ -18499,16 +18520,28 @@ msgstr ""
 msgid "This is them"
 msgstr ""
 
-#: templates/app/journey-person.php:57
+#: templates/app/journey-person.php:56
+msgid "This is not them"
+msgstr ""
+
+#: templates/app/journey-person.php:56
+msgid "If the wrong person was chosen from Employees. Nothing changes in Employees; \"Add them to Employees\" is open again."
+msgstr ""
+
+#: templates/app/journey-person.php:56
+msgid "Take it back"
+msgstr ""
+
+#: templates/app/journey-person.php:60
 msgid "Why? (only HR sees it)"
 msgstr ""
 
-#: templates/app/journey-person.php:57
+#: templates/app/journey-person.php:60
 msgid "Take them off the road"
 msgstr ""
 
 #. translators: %d: months
-#: templates/app/journey-person.php:57
+#: templates/app/journey-person.php:60
 #, php-format
 msgid "Nobody is asked for anything any more. Kept %d month, then deleted."
 msgid_plural "Nobody is asked for anything any more. Kept %d months, then deleted."
@@ -18516,27 +18549,27 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: months
-#: templates/app/journey-person.php:58
+#: templates/app/journey-person.php:61
 msgid "If they do not come after all, archive them in Employees: the road ends with that."
 msgstr ""
 
-#: templates/app/journey-person.php:61
+#: templates/app/journey-person.php:64
 msgid "Steps"
 msgstr ""
 
-#: templates/app/journey-person.php:64
+#: templates/app/journey-person.php:67
 msgid "A step more, for them only"
 msgstr ""
 
-#: templates/app/journey-person.php:67
+#: templates/app/journey-person.php:70
 msgid "A step they do not need"
 msgstr ""
 
-#: templates/app/journey-person.php:68
-msgid "Why?"
+#: templates/app/journey-person.php:71
+msgid "Why? (HR and their manager see it)"
 msgstr ""
 
-#: templates/app/journey-person.php:68
+#: templates/app/journey-person.php:71
 msgid "Mark as not needed"
 msgstr ""
 
@@ -18547,65 +18580,65 @@ msgid "Done by %1$s, %2$s"
 msgstr ""
 
 #. translators: 1: a name, 2: the reason
-#: templates/app/journey-step.php:31
+#: templates/app/journey-step.php:32
 #, php-format
 msgid "Not needed, says %1$s: %2$s"
 msgstr ""
 
 #. translators: %s: a day
-#: templates/app/journey-step.php:33
+#: templates/app/journey-step.php:34
 #, php-format
 msgid "Late, was due %s"
 msgstr ""
 
 #. translators: %s: a day
-#: templates/app/journey-step.php:35
+#: templates/app/journey-step.php:36
 #, php-format
 msgid "By %s"
 msgstr ""
 
 #. translators: %s: a step
-#: templates/app/journey-step.php:40
+#: templates/app/journey-step.php:41
 #, php-format
 msgid "Done: %s"
 msgstr ""
 
 #. translators: %s: a step
-#: templates/app/journey-step.php:41
+#: templates/app/journey-step.php:42
 msgid "Whoever manages employees adds them."
 msgstr ""
 
-#: templates/app/journey-step.php:42
+#: templates/app/journey-step.php:43
 msgid "Add them"
 msgstr ""
 
-#: templates/app/journey-step.php:43
+#: templates/app/journey-step.php:44
 msgid "Reminded today"
 msgstr ""
 
-#: templates/app/journey-step.php:43
+#: templates/app/journey-step.php:44
 msgid "Remind"
 msgstr ""
 
 #. translators: 1: who has it, 2: a step
-#: templates/app/journey-step.php:43
+#: templates/app/journey-step.php:44
 #, php-format
 msgid "Remind %1$s: %2$s"
 msgstr ""
 
 #. translators: 1: who has it, 2: a step
-#: templates/app/journey-step.php:44
+#: templates/app/journey-step.php:45
 msgid "Needed after all"
 msgstr ""
 
 #. translators: %s: a step
-#: templates/app/journey-step.php:44
+#: templates/app/journey-step.php:45
 #, php-format
 msgid "Undo: %s"
 msgstr ""
 
 #: templates/app/journey-top.php:16
-#: templates/app/journey.php:38
+#: templates/app/journey.php:40
 msgid "Lists and people"
 msgstr ""
 
@@ -18622,86 +18655,86 @@ msgid "The next two weeks"
 msgstr ""
 
 #. translators: %d: steps
-#: templates/app/journey.php:32
-#: templates/app/journey.php:79
+#: templates/app/journey.php:34
+#: templates/app/journey.php:81
 #, php-format
 msgid "%d late"
 msgid_plural "%d late"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/app/journey.php:38
+#: templates/app/journey.php:40
 msgid "Before the first one"
 msgstr ""
 
-#: templates/app/journey.php:38
+#: templates/app/journey.php:40
 msgid "Say who HR is: steps without anyone go to them. Then write the list of steps, once for everyone."
 msgstr ""
 
-#: templates/app/journey.php:38
+#: templates/app/journey.php:40
 msgid "Write the list of steps, once for everyone. You can start from a suggested one."
 msgstr ""
 
 #. translators: %d: people
-#: templates/app/journey.php:46
+#: templates/app/journey.php:48
 msgid "Nobody now"
 msgstr ""
 
-#: templates/app/journey.php:48
+#: templates/app/journey.php:50
 msgid "At work"
 msgstr ""
 
-#: templates/app/journey.php:52
+#: templates/app/journey.php:54
 msgid "Someone new"
 msgstr ""
 
-#: templates/app/journey.php:59
+#: templates/app/journey.php:61
 msgid "They count nowhere in attendance or payroll until you add them to Employees, which is one of the steps."
 msgstr ""
 
-#: templates/app/journey.php:60
-#: templates/app/journey.php:66
+#: templates/app/journey.php:62
+#: templates/app/journey.php:68
 msgid "Put them on the road"
 msgstr ""
 
-#: templates/app/journey.php:61
+#: templates/app/journey.php:63
 msgid "They are in Employees already"
 msgstr ""
 
-#: templates/app/journey.php:65
+#: templates/app/journey.php:67
 msgid "Leave the day empty to use their hiring date."
 msgstr ""
 
-#: templates/app/journey.php:72
+#: templates/app/journey.php:74
 msgid "What you have to do"
 msgstr ""
 
-#: templates/app/journey.php:74
+#: templates/app/journey.php:76
 msgid "Nothing is waiting for you now."
 msgstr ""
 
 #. translators: %d: steps
-#: templates/app/journey.php:75
+#: templates/app/journey.php:77
 #, php-format
 msgid "%d more after that"
 msgid_plural "%d more after that"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/app/journey.php:78
+#: templates/app/journey.php:80
 msgid "With others"
 msgstr ""
 
 #. translators: %d: steps
 #. translators: %d: open tasks
-#: templates/app/journey.php:79
+#: templates/app/journey.php:81
 #: templates/app/tasks.php:232
 #, php-format
 msgid "%d open"
 msgstr ""
 
 #. translators: %d: steps
-#: templates/app/journey.php:80
+#: templates/app/journey.php:82
 msgid "Nothing due with others in the next two weeks."
 msgstr ""
 

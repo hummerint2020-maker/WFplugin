@@ -88,11 +88,14 @@ Files: `src/Journey/` (rules, suggested list, hooks, store), `includes/trait-jou
 **What differs from the design, and why**
 - "One message a day a person" is the reminder: gathered, from 9:00 on working days, once. A new or moved step is told at once, in its own message; what is
   due already counts as reminded with it, so nobody hears of one step twice on a day.
+- A step knows whose it was when it was told. When it becomes someone else's (IT is chosen later, a manager is appointed, the new colleague gets an
+  account), they are told and the reminders begin again.
 - A step has its own floor (`floor_on`): one added by hand for a day that has passed is due today, not late.
 - The road shows Before, The first days, At work. The last day joins it with 3.31.223, not as an empty station now.
 - "First days" lasts until every step is done, not seven days: someone with open steps does not disappear.
 - "They are in Employees already": someone added the usual way can be put on the road too, or be named as the person on it.
 - The person is archived in Employees while on the road: it ends by itself ("left before the end"); no step is asked for any more.
+- "This is not them": the wrong employee chosen for a road can be taken back.
 - "Not needed" is one form on the person's page, not a link on every step.
 - The audit log never carries the newcomer's name (it stays after they are deleted), only the road's number.
 - A file of employee details may hold a hiring date ahead of today when it is the one saved already; no other.
@@ -101,3 +104,13 @@ Files: `src/Journey/` (rules, suggested list, hooks, store), `includes/trait-jou
 - At most 500 people on the road at once, 60 steps for everyone and 60 for each department.
 - Only whoever manages employees can add them to Employees or move the first day of someone who is there already; HR without that permission is told so.
 - Reminders do not look at leave: the others of the group have them, and a manager's substitute.
+
+**The review (read-only, 2026-12-26): 16 findings, all looked at**
+Fixed: a column named `system` (reserved in MySQL 8, so the switch could not have been turned on there); the hook list of the Golden test; a step that
+changes hands was never told to its new owner; a day typed for someone with a hiring date was ignored; a failed read lost the day's reminders; a
+connection lost while telling told twice or never (now the marks and the notifications are both taken back, with a test that cuts it for real); holidays
+that could not be read counted as none; "whoever did it is not told" looked at who opened the road; IT and payroll saw the whole road's numbers; the
+reason of a step not needed was read by whose it was; no way back from a wrong "This is them"; an unchanged hiring date ahead of today blocked the
+profile's form; no message after the last step; HR not told about steps announced late; "With others" stopped at 60 without a word.
+Not changed: "Add them to Employees" stays three working days before (the manager needs them there to plan the first week). An absence needs a planned day,
+and nothing is planned before the first day unless someone does it.

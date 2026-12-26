@@ -27,6 +27,8 @@ $say_who = false;
 $names = ['before' => __('Before the first day', 'workforce-one'), 'week' => __('The first days', 'workforce-one')];
 $groups = ['late' => __('Late', 'workforce-one'), 'today' => __('Today', 'workforce-one'), 'soon' => __('The next two weeks', 'workforce-one')];
 $due = count($mine['late']) + count($mine['today']) + count($mine['soon']);
+$most = 60;   // at a time: the rest are on each person's page
+$rest = function ($n) use ($most) { if ($n > $most) echo '<p class="jr-hint">' . esc_html(sprintf(/* translators: %d: how many more */ __('and %d more', 'workforce-one'), $n - $most)) . '</p>'; };
 $person = function (array $p) use ($day) {
     $of = $p['open'] + $p['done']; ?>
     <li><a class="jr-p<?php echo $p['late'] ? ' is-late' : ''; ?>" href="<?php echo esc_url($p['url']); ?>"><span class="jr-av is-<?php echo (int) $p['tone']; ?>" aria-hidden="true"><?php echo esc_html($p['initials']); ?></span><span><b dir="auto"><?php echo esc_html($p['name']); ?></b><small><?php echo esc_html($day($p['anchor']) . ' · ' . sprintf(/* translators: 1: steps done, 2: steps in all */ __('%1$d of %2$d done', 'workforce-one'), $p['done'], $of)); ?><?php if ($p['late']): ?> · <em class="is-bad"><?php echo esc_html(sprintf(/* translators: %d: steps */ _n('%d late', '%d late', $p['late'], 'workforce-one'), $p['late'])); ?></em><?php endif; ?></small></span></a></li>
@@ -70,14 +72,14 @@ $person = function (array $p) use ($day) {
 
     <div class="jr-two">
         <section class="jr-card" aria-labelledby="jr-mine"><h2 id="jr-mine"><?php esc_html_e('What you have to do', 'workforce-one'); ?> <i><?php echo esc_html(number_format_i18n($due)); ?></i></h2>
-            <?php foreach ($groups as $k => $l): if (!$mine[$k]) continue; ?><h3 class="is-<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></h3><ul class="jr-steps"><?php foreach ($mine[$k] as $s) { $remind = false; include __DIR__ . '/journey-step.php'; } ?></ul><?php endforeach; ?>
+            <?php foreach ($groups as $k => $l): if (!$mine[$k]) continue; ?><h3 class="is-<?php echo esc_attr($k); ?>"><?php echo esc_html($l); ?></h3><ul class="jr-steps"><?php foreach (array_slice($mine[$k], 0, $most) as $s) { $remind = false; include __DIR__ . '/journey-step.php'; } ?></ul><?php $rest(count($mine[$k])); ?><?php endforeach; ?>
             <?php if (!$due): ?><p class="jr-none"><?php esc_html_e('Nothing is waiting for you now.', 'workforce-one'); ?></p><?php endif; ?>
-            <?php if ($mine['later']): ?><details class="jr-rest"><summary><?php echo esc_html(sprintf(/* translators: %d: steps */ _n('%d more after that', '%d more after that', count($mine['later']), 'workforce-one'), count($mine['later']))); ?></summary><ul class="jr-steps"><?php foreach ($mine['later'] as $s) { $remind = false; include __DIR__ . '/journey-step.php'; } ?></ul></details><?php endif; ?>
+            <?php if ($mine['later']): ?><details class="jr-rest"><summary><?php echo esc_html(sprintf(/* translators: %d: steps */ _n('%d more after that', '%d more after that', count($mine['later']), 'workforce-one'), count($mine['later']))); ?></summary><ul class="jr-steps"><?php foreach (array_slice($mine['later'], 0, $most) as $s) { $remind = false; include __DIR__ . '/journey-step.php'; } ?></ul><?php $rest(count($mine['later'])); ?></details><?php endif; ?>
         </section>
         <?php if ($others || $where): ?>
         <section class="jr-card" aria-labelledby="jr-others"><h2 id="jr-others"><?php esc_html_e('With others', 'workforce-one'); ?> <i><?php echo esc_html(number_format_i18n(count($others))); ?></i></h2>
             <?php if ($me['hr'] && $where): ?><ul class="jr-where"><?php foreach ($owners as $k => $n): if (empty($where[$k])) continue; ?><li><b><?php echo esc_html($n); ?></b><span><?php echo esc_html(sprintf(/* translators: %d: steps */ __('%d open', 'workforce-one'), $where[$k]['open'])); ?><?php if ($where[$k]['late']): ?> · <em class="is-bad"><?php echo esc_html(sprintf(/* translators: %d: steps */ _n('%d late', '%d late', $where[$k]['late'], 'workforce-one'), $where[$k]['late'])); ?></em><?php endif; ?></span></li><?php endforeach; ?></ul><?php endif; ?>
-            <?php if ($others): ?><ul class="jr-steps"><?php foreach (array_slice($others, 0, 60) as $s) { $remind = true; include __DIR__ . '/journey-step.php'; } ?></ul><?php else: ?><p class="jr-none"><?php esc_html_e('Nothing due with others in the next two weeks.', 'workforce-one'); ?></p><?php endif; ?>
+            <?php if ($others): ?><ul class="jr-steps"><?php foreach (array_slice($others, 0, $most) as $s) { $remind = true; include __DIR__ . '/journey-step.php'; } ?></ul><?php $rest(count($others)); ?><?php else: ?><p class="jr-none"><?php esc_html_e('Nothing due with others in the next two weeks.', 'workforce-one'); ?></p><?php endif; ?>
         </section>
         <?php endif; ?>
     </div>

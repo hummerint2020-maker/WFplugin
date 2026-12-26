@@ -14,6 +14,8 @@ final class WordPressJourneyStore implements JourneyStore
     private $r;
     /** @var string their steps */
     private $s;
+    /** @var string the connection the transaction began on */
+    private $conn = '';
 
     public function __construct(\wpdb $db)
     {
@@ -71,13 +73,15 @@ title VARCHAR(190) NOT NULL,
 owner VARCHAR(10) NOT NULL,
 day_offset SMALLINT NOT NULL DEFAULT 0,
 floor_on DATE NULL,
-system VARCHAR(20) NOT NULL DEFAULT '',
+sys_key VARCHAR(20) NOT NULL DEFAULT '',
 state VARCHAR(10) NOT NULL DEFAULT 'open',
 done_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
 done_name VARCHAR(190) NOT NULL DEFAULT '',
 done_at DATETIME NULL,
 note VARCHAR(300) NOT NULL DEFAULT '',
 told_at DATETIME NULL,
+told_to VARCHAR(40) NOT NULL DEFAULT '',
+asked_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
 reminded_due DATE NULL,
 reminded_stage TINYINT UNSIGNED NOT NULL DEFAULT 0,
 nudged_on DATE NULL,
@@ -88,9 +92,16 @@ KEY journey (journey_id,state)
         return true;
     }
 
-    public function begin(): bool { return $this->db->query('START TRANSACTION') !== false; }
+    public function begin(): bool
+    {
+        $this->conn = $this->connection();
+        return $this->conn !== '' && $this->db->query('START TRANSACTION') !== false;
+    }
 
-    public function commit(): bool { return $this->db->query('COMMIT') !== false; }
+    public function commit(): bool { return $this->db->query('COMMIT') !== false && $this->connection() === $this->conn; }
+
+    /** Its number at the server: another one means that wpdb connected again, and what was written before that is gone. */
+    private function connection(): string { return (string) $this->db->get_var('SELECT CONNECTION_ID()'); }
 
     public function rollback(): void { $this->db->query('ROLLBACK'); }
 
@@ -133,10 +144,10 @@ KEY journey (journey_id,state)
         if ($id) {
             $vals = $args = [];
             foreach ($steps as $s) {
-                $vals[] = '(%d,%s,%s,%d,%s)';
-                array_push($args, $id, $s['title'], $s['owner'], (int) $s['day_offset'], $s['system']);
+                $vals[] = '(%d,%s,%s,%d,%s,%d)';
+                array_push($args, $id, $s['title'], $s['owner'], (int) $s['day_offset'], $s['system'], (int) ($row['created_by'] ?? 0));
             }
-            $ok = $this->db->query($this->db->prepare("INSERT INTO {$this->s} (journey_id,title,owner,day_offset,system) VALUES " . implode(',', $vals), $args)) === count($steps) && $this->commit();
+            $ok = $this->db->query($this->db->prepare("INSERT INTO {$this->s} (journey_id,title,owner,day_offset,sys_key,asked_by) VALUES " . implode(',', $vals), $args)) === count($steps) && $this->commit();
         }
         // Read back: a connection lost on the way comes back by itself, without what was written before it.
         if ($id && $ok && $this->get($id) && (int) $this->db->get_var($this->db->prepare("SELECT COUNT(*) FROM {$this->s} WHERE journey_id=%d", $id)) === count($steps)) return $id;
@@ -153,24 +164,32 @@ KEY journey (journey_id,state)
 
     public function open(int $limit): ?array { return $this->rows($this->db->prepare("SELECT * FROM {$this->r} WHERE status='open' ORDER BY anchor,id LIMIT %d", $limit)); }
 
+    public function whose(int $limit): ?array { return $this->rows($this->db->prepare("SELECT employee_id,manager_employee_id FROM {$this->r} WHERE status='open' LIMIT %d", $limit)); }
+
     public function closed(int $limit): ?array { return $this->rows($this->db->prepare("SELECT * FROM {$this->r} WHERE status IN ('done','cancelled') ORDER BY closed_at DESC,id DESC LIMIT %d", $limit)); }
 
-    public function setDay(int $id, int $rev, string $anchor, string $today, string $now): bool
+    public function setDay(int $id, int $rev, string $anchor, string $today, int $by): bool
     {
         // One statement for the day and its steps: each matching row is written once, however many it is joined to.
         return $this->wrote($this->db->prepare("UPDATE {$this->r} r LEFT JOIN {$this->s} s ON s.journey_id=r.id AND s.state='open'
-            SET r.anchor=%s,r.floor_on=%s,r.rev=r.rev+1,s.told_at=NULL WHERE r.id=%d AND r.rev=%d AND r.status='open'", $anchor, $today, $id, $rev));
+            SET r.anchor=%s,r.floor_on=%s,r.rev=r.rev+1,s.told_at=NULL,s.asked_by=%d WHERE r.id=%d AND r.rev=%d AND r.status='open'", $anchor, $today, $by, $id, $rev));
     }
 
     public function link(int $id, int $employeeId, string $key, int $by, string $name, string $now): bool
     {
         $prev = $this->db->suppress_errors(true);   // this employee is on the road already: the unique key refuses it
-        $ok = $this->wrote($this->db->prepare("UPDATE {$this->r} r LEFT JOIN {$this->s} s ON s.journey_id=r.id AND s.state='open' AND (s.system='add_employee' OR s.owner='employee')
-            SET r.employee_id=%d,r.open_key=%s,r.rev=r.rev+1,s.told_at=IF(s.owner='employee',NULL,s.told_at),s.done_by=IF(s.system='add_employee',%d,s.done_by),
-                s.done_name=IF(s.system='add_employee',%s,s.done_name),s.done_at=IF(s.system='add_employee',%s,s.done_at),s.state=IF(s.system='add_employee','done',s.state)
+        $ok = $this->wrote($this->db->prepare("UPDATE {$this->r} r LEFT JOIN {$this->s} s ON s.journey_id=r.id AND s.state='open' AND (s.sys_key='add_employee' OR s.owner='employee')
+            SET r.employee_id=%d,r.open_key=%s,r.rev=r.rev+1,s.told_at=IF(s.owner='employee',NULL,s.told_at),s.asked_by=0,s.done_by=IF(s.sys_key='add_employee',%d,s.done_by),
+                s.done_name=IF(s.sys_key='add_employee',%s,s.done_name),s.done_at=IF(s.sys_key='add_employee',%s,s.done_at),s.state=IF(s.sys_key='add_employee','done',s.state)
             WHERE r.id=%d AND r.employee_id IS NULL AND r.status='open'", $employeeId, $key, $by, $name, $now, $id));
         $this->db->suppress_errors($prev);
         return $ok;
+    }
+
+    public function unlink(int $id): bool
+    {
+        return $this->wrote($this->db->prepare("UPDATE {$this->r} r JOIN {$this->s} a ON a.journey_id=r.id AND a.sys_key='add_employee' LEFT JOIN {$this->s} s ON s.journey_id=r.id AND s.state='open' AND s.owner='employee'
+            SET r.employee_id=NULL,r.open_key=NULL,r.rev=r.rev+1,a.state='open',a.done_by=0,a.done_name='',a.done_at=NULL,a.told_at=NULL,s.told_at=NULL WHERE r.id=%d AND r.employee_id IS NOT NULL AND r.status='open'", $id));
     }
 
     public function close(int $id, string $status, string $outcome, string $reason, int $by, string $now): bool
@@ -184,10 +203,10 @@ KEY journey (journey_id,state)
             WHERE id=%d AND status='open' AND employee_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {$this->s} s WHERE s.journey_id=%d AND s.state='open')", $now, $id, $id));
     }
 
-    public function reopen(int $id, string $today, string $now): bool
+    public function reopen(int $id, string $today, int $by): bool
     {
         return $this->wrote($this->db->prepare("UPDATE {$this->r} r LEFT JOIN {$this->s} s ON s.journey_id=r.id AND s.state='open'
-            SET r.status='open',r.outcome='',r.reason='',r.closed_by=0,r.closed_at=NULL,r.floor_on=%s,r.rev=r.rev+1,s.told_at=NULL WHERE r.id=%d AND r.status='cancelled' AND r.outcome='declined'", $today, $id));
+            SET r.status='open',r.outcome='',r.reason='',r.closed_by=0,r.closed_at=NULL,r.floor_on=%s,r.rev=r.rev+1,s.told_at=NULL,s.asked_by=%d WHERE r.id=%d AND r.status='cancelled' AND r.outcome='declined'", $today, $by, $id));
     }
 
     public function purgeDeclined(string $before): int
@@ -213,52 +232,52 @@ KEY journey (journey_id,state)
     public function closeStep(int $id, string $state, int $by, string $name, string $note, string $now): bool
     {
         return $this->wrote($this->db->prepare("UPDATE {$this->s} s JOIN {$this->r} r ON r.id=s.journey_id SET s.state=%s,s.done_by=%d,s.done_name=%s,s.note=%s,s.done_at=%s
-            WHERE s.id=%d AND s.state='open' AND s.system='' AND r.status='open'", $state, $by, $name, $note, $now, $id));
+            WHERE s.id=%d AND s.state='open' AND s.sys_key='' AND r.status='open'", $state, $by, $name, $note, $now, $id));
     }
 
-    public function openStep(int $id, string $key, string $now): bool
+    public function openStep(int $id, string $key, int $by): bool
     {
         $prev = $this->db->suppress_errors(true);   // the unique key: they are on the road again in the meantime
-        $ok = $this->wrote($this->db->prepare("UPDATE {$this->s} s JOIN {$this->r} r ON r.id=s.journey_id SET s.state='open',s.done_by=0,s.done_name='',s.done_at=NULL,s.note='',
+        $ok = $this->wrote($this->db->prepare("UPDATE {$this->s} s JOIN {$this->r} r ON r.id=s.journey_id SET s.state='open',s.done_by=0,s.done_name='',s.done_at=NULL,s.note='',s.told_at=NULL,s.asked_by=%d,
                 r.open_key=IF(%s='',r.open_key,%s),r.closed_at=NULL,r.status='open'
-            WHERE s.id=%d AND s.state<>'open' AND s.system='' AND r.status IN ('open','done')", $key, $key, $id));
+            WHERE s.id=%d AND s.state<>'open' AND s.sys_key='' AND r.status IN ('open','done')", $by, $key, $key, $id));
         $this->db->suppress_errors($prev);
         return $ok;
     }
 
     public function addStep(int $journeyId, array $step): bool
     {
-        return $this->wrote($this->db->prepare("INSERT INTO {$this->s} (journey_id,title,owner,day_offset,floor_on) SELECT r.id,%s,%s,%d,%s FROM {$this->r} r
+        return $this->wrote($this->db->prepare("INSERT INTO {$this->s} (journey_id,title,owner,day_offset,floor_on,asked_by) SELECT r.id,%s,%s,%d,%s,%d FROM {$this->r} r
             WHERE r.id=%d AND r.status='open' AND NOT EXISTS (SELECT 1 FROM {$this->s} x WHERE x.journey_id=r.id AND x.state='open' AND x.title=%s AND x.owner=%s AND x.day_offset=%d)",
-            $step['title'], $step['owner'], $step['day_offset'], $step['floor_on'], $journeyId, $step['title'], $step['owner'], $step['day_offset']));
+            $step['title'], $step['owner'], $step['day_offset'], $step['floor_on'], $step['asked_by'], $journeyId, $step['title'], $step['owner'], $step['day_offset']));
     }
 
     /* ---------------------------------------------------------------- telling */
 
-    public function lockUntold(array $ids): ?array { return $this->lock($ids, " AND told_at IS NULL"); }
-
-    public function lockOpen(array $ids): ?array { return $this->lock($ids, ''); }
-
-    public function told(array $ids, string $now): bool
+    public function lockOpen(array $ids): ?array
     {
-        return $this->db->query($this->db->prepare("UPDATE {$this->s} SET told_at=%s", $now) . $this->in($ids)) !== false;
+        $rows = $this->rows("SELECT s.id,r.rev FROM {$this->s} s JOIN {$this->r} r ON r.id=s.journey_id WHERE s.id IN (" . (implode(',', $this->ids($ids)) ?: '0') . ") AND s.state='open' AND r.status='open' FOR UPDATE");
+        if ($rows === null) return null;
+        $out = [];
+        foreach ($rows as $x) $out[(int) $x->id] = (int) $x->rev;
+        return $out;
     }
 
-    public function reminded(array $ids, string $due, int $stage): bool
+    public function told(array $ids, string $to, ?string $at): bool
     {
-        return $this->db->query($this->db->prepare("UPDATE {$this->s} SET reminded_due=%s,reminded_stage=%d", $due, $stage) . $this->in($ids)) !== false;
+        return $this->db->query($this->db->prepare("UPDATE {$this->s} SET told_to=%s,told_at=" . ($at === null ? 'NULL' : '%s'), ...($at === null ? [$to] : [$to, $at])) . $this->in($ids)) !== false;
     }
+
+    public function reminded(array $ids, ?string $due, int $stage): bool
+    {
+        return $this->db->query($this->db->prepare("UPDATE {$this->s} SET reminded_stage=%d,reminded_due=" . ($due === null ? 'NULL' : '%s'), ...($due === null ? [$stage] : [$stage, $due])) . $this->in($ids)) !== false;
+    }
+
+    public function unnudge(int $id): bool { return $this->db->query($this->db->prepare("UPDATE {$this->s} SET nudged_on=NULL WHERE id=%d", $id)) !== false; }
 
     public function nudge(int $id, string $today): bool
     {
         return $this->wrote($this->db->prepare("UPDATE {$this->s} SET nudged_on=%s WHERE id=%d AND state='open' AND (nudged_on IS NULL OR nudged_on<%s)", $today, $id, $today));
-    }
-
-    /** @param list<int> $ids @return list<int>|null */
-    private function lock(array $ids, string $and): ?array
-    {
-        $rows = $this->rows("SELECT id FROM {$this->s}" . $this->in($ids) . " AND state='open'{$and} FOR UPDATE");
-        return $rows === null ? null : array_map(function ($x) { return (int) $x->id; }, $rows);
     }
 
     /** @param list<int> $ids */

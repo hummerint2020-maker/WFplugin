@@ -1031,7 +1031,8 @@
         "push_flush",
         "notification_in_app_allowed",
         "notification_read_about",
-        "notification_ids_about"
+        "notification_ids_about",
+        "notification_forget"
       ]
     },
     "tasks": {

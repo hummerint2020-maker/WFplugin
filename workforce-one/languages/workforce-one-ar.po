@@ -16246,9 +16246,6 @@ msgstr "أصبحت مطلوبة"
 msgid "Undo: %s"
 msgstr "تراجع: %s"
 
-msgid "Why?"
-msgstr "لماذا؟"
-
 msgid "Mark as not needed"
 msgstr "سجّلها كغير مطلوبة"
 
@@ -16471,3 +16468,27 @@ msgstr "خطوة لا يحتاجها"
 
 msgid "Whoever manages employees adds them."
 msgstr "يضيفه من يدير الموظفين."
+
+msgid "Taken back: they are not in Employees yet."
+msgstr "تم التراجع: ليس ضمن الموظفين بعد."
+
+msgid "This employee has a hiring date already. Leave the day empty, or change the date on their profile first."
+msgstr "لهذا الموظف تاريخ تعيين بالفعل. اترك اليوم فارغًا، أو غيّر التاريخ من ملفه أولًا."
+
+msgid "This employee's hiring date is more than a month ago, or over a year away. Check it on their profile, or that this is them."
+msgstr "تاريخ تعيين هذا الموظف قبل أكثر من شهر أو بعد أكثر من سنة. راجعه في ملفه، أو تأكد أنه الشخص المقصود."
+
+msgid "Not them after all"
+msgstr "لم يكن هو"
+
+msgid "Why? (HR and their manager see it)"
+msgstr "لماذا؟ (تراه الموارد البشرية ومديره)"
+
+msgid "This is not them"
+msgstr "ليس هو"
+
+msgid "If the wrong person was chosen from Employees. Nothing changes in Employees; \"Add them to Employees\" is open again."
+msgstr "إن اختير شخص خطأ من الموظفين. لا يتغير شيء في الموظفين، وتعود خطوة «إضافته إلى الموظفين» مفتوحة."
+
+msgid "Take it back"
+msgstr "تراجع عن الاختيار"

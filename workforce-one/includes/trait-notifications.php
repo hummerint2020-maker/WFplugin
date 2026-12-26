@@ -200,6 +200,9 @@ trait EWS_Notifications_Trait {
         return $this->notification_inbox()->idsAbout((string)$entity,(int)$entity_id);
     }
 
+    /** Takes back notifications that were not to be saved after all (a write that failed midway, 3.31.222). @param list<int> $ids */
+    private function notification_forget(array $ids){ $this->notification_inbox()->deleteIds($ids); }
+
     /** Arriving from a notification on the phone (?ews_nid=): it is marked read. */
     public function notification_mark_landed(){
         $id=absint($_GET['ews_nid']??0); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- marks the reader's own notification read, nothing else

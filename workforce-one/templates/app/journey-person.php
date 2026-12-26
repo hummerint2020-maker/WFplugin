@@ -7,7 +7,7 @@
  * @var array<string,mixed> $me
  * @var array<string,mixed> $road                journey_for_me()
  * @var list<array{what:string,details:string,by:string,at:string}> $log
- * @var array<string,bool> $may                  day, add, skip, decline, link, reopen
+ * @var array<string,bool> $may                  day, add, skip, decline, link, unlink, reopen
  * @var callable|null $add_link                  Add employee, filled from here; null: they may not
  * @var list<string> $people                     to say who they are in Employees
  * @var string $min
@@ -52,6 +52,9 @@ foreach ($road['steps'] as $s) if ($s['state'] === 'open') $open[] = $s; else $c
         <details class="jr-more"><summary><?php esc_html_e('They were added to Employees already', 'workforce-one'); ?></summary><form method="post" action="<?php echo esc_url($post_url); ?>" class="jr-line"><?php $hidden('link'); ?>
             <label><?php esc_html_e('Employee', 'workforce-one'); ?><input name="employee_ref" list="jr-people" required autocomplete="off" placeholder="<?php esc_attr_e('Type a name, then choose it', 'workforce-one'); ?>"></label><button class="jr-gh" type="submit"><?php esc_html_e('This is them', 'workforce-one'); ?></button></form><datalist id="jr-people"><?php foreach ($people as $p): ?><option value="<?php echo esc_attr($p); ?>"></option><?php endforeach; ?></datalist></details>
         <?php endif; ?>
+        <?php if ($may['unlink']): ?>
+        <details class="jr-more"><summary><?php esc_html_e('This is not them', 'workforce-one'); ?></summary><form method="post" action="<?php echo esc_url($post_url); ?>" class="jr-line"><?php $hidden('unlink'); ?><p class="jr-hint"><?php esc_html_e('If the wrong person was chosen from Employees. Nothing changes in Employees; "Add them to Employees" is open again.', 'workforce-one'); ?></p><button class="jr-gh" type="submit"><?php esc_html_e('Take it back', 'workforce-one'); ?></button></form></details>
+        <?php endif; ?>
         <?php if ($may['decline']): ?>
         <details class="jr-more is-bad"><summary><?php esc_html_e('They declined', 'workforce-one'); ?></summary><form method="post" action="<?php echo esc_url($post_url); ?>" class="jr-line"><?php $hidden('decline'); ?>
             <label><?php esc_html_e('Why? (only HR sees it)', 'workforce-one'); ?><input name="reason" maxlength="300" autocomplete="off"></label><button class="jr-gh is-bad" type="submit"><?php esc_html_e('Take them off the road', 'workforce-one'); ?></button><p class="jr-hint"><?php echo esc_html(sprintf(/* translators: %d: months */ _n('Nobody is asked for anything any more. Kept %d month, then deleted.', 'Nobody is asked for anything any more. Kept %d months, then deleted.', $keep, 'workforce-one'), $keep)); ?></p></form></details>
@@ -65,7 +68,7 @@ foreach ($road['steps'] as $s) if ($s['state'] === 'open') $open[] = $s; else $c
         <?php endif; ?>
         <?php $can = $may['skip'] ? array_filter($open, function ($s) { return $s['system'] === ''; }) : []; if ($can): ?>
         <details class="jr-more"><summary><?php esc_html_e('A step they do not need', 'workforce-one'); ?></summary><form method="post" action="<?php echo esc_url($post_url); ?>" class="jr-form"><?php $hidden('skip'); ?>
-            <label><?php esc_html_e('The step', 'workforce-one'); ?><select name="step"><?php foreach ($can as $s): ?><option value="<?php echo (int) $s['id']; ?>"><?php echo esc_html($s['title']); ?></option><?php endforeach; ?></select></label><label><?php esc_html_e('Why?', 'workforce-one'); ?><input name="reason" maxlength="300" required autocomplete="off"></label><button class="jr-gh" type="submit"><?php esc_html_e('Mark as not needed', 'workforce-one'); ?></button></form></details>
+            <label><?php esc_html_e('The step', 'workforce-one'); ?><select name="step"><?php foreach ($can as $s): ?><option value="<?php echo (int) $s['id']; ?>"><?php echo esc_html($s['title']); ?></option><?php endforeach; ?></select></label><label><?php esc_html_e('Why? (HR and their manager see it)', 'workforce-one'); ?><input name="reason" maxlength="300" required autocomplete="off"></label><button class="jr-gh" type="submit"><?php esc_html_e('Mark as not needed', 'workforce-one'); ?></button></form></details>
         <?php endif; ?>
         <?php if ($closed): ?><h3><?php esc_html_e('Done', 'workforce-one'); ?></h3><ul class="jr-steps"><?php foreach ($closed as $s) include __DIR__ . '/journey-step.php'; ?></ul><?php endif; ?>
         <?php if ($log): ?><details class="jr-more"><summary><?php esc_html_e('What happened', 'workforce-one'); ?></summary><ol class="jr-log"><?php foreach ($log as $l): ?><li><b><?php echo esc_html($l['what']); ?></b><?php if ($l['details'] !== ''): ?> <bdi><?php echo esc_html($l['details']); ?></bdi><?php endif; ?><small><bdi><?php echo esc_html($l['by']); ?></bdi> · <?php echo esc_html($l['at']); ?></small></li><?php endforeach; ?></ol></details><?php endif; ?>

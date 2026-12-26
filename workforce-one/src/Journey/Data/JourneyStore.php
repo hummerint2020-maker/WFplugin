@@ -14,6 +14,7 @@ interface JourneyStore
 
     public function begin(): bool;
 
+    /** @return bool false also when the connection was lost since begin(): nobody knows then what was kept */
     public function commit(): bool;
 
     public function rollback(): void;
@@ -50,14 +51,20 @@ interface JourneyStore
     /** Everyone on the road now, by first day. @return object[]|null */
     public function open(int $limit): ?array;
 
+    /** Only whose they are: employee_id and manager_employee_id of everyone on the road now (read on every page). @return object[]|null */
+    public function whose(int $limit): ?array;
+
     /** Those who finished or declined, the latest first. @return object[]|null */
     public function closed(int $limit): ?array;
 
-    /** A new first day: every open step moves with it, and is told again. */
-    public function setDay(int $id, int $rev, string $anchor, string $today, string $now): bool;
+    /** A new first day: every open step moves with it, and is told again, not to whoever did it. @param int $by their user, 0 = nobody here */
+    public function setDay(int $id, int $rev, string $anchor, string $today, int $by): bool;
 
     /** The person is in Employees now: that step closes, and their own steps are theirs to be told. */
     public function link(int $id, int $employeeId, string $key, int $by, string $name, string $now): bool;
+
+    /** It was not them: not in Employees after all, and that step is open again. Only someone put on the road before they were in Employees. */
+    public function unlink(int $id): bool;
 
     /** Closes one that is open. */
     public function close(int $id, string $status, string $outcome, string $reason, int $by, string $now): bool;
@@ -66,7 +73,7 @@ interface JourneyStore
     public function finish(int $id, string $now): bool;
 
     /** Back on the road. */
-    public function reopen(int $id, string $today, string $now): bool;
+    public function reopen(int $id, string $today, int $by): bool;
 
     /** Deletes those who declined before a time, with their steps. @return int how many rows */
     public function purgeDeclined(string $before): int;
@@ -81,26 +88,25 @@ interface JourneyStore
     /** Done, or not needed: only while it is open and the person is on the road. @param string $state done | skipped */
     public function closeStep(int $id, string $state, int $by, string $name, string $note, string $now): bool;
 
-    /** Open again; the person is back on the road when they had finished. */
-    public function openStep(int $id, string $key, string $now): bool;
+    /** Open again, and told again (not to whoever did it); the person is back on the road when they had finished. */
+    public function openStep(int $id, string $key, int $by): bool;
 
-    /** @param array{title:string,owner:string,day_offset:int,floor_on:string} $step only while the person is on the road, and not the same step twice */
+    /** @param array{title:string,owner:string,day_offset:int,floor_on:string,asked_by:int} $step only while the person is on the road, and not the same step twice */
     public function addStep(int $journeyId, array $step): bool;
 
     /* ---- telling */
 
-    /** Of these steps, the ones still open whose people were not told, locked until the end of the transaction. @param list<int> $ids @return list<int>|null */
-    public function lockUntold(array $ids): ?array;
-
-    /** Of these steps, the ones still open, locked until the end of the transaction. @param list<int> $ids @return list<int>|null */
+    /** Of these steps, the ones still open, locked until the end of the transaction. @param list<int> $ids @return array<int,int>|null step => its road's rev */
     public function lockOpen(array $ids): ?array;
 
-    /** @param list<int> $ids */
-    public function told(array $ids, string $now): bool;
+    /** @param list<int> $ids @param string $to whose they were then @param string|null $at null = not told */
+    public function told(array $ids, string $to, ?string $at): bool;
 
     /** @param list<int> $ids */
-    public function reminded(array $ids, string $due, int $stage): bool;
+    public function reminded(array $ids, ?string $due, int $stage): bool;
 
     /** Once a day for each step. */
     public function nudge(int $id, string $today): bool;
+
+    public function unnudge(int $id): bool;
 }

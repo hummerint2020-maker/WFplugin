@@ -37,6 +37,9 @@ final class EmployeeDetailsService
     {
         $row = $this->store->byId($id, false);
         if (!$row) return 'not_found';
+        // The date saved already may stay, also after what allowed it ended (3.31.222): someone who changes only the name does not have to clear it.
+        $saved = (string) EmployeeDetailsRules::stored($row, 'hire_date');
+        if ($saved !== '' && isset($raw['hire_date']) && EmployeeDetailsRules::date((string) $raw['hire_date']) === $saved) $latest = max($latest, $saved);
         $clean = EmployeeDetailsRules::clean($raw, $this->ports->clock->today(), false, $latest);
         if ($clean['error'] !== null) return $clean['error'];
         $diff = EmployeeDetailsRules::diff($row, $clean['values']);
