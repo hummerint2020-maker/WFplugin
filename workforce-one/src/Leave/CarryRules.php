@@ -48,6 +48,20 @@ final class CarryRules
     }
 
     /**
+     * HR's choice, taken again where it no longer gives the carried days that are saved: the old year had no balance when HR wrote them, or the type's rule was
+     * changed since. Null: it still does, or there is none. @param object $year the year before, after $moved days went back to it or were taken from it
+     * @return array{cap:?float,extra:float}|null
+     */
+    public static function again(array $config, object $row, object $year, float $moved): ?array
+    {
+        if (!self::chosen($row)) return null;
+        $had = (float) ($row->carried ?? 0);
+        $was = TypeRules::carried($config, (float) $year->entitlement - $moved, (float) $year->used, (float) $year->pending);
+        $gives = min(($row->carry_cap ?? null) === null ? $was : (float) $row->carry_cap, $was) + (float) ($row->carry_extra ?? 0);
+        return self::same($gives, $had) ? null : self::choice($had, $was);
+    }
+
+    /**
      * The carried days after $moved days went back to the year before (+) or were taken from it (-), its figures being the new ones.
      * - By the rule, or with HR's choice: what these say now. So days that are taken and come back leave them as they were.
      * - Neither, on a balance from before 3.31.233 that nobody checked yet: moved with the rule, and never further from it.

@@ -15,7 +15,8 @@ Every change of a year's balance moves the carried days of the next year, in the
 - **HR gave fewer than the rule:** that is the most that may be carried. 3 of 10 left stay 3 while at least 3 are left.
 - **HR gave more:** the difference is on top of the rule. 8 where the rule gives 5 stays 3 more than the rule.
 
-All three only depend on the old year as it is, so days that are asked for and given back leave the carried days as they were, however often.
+All three only depend on the old year as it is, so days that are asked for and given back leave the carried days as they were, however often. Where HR's choice no longer gives the days that
+are saved (the old year had no balance when HR wrote them, or the type's rule was changed since), it is taken again from those days first, so they never jump.
 
 A balance from before this version may match neither, and nobody can tell why. Until HR checks it, it moves with the rule and never further from it: days too many stay as many too many,
 and days that come back bring too few nearer.
@@ -55,7 +56,7 @@ Audit Log (`leave_balance`): `leave_carry_lowered`, `leave_carry_topped_up`, `le
 - `moved()` runs in the caller's transaction, right after the year's own row changed: the request (`leave_insert_checked()`), the refusal, the withdrawal, both cancellations, the return and
   the holiday refund. The approval moves nothing.
 - `ews_leave_balances.carry_cap DECIMAL(8,2) NULL` (the most HR lets through) and `carry_extra DECIMAL(8,2) NOT NULL DEFAULT 0` (days on top), made by `ensure_leave_schema()`;
-  `ews_schema_target()` is 3.31.233. A balance is made without naming them, so a site where they could not be added yet still opens the new year. Going back to an older version is safe.
+  `ews_schema_target()` is 3.31.233. A balance is made without naming them, so a site where they could not be added yet still opens the new year; HR's own number and the list need them. Going back to an older version is safe.
 - **Two at once.** The older year's row is always locked first, then the next one. `make()` and HR's saves lock the year before, then write. HR's saves also hold the employee's leave lock.
   A decision and a withdrawal hold no such lock, so the row locks are what counts.
 - **A lost connection:** all of it is inside `WholeSave::run()`, as the rest of a leave (docs/tasks/leave-atomic.md).
@@ -67,7 +68,7 @@ Audit Log (`leave_balance`): `leave_carry_lowered`, `leave_carry_topped_up`, `le
 - Fixing them once on 1 January: January leaves are asked in December, and December's are decided in January.
 
 ## Not covered
-- An employee without a balance for the old year carries nothing, as before.
+- An employee without a balance for the old year carries nothing, as before, unless HR writes the days.
 - A balance made for a year after the next one's exists; "Deduct" switched on while a leave waits.
 - Balances that R47 damaged before (16 + 5 for 21 + 5) match the rule, so the list cannot show them. The release note asks HR to look at the ones they edited.
 

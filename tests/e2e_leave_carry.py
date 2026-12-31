@@ -291,24 +291,31 @@ put(OLD, 21, 11)
 
 
 def beside(first, second):
-    """first runs in another process and holds what it locked for 4 seconds; second starts in the meantime."""
-    t = threading.Thread(target=php, args=("$wpdb->query('START TRANSACTION'); %s sleep(4); $wpdb->query('COMMIT');" % first,))
-    t0 = time.time()
+    """first writes in another process and keeps its transaction open; second starts once that is done, and has to wait. (its answer, seconds it waited, inside PHP)."""
+    failed = []
+
+    def hold():
+        try:
+            php("$wpdb->query('START TRANSACTION'); %s $wpdb->get_var(\"SELECT GET_LOCK('e2e_leave_carry',5)\"); sleep(8); $wpdb->query('COMMIT');" % first)
+        except Exception as e:
+            failed.append(e)
+    t = threading.Thread(target=hold)
     t.start()
-    time.sleep(2)
-    out = second()
-    waited = time.time() - t0 > 4
+    for _ in range(60):
+        if php("echo 'LOCK '.(int)$wpdb->get_var(\"SELECT IS_USED_LOCK('e2e_leave_carry')\");") != 'LOCK 0':
+            break
+        time.sleep(.2)
+    out = private("$t0=microtime(true); %s return [$out,microtime(true)-$t0];" % second)
     t.join()
-    return out, waited
+    return out[0], out[1], failed
 
 
-MAKE = "$b=$r('services')->leaveCarry()->make((int)$emp->id,$type,%d); return [(float)$b->carried,(float)$b->entitlement];" % NEW
-r, waited = beside("$wpdb->query('UPDATE '.$p.'ews_leave_balances SET pending=pending+5 WHERE employee_id=%d AND leave_year=%d');" % (EID, OLD), lambda: private(MAKE))
-check('the new year is opened while 5 old days are being saved: it waits, and carries the 5 that are left', r == [5, 26] and waited, (r, waited))
+MAKE = "$b=$r('services')->leaveCarry()->make((int)$emp->id,$type,%d); $out=$b?[(float)$b->carried,(float)$b->entitlement]:null;" % NEW
+r, waited, failed = beside("$wpdb->query('UPDATE '.$p.'ews_leave_balances SET pending=pending+5 WHERE employee_id=%d AND leave_year=%d');" % (EID, OLD), MAKE)
+check('the new year is opened while 5 old days are being saved: it waits, and carries the 5 that are left', r == [5, 26] and waited > 1 and not failed, (r, waited, failed))
 php("$wpdb->query('DELETE FROM '.$p.'ews_leave_balances WHERE leave_year=%d'); $wpdb->query('UPDATE '.$p.'ews_leave_balances SET pending=0');" % NEW)
-r, waited = beside("$wpdb->insert($p.'ews_leave_balances',['employee_id'=>%d,'leave_type_id'=>%d,'leave_year'=>%d,'entitlement'=>31,'carried'=>10]);" % (EID, TYPE, NEW), lambda: private(MAKE))
-n = int(q("SELECT COUNT(*) c FROM {p}ews_leave_balances WHERE leave_year=%d" % NEW)[0]['c'])
-check('two pages open the new year at the same moment: one balance, and both get it', r == [10, 31] and n == 1 and waited, (r, n, waited))
+r, waited, failed = beside("$wpdb->insert($p.'ews_leave_balances',['employee_id'=>%d,'leave_type_id'=>%d,'leave_year'=>%d,'entitlement'=>30,'carried'=>9]);" % (EID, TYPE, NEW), MAKE)
+check('somebody else is making the same balance: it waits, and gets that one', r == [9, 30] and waited > 1 and not failed, (r, waited, failed))
 
 # ---------------------------------------------------------------- 10. nothing carried: as before
 seed('none')

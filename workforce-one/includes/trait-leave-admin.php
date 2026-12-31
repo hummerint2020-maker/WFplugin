@@ -209,7 +209,7 @@ trait EWS_Leave_Admin_Trait {
      * @return array{form:?array<string,mixed>,error:string,notice:string,list:list<array<string,mixed>>,more:int}|null
      */
     private function leave_carry_view(array $types,array $rows,$shown,$current){
-        $on=false;
+        $on=isset($_GET['carry_error']);   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view: nothing was saved, and it says why
         foreach($types as $t)if(CarryRules::on(TypeRules::config($t)))$on=true;
         foreach($rows as $b)if($b['carried']>0)$on=true;
         if(!$on)return null;

@@ -76,6 +76,54 @@ final class CarryServiceTest extends TestCase
         $this->assertSame(5.0, $n->carried);
     }
 
+    /** HR's number where the choice saved with it no longer gives it: it is taken as it is, never jumped away from. */
+    public function testHrsNumberIsNeverRaisedByDaysTaken(): void
+    {
+        // Written while last year had no balance (the rule gave 0): 5 "on top". Then last year's balance is made, with a day taken.
+        $this->year(2026, 21, 0, 1);
+        $n = $this->year(2027, 26, 0, 0, 5);
+        $n->carry_extra = '5';
+        $this->assertSame(['code' => '', 'added' => 0.0], $this->service()->moved($this->type, 1, -1.0, 'x', true));
+        $this->assertSame([5.0, 5.0, 0.0], [$n->carried, $n->carry_cap, $n->carry_extra]);
+        // Written while the type carried nothing, and the limit raised since.
+        foreach ([['all', 0, 10.0, 3.0, 3.0], ['max', 10, 15.0, 8.0, 3.0]] as [$mode, $max, $left, $carried, $extra]) {
+            $this->setUp();
+            $this->type->carry_mode = $mode;
+            $this->type->carry_max = $max;
+            $y = $this->year(2026, 21, 21 - $left, 1);
+            $n = $this->year(2027, 21 + $carried, 0, 0, $carried);
+            $n->carry_extra = $extra;
+            $this->service()->moved($this->type, 1, -1.0, 'x', true);
+            $this->assertSame($carried, $n->carried);
+            $y->pending = 0.0;
+            $this->service()->moved($this->type, 1, 1.0, 'x');
+            $this->assertSame($carried, $n->carried);
+        }
+    }
+
+    /** HR lets 3 days through and 3 are left: changing the year's own days leaves the 3 HR's. */
+    public function testAChoiceThatEqualsTheRuleTodayStays(): void
+    {
+        $y = $this->year(2026, 21, 18);
+        $n = $this->year(2027, 24, 0, 0, 3);
+        $n->carry_cap = 3.0;
+        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 22.0, '3', 3.0, 3.0, 'x'));
+        $this->assertSame([25.0, 3.0], [$n->entitlement, $n->carry_cap]);
+        $y->used = 11.0;
+        $this->service()->moved($this->type, 1, 7.0, 'x');
+        $this->assertSame(3.0, $n->carried);
+    }
+
+    /** A site whose table has no columns for HR's choice yet: what needs none of them works. */
+    public function testATableWithoutTheNewColumns(): void
+    {
+        $this->year(2026, 21, 16);
+        $n = $this->year(2027, 26, 0, 0, 5);
+        unset($n->carry_cap, $n->carry_extra);
+        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 22.0, '5', 5.0, 5.0, 'x'));
+        $this->assertSame([27.0, false], [$n->entitlement, property_exists($n, 'carry_cap')]);
+    }
+
     public function testATypeThatCarriesNothingReadsNothing(): void
     {
         $this->type->carry_mode = 'none';

@@ -59,6 +59,12 @@ final class CarryService
             if ($next === false) return ['code' => 'save', 'added' => $added];
             if ($next === null) break;   // not made yet: it carries these figures when it is
             $stored = (float) ($next->carried ?? 0);
+            $again = CarryRules::again($config, $next, $year, $moved);
+            if ($again !== null) {
+                if (!$this->store->keep((int) $next->id, $again, $this->clock->now())) return ['code' => 'save', 'added' => $added];
+                $next->carry_cap = $again['cap'];
+                $next->carry_extra = $again['extra'];
+            }
             $carried = CarryRules::follow($config, $next, $year, $moved);
             $change = round($carried - $stored, 2);
             if (CarryRules::same($change, 0.0)) break;
@@ -129,14 +135,17 @@ final class CarryService
             if ($prev === false || $row === false) return 'save';
             $rule = CarryRules::rule($config, $prev);
             $had = $row ? (float) ($row->carried ?? 0) : 0.0;
+            // The rule's number and HR's own are the same today: left as it is, it stays HR's.
+            if ($row && $seen !== null && $shown !== null && CarryRules::chosen($row) && CarryRules::same($seen, $shown)) $seen = null;
             $ask = CarryRules::posted($config, $typed, $seen, $row ? $shown : null, $rule, $had);
             if ($ask['code'] !== '') return $ask['code'];
             $total = round($own + $ask['carried'], 2);
             $choice = $ask['choice'] ?? CarryRules::choice(0.0, 0.0);   // null, the carried days as they were, only with a row
             $now = $this->clock->now();
-            if (!($row ? $this->store->write((int) $row->id, $total, $ask['carried'], $ask['choice'], $now) : $this->store->insert($employeeId, $typeId, $year, $total, $ask['carried'], $choice))) return 'save';
+            if (!($row ? $this->store->write((int) $row->id, $total, $ask['carried'], $this->known($row, $ask['choice']), $now) : $this->store->insert($employeeId, $typeId, $year, $total, $ask['carried'], $choice))) return 'save';
             $new = $row ?: $this->store->lockYear($employeeId, $typeId, $year);
             if (!is_object($new)) return 'save';
+            if (!$row && !(CarryRules::same((float) $new->entitlement, $total) && CarryRules::same((float) ($new->carried ?? 0), $ask['carried']))) return 'save';   // somebody else made it meanwhile
             $n = [Format::class, 'number'];
             $was = $row ? [$n(CarryRules::own($row)) . ' → ', $n($had) . ' → ', $n((float) $row->entitlement) . ' → '] : ['', '', ''];
             $this->audit->record('leave_balance_update', 'leave_balance', (int) $new->id, $who . ' ' . $year . ': days of the year ' . $was[0] . $n($own) . ', carried ' . $was[1] . $n($ask['carried'])
@@ -144,6 +153,12 @@ final class CarryService
             return $this->follow($type, $new, $row ? $total - (float) $row->entitlement : 0.0, $who . ' ' . $year);
         }, null, $on);
         return $done === true ? '' : (is_string($done) ? $done : 'save');
+    }
+
+    /** What to write of HR's choice: nothing when there is none, on a table that has no columns for it yet. @param array{cap:?float,extra:float}|null $choice @return array{cap:?float,extra:float}|null */
+    private function known(object $row, ?array $choice): ?array
+    {
+        return $choice === null || ($choice['cap'] === null && $choice['extra'] <= 0 && !property_exists($row, 'carry_cap')) ? null : $choice;
     }
 
     /** After HR changed a year's total. @return true|string */
@@ -205,7 +220,7 @@ final class CarryService
             }
             if (CarryRules::same($rule, $had)) return true;   // it follows already
             $total = max(0.0, round((float) $row->entitlement + $rule - $had, 2));
-            if (!$this->store->write((int) $row->id, $total, $rule, CarryRules::choice($rule, $rule), $this->clock->now())) return 'save';
+            if (!$this->store->write((int) $row->id, $total, $rule, $this->known($row, CarryRules::choice($rule, $rule)), $this->clock->now())) return 'save';
             $this->audit->record('leave_carry_set', 'leave_balance', (int) $row->id, $ref . ': carried ' . $n($had) . ' → ' . $n($rule) . ' (by the rule), total ' . $n((float) $row->entitlement) . ' → ' . $n($total));
             return $this->follow($type, $row, $total - (float) $row->entitlement, $ref);
         }, null, $on);
