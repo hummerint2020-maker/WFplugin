@@ -164,7 +164,7 @@ final class PayCalculator
             $c = Advances::cover($out['before_advance'], $advances);
             $out['advance'] = ['due' => $c['due'], 'taken' => $c['taken'], 'left' => $c['left'], 'open' => $c['open']];
             foreach ($c['lines'] as $l) {
-                $out['manual']['items'][] = ['id' => 0, 'reason' => $l['reason'], 'amount' => $l['amount']] + ($l['rest'] ? ['instalment_ids' => $l['ids']] : ['instalment_id' => $l['ids'][0]]) + ($l['part'] ? ['part' => $l['part']] : []);
+                $out['manual']['items'][] = ['id' => 0, 'reason' => $l['reason'], 'amount' => $l['amount']] + ($l['rest'] ? ['instalment_ids' => $l['ids']] : ['instalment_id' => $l['ids'][0]]) + ($l['part'] ? ['part' => $l['part']] : []) + (isset($l['of']) ? ['of' => $l['of']] : []);
             }
             $out['manual']['amount'] = round($out['manual']['amount'] + $c['taken'], 2);
         }

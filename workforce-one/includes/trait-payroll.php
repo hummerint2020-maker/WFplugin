@@ -1,6 +1,7 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
+use WorkforceOne\Payroll\BeforeClosing;
 use WorkforceOne\Payroll\CarriedDifference;
 use WorkforceOne\Payroll\PayCalculator;
 use WorkforceOne\Payroll\PayRules;
@@ -180,9 +181,10 @@ trait EWS_Payroll_Trait {
     /**
      * Pay of every active employee for a month, and of those archived with a last working day in or
      * after it: [employee, pay (null = no salary)] ordered by name. $fresh: nothing remembered earlier in the request is used (payroll_fresh()).
+     * $none: nobody present all month = no salary (3.31.232); false for a month closed before that rule.
      * @return array<int,array{employee:object,pay:?array<string,mixed>}>
      */
-    private function payroll_month($month,$only_employee=0,$fresh=false){
+    private function payroll_month($month,$only_employee=0,$fresh=false,$none=true){
         global $wpdb;
         if($fresh)$this->payroll_fresh();
         $this->ensure_payroll_schema();
@@ -228,7 +230,7 @@ trait EWS_Payroll_Trait {
             }
             $rate=$rates[$eid];
             if(!(int)$e->active && !empty($e->last_working_day))$rate['last_working_day']=(string)$e->last_working_day;
-            $out[]=['employee'=>$e,'pay'=>PayCalculator::month($rate,$rules,$rows,$this->payroll_day_minutes($eid,min(gmdate('Y-m-t',strtotime($month.'-01')),current_time('Y-m-d'))),$month,$adjust[$eid]??[])];
+            $out[]=['employee'=>$e,'pay'=>PayCalculator::month($rate,$rules,$rows,$this->payroll_day_minutes($eid,min(gmdate('Y-m-t',strtotime($month.'-01')),current_time('Y-m-d'))),$month,$adjust[$eid]??[],$none?['today'=>current_time('Y-m-d')]:[])];
         }
         return $out;
     }
@@ -270,6 +272,13 @@ trait EWS_Payroll_Trait {
             if($reads->failed()){$vars['error']=PayRules::message($reads->gone()!==''?'gone':'unread');$vars['can_close']=false;}
             if($employee&&$people){$vars['detail']=$people[0];$vars['instalment_months']=$this->advance_line_months;}
             else $vars['people']=$people;
+            if(!$employee || !$people){
+                // Who somebody must look at before the month is closed (3.31.232, #122), and on a closed one who they were.
+                $vars['look']=$list=BeforeClosing::people($people);
+                if($vars['can_close'] && $list)$vars['seen']=$this->payroll_seen($month,$list);
+            }else{
+                $who=$this->people_employee((int)$employee);$vars['own']=$this->payroll_own((int)($who->wp_user_id??0));
+            }
             // Archived before 3.31.90 (no last working day) but signed in this month: not paid until it is set.
             if(!$run){
                 global $wpdb;
@@ -287,12 +296,12 @@ trait EWS_Payroll_Trait {
             foreach($emps as $e){
                 $list=$history[(int)$e->id]??[];
                 $current=null;foreach($list as $r){if($r['effective_from']<=$today){$current=$r;break;}}
-                $vars['salaries'][]=['employee'=>$e,'current'=>$current,'upcoming'=>array_values(array_filter($list,function($r)use($today){return $r['effective_from']>$today;})),'history'=>$list];
+                $vars['salaries'][]=['own'=>$this->payroll_own((int)$e->wp_user_id),'employee'=>$e,'current'=>$current,'upcoming'=>array_values(array_filter($list,function($r)use($today){return $r['effective_from']>$today;})),'history'=>$list];
             }
             $vars['default_from']=current_time('Y-m').'-01';
             $vars['selected']=absint($_GET['employee']??0);
         }
-        $this->print_template('admin/payroll',$vars+['run'=>null,'remade'=>null,'can_close'=>false,'pdf_url'=>'','no_last_day'=>[]]);
+        $this->print_template('admin/payroll',$vars+['look'=>[],'seen'=>'','own'=>'','run'=>null,'remade'=>null,'can_close'=>false,'pdf_url'=>'','no_last_day'=>[]]);
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
 
@@ -334,6 +343,26 @@ trait EWS_Payroll_Trait {
         // phpcs:enable WordPress.Security.NonceVerification.Missing
     }
 
+    /**
+     * Nobody enters or removes their own salary, bonus or deduction (3.31.232, R23), except an administrator, whose change is marked in the Audit Log. By the account
+     * the employee is linked to, so also for an archived record or a second one.
+     * @return string '' not their own | 'admin' | 'refused'
+     */
+    private function payroll_own($wp_user_id){
+        if((int)$wp_user_id<=0 || (int)$wp_user_id!==(int)get_current_user_id())return '';
+        return current_user_can('manage_options')?'admin':'refused';
+    }
+
+    /** The mark of an administrator who changed their own pay. No amount: the Audit Log is open to more people than payroll. */
+    private function payroll_own_mark($own,$employee_id,$name,$what){
+        if($own==='admin')$this->audit('pay_own_change','employee',(int)$employee_id,$name.': '.$what.' their own pay, as an administrator');
+    }
+
+    /** What the tick "I have looked at them" sends: this person, this month and exactly this list, with its amounts. @param list<array<string,mixed>> $list */
+    private function payroll_seen($month,array $list){
+        return wp_hash('ews_payroll_seen|'.(int)get_current_user_id().'|'.$month.'|'.BeforeClosing::text($list));
+    }
+
     public function payroll_adjust_save(){
         if(!$this->can('ews_manage_payroll'))wp_die('Access denied');
         check_admin_referer('ews_payroll_adjust_save');
@@ -343,6 +372,8 @@ trait EWS_Payroll_Trait {
         $back=['month'=>$month,'employee'=>$eid];
         $emp=$eid?$this->people_employee($eid):null;
         if(!$month||!$emp)$this->payroll_redirect(['payroll_error'=>$this->save_answer($on,'employee','not_saved')]);
+        $own=$this->payroll_own((int)$emp->wp_user_id);
+        if($own==='refused')$this->payroll_redirect($back+['payroll_error'=>$this->save_answer($on,'self','not_saved')]);
         if($this->payroll_run($month))$this->payroll_redirect($back+['payroll_error'=>$this->save_answer($on,'closed','not_saved')]);
         [$adj,$error]=PayRules::adjustment(['kind'=>(string)wp_unslash($_POST['kind']??''),'amount'=>(string)wp_unslash($_POST['amount']??''),'reason'=>sanitize_text_field(wp_unslash((string)($_POST['reason']??'')))]);   // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PayRules::adjustment() checks the kind against its list and parses the amount, exactly as before
         if($error)$this->payroll_redirect($back+['payroll_error'=>$error]);
@@ -355,6 +386,7 @@ trait EWS_Payroll_Trait {
         },$on);
         if($error!=='')$this->payroll_redirect($back+['payroll_error'=>$error]);
         $this->audit('pay_adjustment_added','employee',$eid,$emp->name.' '.$month.': '.($adj['kind']==='bonus'?'bonus':'deduction').' — '.$adj['reason']);
+        $this->payroll_own_mark($own,$eid,$emp->name,$adj['kind'].' for '.$month.' added to');
         $this->payroll_redirect($back+['payroll_saved'=>'adjustment']);
     }
 
@@ -364,9 +396,11 @@ trait EWS_Payroll_Trait {
         $on=$this->services()->wholeSave()->connection();
         global $wpdb;$this->ensure_payroll_schema();$t=$this->payroll_tables();
         $stop=function(){$this->payroll_redirect(['payroll_error'=>'not_saved']);};   // the row could not be read: not "does not exist"
-        $r=$this->advance_reads(function()use($wpdb,$t){return $wpdb->get_row($wpdb->prepare("SELECT a.*,e.name FROM %i a LEFT JOIN %i e ON e.id=a.employee_id WHERE a.id=%d",$t['adjustments'],$this->employees,absint($_POST['adjustment_id']??0)));},$stop);
+        $r=$this->advance_reads(function()use($wpdb,$t){return $wpdb->get_row($wpdb->prepare("SELECT a.*,e.name,e.wp_user_id FROM %i a LEFT JOIN %i e ON e.id=a.employee_id WHERE a.id=%d",$t['adjustments'],$this->employees,absint($_POST['adjustment_id']??0)));},$stop);
         if(!$r)$this->payroll_redirect(['payroll_error'=>$this->save_answer($on,'not_found','not_saved')]);
         $back=['month'=>(string)$r->month,'employee'=>(int)$r->employee_id];
+        $own=$this->payroll_own((int)$r->wp_user_id);
+        if($own==='refused')$this->payroll_redirect($back+['payroll_error'=>$this->save_answer($on,'self','not_saved')]);
         if($this->payroll_run((string)$r->month))$this->payroll_redirect($back+['payroll_error'=>$this->save_answer($on,'closed','not_saved')]);
         $error=$this->payroll_adjust_locked((string)$r->month,function()use($wpdb,$t,$r){
             $this->services()->wholeSave()->about('employee',(int)$r->employee_id);
@@ -374,6 +408,7 @@ trait EWS_Payroll_Trait {
         },function()use($t,$r){return $this->payroll_row_gone($t['adjustments'],(int)$r->id);},$on);
         if($error!=='')$this->payroll_redirect($back+['payroll_error'=>$error]);
         $this->audit('pay_adjustment_removed','employee',(int)$r->employee_id,(string)$r->name.' '.$r->month.': '.$r->kind.' — '.$r->reason);
+        $this->payroll_own_mark($own,(int)$r->employee_id,(string)$r->name,$r->kind.' for '.$r->month.' removed from');
         $this->payroll_redirect($back+['payroll_saved'=>'adjustment_removed']);
     }
 
@@ -388,7 +423,8 @@ trait EWS_Payroll_Trait {
         if($month>=current_time('Y-m'))$this->payroll_redirect($back+['payroll_error'=>'not_ended']);
         // One lock for every month (3.31.116): a late advance instalment is due in each open month, so a close and a reopen of any
         // month never run at the same time. The locked part returns a code; redirecting inside it would skip the lock release.
-        $r=$this->ews_with_lock('payroll',function()use($month,$on){return $this->payroll_close_locked($month,$on);},['error'=>'busy'],20);
+        $seen=sanitize_text_field(wp_unslash($_POST['seen']??''));
+        $r=$this->ews_with_lock('payroll',function()use($month,$on,$seen){return $this->payroll_close_locked($month,$on,$seen);},['error'=>'busy'],20);
         if(isset($r['error']))$this->payroll_redirect($back+['payroll_error'=>$r['error']]);
         $rules=$this->payroll_rules();
         if($rules['employee_view']){
@@ -441,8 +477,12 @@ trait EWS_Payroll_Trait {
         return $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d FOR UPDATE",$table,(int)$id))===null && (string)$wpdb->last_error==='';
     }
 
-    /** Closes a month under the payroll lock. $on: WholeSave::connection() from before the lock. @return array{error:string}|array{run_id:int,people:list<array<string,mixed>>} */
-    private function payroll_close_locked($month,$on=null){
+    /**
+     * Closes a month under the payroll lock. $on: WholeSave::connection() from before the lock. $seen: payroll_seen() of the list somebody looked at (3.31.232): it
+     * is made again here, and nothing is closed while anybody on it, or a figure of theirs, was not on the page they looked at.
+     * @return array{error:string}|array{run_id:int,people:list<array<string,mixed>>}
+     */
+    private function payroll_close_locked($month,$on=null,$seen=''){
         global $wpdb;$t=$this->payroll_tables();$save=$this->services()->wholeSave();
         $stop=function($code)use($on){return ['error'=>$this->save_answer($on,$code)];};
         // Worked out before the transaction: it may create tables, which would end an open transaction on MySQL. A read that failed looks like
@@ -458,6 +498,8 @@ trait EWS_Payroll_Trait {
         $people=array_values(array_filter($people,function($x){return $x['pay']!==null;}));
         if(!$people)return $stop('nothing');
         foreach($people as $x)if($x['pay']['review'])return $stop('review');
+        $look=BeforeClosing::people($people);
+        if($look && !hash_equals($this->payroll_seen($month,$look),(string)$seen))return $stop((string)$seen===''?'unseen':'seen_changed');
         $total=round(array_sum(array_map(function($x){return (float)$x['pay']['net'];},$people)),2);
         // One transaction (3.31.90): the month is closed with every payslip, or not at all; also when the connection is lost on the way (3.31.231).
         $run_id=0;$uid=(int)get_current_user_id();$now=current_time('mysql');
@@ -478,7 +520,8 @@ trait EWS_Payroll_Trait {
             return $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d AND closed_by=%d AND closed_at=%s FOR UPDATE",$t['runs'],$run_id,$uid,$now));
         },$on);
         if($saved!==true)return ['error'=>(string)$saved];
-        $this->audit('payroll_closed','payroll',$run_id,$month.': '.count($people).' payslips');
+        $this->audit('payroll_closed','payroll',$run_id,$month.': '.count($people).' payslips'.($look?'; seen: '.BeforeClosing::counts($look):''));
+        foreach($look as $x)$this->audit('payroll_seen','employee',$x['id'],$x['name'].' '.$month.': '.implode(', ',BeforeClosing::reasons($x)));
         return ['run_id'=>$run_id,'people'=>$people];
     }
 
@@ -518,24 +561,24 @@ trait EWS_Payroll_Trait {
     private function payroll_reopen_locked($month,$on=null){
         global $wpdb;$t=$this->payroll_tables();$save=$this->services()->wholeSave();
         $reads=$this->services()->completeRead();
-        [$run,$carried]=$reads->run(function()use($month){
+        [$run,$carried,$join]=$reads->run(function()use($month){
             $run=$this->payroll_run($month);
-            if(!$run)return [null,null];
+            if(!$run)return [null,null,[]];
             // Its payslips are deleted: only when it can be worked out again. With a table of its records gone they are the only right figures left (3.31.231).
             $this->payroll_month($month,0,true);
-            return [$run,$this->payroll_carried($month)];
+            return [$run,$this->payroll_carried($month),$this->advance_rejoin_for((int)$run->id)];
         });
         if($reads->failed())return ['error'=>$this->payroll_unread($month,$reads)['error']==='gone'?'gone':'reopen_save'];
         if(!$run)return ['error'=>$this->save_answer($on,'not_closed','reopen_save')];
         if($carried['closed'])return ['error'=>$this->save_answer($on,'carried_closed','reopen_save'),'later'=>$carried['closed']];
-        $saved=$save->run(function()use($wpdb,$t,$save,$run,$carried,$month){
+        $saved=$save->run(function()use($wpdb,$t,$save,$run,$carried,$month,$join){
             $save->about('payroll',(int)$run->id);
             $n=$wpdb->delete($t['runs'],['id'=>(int)$run->id],['%d']);
             if($n===false)return 'reopen_save';
             if($n!==1)return 'not_closed';   // reopened by someone else meanwhile
             if($wpdb->delete($t['payslips'],['run_id'=>(int)$run->id],['%d'])===false)return 'reopen_save';
-            // Its advance instalments are due again (3.31.109), also when advances are switched off since.
-            if($this->advance_release_run((int)$run->id)===false)return 'reopen_save';
+            // Its advance instalments are due again (3.31.109), also when advances are switched off since; one taken in part is one again with its rest (3.31.232).
+            if(!$this->advance_release_run((int)$run->id,$join))return 'reopen_save';
             foreach($carried['remove'] as $a)if($wpdb->delete($t['adjustments'],['id'=>(int)$a->id],['%d'])===false)return 'reopen_save';
             return !$carried['notes'] || $this->cx_payroll_released($month)?true:'reopen_save';
         },function()use($t,$run){return $this->payroll_row_gone($t['runs'],(int)$run->id);},$on);
@@ -648,6 +691,8 @@ trait EWS_Payroll_Trait {
         $eid=absint($_POST['employee_id']??0);
         $emp=$eid?$this->people_employee($eid):null;
         if(!$emp)$this->payroll_redirect(['tab'=>'salaries','payroll_error'=>$this->save_answer($on,'employee','not_saved')]);
+        $own=$this->payroll_own((int)$emp->wp_user_id);
+        if($own==='refused')$this->payroll_redirect(['tab'=>'salaries','payroll_error'=>$this->save_answer($on,'self','not_saved')]);
         $post=wp_unslash($_POST);
         $post['note']=sanitize_text_field((string)($post['note']??''));
         $post['allowance_name']=array_map('sanitize_text_field',array_map('strval',(array)($post['allowance_name']??[])));
@@ -663,6 +708,7 @@ trait EWS_Payroll_Trait {
         if($saved===$save::FAILED)$this->payroll_redirect(['tab'=>'salaries','employee'=>$eid,'payroll_error'=>'not_saved']);
         // Never the amounts: the Audit Log is open to more people than payroll.
         $this->audit('pay_rate_saved','employee',$eid,$emp->name.': salary from '.$rate['effective_from']);
+        $this->payroll_own_mark($own,$eid,$emp->name,'salary from '.$rate['effective_from'].' entered for');
         $this->payroll_redirect(['tab'=>'salaries','payroll_saved'=>'rate']);
     }
 
@@ -673,14 +719,17 @@ trait EWS_Payroll_Trait {
         global $wpdb;$this->ensure_payroll_schema();
         $id=absint($_POST['rate_id']??0);
         $stop=function(){$this->payroll_redirect(['tab'=>'salaries','payroll_error'=>'not_saved']);};
-        $r=$this->advance_reads(function()use($wpdb,$id){return $id?$wpdb->get_row($wpdb->prepare("SELECT r.employee_id,r.effective_from,e.name FROM %i r LEFT JOIN %i e ON e.id=r.employee_id WHERE r.id=%d",$this->payroll_table(),$this->employees,$id)):null;},$stop);
+        $r=$this->advance_reads(function()use($wpdb,$id){return $id?$wpdb->get_row($wpdb->prepare("SELECT r.employee_id,r.effective_from,e.name,e.wp_user_id FROM %i r LEFT JOIN %i e ON e.id=r.employee_id WHERE r.id=%d",$this->payroll_table(),$this->employees,$id)):null;},$stop);
         if(!$r)$this->payroll_redirect(['tab'=>'salaries','payroll_error'=>$this->save_answer($on,'not_found','not_saved')]);
+        $own=$this->payroll_own((int)$r->wp_user_id);
+        if($own==='refused')$this->payroll_redirect(['tab'=>'salaries','payroll_error'=>$this->save_answer($on,'self','not_saved')]);
         $gone=$save->one(function()use($wpdb,$id,$save,$r){
             $save->about('employee',(int)$r->employee_id);
             return $wpdb->delete($this->payroll_table(),['id'=>$id],['%d']);
         },function()use($id){return $this->payroll_row_gone($this->payroll_table(),$id);},$on);
         if($gone===$save::FAILED)$this->payroll_redirect(['tab'=>'salaries','payroll_error'=>'not_saved']);
         $this->audit('pay_rate_deleted','employee',(int)$r->employee_id,(string)$r->name.': salary from '.$r->effective_from.' removed');
+        $this->payroll_own_mark($own,(int)$r->employee_id,(string)$r->name,'salary from '.$r->effective_from.' removed from');
         $this->payroll_redirect(['tab'=>'salaries','payroll_saved'=>'deleted']);
     }
 
@@ -708,25 +757,27 @@ trait EWS_Payroll_Trait {
             return [$run,$run?$this->payroll_payslips((int)$run->id):array_values(array_filter($this->payroll_month($month),function($x){return $x['pay']!==null;}))];
         });
         if($reads->failed())$this->payroll_redirect(['month'=>$month,'payroll_error'=>$this->payroll_unread($month,$reads)['error']]);
-        $headers=['Employee','Basic','Allowances','Monthly pay','Paid for','Overtime (h:mm)','Overtime pay','Absent days','Absence','Late (min)','Late','Early leave (min)','Early leave','Unpaid leave days','Unpaid leave','Attendance deductions','Bonuses','Other deductions','Net pay','Days to review'];
+        $headers=['Employee','Basic','Allowances','Monthly pay','Paid for','Overtime (h:mm)','Overtime pay','Absent days','Absence','Late (min)','Late','Early leave (min)','Early leave','Unpaid leave days','Unpaid leave','Attendance deductions','Bonuses','Other deductions','Net pay','Days to review','No attendance','Advance taken','Advance still open'];
         $rows=[];$days=[];
         foreach($people as $x){
             $p=$x['pay'];$name=(string)$x['employee']->name;
             $rows[]=[$name,$p['basic'],$p['allowances_total'],$p['monthly'],$p['prorated']?'From '.$p['prorated']['from'].(!empty($p['prorated']['left'])?' to '.$p['prorated']['to']:''):'Full month',PayCalculator::hm((int)$p['overtime']['minutes']),$p['overtime']['amount'],
                 count($p['absence']['days']),-$p['absence']['amount'],(int)$p['late']['minutes'],-$p['late']['amount'],(int)$p['early']['minutes'],-$p['early']['amount'],
-                count($p['leave']['days']),-$p['leave']['amount'],-$p['deductions'],$p['bonuses']['amount'],-$p['manual']['amount'],$p['net'],count($p['review'])];
+                count($p['leave']['days']),-$p['leave']['amount'],-$p['deductions'],$p['bonuses']['amount'],-$p['manual']['amount'],$p['net'],count($p['review']),-($p['no_attendance']['amount']??0),-($p['advance']['taken']??0),$p['advance']['left']??0];
             foreach($p['absence']['days'] as $d)$days[]=[$name,$d['date'],'Absent','',-$d['amount']];
             foreach($p['late']['days'] as $d)$days[]=[$name,$d['date'],'Late arrival (in '.$d['sign_in'].')',$d['minutes'],-$d['amount']];
             foreach($p['early']['days'] as $d)$days[]=[$name,$d['date'],'Early leave without approval (out '.$d['sign_out'].')',$d['minutes'],-$d['amount']];
             foreach($p['leave']['days'] as $d)$days[]=[$name,$d['date'],$d['type'].' ('.$d['paid'].'% paid)','',-$d['amount']];
             foreach($p['overtime']['days'] as $d)$days[]=[$name,$d['date'],'Overtime × '.$d['rate'].($d['off']?' (day off)':''),$d['minutes'],$d['amount']];
             foreach($p['review'] as $d)$days[]=[$name,$d['date'],'To review: '.$d['reason'],'',''];
+            if(!empty($p['no_attendance']))$days[]=[$name,$month,'No attendance this month','',-$p['no_attendance']['amount']];
             foreach($p['bonuses']['items'] as $a)$days[]=[$name,$month,'Bonus: '.$a['reason'],'',$a['amount']];
-            foreach($p['manual']['items'] as $a)$days[]=[$name,$month,'Deduction: '.$a['reason'],'',-$a['amount']];
+            foreach($p['manual']['items'] as $a)$days[]=[$name,$month,'Deduction: '.$a['reason'].(isset($a['of'])?' ('.PayRules::money((float)$a['amount']).' of '.PayRules::money((float)$a['of']).')':''),'',-$a['amount']];
+            foreach($p['advance']['open']??[] as $a)$days[]=[$name,$month,'Not covered by the pay, stays open: '.$a['reason'].', '.PayRules::money((float)$a['amount']),'',''];
         }
         $label=gmdate('F Y',strtotime($month.'-01'));
         $xlsx=$this->payroll_xlsx([
-            ['Payroll '.$label,$headers,$rows,[26,12,12,12,16,14,12,12,12,10,12,14,12,14,12,14,12,14,14,12]],
+            ['Payroll '.$label,$headers,$rows,[26,12,12,12,16,14,12,12,12,10,12,14,12,14,12,14,12,14,14,12,14,14,16]],
             ['Days',['Employee','Date','Item','Minutes','Amount'],$days,[26,12,44,10,12]],
         ]);
         $this->audit('payroll_exported','payroll',0,$month.' ('.count($people).' employees'.($run?', closed':'').')');

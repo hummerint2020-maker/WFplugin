@@ -62,6 +62,18 @@ final class Advances
         return null;
     }
 
+    /**
+     * An instalment paid back outside payroll (3.31.232, docs/tasks/net-below-zero.md §13) has this plus the number of its payment in taken_run_id: it is not open,
+     * so no payslip takes it, and it is not of a closed month, so reopening one does not give it back. Months are never numbered that high.
+     */
+    public const OUTSIDE = 2000000000;
+
+    /** Whether taken_run_id is a closed month's: the instalment is on a payslip. */
+    public static function byPayslip(int $taken): bool
+    {
+        return $taken > 0 && $taken <= self::OUTSIDE;
+    }
+
     /** The most one advance can be (the column holds 12 digits with 2 decimals). */
     public const MOST = 9999999.99;
 
@@ -109,7 +121,7 @@ final class Advances
      * The instalments are taken whole, in the order given (the oldest first), until the money ends; at most one is taken in part.
      * @param float $available the pay before the advance
      * @param list<array{reason:string,parts:list<array{id:int,amount:float}>,rest?:bool}> $lines one per line of the payslip
-     * @return array{due:float,taken:float,left:float,lines:list<array{reason:string,amount:float,ids:list<int>,rest:bool,part:array{id:int,taken:float,of:float}|null}>,open:list<array{id:int,reason:string,amount:float}>}
+     * @return array{due:float,taken:float,left:float,lines:list<array{reason:string,amount:float,ids:list<int>,rest:bool,part:array{id:int,taken:float,of:float}|null,of?:float}>,open:list<array{id:int,reason:string,amount:float}>}
      */
     public static function cover(float $available, array $lines): array
     {
@@ -135,7 +147,7 @@ final class Advances
                 if ($take < $of) $part = ['id' => (int) $p['id'], 'taken' => $take / 100, 'of' => $of / 100];
             }
             $taken += $sum;
-            if ($ids) $out[] = ['reason' => (string) $l['reason'], 'amount' => $sum / 100, 'ids' => $ids, 'rest' => !empty($l['rest']), 'part' => $part];
+            if ($ids) $out[] = ['reason' => (string) $l['reason'], 'amount' => $sum / 100, 'ids' => $ids, 'rest' => !empty($l['rest']), 'part' => $part] + ($left > 0 ? ['of' => ($sum + $left) / 100] : []);
             if ($left > 0) $open[] = ['id' => empty($l['rest']) ? (int) $l['parts'][0]['id'] : 0, 'reason' => (string) $l['reason'], 'amount' => $left / 100];
         }
         return ['due' => $due / 100, 'taken' => $taken / 100, 'left' => ($due - $taken) / 100, 'lines' => $out, 'open' => $open];
@@ -163,5 +175,34 @@ final class Advances
             $out[] = ['keep' => $g[0], 'amount' => $cents / 100, 'moved' => min(255, $moved), 'drop' => array_slice($g, 1)];
         }
         return $out;
+    }
+
+    /**
+     * Which instalments an amount paid back another way covers: first the ones a closed month should have taken, the oldest first; then from the last one back, so that
+     * next month's deduction stays as it is and the advance ends earlier.
+     * @param object[] $rows the open instalments of the advance: id, month, seq, amount
+     * @param list<string> $closed the closed months (Y-m)
+     * @return array{whole:list<int>,part:array{id:int,taken:float,of:float}|null}|null null: more than what is left
+     */
+    public static function repay(float $amount, array $rows, array $closed): ?array
+    {
+        usort($rows, static function ($a, $b) use ($closed) {
+            $x = in_array((string) $a->month, $closed, true);
+            $y = in_array((string) $b->month, $closed, true);
+            if ($x !== $y) return $x ? -1 : 1;
+            $order = [(string) $a->month, (int) $a->seq, (int) $a->id] <=> [(string) $b->month, (int) $b->seq, (int) $b->id];
+            return $x ? $order : -$order;
+        });
+        $money = (int) round($amount * 100);
+        $whole = [];
+        $part = null;
+        foreach ($rows as $r) {
+            if ($money <= 0) break;
+            $of = (int) round((float) $r->amount * 100);
+            if ($of <= $money) { $whole[] = (int) $r->id; $money -= $of; continue; }
+            $part = ['id' => (int) $r->id, 'taken' => $money / 100, 'of' => $of / 100];
+            $money = 0;
+        }
+        return $money > 0 ? null : ['whole' => $whole, 'part' => $part];
     }
 }

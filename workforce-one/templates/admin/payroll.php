@@ -22,12 +22,16 @@
  * @var array{closed_at:string,closed_by:string}|null $run  the month is closed (figures kept as they were)
  * @var bool $can_close    (month tab) the month has ended and is not closed
  * @var string $pdf_url    (one employee, closed month) payslip PDF ('' = none)
+ * @var list<array<string,mixed>> $look  (month tab) BeforeClosing::people(): who somebody must look at before the month is closed; on a closed one, who they were
+ * @var string $seen       (month tab) what the tick sends with the Close button ('' = nobody to look at)
+ * @var string $own        (one employee) '' | refused | admin: this is the pay of the person looking at it
  * @var string $default_from (salaries tab)
  * @var int $selected      (salaries tab) employee to preselect
  * @var int $grace         grace period in minutes (Schedule Configuration)
  */
 if (!defined('ABSPATH')) exit;
 
+use WorkforceOne\Payroll\BeforeClosing;
 use WorkforceOne\Payroll\PayCalculator;
 use WorkforceOne\Payroll\PayRules;
 
@@ -38,6 +42,7 @@ $day = static function ($d) { return gmdate('D j M', strtotime($d)); };
 $cur = (string) $rules['currency'];
 $month_label = gmdate('F Y', strtotime($month . '-01'));
 $tabs = ['month' => 'Monthly Payroll', 'salaries' => 'Salaries', 'rules' => 'Rules'];
+$signed = static function ($v) use ($money) { return (float) $v < 0 ? '−' . $money(-(float) $v) : $money($v); };
 $num = static function ($v) { return rtrim(rtrim(number_format((float) $v, 4, '.', ''), '0'), '.'); };
 // A salary advance instalment (3.31.109): from the request, not removed here; it can move to after the last one.
 $instalment_move = static function ($id) use ($instalment_months) {
@@ -80,7 +85,7 @@ $adjust_remove = static function ($id) {
     <?php if (!$p): ?>
         <p>No salary set. <a href="<?php echo esc_url(add_query_arg(['tab' => 'salaries', 'employee' => (int) $e->id], $page_url)); ?>">Set a salary</a></p>
     <?php else: ?>
-    <div class="ews-pay-hero"><span>Net pay · before tax and social insurance</span><strong><?php echo esc_html($cur . ' ' . $money($p['net'])); ?></strong>
+    <div class="ews-pay-hero"><span>Net pay · before tax and social insurance</span><strong><?php echo esc_html($cur . ' ' . $signed($p['net'])); ?></strong>
         <em><?php echo $run ? 'Final: the month is closed.' : 'Estimate from attendance until the month is closed.'; ?></em></div>
     <div class="ews-pay-stats">
         <div><b><?php echo (int) $p['stats']['worked_days']; ?>/<?php echo (int) $p['stats']['expected_days']; ?></b>Planned days worked</div>
@@ -99,7 +104,7 @@ $adjust_remove = static function ($id) {
         <?php if ($p['prorated']): ?><tr><td>Paid from <?php echo esc_html($day($p['prorated']['from'])); ?><?php if (!empty($p['prorated']['left'])): ?> to <?php echo esc_html($day($p['prorated']['to'])); ?> (last working day)<?php endif; ?> <span class="ews-pay-sub"><?php echo (int) $p['prorated']['days']; ?> days × <?php echo esc_html($money($p['prorated']['rate'] ?? round((float) $p['monthly'] / max(1, (int) ($p['divisor'] ?? $rules['day_divisor'])), 2))); ?></span></td><td class="num"><?php echo esc_html($money($p['earned'])); ?></td></tr><?php endif; ?>
         <tr><td>Overtime (approved and worked) <span class="ews-pay-sub"><?php echo esc_html(PayCalculator::hm((int) $p['overtime']['minutes'])); ?></span></td><td class="num plus"><?php echo esc_html($plus($p['overtime']['amount'])); ?></td></tr>
         <?php foreach ($p['overtime']['days'] as $d): ?><tr class="ews-pay-day"><td><?php echo esc_html($day($d['date']) . ' · ' . PayCalculator::hm((int) $d['minutes']) . ' × ' . $num($d['rate']) . ($d['off'] ? ' (day off)' : '')); ?></td><td class="num"><?php echo esc_html($plus($d['amount'])); ?></td></tr><?php endforeach; ?>
-        <?php foreach ($p['bonuses']['items'] as $a): ?><tr><td>Bonus <span class="ews-pay-sub"><?php echo esc_html($a['reason']); ?></span><?php if (!$run) $adjust_remove($a['id']); ?></td><td class="num plus"><?php echo esc_html($plus($a['amount'])); ?></td></tr><?php endforeach; ?>
+        <?php foreach ($p['bonuses']['items'] as $a): ?><tr><td>Bonus <span class="ews-pay-sub"><?php echo esc_html($a['reason']); ?></span><?php if (!$run && $own !== 'refused') $adjust_remove($a['id']); ?></td><td class="num plus"><?php echo esc_html($plus($a['amount'])); ?></td></tr><?php endforeach; ?>
     </tbody></table>
     <table class="widefat ews-pay-lines"><thead><tr><th colspan="2">Deductions</th></tr></thead><tbody>
         <tr><td>Absent <span class="ews-pay-sub"><?php echo count($p['absence']['days']); ?> day(s) × <?php echo esc_html($num($rules['absence_days'])); ?> day's pay</span></td><td class="num minus"><?php echo esc_html($minus($p['absence']['amount'])); ?></td></tr>
@@ -112,13 +117,21 @@ $adjust_remove = static function ($id) {
             <tr><td><?php echo esc_html($type); ?> <span class="ews-pay-sub"><?php echo (int) $t['days']; ?> day(s), <?php echo (int) $t['paid']; ?>% paid</span></td><td class="num minus"><?php echo esc_html($minus($t['amount'])); ?></td></tr>
             <tr class="ews-pay-day"><td colspan="2"><?php echo esc_html(implode(', ', array_map($day, $t['dates']))); ?></td></tr>
         <?php endforeach; ?>
-        <?php foreach ($p['manual']['items'] as $a): ?><tr><td>Deduction <span class="ews-pay-sub"><?php echo esc_html($a['reason']); ?></span><?php if (!$run) { if ((int) $a['id']) $adjust_remove($a['id']); elseif (!empty($a['instalment_id'])) $instalment_move((int) $a['instalment_id']); } ?></td><td class="num minus"><?php echo esc_html($minus($a['amount'])); ?></td></tr><?php endforeach; ?>
+        <?php foreach ($p['manual']['items'] as $a): ?><tr><td>Deduction <span class="ews-pay-sub"><?php echo esc_html($a['reason'] . (isset($a['of']) ? ' · ' . $money($a['amount']) . ' of ' . $money($a['of']) : '')); ?></span><?php if (!$run) { if ((int) $a['id']) { if ($own !== 'refused') $adjust_remove($a['id']); } elseif (!empty($a['instalment_id'])) $instalment_move((int) $a['instalment_id']); } ?></td><td class="num minus"><?php echo esc_html($minus($a['amount'])); ?></td></tr><?php endforeach; ?>
         <?php if ($p['cap'] !== null): ?><tr><td>Limited to <?php echo esc_html($num($rules['max_deduction_days'])); ?> day(s)' pay <span class="ews-pay-sub">deductions before the limit: <?php echo esc_html($money($p['deductions_before_cap'])); ?></span></td><td class="num"><?php echo esc_html('+' . $money(round($p['deductions_before_cap'] - $p['cap'], 2))); ?></td></tr><?php endif; ?>
+        <?php if (!empty($p['no_attendance'])): $x = (float) $p['no_attendance']['amount']; ?><tr data-no-attendance><td>No attendance this month <span class="ews-pay-sub">nobody saw them at work: the salary is zero</span></td><td class="num <?php echo $x < 0 ? '' : 'minus'; ?>"><?php echo esc_html($x < 0 ? '+' . $money(-$x) : $minus($x)); ?></td></tr><?php endif; ?>
     </tbody></table>
     </div>
+    <?php if (!empty($p['advance']['open'])): ?>
+    <div class="ews-pay-open" data-advance-open><strong>Stays open: <?php echo esc_html($money($p['advance']['left'])); ?>.</strong> The pay <?php echo $run ? 'did' : 'does'; ?> not cover the rest of the advance.
+        <?php foreach ($p['advance']['open'] as $a): ?><br><span class="ews-pay-sub"><?php echo esc_html($a['reason'] . ' · ' . $money($a['amount'])); ?></span><?php if (!$run && (int) $a['id']) $instalment_move((int) $a['id']); ?><?php endforeach; ?></div>
+    <?php endif; ?>
     <?php if ($pdf_url !== ''): ?><p><a class="button button-primary" href="<?php echo esc_url($pdf_url); ?>">Download payslip (PDF)</a></p><?php endif; ?>
-    <table class="widefat ews-pay-total"><tr><td>Net pay</td><td class="num"><?php echo esc_html($cur . ' ' . $money($p['net'])); ?></td></tr></table>
-    <?php if (!$run): ?>
+    <table class="widefat ews-pay-total"><tr><td>Net pay</td><td class="num"><?php echo esc_html($cur . ' ' . $signed($p['net'])); ?></td></tr></table>
+    <?php if (!$run && $own === 'refused'): ?>
+    <div class="ews-pay-open" data-own-pay><strong>This is your own pay.</strong> You cannot enter or remove your own salary, bonus or deduction. Ask an administrator, or somebody else who manages payroll.</div>
+    <?php elseif (!$run): ?>
+    <?php if ($own === 'admin'): ?><p class="description" data-own-pay>This is your own pay. The Audit Log will mark what you change here.</p><?php endif; ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="ews-pay-adjust">
         <input type="hidden" name="action" value="ews_payroll_adjust_save"><?php wp_nonce_field('ews_payroll_adjust_save'); ?>
         <input type="hidden" name="employee_id" value="<?php echo (int) $e->id; ?>"><input type="hidden" name="month" value="<?php echo esc_attr($month); ?>">
@@ -132,7 +145,7 @@ $adjust_remove = static function ($id) {
     <p class="description">A day's pay = <?php echo esc_html($rules['day_base'] === 'basic' ? 'basic' : '(basic + allowances)'); ?> ÷ <?php echo (int) $rules['day_divisor']; ?> = <?php echo esc_html($money($p['day_value'])); ?> · an hour = <?php echo esc_html($money($p['minute_value'] * 60)); ?> (working day of <?php echo esc_html(PayCalculator::hm((int) $p['day_minutes'])); ?>). Amounts are before income tax and social insurance.</p>
     <?php endif; ?>
 
-<?php elseif ($tab === 'month'): $total = 0.0; $paid = 0; ?>
+<?php elseif ($tab === 'month'): $total = 0.0; $below = 0.0; $paid = 0; $why = array_column($look, null, 'id'); ?>
     <form method="get" class="ews-pay-month"><input type="hidden" name="page" value="ews31-payroll">
         <label>Month <input type="month" name="month" value="<?php echo esc_attr($month); ?>"></label> <button class="button">Show</button>
         <a class="button button-primary" href="<?php echo esc_url($export_url); ?>">Export to Excel</a>
@@ -140,6 +153,17 @@ $adjust_remove = static function ($id) {
     <?php if ($can_close): ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="ews-pay-closeform" data-ews-confirm="Close <?php echo esc_attr($month_label); ?>? Its payslips will be kept as they are now<?php echo !empty($rules['employee_view']) ? ' and employees will be told they are ready' : ''; ?>.">
         <input type="hidden" name="action" value="ews_payroll_close"><?php wp_nonce_field('ews_payroll_close'); ?><input type="hidden" name="month" value="<?php echo esc_attr($month); ?>">
+        <?php if ($seen !== ''): $see = static function (string $title, array $list, callable $text) use ($month, $page_url) {
+            if (!$list) return;
+            echo '<dt>' . esc_html($title . ' (' . count($list) . ')') . '</dt>';
+            foreach ($list as $x) echo '<dd data-look="' . (int) $x['id'] . '"><a href="' . esc_url(add_query_arg(['month' => $month, 'employee' => (int) $x['id']], $page_url)) . '">' . esc_html($x['name']) . '</a><span>' . esc_html($text($x)) . '</span></dd>';
+        }; ?>
+        <div class="ews-pay-look" data-look-list><strong>Look at <?php echo count($look) === 1 ? 'this person' : 'these ' . count($look) . ' people'; ?> before closing <?php echo esc_html($month_label); ?></strong><dl>
+        <?php $see('Below zero', array_filter($look, static function ($x) { return $x['below']; }), static function ($x) use ($signed) { return 'the deductions are more than the pay · net ' . $signed($x['net']); });
+        $see('Advance not covered', array_filter($look, static function ($x) { return $x['advance'] !== null; }), static function ($x) use ($money) { return 'due ' . $money($x['advance']['due']) . ' · taken ' . $money($x['advance']['taken']) . ' · stays open ' . $money($x['advance']['left']); });
+        $see('No attendance all month', array_filter($look, static function ($x) { return $x['unpaid'] !== null; }), static function ($x) use ($money, $signed) { return ($x['unpaid'] > 0 ? 'salary not paid ' . $money($x['unpaid']) : 'the salary is zero') . ' · net ' . $signed($x['net']); }); ?>
+        </dl><label><input type="checkbox" name="seen" value="<?php echo esc_attr($seen); ?>" required> I have looked at them</label></div>
+        <?php endif; ?>
         <button class="button">Close <?php echo esc_html($month_label); ?></button> <span class="description">Keeps every payslip as it is now. Days to review must be fixed first.</span>
     </form>
     <?php elseif ($run): ?>
@@ -157,17 +181,17 @@ $adjust_remove = static function ($id) {
                 <td><a href="<?php echo esc_url($link); ?>"><strong><?php echo esc_html($e->name); ?></strong></a><?php if (isset($e->active) && !(int) $e->active): ?> <span class="ews-pay-sub" data-archived>Archived<?php echo !empty($e->last_working_day) ? ' · last working day ' . esc_html($day((string) $e->last_working_day)) : ''; ?></span><?php endif; ?></td>
                 <?php if (!$p): ?>
                     <td colspan="4" class="ews-pay-none">No salary set · <a href="<?php echo esc_url(add_query_arg(['tab' => 'salaries', 'employee' => (int) $e->id], $page_url)); ?>">Set salary</a></td><td></td>
-                <?php else: $total += $p['net']; $paid++; ?>
+                <?php else: $total += $p['net']; if ($p['net'] < 0) $below += $p['net']; $paid++; ?>
                     <td class="num"><?php echo esc_html($money($p['earned'])); ?><?php if ($p['prorated']): ?><br><span class="ews-pay-sub"><?php echo esc_html(!empty($p['prorated']['left']) ? 'to ' . $day($p['prorated']['to']) : 'from ' . $day($p['prorated']['from'])); ?></span><?php endif; ?></td>
                     <td class="num plus"><?php echo esc_html($plus($p['overtime']['amount'])); ?></td>
                     <td class="num minus"><?php echo esc_html($minus($p['total_deductions'] ?? $p['deductions'])); ?><?php if (!empty($p['bonuses']['amount'])): ?><br><span class="ews-pay-sub">bonus <?php echo esc_html($plus($p['bonuses']['amount'])); ?></span><?php endif; ?></td>
-                    <td class="num"><strong><?php echo esc_html($money($p['net'])); ?></strong></td>
-                    <td><?php if ($p['review']): ?><span class="ews-pay-flag"><?php echo count($p['review']); ?> to review</span><?php endif; ?></td>
+                    <td class="num"><strong<?php echo $p['net'] < 0 ? ' class="minus"' : ''; ?>><?php echo esc_html($signed($p['net'])); ?></strong></td>
+                    <td><?php if ($p['review']): ?><span class="ews-pay-flag"><?php echo count($p['review']); ?> to review</span><?php endif; ?><?php foreach (isset($why[(int) $e->id]) ? BeforeClosing::reasons($why[(int) $e->id]) : [] as $r): ?> <span class="ews-pay-flag<?php echo $r === 'below zero' ? ' is-below' : ''; ?>"><?php echo esc_html($r); ?></span><?php endforeach; ?></td>
                 <?php endif; ?>
             </tr>
         <?php endforeach; ?>
         </tbody>
-        <tfoot><tr><th>Total · <?php echo (int) $paid; ?> employees</th><th></th><th></th><th></th><th class="num"><?php echo esc_html($money($total)); ?></th><th></th></tr></tfoot>
+        <tfoot><tr><th>Total · <?php echo (int) $paid; ?> employees</th><th></th><th></th><th></th><th class="num"><?php echo esc_html($signed($total)); ?></th><th><?php if ($below < 0): ?>to pay <?php echo esc_html($money($total - $below)); ?> · below zero <?php echo esc_html($signed($below)); ?><?php endif; ?></th></tr></tfoot>
     </table>
 
 <?php elseif ($tab === 'salaries'): ?>
@@ -176,7 +200,7 @@ $adjust_remove = static function ($id) {
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="ews-pay-form">
         <input type="hidden" name="action" value="ews_payroll_rate_save"><?php wp_nonce_field('ews_payroll_rate_save'); ?>
         <p><label>Employee<br><select name="employee_id" required><option value="">Choose…</option>
-            <?php foreach ($salaries as $s): ?><option value="<?php echo (int) $s['employee']->id; ?>" <?php selected($selected, (int) $s['employee']->id); ?>><?php echo esc_html($s['employee']->name); ?></option><?php endforeach; ?>
+            <?php foreach ($salaries as $s): if ($s['own'] === 'refused') continue; ?><option value="<?php echo (int) $s['employee']->id; ?>" <?php selected($selected, (int) $s['employee']->id); ?>><?php echo esc_html($s['employee']->name); ?></option><?php endforeach; ?>
         </select></label>
         <label>Starts on<br><input type="date" name="effective_from" value="<?php echo esc_attr($default_from); ?>" required></label>
         <label>Basic salary<br><input type="number" name="basic" min="0" step="0.01" required></label></p>
@@ -185,6 +209,7 @@ $adjust_remove = static function ($id) {
             <p class="ews-pay-allowance"><input type="text" name="allowance_name[]" placeholder="Name"> <input type="number" name="allowance_amount[]" min="0" step="0.01" placeholder="Amount"></p>
         <?php endfor; ?>
         <p><label>Note (optional)<br><input type="text" name="note" maxlength="190" class="regular-text" placeholder="e.g. Annual raise"></label></p>
+        <?php foreach ($salaries as $s): if ($s['own'] === '') continue; ?><p class="description" data-own-pay><?php echo $s['own'] === 'admin' ? 'If you enter your own salary, the Audit Log will mark it.' : 'You are not in the list: you cannot enter your own salary. Ask an administrator, or somebody else who manages payroll.'; ?></p><?php break; endforeach; ?>
         <p><button class="button button-primary">Save salary</button></p>
     </form>
     <h2>Salaries</h2>
@@ -202,6 +227,7 @@ $adjust_remove = static function ($id) {
                 <?php if ($s['history']): ?><details><summary><?php echo count($s['history']); ?> <?php echo count($s['history']) === 1 ? 'entry' : 'entries'; ?></summary><ul>
                 <?php foreach ($s['history'] as $h): $allow = array_sum(array_map(static function ($a) { return (float) $a['amount']; }, $h['allowances'])); ?>
                     <li><?php echo esc_html($h['effective_from'] . ': ' . $money($h['basic']) . ' + ' . $money($allow) . ($h['note'] !== '' ? ' · ' . $h['note'] : '')); ?>
+                        <?php if ($s['own'] === 'refused') { echo '</li>'; continue; } ?>
                         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="ews-pay-inline" data-ews-confirm="Remove this salary entry? Months it covered will use the one before it.">
                             <input type="hidden" name="action" value="ews_payroll_rate_delete"><input type="hidden" name="rate_id" value="<?php echo (int) $h['id']; ?>"><?php wp_nonce_field('ews_payroll_rate_delete'); ?>
                             <button class="button-link-delete">Remove</button></form></li>

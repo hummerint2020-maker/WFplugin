@@ -70,6 +70,7 @@ final class PayslipPdf
         $p = $s['pay'];
         $cur = (string) $s['currency'];
         $money = static function ($v) { return PayRules::money((float) $v); };
+        $signed = static function ($v) use ($money) { return (float) $v < 0 ? '−' . $money(-(float) $v) : $money($v); };
         $day = static function ($date) { return gmdate('D j M', (int) strtotime((string) $date)); };
 
         // Employee and status.
@@ -82,7 +83,7 @@ final class PayslipPdf
         // Net pay.
         $d->rect(self::LEFT, $this->y, self::RIGHT - self::LEFT, 64, [0.937, 0.953, 1.0]);
         $d->text(self::LEFT + 16, $this->y + 22, 'Net pay · before income tax and social insurance', 9.5, 'left', self::MUTED);
-        $d->text(self::LEFT + 16, $this->y + 50, $cur . ' ' . $money($p['net']), 24, 'left', self::INK, true);
+        $d->text(self::LEFT + 16, $this->y + 50, $cur . ' ' . $signed($p['net']), 24, 'left', self::INK, true);
         $this->y += 82;
 
         // Figures.
@@ -132,17 +133,24 @@ final class PayslipPdf
             $this->row((string) $type, $t['days'] . ' day(s), ' . $t['paid'] . '% paid', '−' . $money($t['amount']), self::RED, $s);
             $this->detail(implode(', ', array_map($day, $t['dates'])), '', $s);
         }
-        foreach ($p['manual']['items'] ?? [] as $a) { $any = true; $this->row('Deduction', (string) $a['reason'], '−' . $money($a['amount']), self::RED, $s); }
+        foreach ($p['manual']['items'] ?? [] as $a) { $any = true; $this->row('Deduction', (string) $a['reason'] . (isset($a['of']) ? ' · ' . $money($a['amount']) . ' of ' . $money($a['of']) : ''), '−' . $money($a['amount']), self::RED, $s); }
         if ($p['cap'] !== null) $this->row('Limited to ' . $s['rules']['max_deduction_days'] . " day(s)' pay", 'attendance deductions before the limit: ' . $money($p['deductions_before_cap']), '+' . $money(round($p['deductions_before_cap'] - $p['cap'], 2)), self::GREEN, $s);
+        if (!empty($p['no_attendance'])) {
+            $any = true;
+            $x = (float) $p['no_attendance']['amount'];
+            $this->row('No attendance this month', 'the salary is zero', ($x < 0 ? '+' : '−') . $money(abs($x)), $x < 0 ? self::GREEN : self::RED, $s);
+        }
         if (!$any) $this->row('None this month', '', '—', self::MUTED, $s);
         $this->y += 12;
+
+        if (!empty($p['advance']['open'])) $this->detail($money($p['advance']['left']) . ' of the salary advance was not covered. It stayed open when the month was closed.', '', $s);
 
         // Net pay again, and how a day is valued.
         $this->room(80, $s);
         $d->line(self::LEFT, $this->y, self::RIGHT, $this->y, self::INK, 1.2);
         $this->y += 22;
         $d->text(self::LEFT, $this->y, 'Net pay', 14, 'left', self::INK, true);
-        $d->text(self::RIGHT, $this->y, $cur . ' ' . $money($p['net']), 14, 'right', self::INK, true);
+        $d->text(self::RIGHT, $this->y, $cur . ' ' . $signed($p['net']), 14, 'right', self::INK, true);
         $this->y += 28;
         $base = ($s['rules']['day_base'] ?? 'gross') === 'basic' ? 'basic' : '(basic + allowances)';
         $d->text(self::LEFT, $this->y, "A day's pay = " . $base . ' ÷ ' . (int) ($s['rules']['day_divisor'] ?? 30) . ' = ' . $money($p['day_value']) . '. Amounts are before income tax and social insurance.', 8.5, 'left', self::MUTED);

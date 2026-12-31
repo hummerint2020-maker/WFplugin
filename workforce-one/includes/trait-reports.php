@@ -392,7 +392,8 @@ trait EWS_Reports_Trait {
                 $rows[]=$m+['ot_approved'=>$ot['approved'],'ot_actual'=>$ot['actual'],'ot_extra'=>$ot['extra'],'rule'=>$type?$type['attendance_rule']:null,'employee_id'=>$eid,'employee'=>$emp->name,'domain'=>$emp->domain_name,'date'=>$d,'planned'=>$planned!==''?$planned:'Not Set',
                     'bucket'=>$type && $type['attendance_rule']==='business_trip' && $m['result']===$planned?'Business Trip':$m['result'],
                     'holiday'=>$holidays[$d]??'','sign_in'=>$in?date_i18n('H:i',strtotime($in->event_at)):'','sign_out'=>$out?date_i18n('H:i',strtotime($out->event_at)):'',
-                    'other_branch'=>$in&&($in->branch_flag??'')===\WorkforceOne\Attendance\BranchRules::OTHER];
+                    'other_branch'=>$in&&($in->branch_flag??'')===\WorkforceOne\Attendance\BranchRules::OTHER]
+                    +($type && !$type['requires_sign_in'] && !in_array($type['attendance_rule'],['leave','business_trip'],true)?['no_sign_in'=>true]:[]);   // 3.31.232: planned, and nobody asked them to sign in (Payroll\NoAttendance)
             }
         }
         return $rows;

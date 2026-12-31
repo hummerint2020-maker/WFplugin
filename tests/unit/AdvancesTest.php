@@ -94,7 +94,7 @@ final class AdvancesTest extends TestCase
     {
         $lines = [self::line('first', [5 => 2500.0]), self::line('the rest', [6 => 2500.0, 7 => 2500.0, 8 => 2500.0], true)];
         $c = A::cover(967.75, $lines);
-        $this->assertEquals([['reason' => 'first', 'amount' => 967.75, 'ids' => [5], 'rest' => false, 'part' => ['id' => 5, 'taken' => 967.75, 'of' => 2500.0]]], $c['lines']);
+        $this->assertEquals([['reason' => 'first', 'amount' => 967.75, 'ids' => [5], 'rest' => false, 'part' => ['id' => 5, 'taken' => 967.75, 'of' => 2500.0], 'of' => 2500.0]], $c['lines']);
         $this->assertEquals([['id' => 5, 'reason' => 'first', 'amount' => 1532.25], ['id' => 0, 'reason' => 'the rest', 'amount' => 7500.0]], $c['open']);
         $c = A::cover(6000.0, $lines);
         $this->assertSame([6, 7], $c['lines'][1]['ids'], 'one that got nothing is not on the payslip');
@@ -119,5 +119,26 @@ final class AdvancesTest extends TestCase
         $this->assertSame([], A::rejoin([self::row(5, 967.75, 7), self::row(20, 1532.25, 0, '2027-04')], 7), 'the rest was moved');
         $this->assertSame([], A::rejoin([self::row(5, 100.0, 7), self::row(6, 100.0, 0, '2026-11', 1, 0, 10)], 7), 'another advance');
         $this->assertSame([], A::rejoin([self::row(5, 1.0, 0), self::row(6, 2.0, 0)], 7), 'nothing of this month');
+    }
+
+    /** 3.31.232 §13.2: what was missed first, then from the end. */
+    public function test_which_instalments_a_payment_covers(): void
+    {
+        $rows = [self::row(11, 750, 0, '2026-12', 2), self::row(10, 750, 0, '2026-11', 1), self::row(13, 750, 0, '2027-02', 4), self::row(12, 750, 0, '2027-01', 3)];
+        $closed = ['2026-11'];
+        $this->assertEquals(['whole' => [10], 'part' => ['id' => 13, 'taken' => 250.0, 'of' => 750.0]], A::repay(1000.0, $rows, $closed));
+        $this->assertEquals(['whole' => [10, 13, 12, 11], 'part' => null], A::repay(3000.0, $rows, $closed), 'all of it');
+        $this->assertNull(A::repay(3000.01, $rows, $closed), 'more than is left');
+        $this->assertEquals(['whole' => [], 'part' => ['id' => 10, 'taken' => 0.01, 'of' => 750.0]], A::repay(0.01, $rows, $closed));
+        $this->assertEquals(['whole' => [13], 'part' => null], A::repay(750.0, $rows, []), 'nothing missed: from the end');
+        $two = [self::row(10, 300, 0, '2026-10', 1), self::row(11, 750, 0, '2026-11', 2)];
+        $this->assertSame([10, 11], A::repay(1050.0, $two, ['2026-10', '2026-11'])['whole'], 'the oldest first');
+    }
+
+    public function test_a_payment_is_not_a_payslip(): void
+    {
+        $this->assertSame([false, true, true, false], array_map([A::class, 'byPayslip'], [0, 1, 4999, A::OUTSIDE + 1]));
+        $this->assertSame([], A::rejoin([self::row(5, 967.75, 7), self::row(20, 1532.25, A::OUTSIDE + 3)], 7), 'reopening the month leaves what was paid back');
+        $this->assertCount(1, A::rejoin([self::row(5, 967.75, 0), self::row(20, 1532.25, A::OUTSIDE + 3)], A::OUTSIDE + 3), 'undoing it joins them');
     }
 }

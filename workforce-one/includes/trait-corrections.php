@@ -579,12 +579,17 @@ trait EWS_Corrections_Trait {
         return $reads->failed()?false:$net;
     }
 
+    /**
+     * The pay before the advance (3.31.232): the advance takes what is left of the pay, so the net would hide a difference. "No attendance all month" only when the
+     * payslip was closed with that rule: otherwise the whole salary it did not know about would be carried.
+     */
     private function cx_payroll_net_read($employee_id,$month){
         global $wpdb;
         if($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s",$wpdb->prefix.'ews_payroll_runs'))!==$wpdb->prefix.'ews_payroll_runs')return null;
         if(!$this->payroll_run($month))return null;
-        foreach($this->payroll_month($month,(int)$employee_id,true) as $x){
-            if((int)$x['employee']->id===(int)$employee_id && $x['pay']!==null)return (float)$x['pay']['net'];
+        $slip=$this->payroll_payslip($month,(int)$employee_id);
+        foreach($this->payroll_month($month,(int)$employee_id,true,$slip && array_key_exists('no_attendance',$slip[0]['pay'])) as $x){
+            if((int)$x['employee']->id===(int)$employee_id && $x['pay']!==null)return (float)$x['pay']['before_advance'];
         }
         return null;
     }

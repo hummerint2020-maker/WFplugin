@@ -225,7 +225,7 @@ final class PayrollTest extends TestCase
         $this->assertSame([967.75, 967.75, 0.0], [$p['earned'], $p['before_advance'], $p['net']]);
         $this->assertEquals(['due' => 10000.0, 'taken' => 967.75, 'left' => 9032.25], array_diff_key($p['advance'], ['open' => 1]));
         $this->assertCount(1, $p['manual']['items'], 'one that got nothing is not on the payslip');
-        $this->assertEquals(['id' => 0, 'reason' => 'first', 'amount' => 967.75, 'instalment_id' => 1, 'part' => ['id' => 1, 'taken' => 967.75, 'of' => 2500.0]], $p['manual']['items'][0]);
+        $this->assertEquals(['id' => 0, 'reason' => 'first', 'amount' => 967.75, 'instalment_id' => 1, 'part' => ['id' => 1, 'taken' => 967.75, 'of' => 2500.0], 'of' => 2500.0], $p['manual']['items'][0]);
         $this->assertAddsUp($p);
     }
 
