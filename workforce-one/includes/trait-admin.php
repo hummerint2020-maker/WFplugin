@@ -83,6 +83,7 @@ trait EWS_Admin_Trait {
             wp_enqueue_style('workforce-one-admin-corrections', $this->plugin_url('assets/css/admin-corrections.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-corrections', 'rtl', 'replace');
         }
+        if(substr((string)$hook_suffix,-strlen('ews31-advances'))==='ews31-advances')wp_enqueue_script('workforce-one-admin-organization', $this->plugin_url('assets/js/admin-organization.js'), [], EWS_ASSET_VERSION, true);   // 3.31.233: a payment is recorded or undone after a question
         if(substr((string)$hook_suffix,-strlen('ews31-payroll'))==='ews31-payroll'){
             wp_enqueue_style('workforce-one-admin-payroll', $this->plugin_url('assets/css/admin-payroll.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-payroll', 'rtl', 'replace');

@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.31.233
+### The net is never below zero without somebody having seen it (#122; #126 R7 and R23; owner, 2026-12-31; docs/tasks/net-below-zero.md)
+Always on.
+- **An advance comes last.** Its instalments take what is left of the pay after everything else, never more. One that the pay covers in part is split: the part is taken, the rest stays open and
+  comes off the next pay first. The payslip, My Pay, the PDF and Excel say how much was taken and how much stays open. Until now every instalment counted as taken, also from a net of −9,032.25.
+- **Before a month is closed**, the people to look at are listed above the button: a net below zero, an advance that was not covered, no attendance all month. "I have looked at them" is asked for,
+  and if the list or a figure on it changed meanwhile, nothing is closed and the page asks again. The Audit Log says who was on it, without amounts.
+- **No attendance all month: the salary of the month is zero.** Only when at least one working day was missed and there was no Sign In or Sign Out, no paid leave (in part too) and no
+  mission or training; a holiday or a planned rest day (a type without Sign In) counts neither way. Not where absence deducts 0 days, and not before the last paid day has passed. Bonuses, deductions entered by hand and a carried difference still count.
+  It applies to every month that is not closed.
+- **Absence, lateness and unpaid leave take the salary at most.** Where an absent day deducts two days, somebody who came one day could owe the company thousands. The payslip shows what was "Not deducted".
+- **Your own pay:** nobody enters or removes their own salary, bonus or deduction. An administrator can, and the Audit Log marks it (`pay_own_change`).
+- **Paid back another way** (Advances): cash or a transfer of any open advance, of somebody who left too. It covers first what a closed month did not take, then the last instalments. The employee
+  is told. An administrator can undo it; the line stays, crossed out.
+- **Reopening a month** gives back exactly what it took, and joins a split instalment again.
+- **A correction of a closed month** carries the whole difference, also when the advance would hide it, and a month closed before this version is compared without the new rule.
+- The database update makes one new table (`ews_advance_repayments`).
+
 ## 3.31.232
 ### Nobody changes their own attendance or records their own leave (#119; R91, R65, R49; docs/tasks/own-records.md)
 Always on.

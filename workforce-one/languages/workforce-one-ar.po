@@ -6895,8 +6895,8 @@ msgstr[5] "تُخصم الأقساط من راتبك بدءًا من %1$s، لم
 msgid "A salary advance"
 msgstr "سلفة راتب"
 
-msgid "This employee still owes %s of a salary advance. The rest is taken off their last pay."
-msgstr "ما زال على هذا الموظف %s من سلفة راتب. يُخصم المتبقي من آخر راتب له."
+msgid "This employee still owes %s of a salary advance. The rest is taken off their last pay, as far as it covers it."
+msgstr "ما زال على هذا الموظف %s من سلفة راتب. يُخصم المتبقي من آخر راتب له، بقدر ما يغطيه الراتب."
 
 msgid "The advance was decided."
 msgstr "تم البت في السلفة."
@@ -7015,8 +7015,8 @@ msgstr "قسط سلفة (%1$d من %2$d)، مستحق في %3$s"
 msgid "That instalment was already taken in a closed month."
 msgstr "تم خصم هذا القسط بالفعل في شهر مغلق."
 
-msgid "You cannot pay or move your own advance. Someone else must."
-msgstr "لا يمكنك صرف سلفتك أو نقل أقساطها بنفسك. يجب أن يقوم بذلك شخص آخر."
+msgid "You cannot pay, move or record your own advance. Someone else must."
+msgstr "لا يمكنك صرف سلفتك أو نقل أقساطها أو تسجيل سدادها بنفسك. يجب أن يقوم بذلك شخص آخر."
 
 msgid "This employee has left, so the advance cannot be paid."
 msgstr "هذا الموظف غادر الشركة، لذلك لا يمكن صرف السلفة."
@@ -17385,6 +17385,92 @@ msgstr "بعض سجلات هذا الموقع مفقودة."
 #. translators: 1: date and time, 2: names of database tables
 msgid "These tables were not in the database on %1$s and were made again, empty: %2$s. Restore them from a backup before you close a payroll month."
 msgstr "هذه الجداول لم تكن موجودة في قاعدة البيانات بتاريخ %1$s، وأُنشئت من جديد فارغة: %2$s. استعِدها من نسخة احتياطية قبل إغلاق أي شهر رواتب."
+
+#. translators: %s: amount
+msgid "%s paid back another way"
+msgstr "سُدِّد %s بطريقة أخرى"
+
+msgid "Recorded. It will not come off the pay."
+msgstr "تم التسجيل. لن يُخصم هذا المبلغ من الراتب."
+
+msgid "Undone. The amount is owed again."
+msgstr "تم التراجع. عاد المبلغ مستحقًا."
+
+msgid "That instalment was already paid back."
+msgstr "سُدِّد هذا القسط من قبل."
+
+msgid "What is left changed since you opened the page. Nothing was recorded; look at it again."
+msgstr "تغيّر المبلغ المتبقي منذ فتحت الصفحة. لم يُسجَّل شيء؛ راجعه مرة أخرى."
+
+msgid "That is more than is left."
+msgstr "هذا أكثر من المبلغ المتبقي."
+
+msgid "Enter an amount of at least 0.01."
+msgstr "أدخل مبلغًا لا يقل عن 0.01."
+
+msgid "Pick a day from the day the advance was paid until today."
+msgstr "اختر يومًا من يوم صرف السلفة وحتى اليوم."
+
+msgid "A payment towards your salary advance was recorded"
+msgstr "سُجِّلت دفعة من سداد سلفتك"
+
+msgid "My requests shows what is left."
+msgstr "تعرض صفحة طلباتي المبلغ المتبقي."
+
+msgid "A payment towards your salary advance was taken back"
+msgstr "أُلغيت دفعة من سداد سلفتك"
+
+msgid "It had been recorded by mistake. My requests shows what is left."
+msgstr "كانت قد سُجِّلت بالخطأ. تعرض صفحة طلباتي المبلغ المتبقي."
+
+msgid "No payslip will take what is left. Record it here when it is paid back."
+msgstr "لن يُخصم المتبقي من أي قسيمة راتب. سجّله هنا عند سداده."
+
+#. translators: %s: amount
+msgid "%s taken in part"
+msgstr "خُصم %s من قسط لم يكتمل"
+
+msgid "the rest of one"
+msgstr "باقي قسط"
+
+msgid "Paid back another way"
+msgstr "سداد بطريقة أخرى"
+
+msgid "Record this payment? It is taken off what is left and does not come off the pay."
+msgstr "هل تريد تسجيل هذه الدفعة؟ تُطرح من المتبقي ولا تُخصم من الراتب."
+
+msgid "Undo this payment? The amount is owed again."
+msgstr "هل تريد التراجع عن هذه الدفعة؟ يعود المبلغ مستحقًا."
+
+msgid "Recorded by"
+msgstr "سجّلها"
+
+#. translators: 1: name, 2: date
+msgid "Undone by %1$s, %2$s"
+msgstr "تراجع عنها %1$s، %2$s"
+
+msgid "No attendance this month"
+msgstr "لا حضور هذا الشهر"
+
+msgid "The salary for this month is zero"
+msgstr "راتب هذا الشهر صفر"
+
+#. translators: %s: amount
+msgid "%s of your salary advance was not covered by this pay. It stayed open when the month was closed."
+msgstr "لم يغطِّ هذا الراتب %s من سلفتك. بقي المبلغ مستحقًا عند إغلاق الشهر."
+
+#. translators: %s: amount
+msgid "%s of your salary advance is not covered by this pay so far. It would stay open."
+msgstr "لا يغطي هذا الراتب حتى الآن %s من سلفتك. سيبقى المبلغ مستحقًا."
+
+msgid "Your own advance: someone else records it."
+msgstr "سلفتك أنت: يسجّلها شخص آخر."
+
+msgid "Not deducted"
+msgstr "لم يُخصم"
+
+msgid "Absence, lateness and unpaid leave take the salary at most"
+msgstr "لا يتجاوز خصم الغياب والتأخير والإجازة غير المدفوعة قيمة الراتب"
 
 msgid "You cannot change your own attendance, or give yourself an automatic rule. Someone else who manages attendance has to do it."
 msgstr "لا يمكنك تغيير حضورك بنفسك أو إضافة قاعدة حضور تلقائي لنفسك. يجب أن يقوم بذلك شخص آخر مسؤول عن الحضور."

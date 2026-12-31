@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الصافي تحت الصفر</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f0f0f1;color:#1d2327;font:16px/1.75 "IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+.in{max-width:1140px;margin:auto;padding:0 16px}
+header{background:#2b2482;color:#fff;padding:30px 0 26px}
+h1{font-size:30px;line-height:1.3;margin:0 0 6px}header p{margin:0;max-width:70ch}
+section{padding:26px 0 6px}section>.in>h2{font-size:21px;margin:0 0 4px}section>.in>p{margin:0 0 12px;max-width:75ch}
+.wp{direction:ltr;text-align:left;background:#fff;border:1px solid #c3c4c7;border-radius:8px;padding:16px;font:13px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:auto}
+.wp h3{font-size:17px;margin:0 0 10px}.wp a{color:#2271b1;text-decoration:none}
+.wp table{border-collapse:collapse;width:100%;border:1px solid #c3c4c7}.wp th,.wp td{padding:9px 10px;text-align:left;vertical-align:top}.wp thead th{border-bottom:1px solid #c3c4c7}.wp tfoot th{border-top:1px solid #c3c4c7}
+.wp tbody tr:nth-child(odd){background:#f6f7f7}.wp .button{border:1px solid #2271b1;color:#2271b1;background:#f6f7f7;border-radius:3px;min-height:32px;padding:0 12px;font:inherit;cursor:pointer}
+.wp .button.p{background:#2271b1;color:#fff}.wp .lnk{border:0;background:none;color:#2271b1;font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+.look{border:1px solid #f0c36d;border-left:4px solid #dba617;background:#fffbf0;border-radius:6px;padding:14px 16px;margin:0 0 14px;max-width:1100px}
+.look h4{margin:0 0 8px;font-size:15px}.look dl{margin:0}.look dt{font-weight:700;margin-top:10px}.look dd{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;border-top:1px solid #f3e3bd;padding-top:4px}
+.look label{display:flex;gap:8px;align-items:center;margin:14px 0 10px;font-weight:600}.look input{width:18px;height:18px}
+.err{display:none;border:1px solid #c3c4c7;border-left:4px solid #d63638;background:#fff;padding:9px 12px;margin:0 0 12px;max-width:1100px}.err.on{display:block}.err.ok{border-left-color:#00a32a}
+.flag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;background:#fff7ed;color:#9a3412}.flag.bad{background:#fef3f2;color:#b42318}
+.open{background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:9px 12px;margin-top:10px;max-width:1100px}
+.ph{display:flex;flex-wrap:wrap;gap:22px}
+.phone{width:min(360px,100%);background:#f3f4fa;border-radius:26px;border:8px solid #1b1b2e;padding:14px 12px 18px;font-size:14px;line-height:1.6}
+.hero{background:#2b2482;color:#fff;border-radius:18px;padding:16px 18px}.hero small{opacity:.8}.hero b{display:block;font-size:31px;line-height:1.3}.hero i{font-style:normal;background:rgba(77,187,134,.25);color:#9be3c0;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600}
+.card{background:#fff;border-radius:18px;margin-top:11px;overflow:hidden}.card h4{margin:0;padding:12px 15px 6px;font-size:15px}.ln{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ececf4;padding:9px 15px}.ln small{display:block;color:#666a80}.ln b{white-space:nowrap;direction:ltr}.m{color:#a51d3e}
+.note{background:#fff4d6;color:#6b4300;border-radius:14px;padding:10px 14px;margin-top:11px}
+footer{padding:22px 0 40px;color:#50575e;font-size:14px}
+/* wp-admin → Payroll (templates/admin/payroll.php). RTL: admin-payroll-rtl.css (npx rtlcss@4). */
+.ews-payroll .num{text-align:right;white-space:nowrap}
+.ews-payroll .plus{color:#067647}
+.ews-payroll .minus{color:#b42318}
+.ews-payroll .ews-pay-sub{color:#646970;font-size:12px}
+.ews-payroll .ews-pay-none{color:#646970}
+.ews-payroll .ews-pay-flag{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:600}
+.ews-payroll .ews-pay-table{max-width:1100px;margin-top:10px}
+.ews-payroll .ews-pay-month{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px}
+.ews-payroll .ews-pay-hero{display:flex;flex-direction:column;gap:2px;max-width:1100px;padding:16px 18px;margin:10px 0 12px;border:1px solid #e0e7ff;border-radius:12px;background:#f5f7ff}
+.ews-payroll .ews-pay-hero span,.ews-payroll .ews-pay-hero em{color:#646970;font-size:12px}
+.ews-payroll .ews-pay-hero strong{font-size:26px;line-height:1.3;color:#1d2327}
+.ews-payroll .ews-pay-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:1100px;margin-bottom:12px}
+.ews-payroll .ews-pay-stats div{background:#fff;border:1px solid #dcdcde;border-radius:10px;padding:10px;text-align:center;color:#646970;font-size:12px}
+.ews-payroll .ews-pay-stats b{display:block;font-size:18px;color:#1d2327}
+.ews-payroll .ews-pay-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:1100px;align-items:start}
+.ews-payroll .ews-pay-lines tr.ews-pay-day td{padding-top:2px;padding-bottom:2px;padding-left:24px;color:#646970;font-size:12px;background:#fafafa}
+.ews-payroll .ews-pay-total{max-width:1100px;margin-top:12px}
+.ews-payroll .ews-pay-total td{font-size:16px;font-weight:700}
+.ews-payroll .ews-pay-review{max-width:1076px}
+.ews-payroll .ews-pay-form label{display:inline-block;margin-right:12px;vertical-align:top}
+.ews-payroll .ews-pay-allowance{margin:4px 0}
+.ews-payroll .ews-pay-inline{display:inline;margin-left:8px}
+.ews-payroll .ews-pay-closed{max-width:1076px;margin:12px 0;padding:10px 12px;border:1px solid #abefc6;border-left-width:4px;border-radius:6px;background:#ecfdf3;color:#05603a}
+.ews-payroll .ews-pay-closeform{margin:8px 0}
+.ews-payroll .ews-pay-adjust{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1100px;margin:12px 0;padding:12px;border:1px dashed #c3c4c7;border-radius:8px;background:#fff}
+@media (max-width:782px){
+.ews-payroll .ews-pay-cols{grid-template-columns:1fr}
+.ews-payroll .ews-pay-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ews-payroll .ews-pay-table{display:block;overflow-x:auto}
+}
+
+</style>
+<header><div class="in"><h1>قفل الشهر من غير مفاجآت</h1><p>السلفة بتاخد اللي المرتب يغطيه بس، واللي صافيه تحت الصفر أو صفر لازم حد يشوفه قبل القفل. الأسماء والأرقام أمثلة.</p></div></header>
+
+<section><div class="in"><h2>1. قبل قفل الشهر</h2><p>القايمة بتظهر فوق زرار القفل، ولو مفيش حد عليها الصفحة تفضل زي النهارده. جرّب تدوس Close من غير علامة.</p>
+<div class="wp ews-payroll"><h3>Payroll · November 2026</h3>
+<div class="err" id="err"></div>
+<div class="look" id="look"><h4>Look at these 4 people before closing November 2026</h4><dl>
+<dt>Below zero (1)</dt><dd><a href="#">Karim Adel</a><span>deductions are more than the pay · net <b class="minus">−500.00</b></span></dd>
+<dt>Advance not covered (2)</dt><dd><a href="#omar">Omar Hassan</a><span>due 10,000.00 · taken 1,000.00 · <b>stays open 9,000.00</b></span></dd><dd><a href="#">Hany Fouad</a><span>due 2,000.00 · taken 1,800.00 · <b>stays open 200.00</b></span></dd>
+<dt>No attendance all month (1)</dt><dd><a href="#">Sara Nabil</a><span>salary not paid 2,400.00 · net <b>0.00</b></span></dd></dl>
+<label><input type="checkbox" id="seen"> I have looked at them</label></div>
+<p><button class="button" id="close">Close November 2026</button> <span class="ews-pay-sub">Keeps every payslip as it is now.</span></p>
+<table class="ews-pay-table"><thead><tr><th>Employee</th><th class="num">Monthly pay</th><th class="num">Overtime</th><th class="num">Deductions</th><th class="num">Net pay (EGP)</th><th>Check</th></tr></thead><tbody>
+<tr><td><a href="#"><b>Hany Fouad</b></a></td><td class="num">6,000.00</td><td class="num">—</td><td class="num minus">−6,000.00</td><td class="num"><b>0.00</b></td><td><span class="flag">advance not covered</span></td></tr>
+<tr><td><a href="#"><b>Karim Adel</b></a></td><td class="num">8,000.00</td><td class="num">—</td><td class="num minus">−8,500.00</td><td class="num"><b class="minus">−500.00</b></td><td><span class="flag bad">below zero</span></td></tr>
+<tr><td><a href="#"><b>Nour Samir</b></a></td><td class="num">12,000.00</td><td class="num">—</td><td class="num minus">−400.00</td><td class="num"><b>11,600.00</b></td><td></td></tr>
+<tr><td><a href="#omar"><b>Omar Hassan</b></a> <span class="ews-pay-sub">Archived · last working day Thu 5 Nov</span></td><td class="num">1,000.00</td><td class="num">—</td><td class="num minus">−1,000.00</td><td class="num"><b>0.00</b></td><td><span class="flag">advance not covered</span></td></tr>
+<tr><td><a href="#"><b>Sara Nabil</b></a></td><td class="num">9,000.00</td><td class="num">—</td><td class="num minus">−9,000.00</td><td class="num"><b>0.00</b></td><td><span class="flag">no attendance</span></td></tr>
+<tr><td><a href="#"><b>Youssef Magdy</b></a></td><td class="num">8,500.00</td><td class="num plus">+400.00</td><td class="num">—</td><td class="num"><b>8,900.00</b></td><td></td></tr>
+</tbody><tfoot><tr><th>Total · 6 employees</th><th></th><th></th><th></th><th class="num">20,000.00</th><th>to pay 20,500.00 · below zero −500.00</th></tr></tfoot></table></div></div></section>
+
+<section id="omar"><div class="in"><h2>2. موظف خرج وعليه سلفة</h2><p>مرتبه 6,000 ومشي يوم 5، وعليه 10,000. النهارده صافيه بيطلع سالب 9,000 والسلفة تتسجل مدفوعة كلها. بعد التعديل صافيه صفر، والـ9,000 تفضل مفتوحة باسمه.</p>
+<div class="wp ews-payroll"><h3>Omar Hassan · November 2026</h3>
+<div class="ews-pay-hero"><span>Net pay · before tax and social insurance</span><strong>EGP 0.00</strong></div>
+<div class="ews-pay-cols"><table class="ews-pay-lines"><thead><tr><th colspan="2">Earnings</th></tr></thead><tbody><tr><td>Basic salary</td><td class="num">6,000.00</td></tr><tr><td>Paid from Sun 1 Nov to Thu 5 Nov (last working day) <span class="ews-pay-sub">5 days × 200.00</span></td><td class="num">1,000.00</td></tr></tbody></table>
+<table class="ews-pay-lines"><thead><tr><th colspan="2">Deductions</th></tr></thead><tbody><tr><td>Deduction <span class="ews-pay-sub">Advance: the rest (last month) · 1,000.00 of 10,000.00</span></td><td class="num minus">−1,000.00</td></tr></tbody></table></div>
+<div class="open"><b>Stays open: 9,000.00.</b> The pay did not cover the rest of the advance.</div></div>
+<p style="margin-top:16px">وفي صفحة السلف:</p>
+<div class="wp"><table><thead><tr><th>Employee</th><th>Advance</th><th>Instalments</th><th>Still open</th></tr></thead><tbody><tr><td><b>Omar Hassan</b><br><span class="flag bad">Left the company. No payslip will take this: 9,000.00</span></td><td>10,000.00</td><td>0 of 4 taken · 1,000.00 of the first<br><span style="color:#646970">2026-11: 1,500.00 (the rest of a part) · 2026-12: 2,500.00 · 2027-01: 2,500.00 · 2027-02: 2,500.00</span></td><td><b>9,000.00</b></td></tr>
+<tr><td><b>Hany Fouad</b></td><td>2,000.00</td><td>0 of 1 taken · 1,800.00 of the first<br><span style="color:#646970">2026-11: 200.00 (the rest of a part), comes off the next month</span></td><td><b>200.00</b></td></tr></tbody></table></div></div></section>
+
+<section><div class="in"><h2>3. اللي الموظف يشوفه في مرتبي</h2><p>السبب مكتوب بوضوح، عشان ما يفاجئوش الصفر.</p><div class="ph">
+<div class="phone"><div class="hero"><small>صافي المرتب · قبل الضريبة والتأمينات</small><b>0.00 ج.م</b><i>نهائي · اتقفل 1 ديسمبر</i></div>
+<div class="card"><h4>المستحق</h4><div class="ln"><span>المرتب الأساسي</span><b>9,000.00</b></div></div>
+<div class="card"><h4>الخصومات</h4><div class="ln"><span>غياب بدون إجازة<small>22 يوم</small></span><b class="m">− 6,600.00</b></div><div class="ln"><span>لا يوجد حضور هذا الشهر<small>لا يُصرف باقي المرتب</small></span><b class="m">− 2,400.00</b></div></div></div>
+<div class="phone"><div class="hero"><small>صافي المرتب · قبل الضريبة والتأمينات</small><b>0.00 ج.م</b><i>نهائي · اتقفل 1 ديسمبر</i></div>
+<div class="card"><h4>المستحق</h4><div class="ln"><span>المرتب الأساسي</span><b>6,000.00</b></div></div>
+<div class="card"><h4>الخصومات</h4><div class="ln"><span>إجازة بدون مرتب<small>21 يوم</small></span><b class="m">− 4,200.00</b></div><div class="ln"><span>قسط السلفة (1 من 1)<small>1,800.00 من 2,000.00</small></span><b class="m">− 1,800.00</b></div></div>
+<div class="note">200.00 من سلفتك لم تُخصم هذا الشهر، وتُخصم من الشهر القادم.</div></div></div></div></section>
+
+<section><div class="in"><h2>4. محدش يعدّل مرتبه بنفسه</h2><p>في صفحة مسؤول المرتبات نفسه، فورم المكافأة والخصم وزرار المسح بيختفوا. الأدمن بس يقدر يعدّل لنفسه، وبتتعلم في Audit Log.</p>
+<div class="wp ews-payroll"><h3>Nour Samir · November 2026</h3><div class="open" style="margin-top:0"><b>You cannot enter or remove your own salary, bonus or deduction.</b> Ask an administrator, or somebody else who manages payroll.</div></div></div></section>
+<section id="repaid"><div class="in"><h2>5. السداد بطريقة تانية</h2><p>على أي سلفة مفتوحة، للي خرج واللي شغال. المبلغ بيتشال من آخر قسط، فخصم الشهر الجاي يفضل زي ما هو والسلفة تخلص بدري.</p>
+<div class="wp"><h3>Being paid back</h3><table><thead><tr><th>Employee</th><th>Amount</th><th>Left</th><th>Instalments</th></tr></thead><tbody><tr><td><b>Omar Hassan</b><br><span class="m">Left the company.</span> No payslip will take what is left. Record it here when it is paid back.</td><td>10,000.00</td><td><b>9,000.00</b></td><td>0 of 4 taken from pay · 1,000.00 of the first
+<details open style="margin-top:8px"><summary style="cursor:pointer;color:#2271b1">Paid back another way</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><input value="9000.00" aria-label="Amount" style="width:100px;min-height:32px"><input type="date" value="2026-12-31" aria-label="Day" style="min-height:32px"><select aria-label="How" style="min-height:32px"><option>Cash</option><option>Bank transfer</option></select><input placeholder="Note (optional)" style="min-height:32px"><button class="button p">Record</button></div></details></td></tr></tbody></table>
+<h3 style="margin-top:20px">Paid back another way</h3><table><thead><tr><th>Employee</th><th>Amount</th><th>Day and how</th><th>Note</th><th>Recorded by</th><th></th></tr></thead><tbody><tr><td><b>Hany Fouad</b></td><td>1,000.00</td><td>30 Dec 2026 · Cash</td><td>Receipt 118</td><td>Mariam Fathy</td><td><button class="lnk">Undo</button></td></tr><tr style="color:#646970"><td><s>Youssef Magdy</s></td><td><s>500.00</s></td><td>28 Dec 2026 · Cash</td><td></td><td>Mariam Fathy</td><td>Undone by Mariam Fathy, 29 Dec 2026</td></tr></tbody></table></div></div></section>
+<footer><div class="in">نموذج للمراجعة. لسه مفيش حاجة منه اتبنت.</div></footer>
+<script>
+const e=document.getElementById('err'),s=document.getElementById('seen');
+document.getElementById('close').onclick=()=>{e.className='err on'+(s.checked?' ok':'');e.textContent=s.checked?'Month closed. Its payslips are kept as they are now.':'Look at the people listed below and tick the box, then close the month.'};
+</script></html>

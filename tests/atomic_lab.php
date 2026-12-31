@@ -173,7 +173,11 @@ final class Lab
         foreach ($rows as $t => $list) {
             $x = [];
             foreach ($list as $r) {
-                foreach ($this->refs as $k => $to) if (!empty($r[$k]) && isset($order[$to])) $r[$k] = isset($order[$to][(int) $r[$k]]) ? $to . ' ' . $order[$to][(int) $r[$k]] : 'MISSING';
+                // An instalment paid back outside payroll points at its payment (Payroll\Advances::OUTSIDE), not at a closed month.
+                $back = (int) ($r['taken_run_id'] ?? 0) - 2000000000;
+                if ($back > 0) $r['taken_run_id'] = isset($order['advance_repayments'][$back]) ? 'advance_repayments ' . $order['advance_repayments'][$back] : 'MISSING';
+                if (isset($r['once_key'])) $r['once_key'] = 'key';
+                foreach ($this->refs as $k => $to) if (!($k === 'taken_run_id' && $back > 0) && !empty($r[$k]) && isset($order[$to])) $r[$k] = isset($order[$to][(int) $r[$k]]) ? $to . ' ' . $order[$to][(int) $r[$k]] : 'MISSING';
                 foreach (array_keys($r) as $k) if ($k === 'id' || preg_match('/_(id|at)$/', $k)) if (!isset($this->refs[$k])) $r[$k] = $r[$k] === null || $r[$k] === '0' ? $r[$k] : '#';
                 if (isset($r['note'])) $r['note'] = preg_replace('/#\d+/', '#', $r['note']);
                 if (isset($r['file_key'])) $r['file_key'] = 'key';
