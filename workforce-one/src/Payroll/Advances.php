@@ -103,4 +103,65 @@ final class Advances
         $diff = $a->diff($b);
         return $diff->y * 12 + $diff->m;
     }
+
+    /**
+     * What an advance may take of a month's pay (3.31.232, issue #122): only what is left after everything else, so it never brings the net below zero.
+     * The instalments are taken whole, in the order given (the oldest first), until the money ends; at most one is taken in part.
+     * @param float $available the pay before the advance
+     * @param list<array{reason:string,parts:list<array{id:int,amount:float}>,rest?:bool}> $lines one per line of the payslip
+     * @return array{due:float,taken:float,left:float,lines:list<array{reason:string,amount:float,ids:list<int>,rest:bool,part:array{id:int,taken:float,of:float}|null}>,open:list<array{id:int,reason:string,amount:float}>}
+     */
+    public static function cover(float $available, array $lines): array
+    {
+        $money = max(0, (int) round($available * 100));
+        $due = 0;
+        $taken = 0;
+        $out = [];
+        $open = [];
+        foreach ($lines as $l) {
+            $ids = [];
+            $sum = 0;
+            $left = 0;
+            $part = null;
+            foreach ($l['parts'] as $p) {
+                $of = (int) round((float) $p['amount'] * 100);
+                $due += $of;
+                $take = min($of, $money);
+                $money -= $take;
+                $sum += $take;
+                $left += $of - $take;
+                if ($take <= 0) continue;
+                $ids[] = (int) $p['id'];
+                if ($take < $of) $part = ['id' => (int) $p['id'], 'taken' => $take / 100, 'of' => $of / 100];
+            }
+            $taken += $sum;
+            if ($ids) $out[] = ['reason' => (string) $l['reason'], 'amount' => $sum / 100, 'ids' => $ids, 'rest' => !empty($l['rest']), 'part' => $part];
+            if ($left > 0) $open[] = ['id' => empty($l['rest']) ? (int) $l['parts'][0]['id'] : 0, 'reason' => (string) $l['reason'], 'amount' => $left / 100];
+        }
+        return ['due' => $due / 100, 'taken' => $taken / 100, 'left' => ($due - $taken) / 100, 'lines' => $out, 'open' => $open];
+    }
+
+    /**
+     * The rows that become one again when a month is reopened: an instalment it had taken in part, and the rest of it, both open in the same month.
+     * @param object[] $rows the instalments of its advances as they are while it is still closed: id, advance_id, month, seq, amount, moved, taken_run_id
+     * @return list<array{keep:object,amount:float,moved:int,drop:list<object>}>
+     */
+    public static function rejoin(array $rows, int $run): array
+    {
+        $groups = [];
+        foreach ($rows as $r) {
+            if ((int) $r->taken_run_id !== 0 && (int) $r->taken_run_id !== $run) continue;   // another month has it
+            $groups[(int) $r->advance_id . '|' . (int) $r->seq . '|' . $r->month][] = $r;
+        }
+        $out = [];
+        foreach ($groups as $g) {
+            if (count($g) < 2 || !array_filter($g, static function ($r) use ($run) { return (int) $r->taken_run_id === $run; })) continue;
+            usort($g, static function ($a, $b) { return (int) $a->id <=> (int) $b->id; });
+            $cents = 0;
+            $moved = 0;
+            foreach ($g as $r) { $cents += (int) round((float) $r->amount * 100); $moved += (int) $r->moved; }
+            $out[] = ['keep' => $g[0], 'amount' => $cents / 100, 'moved' => min(255, $moved), 'drop' => array_slice($g, 1)];
+        }
+        return $out;
+    }
 }

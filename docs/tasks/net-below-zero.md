@@ -304,9 +304,198 @@ Not a part of its own: with advances off, no instalment is taken, as today.
 - A difference carried to a month in which the employee has no payslip any more (already so).
 - The rest of #126: R8, R13, R113, R125, R132.
 
+## 13. Paid back another way (owner's answer to Q9)
+
+A button on every advance being paid back (state `paying`), whether the employee is still here or has left. Any amount from 0.01 to what is left.
+
+### 13.1 Data: one new table
+
+The date, method, note and person need a place. The Audit Log keeps no amounts, and an advance can have several such payments.
+
+`ews_advance_repayments`:
+
+| Column | Type |
+|---|---|
+| `id` | BIGINT UNSIGNED, key |
+| `advance_id`, `employee_id` | BIGINT UNSIGNED, both indexed |
+| `amount` | DECIMAL(12,2) |
+| `paid_on` | DATE |
+| `method`, `note` | VARCHAR(20), VARCHAR(190) |
+| `recorded_by`, `created_at` | BIGINT UNSIGNED, DATETIME |
+| `once_key` | CHAR(36), **UNIQUE** |
+| `undone_by`, `undone_at` | BIGINT UNSIGNED default 0, DATETIME NULL |
+
+**No new column on the instalments.** A repaid row gets `taken_run_id = Advances::OUTSIDE + repayment id`, with `OUTSIDE = 2000000000`.
+- Every `taken_run_id=0` query already skips it, so no payslip takes it.
+- Reopening looks for its own run number, so it never gives it back. Run numbers (one per closing) never get there, and it fits 32-bit PHP.
+- After going back to 3.31.231 it still reads as taken, so it is not deducted again. A new column would have been ignored there.
+
+**Upgrade**
+- Create it in `ensure_advances_schema()`, set `ews_schema_target()` to 3.31.232, and add it to `SchemaCheck::TABLES`, `uninstall.php`, `modules.json` (payroll) and `modules.md`.
+- Not in `SchemaCheck::MONEY`: payslips do not read it.
+- Raising the version makes a lost money table again, empty. `lost_tables()` notes and says so.
+
+### 13.2 Which instalments
+
+1. **First what was missed:** rows whose month is closed, oldest first.
+2. **Then from the end:** the last month first.
+
+**Why:** someone still paid keeps the same deduction next month and finishes earlier. A missed part they paid in cash is not taken again next month. For a leaver everything is owed now, so the order does not matter.
+
+- The last row reached is split exactly as in 3.1 (same helper): the paid part gets the marker, the rest keeps its month and number.
+- Example: 750 missed in November (closed), then December to February at 750. Cash 1,000 covers November and 250 of February. December stays 750.
+- **Finished** when no row is open: state `done`. `advance_has_open()` is then false and a new advance can be asked for. No change there.
+
+**With split and rejoin:** `rejoin()` joins open rows only, so a marked row is never joined. Reopening a month opens only what that month took, and the advance becomes "being paid back" again.
+
+### 13.3 The endpoint
+
+`admin_post_ews_advance_repaid` → `advance_repaid()`, nonce `ews_advance_repaid_<advance id>`.
+
+**Fields:** `advance_id`, `amount`, `paid_on`, `paid_method` (cash or transfer), `paid_note`, `left` (what the page showed), `once` (`wp_generate_uuid4()`, made with the page).
+
+**Before the lock:** `$on` after the nonce; advances on and `advances_can_pay()`; not one's own, **administrators included**.
+
+**Under the `payroll` lock, inside `completeRead()`:** the advance (status `Paid`), its rows, a repayment with this `once`, the closed months (`null` = not known = `save`). In this order:
+
+| Case | Answer |
+|---|---|
+| `once` is there with the same amount, day and method | `repaid`: the second press says the same as the first |
+| `once` is there with other values | `left_changed` |
+| `left` is not what is left now | `left_changed` |
+| Amount not a number, or below 0.01 | `repaid_amount` |
+| More than is left | `repaid_more` (refused, never cut down) |
+| Day not valid, in the future, or before the advance was paid | `repaid_date` |
+
+**`WholeSave::run()`:** insert the repayment; mark the whole rows in one UPDATE and check its count; split the last one (its amount in the WHERE); any wrong count is `left_changed`. `$kept`: a repayment with this `once` and `recorded_by` = me, `FOR UPDATE`.
+
+**Messages**
+- `repaid`: "Recorded. It will not come off the pay."
+- `left_changed`: "What is left changed since you opened the page. Nothing was recorded; look at it again."
+- `repaid_more`: "That is more than is left."
+- `repaid_amount`: "Enter an amount of at least 0.01."
+- `repaid_date`: "Pick a day from the day the advance was paid until today."
+- `self` becomes "You cannot pay, move or record your own advance. Someone else must."
+
+`advance_move()` answers `closed` for any taken row. For a marked one it must say `repaid_already`: "That instalment was already paid back."
+
+**Audit Log:** `advance_repaid`: "Paid back another way (cash) on 2026-12-30; something is still open" or "; nothing is left". No amount.
+
+**Tell the employee:** recommended, in the app, when the account is open: "A payment towards your salary advance was recorded. My requests shows what is left." It is their receipt, and they notice cash that was handed over and written down wrong.
+
+### 13.4 Undo
+
+**Recommended: yes, in this release.** Without it, a wrong entry means money never collected, and only the database could correct it.
+
+- `admin_post_ews_advance_repaid_undo`, nonce `ews_advance_repaid_undo_<repayment id>`, same people, lock and save. At any time.
+- Set `undone_at` and `undone_by` where `undone_at IS NULL`; open its rows; `rejoin()`. The repayment row stays, crossed out. Audit: `advance_repaid_undone`.
+- A second press finds it undone and says so as done. `$kept`: the row has `undone_at`.
+- A wrong amount is corrected by undoing and recording again. There is no edit.
+- If a new advance was asked for meanwhile, both are open. "One at a time" is checked only when asking.
+
+**One question for the owner:** is Undo in this release? (a) Yes, recommended. (b) No, a wrong entry stays.
+
+### 13.5 What it touches
+
+| Where | Effect |
+|---|---|
+| `payroll_month()`, closing | No change: they read open rows. Recorded while a month closes: one waits for the other. |
+| The list before closing | A listed person's amounts change: `seen_changed`. If nobody is left on the list, it closes whatever `seen` says. |
+| Reopening | 13.2 |
+| Correction differences | None: `before_advance` has no advance in it |
+| My requests | "2,000 EGP left · 1 of 4 instalments · 1,000 EGP paid back another way". Finished: "Paid back". |
+| My Pay, PDF | Nothing new. **The words of 8 change:** "stayed open **when this month was closed**", because it may be paid since. |
+| Payroll Excel, totals | None: it is not pay. There is no export of advances. |
+| Leaving journey, archive warning | Follow by themselves (`advance_left_for()`) |
+| Removing an employee | They are archived, never deleted. Uninstall drops the table. |
+
+`advance_rows()` counts a number as "taken" only by a payslip, and returns `repaid` (the sum) apart.
+
+### 13.6 The Advances page
+
+In "Being paid back", under what is left:
+
+> 2,000 EGP
+> 1 of 4 taken from pay · 1,000 EGP paid back another way
+> **Paid back another way** (opens) → Amount [2,000.00] · Day [today] · [Cash / Bank transfer] · Note (optional) · **Record**
+
+Confirmation: "Record this payment? It is taken off what is left and does not come off the pay."
+
+Someone who left, with their last month closed: "**Left the company.** No payslip will take what is left. Record it here when it is paid back."
+
+A new table below, **"Paid back another way"** (the last 50, also of finished advances, which the page does not show today): Employee · Amount · Day and how · Note · Recorded by · **Undo**. Confirmation: "Undo this payment? The amount is owed again and comes off the next pay." An undone one: "Undone by Mona, 31 Dec 2026".
+
+One's own rows have no buttons.
+
+### 13.7 Tests and risks
+
+**Unit:** the order (missed first, then from the end); one cent; exactly all; a split of a row that is itself the rest of a part; `rejoin()` ignores marked rows.
+
+**E2E**
+- Part, then the rest; a new advance can be asked for.
+- December's payslip has its usual instalment; one month is reopened, then the undo, and also the other way round.
+- The same form twice; a stale `left`; too much; every date; one's own advance, also as administrator; no permission.
+- Someone who left; a payment while a month is closing.
+- An update from a 3.31.231 database.
+
+**Lab**
+- New ways: record all, record a part, record on a split row, undo.
+- The rule "taken exactly when on a payslip" covers run numbers only. New rule: the rows of a marker add up to its repayment, which is not undone; an undone one has no rows.
+- Add the table to `$TABLES`. `refs` must know the marker, or it shows every marked row as a link to nothing.
+
+**Risks**
+- Code that treats `taken_run_id>0` as "a closed month": ADV 104, 320, 504, 518 and the lab. Use one helper, `Advances::byPayslip()`.
+- An undo after the last month was closed: nothing collects it by itself. The page says so.
+
+## 14. Administrators and their own pay (Q10)
+
+**"Administrator" is `current_user_can('manage_options')`.** The plugin already uses this meaning: `can()` (`trait-permissions.php:248`) and `Platform\Permissions::isAdmin()`.
+- **Not** the role "EWS Administrator" (`ews_administrator`): it has neither `manage_options` nor, by default, Manage Payroll (`trait-permissions.php:54`). Given Manage Payroll, it is refused on itself like anyone else.
+- On a network: each site's administrators, and super admins.
+
+**One helper in PAY:** `payroll_own($wp_user_id)` returns `''` (not one's own), `'admin'` or `'refused'`. The four handlers of 2.3 use it: `refused` answers `self`, `admin` goes on.
+
+**The mark:** the usual audit row stays as it is. After the save, a second row with an action of its own, `pay_own_change`, on the employee: "Mona Adel: bonus for 2026-12 added to their own pay, as an administrator". No amount. The Audit Log filters by exact action, so all of them can be listed; self-decided approvals are marked the same way (`approval_self_decision`).
+
+**Words**
+- `self` for payroll: "You cannot enter or remove your own salary, bonus or deduction. Ask an administrator, or somebody else who manages payroll."
+- An administrator sees above the form: "This is your own pay. The Audit Log will mark it."
+
+**Not changed:** one's own advance stays refused for administrators too, in paying, moving and 13.
+
+**Tests:** all four handlers for a payroll person (refused, nothing written), an administrator (saved, one `pay_own_change` each, no amount), an EWS Administrator with Manage Payroll (refused); an administrator on somebody else (no mark).
+
+## Corrections to the sections above
+
+- **0, 3, 3.4:** "no new table" and "nothing to run" hold for the split only. See 13.1 for the table and the update.
+- **2.2, Q5:** add a fourth condition: **never zero when "absent" deducts 0 days**, also for a month of leave at 0%. The limit on deductions does not stop the zero.
+- **2.3:** "Administrators are included" and the "One payroll person" bullet are replaced by 14.
+- **4:** an empty list closes whatever `seen` holds.
+- **6:** add `employee-schedule-manager.php` (two hooks, next to line 331), `trait-schema.php`, `SchemaCheck`, `uninstall.php`, and `modules.json`, which does change.
+- **8.7:** the refusal is for payroll people; an administrator sees the forms with the note of 14.
+- **9:** "Paid back in cash: nowhere to record it" is replaced by 13.
+- **10, E2E 6:** "also for an administrator" is replaced by the tests of 14.
+- **11.5:** no longer a risk where that person is an administrator. Otherwise an administrator enters it.
+- **12:** only writing off is left out.
+
 ---
 
-# OPEN QUESTIONS FOR THE OWNER
+# THE OWNER'S ANSWERS (31 December 2026)
+
+Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (a), Q6 (a) always on, Q7 (a) it closes with the negative net once seen, Q8 (b) one tick for all, Q11 (a), Q12 (a).
+
+Two are not what was recommended, and sections 13 and 14 were designed for them:
+- **Q9 (b):** the button "Paid back another way" is in this release, on **any** open advance, for any amount up to what is left. Whoever records advances as paid presses it, never on one's own advance.
+- **Q10 (b):** an administrator may enter their own salary, bonus or deduction, marked in the Audit Log. Everybody else is refused on themselves.
+
+Asked after section 13 (the same day):
+- **Undo (13.4): yes, for administrators only** (`manage_options`), and not on one's own advance. Whoever records a payment cannot take it back alone.
+- **The employee is told** when a payment is recorded (13.3).
+
+
+---
+
+# THE QUESTIONS THE OWNER WAS ASKED
 
 **No attendance**
 

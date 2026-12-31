@@ -189,4 +189,93 @@ final class PayrollTest extends TestCase
         $this->assertStringContainsString('Nothing was closed', R::message('unread'));
         $this->assertStringContainsString('could not be saved', R::message('not_saved'));
     }
+
+    /** @param array<int,float> $parts */
+    private static function advance(array $parts, string $reason = 'Advance instalment', bool $rest = false): array
+    {
+        $p = [];
+        foreach ($parts as $id => $amount) $p[] = ['id' => $id, 'amount' => $amount];
+        return ['id' => 0, 'kind' => 'deduction', 'amount' => array_sum($parts), 'reason' => $reason, 'parts' => $p, 'rest' => $rest];
+    }
+
+    private static function absent(int $n, string $month = '2026-11', array $f = []): array
+    {
+        $out = [];
+        for ($i = 1; $i <= $n; $i++) $out[] = self::day($month . '-' . str_pad((string) $i, 2, '0', STR_PAD_LEFT), $f + ['result' => 'Absent', 'bucket' => 'Absent', 'net_minutes' => 0, 'sign_in' => '', 'sign_out' => '']);
+        return $out;
+    }
+
+    private static function pay(float $salary, array $days, array $adjust = [], array $rules = [], array $rate = [], string $month = '2026-11', ?string $today = '2026-12-05'): array
+    {
+        return C::month($rate + ['basic' => $salary, 'allowances' => [], 'effective_from' => '2020-01-01'], $rules + self::RULES, $days, 480, $month, $adjust, $today === null ? [] : ['today' => $today]);
+    }
+
+    /** Whatever the case, the lines of a payslip add up to its net. */
+    private function assertAddsUp(array $p): void
+    {
+        $this->assertEqualsWithDelta($p['net'], $p['earned'] + $p['overtime']['amount'] + $p['bonuses']['amount'] - $p['total_deductions'], 0.001);
+        $this->assertEqualsWithDelta($p['manual']['amount'], array_sum(array_column($p['manual']['items'], 'amount')), 0.001);
+        $this->assertGreaterThanOrEqual(min(0, $p['before_advance']), $p['net'], 'an advance never brings the net below zero');
+    }
+
+    public function test_the_case_of_issue_122(): void
+    {
+        $lines = [self::advance([1 => 2500.0], 'first'), self::advance([2 => 2500.0, 3 => 2500.0, 4 => 2500.0], 'the rest', true)];
+        $p = self::pay(6000.0, [self::day('2026-10-01')], $lines, [], ['last_working_day' => '2026-10-05'], '2026-10');
+        $this->assertSame([967.75, 967.75, 0.0], [$p['earned'], $p['before_advance'], $p['net']]);
+        $this->assertEquals(['due' => 10000.0, 'taken' => 967.75, 'left' => 9032.25], array_diff_key($p['advance'], ['open' => 1]));
+        $this->assertCount(1, $p['manual']['items'], 'one that got nothing is not on the payslip');
+        $this->assertEquals(['id' => 0, 'reason' => 'first', 'amount' => 967.75, 'instalment_id' => 1, 'part' => ['id' => 1, 'taken' => 967.75, 'of' => 2500.0]], $p['manual']['items'][0]);
+        $this->assertAddsUp($p);
+    }
+
+    public function test_an_advance_the_pay_covers_is_as_before(): void
+    {
+        $p = self::pay(8000.0, [self::day('2026-11-02')], [['id' => 3, 'kind' => 'deduction', 'amount' => 100.0, 'reason' => 'Phone'], self::advance([1 => 750.0])]);
+        $this->assertSame([7150.0, 850.0, 850.0], [$p['net'], $p['manual']['amount'], $p['total_deductions']]);
+        $this->assertEquals([['id' => 3, 'reason' => 'Phone', 'amount' => 100.0], ['id' => 0, 'reason' => 'Advance instalment', 'amount' => 750.0, 'instalment_id' => 1]], $p['manual']['items']);
+        $this->assertEquals([750.0, 0.0, []], [$p['advance']['taken'], $p['advance']['left'], $p['advance']['open']]);
+        $this->assertAddsUp($p);
+        $this->assertNull(self::pay(8000.0, [])['advance']);
+    }
+
+    public function test_a_deduction_by_hand_can_still_bring_it_below_zero(): void
+    {
+        $p = self::pay(1500.0, [self::day('2026-11-02')], [self::advance([1 => 750.0]), ['id' => 3, 'kind' => 'deduction', 'amount' => 2000.0, 'reason' => 'Laptop']]);
+        $this->assertSame([-500.0, -500.0], [$p['before_advance'], $p['net']]);
+        $this->assertEquals([0.0, 750.0], [$p['advance']['taken'], $p['advance']['left']], 'the advance is last, whatever the order given');
+        $this->assertAddsUp($p);
+    }
+
+    public function test_a_month_with_no_attendance_is_zero(): void
+    {
+        $bonus = ['id' => 1, 'kind' => 'bonus', 'amount' => 500.0, 'reason' => 'Eid'];
+        $leave = static function (int $paid) { return ['result' => 'Leave', 'bucket' => 'Leave', 'leave_type' => 'Leave', 'leave_paid' => $paid]; };
+        foreach ([
+            // days, adjustments, rules, the salary not paid, net
+            '26 absent' => [self::absent(26), [], [], 1200.0, 0.0],
+            'divisor 22' => [self::absent(26), [], ['day_divisor' => 22], -1636.34, 0.0],
+            'limit of 5 days' => [self::absent(26), [], ['max_deduction_days' => 5.0], 7500.0, 0.0],
+            'leave at 0%' => [self::absent(26, '2026-11', $leave(0)), [], [], 1200.0, 0.0],
+            'leave at 50%' => [self::absent(26, '2026-11', $leave(50)), [], [], null, 5100.0],
+            '25 absent, 1 worked' => [array_merge(self::absent(25), [self::day('2026-11-26')]), [], [], null, 1500.0],
+            'absence deducts nothing' => [self::absent(26), [], ['absence_days' => 0.0], null, 9000.0],
+            'with a bonus and an advance' => [self::absent(26), [$bonus, self::advance([1 => 750.0])], [], 1200.0, 0.0],
+            'with 300 carried' => [self::absent(26), [['id' => 2, 'kind' => 'bonus', 'amount' => 300.0, 'reason' => 'carried']], [], 1200.0, 300.0],
+        ] as $case => [$days, $adjust, $rules, $unpaid, $net]) {
+            $p = self::pay(9000.0, $days, $adjust, $rules);
+            $this->assertSame($unpaid, $p['no_attendance']['amount'] ?? null, $case);
+            $this->assertSame($net, $p['net'], $case);
+            $this->assertAddsUp($p);
+        }
+        $this->assertEquals([500.0, 250.0], [($a = self::pay(9000.0, self::absent(26), [$bonus, self::advance([1 => 750.0])])['advance'])['taken'], $a['left']]);
+    }
+
+    public function test_the_rule_is_not_used_where_it_is_not_asked_for(): void
+    {
+        $p = self::pay(9000.0, self::absent(26), [], [], [], '2026-11', null);
+        $this->assertSame(1200.0, $p['net'], 'a month closed before the rule');
+        $this->assertArrayHasKey('no_attendance', $p);
+        $this->assertSame(8700.0, self::pay(9000.0, self::absent(1), [], [], [], '2026-11', '2026-11-02')['net'], 'the month is still going on');
+    }
 }
