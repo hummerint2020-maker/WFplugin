@@ -1,4 +1,4 @@
-# Carried leave days follow the year they came from (3.31.233; #124, and R47 of #129)
+# Carried leave days follow the year they came from (3.31.234; #124, and R47 of #129)
 
 ## The problem
 Both were still there on 3.31.231.
@@ -56,7 +56,7 @@ Audit Log (`leave_balance`): `leave_carry_lowered`, `leave_carry_topped_up`, `le
 - `moved()` runs in the caller's transaction, right after the year's own row changed: the request (`leave_insert_checked()`), the refusal, the withdrawal, both cancellations, the return and
   the holiday refund. The approval moves nothing.
 - `ews_leave_balances.carry_cap DECIMAL(8,2) NULL` (the most HR lets through) and `carry_extra DECIMAL(8,2) NOT NULL DEFAULT 0` (days on top), made by `ensure_leave_schema()`;
-  `ews_schema_target()` is 3.31.233. A balance is made without naming them, so a site where they could not be added yet still opens the new year; HR's own number and the list need them. Going back to an older version is safe.
+  `ews_schema_target()` is 3.31.234. A balance is made without naming them, so a site where they could not be added yet still opens the new year; HR's own number and the list need them. Going back to an older version is safe.
 - **Two at once.** The older year's row is always locked first, then the next one. `make()` and HR's saves lock the year before, then write. HR's saves also hold the employee's leave lock.
   A decision and a withdrawal hold no such lock, so the row locks are what counts.
 - **A lost connection:** all of it is inside `WholeSave::run()`, as the rest of a leave (docs/tasks/leave-atomic.md).

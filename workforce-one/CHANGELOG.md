@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.31.233
+## 3.31.234
 ### Days carried into the next leave year follow the year they came from (#124; R47 of #129; docs/tasks/leave-carry.md)
 Only for a leave type that carries what is left at year end. Always on for those; every other type works as before.
 - **The carried days move with the old year.** Days taken from last year after the new one was opened leave the new one too, so they are not spent twice. Days that come back (a

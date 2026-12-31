@@ -168,7 +168,7 @@ final class LeaveReturnService
 
     /**
      * Next year's carried days follow a late return (owner, 2026-11-24): when days go back to a year whose next year's balance
-     * already exists, it grows by what the carry rule now allows, never more than the days returned (CarryService, 3.31.233).
+     * already exists, it grows by what the carry rule now allows, never more than the days returned (CarryService, 3.31.234).
      * @param mixed $back @return float|false the days added
      */
     public function carryTopUp(object $r, ?object $bal, $back)

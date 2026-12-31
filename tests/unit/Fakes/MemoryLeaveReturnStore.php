@@ -6,7 +6,7 @@ use WorkforceOne\Leave\Data\LeaveCarryQuery;
 use WorkforceOne\Leave\Data\LeaveCarryStore;
 use WorkforceOne\Leave\Data\LeaveReturnStore;
 
-/** LeaveReturnStore in memory (3.31.164), for LeaveReturnService's unit tests, and the balances' LeaveCarryStore (3.31.233). $fail names a write that returns false. */
+/** LeaveReturnStore in memory (3.31.164), for LeaveReturnService's unit tests, and the balances' LeaveCarryStore (3.31.234). $fail names a write that returns false. */
 final class MemoryLeaveReturnStore implements LeaveReturnStore, LeaveCarryStore, LeaveCarryQuery
 {
     /** @var array<int,object> leave rows with their type's columns */

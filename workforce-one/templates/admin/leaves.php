@@ -9,7 +9,7 @@
  * @var int[] $years                  years a balance can be set for
  * @var int $shown_year               year of the balances table
  * @var array<int,array{employee:string,type:string,entitlement:float,used:float,pending:float,remaining:float,own:float,carried:float,key:string}> $balances
- * @var array{form:?array<string,mixed>,error:string,notice:string,list:list<array<string,mixed>>,more:int}|null $carry  days carried from the year before (3.31.233); null: no type carries days, the page is as before
+ * @var array{form:?array<string,mixed>,error:string,notice:string,list:list<array<string,mixed>>,more:int}|null $carry  days carried from the year before (3.31.234); null: no type carries days, the page is as before
  * @var bool $saved
  * @var bool $recorded
  * @var string $record_error
@@ -116,7 +116,7 @@ $rules_fields = static function ($t) use ($num): string {
         <label>Entitlement <input type="number" min="0" step="0.5" name="entitlement" required></label> <button class="button button-primary">Save Balance</button>
     </form>
 </div>
-<?php else: /* the year's own days and the carried ones, each by itself (3.31.233) */ $cf = $carry['form']; ?>
+<?php else: /* the year's own days and the carried ones, each by itself (3.31.234) */ $cf = $carry['form']; ?>
 <div id="ews-leave-balance" style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:18px;max-width:1000px"><h2>Assign Annual Balance</h2>
     <?php if ($carry['notice'] !== ''): ?><div class="notice notice-success inline"><p><?php echo esc_html($carry['notice']); ?></p></div><?php endif; ?>
     <?php if ($carry['error'] !== ''): ?><div class="notice notice-warning inline"><p><?php echo esc_html($carry['error']); ?></p></div><?php endif; ?>

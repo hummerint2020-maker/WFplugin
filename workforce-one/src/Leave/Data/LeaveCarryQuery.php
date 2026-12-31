@@ -3,7 +3,7 @@ namespace WorkforceOne\Leave\Data;
 
 if (!defined('ABSPATH')) exit;
 
-/** The balances of a year beside those of the year before, for HR's page (3.31.233). */
+/** The balances of a year beside those of the year before, for HR's page (3.31.234). */
 interface LeaveCarryQuery
 {
     /**

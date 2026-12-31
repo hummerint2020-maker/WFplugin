@@ -4,7 +4,7 @@ namespace WorkforceOne\Leave\Data;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The leave balances as the carried days need them (3.31.233). A read answers false when it could not be done, null when there is no such row. The locking
+ * The leave balances as the carried days need them (3.31.234). A read answers false when it could not be done, null when there is no such row. The locking
  * reads hold the row until the transaction ends and see what was saved last (on SQLite: plain reads).
  */
 interface LeaveCarryStore

@@ -3,7 +3,7 @@ namespace WorkforceOne\Leave\Data;
 
 if (!defined('ABSPATH')) exit;
 
-/** SQL adapter for LeaveCarryStore (3.31.233). */
+/** SQL adapter for LeaveCarryStore (3.31.234). */
 final class WordPressLeaveCarryStore implements LeaveCarryStore
 {
     /** @var \wpdb */

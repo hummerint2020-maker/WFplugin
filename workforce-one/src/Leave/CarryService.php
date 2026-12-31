@@ -11,7 +11,7 @@ use WorkforceOne\Support\Format;
 if (!defined('ABSPATH')) exit;
 
 /**
- * Days carried into the next leave year follow the year they came from (3.31.233, docs/tasks/leave-carry.md).
+ * Days carried into the next leave year follow the year they came from (3.31.234, docs/tasks/leave-carry.md).
  *
  * moved() runs inside the caller's transaction, right after the year's own row changed. make(), setByHr() and settle() own theirs. The older year's row is
  * always taken first, so two of them wait for each other and never block each other.

@@ -46,7 +46,7 @@ trait EWS_Leave_Trait {
      * The balance row for this year, created on first use: the year's own days (the previous year's,
      * without what had been carried into it, or the type's annual entitlement), plus what the type
      * carries over from what was left last year (3.31.99; by default nothing, as before), read under
-     * last year's lock (3.31.233, src/Leave/CarryService.php).
+     * last year's lock (3.31.234, src/Leave/CarryService.php).
      */
     private function ensure_leave_balance($employee_id,$type_id,$year=null,$entitlement=null){
             global $wpdb; $this->ensure_leave_schema(); $year=$year?:$this->leave_year();
@@ -318,7 +318,7 @@ trait EWS_Leave_Trait {
         }
 
     /**
-     * Days taken from a year's balance (< 0) or back to it (> 0): the days carried into the next year follow (3.31.233, docs/tasks/leave-carry.md), in the
+     * Days taken from a year's balance (< 0) or back to it (> 0): the days carried into the next year follow (3.31.234, docs/tasks/leave-carry.md), in the
      * same transaction. $type: the leave type, or a leave read with it. @return string '' or why not: save, carry_used ($refuse: they are used there already)
      */
     private function leave_carry_moved($type,$bal,$days,$leave_id,$refuse=false){

@@ -4,7 +4,7 @@ namespace WorkforceOne\Leave;
 if (!defined('ABSPATH')) exit;
 
 /**
- * Days carried from one leave year into the next (3.31.233, docs/tasks/leave-carry.md): what the type's rule gives, how the days already carried follow a
+ * Days carried from one leave year into the next (3.31.234, docs/tasks/leave-carry.md): what the type's rule gives, how the days already carried follow a
  * change of the year they came from, and what HR's form means. Pure: no WordPress calls.
  */
 final class CarryRules
@@ -64,7 +64,7 @@ final class CarryRules
     /**
      * The carried days after $moved days went back to the year before (+) or were taken from it (-), its figures being the new ones.
      * - By the rule, or with HR's choice: what these say now. So days that are taken and come back leave them as they were.
-     * - Neither, on a balance from before 3.31.233 that nobody checked yet: moved with the rule, and never further from it.
+     * - Neither, on a balance from before 3.31.234 that nobody checked yet: moved with the rule, and never further from it.
      * @param object $row the balance that has the carried days
      */
     public static function follow(array $config, object $row, object $year, float $moved): float

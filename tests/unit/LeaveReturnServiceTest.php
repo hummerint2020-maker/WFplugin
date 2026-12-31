@@ -178,7 +178,7 @@ final class LeaveReturnServiceTest extends TestCase
         $this->assertSame('leave_carry_topped_up', $this->audit->rows[0][0]);
     }
 
-    /** #124: the same with Leave return off, for all of the leave and for its last days (3.31.233). */
+    /** #124: the same with Leave return off, for all of the leave and for its last days (3.31.234). */
     public function testCarriedDaysFollowACancellationWithLeaveReturnOff(): void
     {
         foreach ([[null, 21.0], ['2026-10-06', 19.0]] as [$from, $carried]) {

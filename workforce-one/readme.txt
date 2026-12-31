@@ -3,7 +3,7 @@ Tags: attendance, schedule, employees, hr, payroll
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.31.233
+Stable tag: 3.31.234
 License: Proprietary (commercial, see LICENSE.txt)
 
 Workforce management for schedules, attendance, leave, requests, reports and payroll, with an employee app.
@@ -39,7 +39,7 @@ In CHANGELOG.md, in the plugin folder.
 
 == Changelog ==
 
-= 3.31.233 =
+= 3.31.234 =
 * Leave days carried into the next year follow the year they came from: days taken from last year after the new one started leave the new year's balance too, and days that come back are carried again, within the type's limit. Only for leave types that carry days.
 * The Leaves page keeps the days of the year and the carried days apart, so editing a balance no longer loses the carried days. It lists the balances whose carried days do not match last year, for you to correct or keep. The update changes no balance.
 

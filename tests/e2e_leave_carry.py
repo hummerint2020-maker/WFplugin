@@ -1,4 +1,4 @@
-"""Days carried into the next leave year follow the year they came from (3.31.233, docs/tasks/leave-carry.md; #124, and R47 of #129).
+"""Days carried into the next leave year follow the year they came from (3.31.234, docs/tasks/leave-carry.md; #124, and R47 of #129).
 
 A type that carries what is left at year end: days asked, refused, withdrawn, cancelled or recorded in the old year move the carried days of the next one, by no
 more than those days and never past the type's limit; days that a leave of the next year already uses are not taken twice; HR's page keeps the year's own days and

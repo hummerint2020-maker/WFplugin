@@ -160,14 +160,14 @@ trait EWS_Leave_Admin_Trait {
         if(!$type)wp_die('Leave Type not found.');
         $table=$wpdb->prefix.'ews_leave_balances';
         $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d",$table,$eid,$tid,$y));
-        if(CarryRules::on(TypeRules::config($type)) || ($r && (float)($r->carried??0)>0) || isset($_POST['carry_for']) || (float)wp_unslash($_POST['carried']??0)>0)$this->leave_carry_save($eid,$type,$y,$ent);   // the year's days and the carried ones, apart (3.31.233)
+        if(CarryRules::on(TypeRules::config($type)) || ($r && (float)($r->carried??0)>0) || isset($_POST['carry_for']) || (float)wp_unslash($_POST['carried']??0)>0)$this->leave_carry_save($eid,$type,$y,$ent);   // the year's days and the carried ones, apart (3.31.234)
         if($r)$wpdb->update($table,['entitlement'=>$ent,'updated_at'=>current_time('mysql')],['id'=>$r->id],['%f','%s'],['%d']);
         else $wpdb->insert($table,['employee_id'=>$eid,'leave_type_id'=>$tid,'leave_year'=>$y,'entitlement'=>$ent],['%d','%d','%d','%f']);
         $this->audit('leave_balance_update','leave_balance',$r?$r->id:$wpdb->insert_id,'Annual entitlement set to '.$ent.' for '.$y);
         $this->leave_admin_redirect(['leave_admin_saved'=>1,'balance_year'=>$y]);
     }
 
-    /* ------------------------------------------------------------------ days carried from the year before (3.31.233, docs/tasks/leave-carry.md) */
+    /* ------------------------------------------------------------------ days carried from the year before (3.31.234, docs/tasks/leave-carry.md) */
 
     /** Saves a balance that has, or should have, carried days. Always redirects. */
     private function leave_carry_save($eid,$type,$year,$own){

@@ -181,7 +181,7 @@ trait EWS_Schema_Trait {
             }
             // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             if(!in_array('carried',(array)$wpdb->get_col("SHOW COLUMNS FROM {$bal}",0),true))$wpdb->query("ALTER TABLE {$bal} ADD COLUMN `carried` DECIMAL(8,2) NOT NULL DEFAULT 0");
-            // 3.31.233: carried days that HR set itself: the most that may be carried, or days on top of the rule's.
+            // 3.31.234: carried days that HR set itself: the most that may be carried, or days on top of the rule's.
             if(!in_array('carry_cap',(array)$wpdb->get_col("SHOW COLUMNS FROM {$bal}",0),true))$wpdb->query("ALTER TABLE {$bal} ADD COLUMN `carry_cap` DECIMAL(8,2) NULL");
             if(!in_array('carry_extra',(array)$wpdb->get_col("SHOW COLUMNS FROM {$bal}",0),true))$wpdb->query("ALTER TABLE {$bal} ADD COLUMN `carry_extra` DECIMAL(8,2) NOT NULL DEFAULT 0");
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -384,7 +384,7 @@ private function ensure_break_schema(){
         /** @var string[] errors a step kept itself, because its later queries clear $wpdb->last_error */
         private $ews_step_errors=[];
 
-        private function ews_schema_target(){ return '3.31.233'; }   // 3.31.233: days carried into the next leave year: ews_leave_balances.carry_cap, carry_extra
+        private function ews_schema_target(){ return '3.31.234'; }   // 3.31.234: days carried into the next leave year: ews_leave_balances.carry_cap, carry_extra
         // 3.31.216: Achievements by year: ews_employee_achievements.period and its key
         // 3.31.169: Schedule change requests: ews_schedule_change_requests, ews_schedule_change_days; the Schedule Change workflow row
         // 3.31.166: System messages: the new capability ews_manage_messages reaches the roles (no table change)

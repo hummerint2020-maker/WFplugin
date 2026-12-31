@@ -9,7 +9,7 @@ use WorkforceOne\Tests\Fakes\MemoryWholeSave;
 require_once __DIR__ . '/Fakes/MemoryWholeSave.php';
 require_once __DIR__ . '/Fakes/MemoryLeaveReturnStore.php';
 
-/** Days carried into the next leave year follow the year they came from (3.31.233, docs/tasks/leave-carry.md): the writes, their order and what is refused. */
+/** Days carried into the next leave year follow the year they came from (3.31.234, docs/tasks/leave-carry.md): the writes, their order and what is refused. */
 final class CarryServiceTest extends TestCase
 {
     /** @var MemoryLeaveReturnStore */
