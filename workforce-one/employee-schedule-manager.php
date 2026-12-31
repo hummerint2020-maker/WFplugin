@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Workforce One
  * Description: Workforce management platform for schedules, attendance, reporting and employee operations.
- * Version: 3.31.232
+ * Version: 3.31.233
  * Author: Wfoneapp.com
  * Author URI: https://wfoneapp.com
  * Text Domain: workforce-one
@@ -13,7 +13,7 @@
  * Copyright: (c) 2026 Wfoneapp.com. All rights reserved.
  */
 if (!defined('ABSPATH')) exit;
-if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.232');
+if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.233');
 // The version of the plugin's files in their addresses (?ver=) and in the app's offline cache (owner's test, 2026-11-30): the version
 // and the date of this file, so a build that keeps the version number (a test zip, a hotfix) still reaches every browser and the
 // installed app, instead of their copies of the old scripts. The version itself (the API, System Health) stays EWS_VERSION.
@@ -329,7 +329,7 @@ class EWS_Manager_V31_1 {
             add_action('admin_post_ews_advance_respond',[$this,'advance_respond']);
             add_action('admin_post_ews_advance_paid',[$this,'advance_paid']);
             add_action('admin_post_ews_advance_move',[$this,'advance_move']);
-            add_action('admin_post_ews_advance_repaid',[$this,'advance_repaid']);   // 3.31.232: paid back outside payroll
+            add_action('admin_post_ews_advance_repaid',[$this,'advance_repaid']);   // 3.31.233: paid back outside payroll
             add_action('admin_post_ews_advance_repaid_undo',[$this,'advance_repaid_undo']);
             // HR letters (HL3, includes/trait-hr-letters.php): the request, a level's decision, the file; HR's actions on wp-admin → HR letters.
             add_action('admin_post_ews_hr_letter_request',[$this,'hr_letter_request']);

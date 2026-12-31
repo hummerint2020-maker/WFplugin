@@ -1,4 +1,4 @@
-"""The net is never below zero without somebody having seen it (3.31.232, docs/tasks/net-below-zero.md; #122, R7 and R23 of #126; owner, 31 December 2026).
+"""The net is never below zero without somebody having seen it (3.31.233, docs/tasks/net-below-zero.md; #122, R7 and R23 of #126; owner, 31 December 2026).
 
 Pins: an advance takes what the pay covers and the rest stays open, also the rest of someone who left; the list before closing, its tick, and a tick of other figures;
 reopening gives back exactly the same rows; nobody present all month: no salary, and who it is not for; a correction of a closed month carries its difference;
@@ -7,10 +7,10 @@ a payslip from before this version; one's own salary, bonus and deduction; "Paid
 Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_net_below_zero.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin, emp1/emp1pass) at http://127.0.0.1:8080. Wipes Workforce One test data; never run against a real site.
 """
-import atexit, html, io, json, os, re, shutil, subprocess, sys, uuid, zipfile
+import atexit, html, io, json, os, re, shutil, subprocess, sys, time, uuid, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from e2e_support import HERE, Session, break_writes, check, ids, php, q, results, wp  # noqa: E402
+from e2e_support import HERE, WP, Session, break_writes, check, ids, php, q, results, wp  # noqa: E402
 
 PAY, ADV = '/wp-admin/admin.php?page=ews31-payroll', '/wp-admin/admin.php?page=ews31-advances'
 wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))
@@ -387,6 +387,16 @@ page = fin.req(ADV)[1]
 check('...and is not offered it, but the others', 'name="advance_id" value="%d"' % fa not in page and 'name="advance_id" value="%d"' % ea in page)
 with_nonces(emp, 'emp1')
 check('an employee cannot', direct(emp, fa).get('adv_error') == 'access' and not q("SELECT id FROM {p}ews_advance_repayments WHERE advance_id=%d" % fa))
+# A month being closed holds the payroll lock and takes the instalment; the payment pressed meanwhile waits, looks again and records nothing.
+closing = subprocess.Popen(WP + ['eval', """global $wpdb;$p=$wpdb->prefix;$m=new EWS_Manager_V31_1();$f=new ReflectionMethod($m,'ews_with_lock');$f->setAccessible(true);
+$f->invoke($m,'payroll',function()use($wpdb,$p){echo "held\n";flush();sleep(3);$wpdb->query("UPDATE {$p}ews_advance_instalments SET taken_run_id=900 WHERE advance_id=%d");});""" % ea], stdout=subprocess.PIPE, text=True)
+held = closing.stdout.readline().strip()
+t0 = time.time()
+qs = direct(fin, ea)
+waited = time.time() - t0
+closing.wait()
+check('a payment while a month is closing waits for it, and what the month took is not recorded again', held == 'held' and waited > 1.5 and qs.get('adv_error') and 'adv_done' not in qs and not q("SELECT id FROM {p}ews_advance_repayments WHERE advance_id=%d" % ea), (held, waited, qs))
+php("$wpdb->query(\"UPDATE {$p}ews_advance_instalments SET taken_run_id=0 WHERE advance_id=%d\");" % ea)
 check('payroll records, and only an administrator undoes', direct(fin, ea).get('adv_done') == 'repaid' and 'ews_advance_repaid_undo' not in fin.req(ADV)[1])
 R = int(q("SELECT MAX(id) id FROM {p}ews_advance_repayments")[0]['id'])
 qs = fin.post('ews_advance_repaid_undo', _wpnonce=fin.nonce('ews_advance_repaid_undo_%d' % R), repayment_id=R)[1]
@@ -401,6 +411,6 @@ check('advances off: refused', direct(adm, ea, left='400.00').get('adv_error') =
 # ------------------------------------------------------------------ the update, from the version before
 php("$wpdb->query(\"DROP TABLE {$p}ews_advance_repayments\");update_option('ews_schema_version','3.31.225',false);")
 adm.req(PAY)
-check('the table is made by the update', len(q("SHOW TABLES LIKE '{p}ews_advance_repayments'")) == 1 and php("echo get_option('ews_schema_version');") == '3.31.232')
+check('the table is made by the update', len(q("SHOW TABLES LIKE '{p}ews_advance_repayments'")) == 1 and php("echo get_option('ews_schema_version');") == '3.31.233')
 print(f'{sum(results)} / {len(results)}')
 sys.exit(0 if all(results) else 1)

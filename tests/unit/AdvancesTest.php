@@ -121,7 +121,7 @@ final class AdvancesTest extends TestCase
         $this->assertSame([], A::rejoin([self::row(5, 1.0, 0), self::row(6, 2.0, 0)], 7), 'nothing of this month');
     }
 
-    /** 3.31.232 §13.2: what was missed first, then from the end. */
+    /** 3.31.233 §13.2: what was missed first, then from the end. */
     public function test_which_instalments_a_payment_covers(): void
     {
         $rows = [self::row(11, 750, 0, '2026-12', 2), self::row(10, 750, 0, '2026-11', 1), self::row(13, 750, 0, '2027-02', 4), self::row(12, 750, 0, '2027-01', 3)];

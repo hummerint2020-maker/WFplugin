@@ -43,7 +43,7 @@ $RULES = function (mysqli $db) use ($p) {
         }
     }
     foreach ($runs as $id => $r) if ((int) $r['employees'] !== ($n[$id] ?? 0) || abs((float) $r['total_net'] - ($net[$id] ?? 0)) > 0.01) $bad[] = 'a closed month without all its payslips';
-    // An instalment that a month or a payment took in part is several rows with one number: together what was planned, and at most one of them open (3.31.232).
+    // An instalment that a month or a payment took in part is several rows with one number: together what was planned, and at most one of them open (3.31.233).
     $sum = $count = $open = $back = [];
     foreach ($all("SELECT * FROM {$p}ews_advance_instalments") as $i) {
         $by = (int) $i['taken_run_id'];
@@ -171,7 +171,7 @@ try {
     $L->scenario('close a month with a late instalment too', $paid(3, $M(-3) . '-10'), $do($close($M(-1))), true);
     $L->scenario('close the last month of someone who left', function () use ($paid, $M, $wpdb, $p, $E) { $paid(3, $M(-2) . '-10')(); $wpdb->update($p . 'ews_employees', ['active' => 0, 'last_working_day' => $M(-1) . '-20'], ['id' => $E['emp']]); }, $do($close($M(-1))), true);
     $wpdb->update($p . 'ews_employees', ['active' => 1, 'last_working_day' => null], ['id' => $E['emp']]);
-    // The pay covers a part of what is due (3.31.232): the instalment is split, and joined again when the month is reopened.
+    // The pay covers a part of what is due (3.31.233): the instalment is split, and joined again when the month is reopened.
     $poor = function ($n, $on, $left = false) use ($paid, $wpdb, $p, $E, $M) { return function () use ($paid, $n, $on, $left, $wpdb, $p, $E, $M) { $id = $paid($n, $on)(); $wpdb->insert($p . 'ews_pay_adjustments', ['employee_id' => $E['emp'], 'month' => $M(-1), 'kind' => 'deduction', 'amount' => $left ? 5500 : 8900, 'reason' => 'x', 'created_by' => 1, 'created_at' => current_time('mysql')]); if ($left) $wpdb->update($p . 'ews_employees', ['active' => 0, 'last_working_day' => $M(-1) . '-20'], ['id' => $E['emp']]); return $id; }; };
     $L->scenario('close a month whose pay covers a part', $poor(3, $M(-3) . '-10'), $do($close($M(-1))), true);
     $L->scenario('close the last month of someone who left, covered in part', $poor(3, $M(-2) . '-10', true), $do($close($M(-1))), true);

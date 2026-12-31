@@ -181,7 +181,7 @@ trait EWS_Payroll_Trait {
     /**
      * Pay of every active employee for a month, and of those archived with a last working day in or
      * after it: [employee, pay (null = no salary)] ordered by name. $fresh: nothing remembered earlier in the request is used (payroll_fresh()).
-     * $none: nobody present all month = no salary (3.31.232); false for a month closed before that rule.
+     * $none: nobody present all month = no salary (3.31.233); false for a month closed before that rule.
      * @return array<int,array{employee:object,pay:?array<string,mixed>}>
      */
     private function payroll_month($month,$only_employee=0,$fresh=false,$none=true){
@@ -273,7 +273,7 @@ trait EWS_Payroll_Trait {
             if($employee&&$people){$vars['detail']=$people[0];$vars['instalment_months']=$this->advance_line_months;}
             else $vars['people']=$people;
             if(!$employee || !$people){
-                // Who somebody must look at before the month is closed (3.31.232, #122), and on a closed one who they were.
+                // Who somebody must look at before the month is closed (3.31.233, #122), and on a closed one who they were.
                 $vars['look']=$list=BeforeClosing::people($people);
                 if($vars['can_close'] && $list)$vars['seen']=$this->payroll_seen($month,$list);
             }else{
@@ -345,7 +345,7 @@ trait EWS_Payroll_Trait {
     }
 
     /**
-     * Nobody enters or removes their own salary, bonus or deduction (3.31.232, R23), except an administrator, whose change is marked in the Audit Log. By the account
+     * Nobody enters or removes their own salary, bonus or deduction (3.31.233, R23), except an administrator, whose change is marked in the Audit Log. By the account
      * the employee is linked to, so also for an archived record or a second one.
      * @return string '' not their own | 'admin' | 'refused'
      */
@@ -479,7 +479,7 @@ trait EWS_Payroll_Trait {
     }
 
     /**
-     * Closes a month under the payroll lock. $on: WholeSave::connection() from before the lock. $seen: payroll_seen() of the list somebody looked at (3.31.232): it
+     * Closes a month under the payroll lock. $on: WholeSave::connection() from before the lock. $seen: payroll_seen() of the list somebody looked at (3.31.233): it
      * is made again here, and nothing is closed while anybody on it, or a figure of theirs, was not on the page they looked at.
      * @return array{error:string}|array{run_id:int,people:list<array<string,mixed>>}
      */
@@ -578,7 +578,7 @@ trait EWS_Payroll_Trait {
             if($n===false)return 'reopen_save';
             if($n!==1)return 'not_closed';   // reopened by someone else meanwhile
             if($wpdb->delete($t['payslips'],['run_id'=>(int)$run->id],['%d'])===false)return 'reopen_save';
-            // Its advance instalments are due again (3.31.109), also when advances are switched off since; one taken in part is one again with its rest (3.31.232).
+            // Its advance instalments are due again (3.31.109), also when advances are switched off since; one taken in part is one again with its rest (3.31.233).
             if(!$this->advance_release_run((int)$run->id,$join))return 'reopen_save';
             foreach($carried['remove'] as $a)if($wpdb->delete($t['adjustments'],['id'=>(int)$a->id],['%d'])===false)return 'reopen_save';
             return !$carried['notes'] || $this->cx_payroll_released($month)?true:'reopen_save';

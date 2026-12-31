@@ -580,7 +580,7 @@ trait EWS_Corrections_Trait {
     }
 
     /**
-     * The pay before the advance (3.31.232): the advance takes what is left of the pay, so the net would hide a difference. "No attendance all month" only when the
+     * The pay before the advance (3.31.233): the advance takes what is left of the pay, so the net would hide a difference. "No attendance all month" only when the
      * payslip was closed with that rule: otherwise the whole salary it did not know about would be carried.
      */
     private function cx_payroll_net_read($employee_id,$month){

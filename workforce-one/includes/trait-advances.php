@@ -67,7 +67,7 @@ trait EWS_Advances_Trait {
             KEY advance (advance_id),
             KEY taken_run (taken_run_id)
         ) {$c};");
-        // Paid back outside payroll (3.31.232): what was handed over, when, how and who wrote it down. Its instalments have Advances::OUTSIDE + its id in taken_run_id.
+        // Paid back outside payroll (3.31.233): what was handed over, when, how and who wrote it down. Its instalments have Advances::OUTSIDE + its id in taken_run_id.
         dbDelta("CREATE TABLE {$t['repayments']} (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             advance_id BIGINT UNSIGNED NOT NULL,
@@ -111,7 +111,7 @@ trait EWS_Advances_Trait {
 
     /**
      * An employee's advances with where each one is, newest first.
-     * An instalment that a month took in part is two rows with the same number (3.31.232): it is counted once, and as taken only when nothing of it is open.
+     * An instalment that a month took in part is two rows with the same number (3.31.233): it is counted once, and as taken only when nothing of it is open.
      * @return list<array<string,mixed>> each: row fields + state (waiting|approved|paying|done|rejected|withdrawn), left, taken (by payslips), count, part (taken by
      *         payslips of instalments still open), repaid (paid back another way), schedule (one entry per number), due (instalments not taken; `rest` = of a part)
      */
@@ -362,7 +362,7 @@ trait EWS_Advances_Trait {
      * of this month or before that no closed month has taken yet (one that fell in a month already
      * closed, or whose employee had no payslip then, comes off the next month computed, never lost).
      * An employee who left with their last working day in this month: the rest too, in one line. `parts` is what each line is made of, in the order it is taken: the pay
-     * may not cover all of it (3.31.232, Advances::cover()).
+     * may not cover all of it (3.31.233, Advances::cover()).
      * @param object[] $emps @return array<int,list<array<string,mixed>>>
      */
     private function advance_payroll_lines($month,array $emps){
@@ -393,7 +393,7 @@ trait EWS_Advances_Trait {
     }
 
     /**
-     * A closed month takes the instalments that are on its payslips (the ids the lines carry); one that the pay covered in part is split (3.31.232). Inside the
+     * A closed month takes the instalments that are on its payslips (the ids the lines carry); one that the pay covered in part is split (3.31.233). Inside the
      * close transaction. @param array<int,array{employee:object,pay:array<string,mixed>}> $people
      * @return true|string|false true when every one was taken by this run, 'changed' when another month took one meanwhile, false on a database error
      */
@@ -425,7 +425,7 @@ trait EWS_Advances_Trait {
     }
 
     /**
-     * A part of an instalment (3.31.232): its row becomes the part, and the rest of it a row of its own, open, with the same number and month. So every row is wholly
+     * A part of an instalment (3.31.233): its row becomes the part, and the rest of it a row of its own, open, with the same number and month. So every row is wholly
      * taken or wholly open. The amount is in the WHERE: nobody else has split it meanwhile. Inside a transaction.
      * @param array{id:int,taken:float,of:float} $part @return true|string|false as advance_mark_taken()
      */
@@ -490,7 +490,7 @@ trait EWS_Advances_Trait {
             $st['own']=$this->advance_own($who);$st['once']=wp_generate_uuid4();$st['method']=(string)$a->paid_method;$st['note']=(string)$a->paid_note;
             $list[]=$st;
         }
-        // Whoever left and whose last month is closed: no payslip will take what is left (3.31.232).
+        // Whoever left and whose last month is closed: no payslip will take what is left (3.31.233).
         $last=array_filter(array_map(function($r){return $r['state']==='paying'?$r['last_month']:'';},$list));
         $closed=$last?$this->payroll_closed_months(min($last).'-01',max($last).'-01'):[];
         foreach($list as $i=>$r)$list[$i]['no_payslip']=$r['last_month']!=='' && in_array($r['last_month'],(array)$closed,true);
@@ -615,7 +615,7 @@ trait EWS_Advances_Trait {
     }
 
     /**
-     * admin-post ews_advance_repaid: money of an advance came back outside payroll (3.31.232, docs/tasks/net-below-zero.md §13). Its instalments are not open any more, so
+     * admin-post ews_advance_repaid: money of an advance came back outside payroll (3.31.233, docs/tasks/net-below-zero.md §13). Its instalments are not open any more, so
      * no payslip takes them. Under the payroll lock: a month being closed takes them, or this does, never both.
      */
     public function advance_repaid(){

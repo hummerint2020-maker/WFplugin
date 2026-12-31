@@ -28,8 +28,8 @@ if (!defined('ABSPATH')) exit;
  *   (0 = no cap); unpaid leave is always deducted in full.
  * - Bonuses and deductions added by hand (with a reason) are added or taken off as they are; the
  *   cap does not apply to them.
- * - Nobody saw them at work the whole month (NoAttendance, 3.31.232): the salary, less what was already deducted from it, is not paid.
- * - A salary advance comes last (Advances::cover(), 3.31.232): it takes what is left of the pay, never more.
+ * - Nobody saw them at work the whole month (NoAttendance, 3.31.233): the salary, less what was already deducted from it, is not paid.
+ * - A salary advance comes last (Advances::cover(), 3.31.233): it takes what is left of the pay, never more.
  * - A day without a Sign Out counts as worked and is listed for review.
  * Every day's amount is rounded to 2 decimals; totals are sums of the rounded amounts.
  */
@@ -154,7 +154,7 @@ final class PayCalculator
             $out[$key]['items'][] = ['id' => (int) ($a['id'] ?? 0), 'reason' => (string) $a['reason'], 'amount' => $amount];
             $out[$key]['amount'] = round($out[$key]['amount'] + $amount, 2);
         }
-        // The key is there from 3.31.232 on: a payslip without it was closed before the rule, and a correction of its month does not use it.
+        // The key is there from 3.31.233 on: a payslip without it was closed before the rule, and a correction of its month does not use it.
         $salary = round($out['earned'] - $out['deductions'], 2);
         // Absence, lateness and unpaid leave take the salary at most (owner): one day at work never leaves somebody owing more than no day at all.
         $out['over_salary'] = isset($context['today']) && $salary < 0 ? -$salary : null;

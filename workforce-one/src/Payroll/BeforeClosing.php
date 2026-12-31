@@ -4,7 +4,7 @@ namespace WorkforceOne\Payroll;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The people somebody must look at before a month is closed (3.31.232, issue #122; docs/tasks/net-below-zero.md §4): a net below zero, an advance the
+ * The people somebody must look at before a month is closed (3.31.233, issue #122; docs/tasks/net-below-zero.md §4): a net below zero, an advance the
  * pay did not cover, and a month with no attendance. Pure: no WordPress calls.
  */
 final class BeforeClosing

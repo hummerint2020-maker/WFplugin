@@ -125,7 +125,7 @@ $adjust_remove = static function ($id) {
     </div>
     <?php if (!empty($p['advance']['open'])): ?>
     <div class="ews-pay-open" data-advance-open><strong>Stays open: <?php echo esc_html($money($p['advance']['left'])); ?>.</strong> The pay <?php echo $run ? 'did' : 'does'; ?> not cover the rest of the advance.
-        <?php foreach ($p['advance']['open'] as $a): ?><br><span class="ews-pay-sub"><?php echo esc_html($a['reason'] . ' · ' . $money($a['amount'])); ?></span><?php if (!$run && (int) $a['id'] && $own === '') $instalment_move((int) $a['id']); ?><?php endforeach; ?></div>
+        <?php foreach ($p['advance']['open'] as $a): ?><br><span class="ews-pay-sub"><?php echo esc_html($a['reason'] . ' · ' . $money($a['amount'])); ?></span><?php if (!$run && (int) $a['id'] && $own === '' && !in_array((int) $a['id'], array_column($p['manual']['items'], 'instalment_id'), false)) $instalment_move((int) $a['id']); ?><?php endforeach; ?></div>
     <?php endif; ?>
     <?php if ($pdf_url !== ''): ?><p><a class="button button-primary" href="<?php echo esc_url($pdf_url); ?>">Download payslip (PDF)</a></p><?php endif; ?>
     <table class="widefat ews-pay-total"><tr><td>Net pay</td><td class="num"><?php echo esc_html($cur . ' ' . $signed($p['net'])); ?></td></tr></table>

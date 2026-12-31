@@ -13,7 +13,7 @@
  * @var callable $money
  * @var string $features_url
  * @var array<string,mixed> $settings
- * @var list<object> $repaid  the last payments that came back another way (3.31.232): the row + name, by, undone (who, '' = nobody), can_undo
+ * @var list<object> $repaid  the last payments that came back another way (3.31.233): the row + name, by, undone (who, '' = nobody), can_undo
  */
 if (!defined('ABSPATH')) exit;
 $waiting = array_values(array_filter($rows, static function ($r) { return $r['state'] === 'approved'; }));
@@ -74,7 +74,7 @@ $box = 'margin-top:10px;background:#fff;border:1px solid #dcdcde;max-width:1100p
             <tr data-repayment="<?php echo (int) $r->id; ?>"><td style="<?php echo esc_attr($off); ?>"><strong><?php echo esc_html($r->name); ?></strong></td><td style="<?php echo esc_attr($off); ?>"><?php echo esc_html($money($r->amount)); ?></td>
                 <td><?php echo esc_html(date_i18n(get_option('date_format'), strtotime($r->paid_on)) . ' · ' . ($r->method === 'transfer' ? __('Bank transfer', 'workforce-one') : __('Cash', 'workforce-one'))); ?></td><td><?php echo esc_html($r->note); ?></td><td><?php echo esc_html($r->by); ?></td>
                 <td><?php if ($r->undone_at): echo esc_html(sprintf(/* translators: 1: name, 2: date */ __('Undone by %1$s, %2$s', 'workforce-one'), $r->undone, date_i18n(get_option('date_format'), strtotime($r->undone_at))));
-                elseif ($r->can_undo): ?><form method="post" action="<?php echo esc_url($post_url); ?>" data-ews-confirm="<?php esc_attr_e('Undo this payment? The amount is owed again.', 'workforce-one'); ?>"><?php wp_nonce_field('ews_advance_repaid_undo_' . (int) $r->id); ?><input type="hidden" name="action" value="ews_advance_repaid_undo"><input type="hidden" name="repayment_id" value="<?php echo (int) $r->id; ?>"><button class="button-link-delete" type="submit"><?php esc_html_e('Undo', 'workforce-one'); ?></button></form><?php endif; ?></td></tr>
+                elseif ($r->can_undo): ?><form method="post" action="<?php echo esc_url($post_url); ?>" data-ews-confirm="<?php esc_attr_e('Undo this payment? The amount is owed again.', 'workforce-one'); ?>"><?php wp_nonce_field('ews_advance_repaid_undo_' . (int) $r->id); ?><input type="hidden" name="action" value="ews_advance_repaid_undo"><input type="hidden" name="repayment_id" value="<?php echo (int) $r->id; ?>"><button class="button-link button-link-delete" type="submit"><?php esc_html_e('Undo', 'workforce-one'); ?></button></form><?php endif; ?></td></tr>
         <?php endforeach; ?>
         </tbody></table></div><?php endif; ?>
 

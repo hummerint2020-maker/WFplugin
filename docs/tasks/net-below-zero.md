@@ -1,4 +1,4 @@
-# The net is never below zero without somebody having seen it (3.31.232)
+# The net is never below zero without somebody having seen it (3.31.233)
 
 Issue #122, and R7 and R23 of issue #126 (both decided by the owner, 31 December 2026). Paths are under `workforce-one/`. PAY = `includes/trait-payroll.php`, ADV = `includes/trait-advances.php`, CX = `includes/trait-corrections.php`, CALC = `src/Payroll/PayCalculator.php`.
 
@@ -331,7 +331,7 @@ The date, method, note and person need a place. The Audit Log keeps no amounts, 
 - After going back to 3.31.231 it still reads as taken, so it is not deducted again. A new column would have been ignored there.
 
 **Upgrade**
-- Create it in `ensure_advances_schema()`, set `ews_schema_target()` to 3.31.232, and add it to `SchemaCheck::TABLES`, `uninstall.php`, `modules.json` (payroll) and `modules.md`.
+- Create it in `ensure_advances_schema()`, set `ews_schema_target()` to 3.31.233, and add it to `SchemaCheck::TABLES`, `uninstall.php`, `modules.json` (payroll) and `modules.md`.
 - Not in `SchemaCheck::MONEY`: payslips do not read it.
 - Raising the version makes a lost money table again, empty. `lost_tables()` notes and says so.
 
@@ -495,7 +495,7 @@ Asked after section 13 (the same day):
 Asked after the review (the same day):
 - **One day at work must not be worse than none.** Where an absent day deducts 2 days, or a day is the salary ÷ 22, 25 absent days took more than the salary (−6,000 on 9,000), while 26 gave 0; and a correction
   that proved one day of a closed month carried a *deduction* of 6,000. Answer: **absence, lateness and unpaid leave take the salary at most.** Overtime and bonuses are still paid on top; what is entered by hand can
-  still bring the net below zero. The payslip has a line "Not deducted" (key `over_salary`), and Excel a column. A month closed before 3.31.232 is compared without it, as with the no-attendance rule.
+  still bring the net below zero. The payslip has a line "Not deducted" (key `over_salary`), and Excel a column. A month closed before 3.31.233 is compared without it, as with the no-attendance rule.
 - **A planned type without Sign In ("Day Off", "Rest") is neither present nor absent.** This replaces that part of Q1(a): one planned rest day kept the salary of somebody absent all month, and kept them off the
   list. Missions and training still count as present, and a month made only of such days is still paid (nothing was missed). So `report_days()` has no new key.
 
@@ -510,6 +510,8 @@ Read-only, against this design. No path that loses, doubles or invents money was
 - **Not changed:** a month closed before this version, reopened and closed again, uses the new rules (Q12 a); it is on the list before closing, but the question before reopening does not say it. `payroll_seen` in the
   Audit Log names who was on the list, without amounts, as designed.
 - **Beyond the design:** the employee is told when a payment is undone, as they were told when it was recorded.
+- **After the review:** the release became 3.31.233, as 3.31.232 is the release of #119. One instalment taken in part shows "Move to the end" once, not twice. A test: a payment pressed while a month
+  is closing waits for it. Not made: the lab way "closing refused as unseen", as it writes nothing (the e2e suite checks that).
 
 ---
 

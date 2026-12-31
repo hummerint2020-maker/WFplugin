@@ -4,7 +4,7 @@ namespace WorkforceOne\Payroll;
 if (!defined('ABSPATH')) exit;
 
 /**
- * Whether nobody saw the employee at work for a whole month, so that the salary of the month is zero (3.31.232, owner's decision R7;
+ * Whether nobody saw the employee at work for a whole month, so that the salary of the month is zero (3.31.233, owner's decision R7;
  * docs/tasks/net-below-zero.md §2.2). Pure: no WordPress calls.
  *
  * Only their paid days count: from the first salary's start to the last working day.

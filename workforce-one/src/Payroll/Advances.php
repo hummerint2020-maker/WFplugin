@@ -63,7 +63,7 @@ final class Advances
     }
 
     /**
-     * An instalment paid back outside payroll (3.31.232, docs/tasks/net-below-zero.md §13) has this plus the number of its payment in taken_run_id: it is not open,
+     * An instalment paid back outside payroll (3.31.233, docs/tasks/net-below-zero.md §13) has this plus the number of its payment in taken_run_id: it is not open,
      * so no payslip takes it, and it is not of a closed month, so reopening one does not give it back. Months are never numbered that high.
      */
     public const OUTSIDE = 2000000000;
@@ -117,7 +117,7 @@ final class Advances
     }
 
     /**
-     * What an advance may take of a month's pay (3.31.232, issue #122): only what is left after everything else, so it never brings the net below zero.
+     * What an advance may take of a month's pay (3.31.233, issue #122): only what is left after everything else, so it never brings the net below zero.
      * The instalments are taken whole, in the order given (the oldest first), until the money ends; at most one is taken in part.
      * @param float $available the pay before the advance
      * @param list<array{reason:string,parts:list<array{id:int,amount:float}>,rest?:bool}> $lines one per line of the payslip

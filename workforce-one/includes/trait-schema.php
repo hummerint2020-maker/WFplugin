@@ -381,7 +381,7 @@ private function ensure_break_schema(){
         /** @var string[] errors a step kept itself, because its later queries clear $wpdb->last_error */
         private $ews_step_errors=[];
 
-        private function ews_schema_target(){ return '3.31.232'; }   // 3.31.232: an advance paid back outside payroll: ews_advance_repayments
+        private function ews_schema_target(){ return '3.31.233'; }   // 3.31.233: an advance paid back outside payroll: ews_advance_repayments
         // 3.31.225: Sign In before the shift: ews_shift_versions.sign_in_early_minutes
         // 3.31.216: Achievements by year: ews_employee_achievements.period and its key
         // 3.31.169: Schedule change requests: ews_schedule_change_requests, ews_schedule_change_days; the Schedule Change workflow row
