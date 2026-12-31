@@ -46,6 +46,10 @@ In CHANGELOG.md, in the plugin folder.
 * Nobody enters or removes their own salary, bonus or deduction, except an administrator, and then the Audit Log marks it.
 * Advances: "Paid back another way" records cash or a transfer that did not come off the pay; an administrator can undo it.
 
+= 3.31.232 =
+* Nobody changes their own attendance any more: a manager, a supervisor or HR can no longer add, edit or reset their own day in the Sign In / Out Report, give themselves an automatic attendance rule, correct their own attendance directly, or record an approved leave for themselves. Somebody else has to do it. A WordPress administrator still can, and the Audit Log marks it as their own.
+* Auto Attendance is limited to the person's department, as the Sign In / Out Report is: its rules, its employees and the bulk Sign Out. Somebody with this permission and no department no longer sees or signs out anyone there; add them to a department, or let a WordPress administrator do it.
+
 = 3.31.231 =
 * Salary advances and payroll are saved whole or not at all, also when the database connection is lost on the way. Until now an advance could be recorded as paid without all of its instalments, or a month be closed without the instalments its payslips had taken.
 * Reopening a closed month takes back the difference that its attendance corrections carried to a later month, so it is not paid or deducted twice. When that later month is closed too, the month is not reopened, and the page says which one to reopen first.
