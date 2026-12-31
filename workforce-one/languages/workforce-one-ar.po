@@ -17494,3 +17494,7 @@ msgstr "نوع الإجازة هذا لا يُرحّل أيامًا إلى ال�
 
 msgid "Those days were carried to next year, and a leave there already uses them. Ask HR."
 msgstr "هذه الأيام رُحّلت إلى العام القادم، وتستخدمها إجازة هناك بالفعل. تواصل مع الموارد البشرية."
+
+#. translators: 1: employee, 2: leave type, 3: year
+msgid "The form was filled for another balance. These are the numbers of %1$s, %2$s %3$d. Check them, then save. Nothing was saved yet."
+msgstr "كان النموذج معبّأ لرصيد آخر. هذه أرقام %1$s، %2$s %3$d. راجعها ثم احفظ. لم يُحفظ شيء بعد."

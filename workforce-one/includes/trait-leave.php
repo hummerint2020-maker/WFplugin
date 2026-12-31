@@ -520,6 +520,7 @@ trait EWS_Leave_Trait {
             if(!$error)$error=$this->leave_limit_refusal($emp,$type,$start,$end);   // a full or closed day (3.31.226)
             // A manager's substitute while away (3.31.107), picked in the same form.
             if(!$error)$error=$this->substitute_leave_check($emp,$start,$end);
+            if(!$facts['has_balance'])$error='save';   // the year's balance could not be made: not a balance that is too low
             if(!$this->services()->wholeSave()->same($on))$error='save';   // the connection was lost on the way: what was read may not be true
             if($error)$this->leave_redirect(['leave_error'=>$error]);
             // Leave attachments (3.31.174): the type's rule, then each file checked and put in the private folder. Nothing while off.

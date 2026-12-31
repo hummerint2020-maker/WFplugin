@@ -67,15 +67,24 @@ final class WordPressLeaveCarryStore implements LeaveCarryStore
         return $this->row($this->db->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d LIMIT 1{$lock}", $this->balances(), $employeeId, $typeId, $year));
     }
 
-    public function insert(int $employeeId, int $typeId, int $year, float $entitlement, float $carried, bool $kept): bool
+    public function insert(int $employeeId, int $typeId, int $year, float $entitlement, float $carried, array $choice): bool
     {
-        return $this->db->query($this->db->prepare('INSERT IGNORE INTO %i (employee_id,leave_type_id,leave_year,entitlement,used,pending,carried,carry_kept) VALUES (%d,%d,%d,%f,0,0,%f,%d)',
-            $this->balances(), $employeeId, $typeId, $year, $entitlement, $carried, $kept ? 1 : 0)) !== false;
+        // HR's choice is named only when there is one: a balance can be made on a site whose table does not have those columns yet.
+        $chosen = $choice['cap'] !== null || $choice['extra'] > 0;
+        $id = $this->db->query($this->db->prepare('INSERT IGNORE INTO %i (employee_id,leave_type_id,leave_year,entitlement,used,pending,carried) VALUES (%d,%d,%d,%f,0,0,%f)',
+            $this->balances(), $employeeId, $typeId, $year, $entitlement, $carried)) === false ? false : (int) $this->db->insert_id;
+        return $id !== false && (!$chosen || !$id || $this->db->update($this->balances(), self::columns($choice), ['id' => $id]) !== false);
     }
 
-    public function write(int $id, float $entitlement, float $carried, bool $kept, string $at): bool
+    /** @param array{cap:?float,extra:float} $choice @return array<string,float|null> */
+    private static function columns(array $choice): array
     {
-        return $this->db->update($this->balances(), ['entitlement' => $entitlement, 'carried' => $carried, 'carry_kept' => $kept ? 1 : 0, 'updated_at' => $at], ['id' => $id], ['%f', '%f', '%d', '%s'], ['%d']) !== false;
+        return ['carry_cap' => $choice['cap'], 'carry_extra' => $choice['extra']];
+    }
+
+    public function write(int $id, float $entitlement, float $carried, ?array $choice, string $at): bool
+    {
+        return $this->db->update($this->balances(), ['entitlement' => $entitlement, 'carried' => $carried, 'updated_at' => $at] + ($choice === null ? [] : self::columns($choice)), ['id' => $id]) !== false;
     }
 
     public function moveCarried(int $id, float $days, string $at): bool
@@ -83,8 +92,8 @@ final class WordPressLeaveCarryStore implements LeaveCarryStore
         return $this->db->query($this->db->prepare('UPDATE %i SET carried=carried+%f,entitlement=GREATEST(0,entitlement+%f),updated_at=%s WHERE id=%d', $this->balances(), $days, $days, $at, $id)) !== false;
     }
 
-    public function keep(int $id, string $at): bool
+    public function keep(int $id, array $choice, string $at): bool
     {
-        return $this->db->update($this->balances(), ['carry_kept' => 1, 'updated_at' => $at], ['id' => $id], ['%d', '%s'], ['%d']) !== false;
+        return $this->db->update($this->balances(), ['updated_at' => $at] + self::columns($choice), ['id' => $id]) !== false;
     }
 }

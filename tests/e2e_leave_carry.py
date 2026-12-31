@@ -10,7 +10,7 @@ Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_leave_carry.py <state-di
 Needs tests/e2e_setup.php users (admin/admin, mgr1/mgr1pass, emp1/emp1pass) at http://127.0.0.1:8080.
 Wipes Workforce One test data; never run against a real site.
 """
-import json, os, re, sys
+import json, os, re, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import Session, check, d, ids, php, q, results, today, wp, HERE  # noqa: E402
@@ -204,15 +204,23 @@ php("$wpdb->query('UPDATE '.$p.'ews_leave_balances SET used=used+1 WHERE leave_y
 qs = save(entitlement=25, carried=3, **send)
 check('the rule\'s number, changed since the page was opened: the new one is saved', bal(OLD) == (27, 2, 0, 0), (qs, bal(OLD)))
 qs = save(entitlement=25, carried=8, **send)
-kept = q("SELECT carry_kept FROM {p}ews_leave_balances WHERE leave_year=%d" % OLD)[0]['carry_kept']
-check('a number of HR\'s own is kept as HR\'s', bal(OLD) == (33, 8, 0, 0) and str(kept) == '1' and 'written by HR; the rule gives 2' in audits('leave_balance_update')[-1], (bal(OLD), kept, audits('leave_balance_update')[-1]))
+kept = q("SELECT carry_cap,carry_extra FROM {p}ews_leave_balances WHERE leave_year=%d" % OLD)[0]
+check('a number of HR\'s own is kept as HR\'s: 6 on top of the rule\'s 2', bal(OLD) == (33, 8, 0, 0) and kept['carry_cap'] is None and float(kept['carry_extra']) == 6 and 'written by HR; the rule gives 2' in audits('leave_balance_update')[-1], (bal(OLD), kept, audits('leave_balance_update')[-1]))
 private("return is_object($r('ensure_leave_balance',(int)$emp->id,(int)$type->id,%d));" % NEW)
 check('the year after starts from the own days: 25, not 33', bal(NEW)[0] - bal(NEW)[1] == 25, bal(NEW))
 put(NEW, 46, 0, 0, 21)
 qs = save(employee_id=EID, leave_type_id=TYPE, leave_year=NOW, entitlement=24, carried=0)
-check('HR gives 3 more days to the old year: 3 more are carried, when the rule allows', bal(NOW)[0] == 24 and bal(OLD) == (33, 8, 0, 0), (qs, bal(NOW), bal(OLD)))
-qs = save(employee_id=EID, leave_type_id=TYPE, leave_year=NOW, entitlement=32, carried=0)
-check('...8 more: 13 left, 5 more than the 8 are carried', bal(OLD) == (38, 13, 0, 0), (bal(NOW), bal(OLD)))
+check('HR gives 3 more days to the old year: 3 more are carried, and to the year after', bal(NOW)[0] == 24 and bal(OLD) == (36, 11, 0, 0) and bal(NEW) == (49, 24, 0, 0), (qs, bal(NOW), bal(OLD), bal(NEW)))
+f = form('ews_leave_balance_save', shown({'balance_for': key, 'balance_year': OLD}))
+send = dict(employee_id=EID, leave_type_id=TYPE, leave_year=OLD, carry_for=field(f, 'carry_for'), carry_rule=field(f, 'carry_rule'), carry_had=field(f, 'carry_had'))
+save(entitlement=27, carried=11, **send)
+check('only the year\'s own days changed: HR\'s 6 on top stay', bal(OLD) == (38, 11, 0, 0) and float(q("SELECT carry_extra FROM {p}ews_leave_balances WHERE leave_year=%d" % OLD)[0]['carry_extra']) == 6, bal(OLD))
+OTHER = int(php("$wpdb->insert($p.'ews_employees',['name'=>'Carry 0','domain_name'=>'carry.0','active'=>1]); echo (int)$wpdb->insert_id;"))
+qs = save(entitlement=27, carried=11, **dict(send, employee_id=OTHER))
+page = shown(qs)
+f = form('ews_leave_balance_save', page)
+check('the form of one employee sent for another: nothing saved, and it comes back with the other\'s numbers', qs.get('carry_error') == 'carry_other' and bal(OLD, OTHER) is None and 'filled for another balance' in page and field(f, 'carried') == '0' and field(f, 'entitlement') == '21', (qs, f[-500:]))
+put(OLD, 38, 0, 0, 13)
 php("$wpdb->query(\"UPDATE {$p}ews_leave_types SET carry_mode='max',carry_max=5\");")
 qs = save(employee_id=EID, leave_type_id=TYPE, leave_year=OLD, entitlement=21, carried=14)
 page = shown(qs)
@@ -221,7 +229,24 @@ php("$wpdb->query(\"UPDATE {$p}ews_leave_types SET carry_mode='none',carry_max=0
 qs = save(employee_id=EID, leave_type_id=TYPE, leave_year=OLD, entitlement=21, carried=14)
 check('a type that no longer carries: no new carried days', qs.get('carry_error') == 'carry_none' and bal(OLD) == (38, 13, 0, 0), qs)
 qs = save(employee_id=EID, leave_type_id=TYPE, leave_year=OLD, entitlement=21, carried=0)
-check('...the old ones can be taken off', bal(OLD) == (21, 0, 0, 0), (qs, bal(OLD)))
+check('...the old ones can be taken off, and the page says that it is saved', bal(OLD) == (21, 0, 0, 0) and 'Leave configuration saved.' in shown(qs), (qs, bal(OLD)))
+php("$wpdb->insert($p.'ews_leave_types',['name'=>'Carry Plain','active'=>1,'deduct_balance'=>1,'annual_entitlement'=>6,'carry_mode'=>'none']); $wpdb->query(\"UPDATE {$p}ews_leave_types SET carry_mode='all' WHERE name='Annual Leave'\");")
+PLAIN = int(q("SELECT id FROM {p}ews_leave_types WHERE name='Carry Plain'")[0]['id'])
+qs = save(employee_id=EID, leave_type_id=PLAIN, leave_year=OLD, entitlement=6, carried=5)
+check('carried days for a type beside it that carries none: refused, not dropped', qs.get('carry_error') == 'carry_none' and not q("SELECT id FROM {p}ews_leave_balances WHERE leave_type_id=%d" % PLAIN) and 'does not carry days over' in shown(qs), qs)
+qs = save(employee_id=EID, leave_type_id=PLAIN, leave_year=OLD, entitlement=6, carried='')
+check('...and without them it is saved as before', qs.get('leave_admin_saved') == '1' and float(q("SELECT entitlement FROM {p}ews_leave_balances WHERE leave_type_id=%d" % PLAIN)[0]['entitlement']) == 6, qs)
+
+# HR lets 3 days through, before the old year ends: asking for old days and taking the request back does not raise them.
+seed()
+put(OLD, 21, 11)
+put(NEW, 24, 0, 0, 3)
+php("$wpdb->query('UPDATE '.$p.'ews_leave_balances SET carry_cap=3 WHERE leave_year=%d');" % NEW)
+for _ in range(2):
+    _, b = ask('07-01', '07-02')
+    mid = bal(NEW)
+    decide(b, 'reject')
+check('HR lets only 3 of the 10 days through: asked and refused twice, still 3', mid == (24, 3, 0, 0) and bal(NEW) == (24, 3, 0, 0), (mid, bal(NEW)))
 
 # ---------------------------------------------------------------- 7. balances from before: the list
 seed()
@@ -236,6 +261,10 @@ check('next year\'s page lists the balances that do not match, and only those', 
 check('...with nothing changed by looking', [bal(OLD, e)[1] for e in C] == [10, 5, 0], [bal(OLD, e) for e in C])
 qty = {e: q("SELECT id FROM {p}ews_leave_balances WHERE employee_id=%d AND leave_year=%d" % (e, OLD))[0]['id'] for e in C}
 n = field(f, '_wpnonce')
+php("$wpdb->query(\"UPDATE {$p}ews_leave_types SET carry_mode='none'\");")
+_, qs, _ = adm.post('ews_leave_carry_check', _wpnonce=n, balance_year=OLD, do='rule', **{'balance[]': qty[C[0]]})
+check('the type no longer carries, the list still open: nothing is taken off', qs.get('carry_done') == '0' and bal(OLD, C[0]) == (31, 10, 0, 0), (qs, bal(OLD, C[0])))
+php("$wpdb->query(\"UPDATE {$p}ews_leave_types SET carry_mode='all'\");")
 _, qs, _ = adm.post('ews_leave_carry_check', _wpnonce=n, balance_year=OLD, do='rule', **{'balance[]': qty[C[0]]})
 check('"Set by the rule": 10 → 5', qs.get('carry_done') == '1' and bal(OLD, C[0]) == (26, 5, 0, 0), (qs, bal(OLD, C[0])))
 _, qs, _ = adm.post('ews_leave_carry_check', _wpnonce=n, balance_year=OLD, do='keep', **{'balance[]': qty[C[2]]})
@@ -256,11 +285,30 @@ check('(Leave return on) 5 left, 5 carried', bal(NEW) == (26, 5, 0, 1), bal(NEW)
 o = private("$x=$r('services')->leaveReturns(); $w=$r('services')->wholeSave(); $l=null; $w->run(function()use($x,$emp,&$l){$l=$x->applyReturn(%d,$emp,current_time('mysql'),'%d-07-02','hr','Not Requested'); return $l['result'];}); if($l['result']!==true){$w->run(function()use($x,$emp,&$l){$l=$x->applyReturn(%d,$emp,current_time('mysql'),'%d-07-02','hr',''); return $l['result'];});} return $l;" % (b, OLD, b, OLD))
 check('...back at work after 1 day: 4 more are carried', o['result'] is True and bal(NEW) == (30, 9, 0, 1), (o, bal(NEW)))
 
-# ---------------------------------------------------------------- 9. two at once
+# ---------------------------------------------------------------- 9. two at once, on two connections
 seed()
 put(OLD, 21, 11)
-r = private("$c=$r('services')->leaveCarry(); $a=$c->make((int)$emp->id,$type,%d); $b=$c->make((int)$emp->id,$type,%d); return [(int)$a->id===(int)$b->id,(float)$a->carried];" % (NEW, NEW))
-check('two pages make the same balance at once: one row', r == [True, 10] and int(q("SELECT COUNT(*) c FROM {p}ews_leave_balances WHERE leave_year=%d" % NEW)[0]['c']) == 1, r)
+
+
+def beside(first, second):
+    """first runs in another process and holds what it locked for 4 seconds; second starts in the meantime."""
+    t = threading.Thread(target=php, args=("$wpdb->query('START TRANSACTION'); %s sleep(4); $wpdb->query('COMMIT');" % first,))
+    t0 = time.time()
+    t.start()
+    time.sleep(2)
+    out = second()
+    waited = time.time() - t0 > 4
+    t.join()
+    return out, waited
+
+
+MAKE = "$b=$r('services')->leaveCarry()->make((int)$emp->id,$type,%d); return [(float)$b->carried,(float)$b->entitlement];" % NEW
+r, waited = beside("$wpdb->query('UPDATE '.$p.'ews_leave_balances SET pending=pending+5 WHERE employee_id=%d AND leave_year=%d');" % (EID, OLD), lambda: private(MAKE))
+check('the new year is opened while 5 old days are being saved: it waits, and carries the 5 that are left', r == [5, 26] and waited, (r, waited))
+php("$wpdb->query('DELETE FROM '.$p.'ews_leave_balances WHERE leave_year=%d'); $wpdb->query('UPDATE '.$p.'ews_leave_balances SET pending=0');" % NEW)
+r, waited = beside("$wpdb->insert($p.'ews_leave_balances',['employee_id'=>%d,'leave_type_id'=>%d,'leave_year'=>%d,'entitlement'=>31,'carried'=>10]);" % (EID, TYPE, NEW), lambda: private(MAKE))
+n = int(q("SELECT COUNT(*) c FROM {p}ews_leave_balances WHERE leave_year=%d" % NEW)[0]['c'])
+check('two pages open the new year at the same moment: one balance, and both get it', r == [10, 31] and n == 1 and waited, (r, n, waited))
 
 # ---------------------------------------------------------------- 10. nothing carried: as before
 seed('none')

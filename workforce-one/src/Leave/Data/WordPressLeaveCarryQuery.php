@@ -27,7 +27,7 @@ final class WordPressLeaveCarryQuery implements LeaveCarryQuery
              JOIN %i p ON p.employee_id=b.employee_id AND p.leave_type_id=b.leave_type_id AND p.leave_year=b.leave_year-1
              JOIN %i e ON e.id=b.employee_id AND e.active=1
              JOIN %i t ON t.id=b.leave_type_id
-             WHERE b.leave_year=%d AND b.carry_kept=0 AND b.leave_type_id IN ({$ids}) ORDER BY e.name ASC,t.name ASC",
+             WHERE b.leave_year=%d AND b.carry_cap IS NULL AND b.carry_extra=0 AND b.leave_type_id IN ({$ids}) ORDER BY e.name ASC,t.name ASC",
             $balances, $balances, $this->employees, $this->db->prefix . 'ews_leave_types', $year));
     }
 }

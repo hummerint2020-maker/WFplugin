@@ -40,7 +40,7 @@ final class CarryServiceTest extends TestCase
     private function year(int $year, float $total, float $used = 0.0, float $pending = 0.0, float $carried = 0.0): object
     {
         $id = count($this->store->balances) + 1;
-        return $this->store->balances[$id] = (object) ['id' => (string) $id, 'employee_id' => '3', 'leave_type_id' => '2', 'leave_year' => (string) $year, 'entitlement' => $total, 'used' => $used, 'pending' => $pending, 'carried' => $carried, 'carry_kept' => '0'];
+        return $this->store->balances[$id] = (object) ['id' => (string) $id, 'employee_id' => '3', 'leave_type_id' => '2', 'leave_year' => (string) $year, 'entitlement' => $total, 'used' => $used, 'pending' => $pending, 'carried' => $carried, 'carry_cap' => null, 'carry_extra' => '0'];
     }
 
     public function testDaysTakenFromLastYearLeaveTheNextOne(): void
@@ -114,27 +114,34 @@ final class CarryServiceTest extends TestCase
     {
         $this->year(2026, 21, 16);
         $n = $this->year(2027, 26, 2, 0, 5);
-        $this->assertSame('carry_ask', $this->service()->setByHr(3, $this->type, 2027, 21.0, null, null, 'Sara / Annual'));
+        $this->assertSame('carry_ask', $this->service()->setByHr(3, $this->type, 2027, 21.0, null, null, null, 'Sara / Annual'));
         $this->assertSame([26.0, 5.0, [], ['begin', 'rollback']], [$n->entitlement, $n->carried, $this->audit->rows, $this->tx->log]);
-        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 25.0, '5', 5.0, 'Sara / Annual'));
-        $this->assertSame([30.0, 5.0, '0'], [$n->entitlement, $n->carried, $n->carry_kept]);
+        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 25.0, '5', 5.0, 5.0, 'Sara / Annual'));
+        $this->assertSame([30.0, 5.0, null, 0.0], [$n->entitlement, $n->carried, $n->carry_cap, $n->carry_extra]);
         $this->assertSame('Sara / Annual 2027: days of the year 21 → 25, carried 5 → 5 (by the rule), total 26 → 30', $this->audit->rows[0][2]);
-        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 25.0, '8', 5.0, 'Sara / Annual'));
-        $this->assertSame([33.0, 8.0, '1'], [$n->entitlement, $n->carried, $n->carry_kept]);
+        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 25.0, '8', 5.0, 5.0, 'Sara / Annual'));
+        $this->assertSame([33.0, 8.0, null, 3.0], [$n->entitlement, $n->carried, $n->carry_cap, $n->carry_extra]);
         $this->assertStringContainsString('carried 5 → 8 (written by HR; the rule gives 5)', $this->audit->rows[1][2]);
         $this->assertSame(['leave_balance', 2], $this->tx->about);
+        // Only the year's days: HR's 3 on top stay, and a number nobody checked is not made HR's.
+        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 24.0, '8', 5.0, 8.0, 'Sara / Annual'));
+        $this->assertSame([32.0, 3.0], [$n->entitlement, $n->carry_extra]);
+        $n->carry_extra = 0.0;
+        $this->service()->setByHr(3, $this->type, 2027, 23.0, '8', 5.0, 8.0, 'Sara / Annual');
+        $this->assertSame([31.0, 0.0], [$n->entitlement, $n->carry_extra]);
+        $this->assertStringContainsString('carried 8 → 8 (as they were; the rule gives 5)', $this->audit->rows[3][2]);
     }
 
     public function testHrMakesAYearAndChangesLastYears(): void
     {
         $this->year(2026, 21, 16);
-        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 22.0, '5', 5.0, 'Sara / Annual'));
+        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2027, 22.0, '5', 5.0, null, 'Sara / Annual'));
         $this->assertSame([27.0, 5.0], [$this->store->balances[2]->entitlement, $this->store->balances[2]->carried]);
-        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2026, 24.0, '', null, 'Sara / Annual'));
+        $this->assertSame('', $this->service()->setByHr(3, $this->type, 2026, 24.0, '', null, null, 'Sara / Annual'));
         $this->assertSame([24.0, 30.0, 8.0], [$this->store->balances[1]->entitlement, $this->store->balances[2]->entitlement, $this->store->balances[2]->carried]);
         $this->assertSame('leave_carry_topped_up', $this->audit->rows[2][0]);
         $this->store->fail = 'write';
-        $this->assertSame('save', $this->service()->setByHr(3, $this->type, 2027, 1.0, '5', null, 'x'));
+        $this->assertSame('save', $this->service()->setByHr(3, $this->type, 2027, 1.0, '5', null, null, 'x'));
     }
 
     public function testTheBalancesToCheckAndHrsAnswers(): void
@@ -153,6 +160,9 @@ final class CarryServiceTest extends TestCase
         $n->carried = 9.0;
         $this->assertSame('', $s->settle($s->balance(2), false, 'Sara / Annual'));
         $this->assertSame([[], 9.0, 'leave_carry_kept'], [$s->differences([$this->type], 2027), $n->carried, $this->audit->rows[2][0]]);
+        $this->type->carry_mode = 'none';   // switched while the list was open: the days carried before stay
+        $this->assertSame(['gone', 9.0], [$s->settle($s->balance(2), true, 'x'), $n->carried]);
+        $this->type->carry_mode = 'all';
         unset($this->store->balances[1]);
         $this->assertSame('gone', $s->settle($s->balance(2), true, 'x'));
     }

@@ -27,14 +27,15 @@ interface LeaveCarryStore
     /** @return object|null|false */
     public function lockYear(int $employeeId, int $typeId, int $year);
 
-    /** A new year's balance; nothing when somebody else has just made it. @return bool false: not saved */
-    public function insert(int $employeeId, int $typeId, int $year, float $entitlement, float $carried, bool $kept): bool;
+    /** A new year's balance; nothing when somebody else has just made it. @param array{cap:?float,extra:float} $choice CarryRules::choice() @return bool false: not saved */
+    public function insert(int $employeeId, int $typeId, int $year, float $entitlement, float $carried, array $choice): bool;
 
-    /** What HR wrote. */
-    public function write(int $id, float $entitlement, float $carried, bool $kept, string $at): bool;
+    /** What HR wrote. @param array{cap:?float,extra:float}|null $choice null: HR's choice stays as it is */
+    public function write(int $id, float $entitlement, float $carried, ?array $choice, string $at): bool;
 
     /** The carried days, and the total with them, moved by $days (either way). */
     public function moveCarried(int $id, float $days, string $at): bool;
 
-    public function keep(int $id, string $at): bool;
+    /** @param array{cap:?float,extra:float} $choice */
+    public function keep(int $id, array $choice, string $at): bool;
 }

@@ -121,7 +121,7 @@ $rules_fields = static function ($t) use ($num): string {
     <?php if ($carry['notice'] !== ''): ?><div class="notice notice-success inline"><p><?php echo esc_html($carry['notice']); ?></p></div><?php endif; ?>
     <?php if ($carry['error'] !== ''): ?><div class="notice notice-warning inline"><p><?php echo esc_html($carry['error']); ?></p></div><?php endif; ?>
     <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_leave_balance_save'); ?><input type="hidden" name="action" value="ews_leave_balance_save">
-        <?php if ($cf && $cf['rule'] !== null): ?><input type="hidden" name="carry_for" value="<?php echo esc_attr($cf['employee_id'] . '-' . $cf['type_id'] . '-' . $cf['year']); ?>"><input type="hidden" name="carry_rule" value="<?php echo esc_attr((string) $cf['rule']); ?>"><?php endif; ?>
+        <?php if ($cf): ?><input type="hidden" name="carry_for" value="<?php echo esc_attr($cf['employee_id'] . '-' . $cf['type_id'] . '-' . $cf['year']); ?>"><?php foreach (['carry_rule' => $cf['rule'], 'carry_had' => $cf['had']] as $k => $v): if ($v !== null): ?><input type="hidden" name="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr((string) $v); ?>"><?php endif; endforeach; ?><?php endif; ?>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
         <label>Employee<br><select name="employee_id" required><option value="">Select</option>
             <?php foreach ($employees as $e): ?><option value="<?php echo (int) $e->id; ?>" <?php selected($cf['employee_id'] ?? 0, (int) $e->id); ?>><?php echo esc_html($e->name); ?></option><?php endforeach; ?>

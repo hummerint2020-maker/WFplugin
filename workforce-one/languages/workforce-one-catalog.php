@@ -3589,6 +3589,7 @@ return [
 'The first talk with the manager'=>['m'=>'general','r'=>['src/Journey/StarterList.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'The first week\'s schedule'=>['m'=>'general','r'=>['src/Journey/StarterList.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'The foreman must be inside the site (same rules as Sign In)'=>['m'=>'daily_workers','r'=>['templates/admin/daily-workers.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'The form was filled for another balance. These are the numbers of %1$s, %2$s %3$d. Check them, then save. Nothing was saved yet.'=>['m'=>'leave','r'=>['includes/trait-leave-admin.php'],'n'=>1,'c'=>'translators: 1: employee, 2: leave type, 3: year','p'=>0,'j'=>0,'k'=>'error'],
 'The full national ID is shown because you have "View national IDs". This reveal is logged under your name.'=>['m'=>'daily_workers','r'=>['templates/admin/daily-workers.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'The hiring date is in the future'=>['m'=>'people','r'=>['includes/trait-employee-details.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
 'The hiring date must be written as YYYY-MM-DD'=>['m'=>'people','r'=>['includes/trait-employee-details.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
