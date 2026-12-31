@@ -293,10 +293,11 @@ trait EWS_Payroll_Trait {
             $history=[];
             foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i ORDER BY effective_from DESC,id DESC",$this->payroll_table())) as $r)$history[(int)$r->employee_id][]=$this->payroll_rate_row($r);
             $today=current_time('Y-m-d');
+            $mine=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT id FROM %i WHERE wp_user_id=%d AND wp_user_id>0",$this->employees,get_current_user_id())));   // the list has no accounts
             foreach($emps as $e){
                 $list=$history[(int)$e->id]??[];
                 $current=null;foreach($list as $r){if($r['effective_from']<=$today){$current=$r;break;}}
-                $vars['salaries'][]=['own'=>$this->payroll_own((int)$e->wp_user_id),'employee'=>$e,'current'=>$current,'upcoming'=>array_values(array_filter($list,function($r)use($today){return $r['effective_from']>$today;})),'history'=>$list];
+                $vars['salaries'][]=['own'=>in_array((int)$e->id,$mine,true)?$this->payroll_own(get_current_user_id()):'','employee'=>$e,'current'=>$current,'upcoming'=>array_values(array_filter($list,function($r)use($today){return $r['effective_from']>$today;})),'history'=>$list];
             }
             $vars['default_from']=current_time('Y-m').'-01';
             $vars['selected']=absint($_GET['employee']??0);

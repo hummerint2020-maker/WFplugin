@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import HERE, Session, break_writes, check, ids, php, q, results, wp  # noqa: E402
 from atomic_front import run_lab  # noqa: E402
 
-run_lab('money_atomic_lab.php', 28, 1250, twice=('ask, the first one ever',))
+run_lab('money_atomic_lab.php', 37, 1600, twice=('ask, the first one ever',))
 
 # ------------------------------------------------------------------ over HTTP
 wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))

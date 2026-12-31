@@ -9,7 +9,7 @@ global $wpdb;
 $only = $args[0] ?? '';
 $p = $wpdb->prefix;
 $wpdb->suppress_errors(true);
-$TABLES = ['salary_advances', 'advance_instalments', 'approval_requests', 'approval_steps', 'pay_adjustments', 'payroll_runs', 'payslips', 'pay_rates', 'attendance_corrections', 'approval_workflows', 'approval_workflow_steps'];
+$TABLES = ['salary_advances', 'advance_instalments', 'advance_repayments', 'approval_requests', 'approval_steps', 'pay_adjustments', 'payroll_runs', 'payslips', 'pay_rates', 'attendance_corrections', 'approval_workflows', 'approval_workflow_steps'];
 $EXTRA = ['employees', 'time_logs', 'schedule', 'notifications', 'audit_log', 'employee_relationships', 'company_calendar', 'leave_requests', 'leave_schedule_snapshots'];
 
 /* ------------------------------------------------------------------ the world */
@@ -43,17 +43,27 @@ $RULES = function (mysqli $db) use ($p) {
         }
     }
     foreach ($runs as $id => $r) if ((int) $r['employees'] !== ($n[$id] ?? 0) || abs((float) $r['total_net'] - ($net[$id] ?? 0)) > 0.01) $bad[] = 'a closed month without all its payslips';
-    $sum = $count = [];
+    // An instalment that a month or a payment took in part is several rows with one number: together what was planned, and at most one of them open (3.31.232).
+    $sum = $count = $open = $back = [];
     foreach ($all("SELECT * FROM {$p}ews_advance_instalments") as $i) {
-        if ((int) $i['taken_run_id'] !== (int) ($on[$i['id']] ?? 0)) $bad[] = 'an instalment taken without a payslip, or on one and not taken';
+        $by = (int) $i['taken_run_id'];
+        if ($by > 2000000000) { $back[$by - 2000000000] = ($back[$by - 2000000000] ?? 0) + (float) $i['amount']; $by = 0; }
+        if (!(int) $i['taken_run_id'] && 2 === $open[$i['advance_id'] . '/' . $i['seq'] . '/' . $i['month']] = 1 + ($open[$i['advance_id'] . '/' . $i['seq'] . '/' . $i['month']] ?? 0)) $bad[] = 'two open rows of one instalment';
+        if ((float) $i['amount'] <= 0) $bad[] = 'an instalment of nothing';
+        if ($by !== (int) ($on[$i['id']] ?? 0)) $bad[] = 'an instalment taken without a payslip, or on one and not taken';
         $sum[$i['advance_id']] = ($sum[$i['advance_id']] ?? 0) + (float) $i['amount'];
-        $count[$i['advance_id']] = ($count[$i['advance_id']] ?? 0) + 1;
+        $count[$i['advance_id']][$i['seq']] = ($count[$i['advance_id']][$i['seq']] ?? 0) + (float) $i['amount'];
     }
+    foreach ($all("SELECT * FROM {$p}ews_advance_repayments") as $r) {
+        if (abs(($back[$r['id']] ?? 0) - ($r['undone_at'] ? 0 : (float) $r['amount'])) > 0.001) $bad[] = 'a payment that is not what its instalments add up to';
+        unset($back[$r['id']]);
+    }
+    if ($back) $bad[] = 'an instalment paid back by no payment';
     $ar = [];
     foreach ($all("SELECT * FROM {$p}ews_approval_requests WHERE entity_type='salary_advance'") as $a) $ar[$a['entity_id']] = $a['status'];
     $adv = array_column($all("SELECT * FROM {$p}ews_salary_advances"), null, 'id');
     foreach ($adv as $id => $a) {
-        if ($a['status'] === 'Paid' ? abs(($sum[$id] ?? 0) - (float) $a['amount']) > 0.01 || $count[$id] !== (int) $a['instalments'] : isset($count[$id])) $bad[] = 'the instalments are not those of the advance (' . $a['status'] . ')';
+        if ($a['status'] === 'Paid' ? abs(($sum[$id] ?? 0) - (float) $a['amount']) > 0.01 || count($count[$id]) !== (int) $a['instalments'] || max($count[$id]) - min($count[$id]) > 0.03 : isset($count[$id])) $bad[] = 'the instalments are not those of the advance (' . $a['status'] . ')';
         $s = $ar[$id] ?? 'none';
         $is = ['Pending' => in_array($s, ['PENDING', 'IN_PROGRESS', 'WAITING'], true) || strpos($s, 'LEVEL') !== false, 'Approved' => $s === 'APPROVED', 'Paid' => $s === 'APPROVED', 'Rejected' => $s === 'REJECTED', 'Cancelled' => $s === 'CANCELLED'][$a['status']];
         if (!$is) $bad[] = 'the advance is ' . $a['status'] . ' and its approval ' . $s;
@@ -148,7 +158,9 @@ try {
     $L->scenario('move an instalment', $paid(3, current_time('Y-m-d')), function ($id) use ($post, $wpdb, $p) { $i = (int) $wpdb->get_var("SELECT MIN(id) FROM {$p}ews_advance_instalments WHERE advance_id=$id"); return $post('advance_move', 'ews_advance_move_' . $i, ['instalment_id' => $i]); }, true);
 
     /* ------------------------------------------------------------------ payroll */
-    $close = function ($month) use ($post) { return $post('payroll_close', 'ews_payroll_close', ['month' => $month]); };
+    // The tick under the list of people to look at, as the page would print it at that moment.
+    $seen = function ($month) use ($L) { wp_set_current_user(1); $l = WorkforceOne\Payroll\BeforeClosing::people($L->call('payroll_month', $month)); return $l ? $L->call('payroll_seen', $month, $l) : ''; };
+    $close = function ($month) use ($post, $L, $seen) { return function () use ($post, $L, $seen, $month) { $tick = ''; $L->aside(function () use (&$tick, $seen, $month) { $tick = $seen($month); }); return $post('payroll_close', 'ews_payroll_close', ['month' => $month, 'seen' => $tick])(); }; };
     $reopen = function ($month) use ($post) { return $post('payroll_reopen', 'ews_payroll_reopen', ['month' => $month]); };
     $do = function ($act) { return function () use ($act) { return $act; }; };
     $L->scenario('close a month', null, $do($close($M(-1))), true);
@@ -159,10 +171,26 @@ try {
     $L->scenario('close a month with a late instalment too', $paid(3, $M(-3) . '-10'), $do($close($M(-1))), true);
     $L->scenario('close the last month of someone who left', function () use ($paid, $M, $wpdb, $p, $E) { $paid(3, $M(-2) . '-10')(); $wpdb->update($p . 'ews_employees', ['active' => 0, 'last_working_day' => $M(-1) . '-20'], ['id' => $E['emp']]); }, $do($close($M(-1))), true);
     $wpdb->update($p . 'ews_employees', ['active' => 1, 'last_working_day' => null], ['id' => $E['emp']]);
+    // The pay covers a part of what is due (3.31.232): the instalment is split, and joined again when the month is reopened.
+    $poor = function ($n, $on, $left = false) use ($paid, $wpdb, $p, $E, $M) { return function () use ($paid, $n, $on, $left, $wpdb, $p, $E, $M) { $id = $paid($n, $on)(); $wpdb->insert($p . 'ews_pay_adjustments', ['employee_id' => $E['emp'], 'month' => $M(-1), 'kind' => 'deduction', 'amount' => $left ? 5500 : 8900, 'reason' => 'x', 'created_by' => 1, 'created_at' => current_time('mysql')]); if ($left) $wpdb->update($p . 'ews_employees', ['active' => 0, 'last_working_day' => $M(-1) . '-20'], ['id' => $E['emp']]); return $id; }; };
+    $L->scenario('close a month whose pay covers a part', $poor(3, $M(-3) . '-10'), $do($close($M(-1))), true);
+    $L->scenario('close the last month of someone who left, covered in part', $poor(3, $M(-2) . '-10', true), $do($close($M(-1))), true);
+    $wpdb->update($p . 'ews_employees', ['active' => 1, 'last_working_day' => null], ['id' => $E['emp']]);
     $closed = function ($month, $before = null) use ($quiet, $close) { return function () use ($quiet, $close, $month, $before) { if ($before) $before(); return $quiet($close($month)); }; };
     $L->scenario('reopen a month', $closed($M(-1)), $do($reopen($M(-1))), true);
     $L->scenario('reopen a month with an instalment', $closed($M(-1), $paid(3, $M(-2) . '-10')), $do($reopen($M(-1))), true);
     $L->scenario('reopen it with advances switched off since', $closed($M(-1), $paid(3, $M(-2) . '-10')), function () use ($reopen, $M, $L) { return function () use ($reopen, $M, $L) { $L->aside(function () { update_option('ews_feature_advances', 0); }); try { return $reopen($M(-1))(); } finally { $L->aside(function () { update_option('ews_feature_advances', 1); }); } }; }, true);
+    $L->scenario('reopen a month that took a part', $closed($M(-1), $poor(3, $M(-3) . '-10')), $do($reopen($M(-1))), true);
+    $L->scenario('reopen it after a later month took the rest', function () use ($closed, $paid, $M, $wpdb, $p, $E) {
+        $id = $paid(1, $M(-3) . '-10')(); $wpdb->insert($p . 'ews_pay_adjustments', ['employee_id' => $E['emp'], 'month' => $M(-2), 'kind' => 'deduction', 'amount' => 8900, 'reason' => 'x', 'created_by' => 1, 'created_at' => current_time('mysql')]);
+        $closed($M(-2))(); $closed($M(-1))(); return $id; }, $do($reopen($M(-2))), true);
+    $back = function ($amount) use ($post, $wpdb, $p) { return function ($id) use ($post, $wpdb, $p, $amount) { $left = (float) $wpdb->get_var("SELECT SUM(amount) FROM {$p}ews_advance_instalments WHERE advance_id=$id AND taken_run_id=0"); return $post('advance_repaid', 'ews_advance_repaid_' . $id, ['advance_id' => $id, 'amount' => (string) ($amount ?: $left), 'left' => (string) $left, 'paid_on' => current_time('Y-m-d'), 'paid_method' => 'cash', 'paid_note' => 'x', 'once' => wp_generate_uuid4()]); }; };
+    $L->scenario('record all of it as paid back another way', $paid(3, $M(-2) . '-10'), $back(0), true);
+    $L->scenario('record a part', $paid(3, $M(-2) . '-10'), $back(400), true);
+    $L->scenario('record a part of what a month left open', function () use ($poor, $closed, $M) { $id = $poor(3, $M(-3) . '-10')(); $closed($M(-1))(); return $id; }, $back(50), true);
+    $undo = function () use ($post, $max) { $r = $max('advance_repayments'); return $post('advance_repaid_undo', 'ews_advance_repaid_undo_' . $r, ['repayment_id' => $r]); };
+    $L->scenario('undo it', function () use ($paid, $back, $quiet, $M) { $id = $paid(3, $M(-2) . '-10')(); $quiet($back(400)($id)); return $id; }, $undo, true);
+    $L->scenario('undo it after a month took the rest', function () use ($paid, $back, $closed, $quiet, $M) { $id = $paid(1, $M(-2) . '-10')(); $quiet($back(400)($id)); $closed($M(-1))(); return $id; }, $undo, true);
     // Two corrections of the closed month: one carried to each of the later ones; and one whose difference could not be carried.
     $carried = function ($to) use ($wpdb, $p, $E, $M, $quiet, $close) {
         return function () use ($wpdb, $p, $E, $M, $quiet, $close, $to) {
