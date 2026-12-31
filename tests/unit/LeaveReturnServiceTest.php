@@ -1,5 +1,6 @@
 <?php
 use PHPUnit\Framework\TestCase;
+use WorkforceOne\Leave\CarryService;
 use WorkforceOne\Leave\LeaveReturnPorts;
 use WorkforceOne\Leave\LeaveReturnService;
 use WorkforceOne\Platform\AuditLog;
@@ -88,7 +89,7 @@ final class LeaveReturnServiceTest extends TestCase
                 public function weekFinal(int $u, array $days, string $link): void {}
                 public function weekPlanned(int $u, array $days): void {}
             }, $this->audit, $clock);
-        return new LeaveReturnService($this->store, $this->site, $days, $this->tx, $this->audit, $clock);
+        return new LeaveReturnService($this->store, $this->site, $days, $this->tx, $this->audit, $clock, new CarryService($this->store, $this->store, $this->tx, $this->audit, $clock));
     }
 
     private function statusOf(string $day): ?string
@@ -175,6 +176,23 @@ final class LeaveReturnServiceTest extends TestCase
         $this->assertGreaterThan(0.0, $o['applied']['top']);
         $this->assertSame(16.0 + $o['applied']['top'], $this->store->balances[2]->carried);
         $this->assertSame('leave_carry_topped_up', $this->audit->rows[0][0]);
+    }
+
+    /** #124: the same with Leave return off, for all of the leave and for its last days (3.31.233). */
+    public function testCarriedDaysFollowACancellationWithLeaveReturnOff(): void
+    {
+        foreach ([[null, 21.0], ['2026-10-06', 19.0]] as [$from, $carried]) {
+            $this->setUp();
+            $this->store->leaves[7]->carry_mode = 'all';
+            $this->store->leaves[7]->cancel_from = $from;
+            $this->store->balances[2] = (object) ['id' => '2', 'employee_id' => '3', 'leave_type_id' => '2', 'leave_year' => '2027', 'entitlement' => 37.0, 'used' => 0.0, 'pending' => 0.0, 'carried' => 16.0];
+            $this->assertTrue($this->service()->applyCancellation($this->store->leaves[7], $this->emp, $this->store->balances[1], 'now', false)['result']);
+            $this->assertSame([$carried, 21.0 + $carried], [$this->store->balances[2]->carried, $this->store->balances[2]->entitlement]);
+        }
+        $this->setUp();
+        $this->store->leaves[7]->carry_mode = 'all';
+        $this->store->fail = 'lock';
+        $this->assertSame('save', $this->service()->applyCancellation($this->store->leaves[7], $this->emp, $this->store->balances[1], 'now', false)['result']);
     }
 
     public function testLegacyCancellationWholeAndFromAndEnded(): void

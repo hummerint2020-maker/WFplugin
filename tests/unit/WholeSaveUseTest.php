@@ -26,7 +26,7 @@ final class WholeSaveUseTest extends TestCase
     {
         $root = dirname(__DIR__, 2) . '/workforce-one/';
         $saves = 0;
-        foreach (['includes/trait-leave.php', 'includes/trait-leave-files.php', 'includes/trait-admin-requests.php', 'src/Leave/HolidayRefundService.php', 'src/Leave/LeaveReturnService.php', 'includes/trait-leave-admin.php'] as $f) {
+        foreach (['includes/trait-leave.php', 'includes/trait-leave-files.php', 'includes/trait-admin-requests.php', 'src/Leave/HolidayRefundService.php', 'src/Leave/LeaveReturnService.php', 'src/Leave/CarryService.php', 'includes/trait-leave-admin.php'] as $f) {
             $code = (string) file_get_contents($root . $f);
             foreach (preg_split('/(?:leave_transaction|leave_transaction_result|->run)\(function/', $code) as $i => $part) {
                 if (!$i) continue;
@@ -34,7 +34,7 @@ final class WholeSaveUseTest extends TestCase
                 $this->assertMatchesRegularExpression('/->about\(|leave_insert_request\(/', substr($part, 0, 420), $f . ' save ' . $i);
             }
         }
-        $this->assertGreaterThan(12, $saves);
+        $this->assertGreaterThan(15, $saves);
     }
 
     /** Advances and payroll too (3.31.231, docs/tasks/money-atomic.md); behaviour: tests/e2e_money_atomic.py. */

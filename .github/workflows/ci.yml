@@ -378,6 +378,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_org_moves.py "$S"
       - name: Leave types (planned / unplanned, how late an unplanned leave may be asked, carry-over at year end)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_leave_types.py "$S"
+      - name: Carried leave days (they follow the old year; days used twice refused; HR's two numbers; the list of balances to check; a type that carries nothing as before)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_leave_carry.py "$S"
       - name: Approval engine (up to four levels, new approvers, a condition per level, the requester rule, remind / move up after working hours)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_approval_engine.py "$S"
       - name: My approvals and My requests (off by default, the inbox, deciding there, a reason to reject, overdue, administrators, withdrawing)

@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.31.233
+### Days carried into the next leave year follow the year they came from (#124; R47 of #129; docs/tasks/leave-carry.md)
+Only for a leave type that carries what is left at year end. Always on for those; every other type works as before.
+- **The carried days move with the old year.** Days taken from last year after the new one was opened leave the new one too, so they are not spent twice. Days that come back (a
+  refusal, a withdrawal, a cancellation, a return, a holiday given back) are carried, within the type's limit. Until now only a return and a holiday did this.
+- **Days already used in the new year:** a new request for last year's days, or HR's record of one, is refused when a leave of the new year uses them. The message says why.
+- **HR's page keeps two numbers apart:** the days of the year, and the days carried into it. Until now HR's total replaced both, and the year after started from the wrong number. When
+  a balance has, or should have, carried days and the form was sent without them, nothing is saved and the page asks.
+- **Look at this after updating:** wp-admin → Leaves → Types and balances. "Carried days to check" lists the balances that do not match what is left of last year. The update changes
+  none of them: choose "Set by the rule" or "Keep as they are". A balance that HR edited before (26 written as 21) shows as 16 + 5: open Edit and correct it.
+
+### Internal
+- `src/Leave/CarryService.php`, `CarryRules.php`, `Data/LeaveCarryStore.php`, `Data/LeaveCarryQuery.php`; `LeaveReturnService` takes the carry service and its store loses the three
+  balance methods. New column `ews_leave_balances.carry_kept`.
+
 ## 3.31.232
 ### Nobody changes their own attendance or records their own leave (#119; R91, R65, R49; docs/tasks/own-records.md)
 Always on.

@@ -45,6 +45,7 @@ final class SchemaCheck
         'ews_api_tokens' => ['grace_uses'],
         'ews_schedule_swaps' => ['decided_by', 'decided_at'],
         'ews_leave_requests' => ['cancel_from'],
+        'ews_leave_balances' => ['carried', 'carry_kept'],
         'ews_employee_achievements' => ['period'],
         'ews_shift_versions' => ['sign_in_early_minutes'],
     ];

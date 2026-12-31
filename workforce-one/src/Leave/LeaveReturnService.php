@@ -36,8 +36,10 @@ final class LeaveReturnService
     private $audit;
     /** @var Clock */
     private $clock;
+    /** @var CarryService */
+    private $carry;
 
-    public function __construct(LeaveReturnStore $store, LeaveReturnPorts $site, ScheduleDayService $days, WholeSave $save, AuditLog $audit, Clock $clock)
+    public function __construct(LeaveReturnStore $store, LeaveReturnPorts $site, ScheduleDayService $days, WholeSave $save, AuditLog $audit, Clock $clock, CarryService $carry)
     {
         $this->store = $store;
         $this->site = $site;
@@ -45,6 +47,7 @@ final class LeaveReturnService
         $this->save = $save;
         $this->audit = $audit;
         $this->clock = $clock;
+        $this->carry = $carry;
     }
 
     /* ------------------------------------------------------------------ reads */
@@ -165,21 +168,14 @@ final class LeaveReturnService
 
     /**
      * Next year's carried days follow a late return (owner, 2026-11-24): when days go back to a year whose next year's balance
-     * already exists, it grows by what the carry rule now allows, never more than the days returned.
+     * already exists, it grows by what the carry rule now allows, never more than the days returned (CarryService, 3.31.233).
      * @param mixed $back @return float|false the days added
      */
-    public function carryTopUp(object $r, ?object $bal, $back, string $now)
+    public function carryTopUp(object $r, ?object $bal, $back)
     {
         if ($back <= 0 || !$bal) return 0.0;
-        $next = $this->store->balanceFor((int) $bal->employee_id, (int) $bal->leave_type_id, (int) $bal->leave_year + 1);
-        if (!$next) return 0.0;   // it does not exist yet: it carries the corrected figures when it is made
-        $year = $this->store->balanceById((int) $bal->id);
-        if (!$year) return false;
-        $add = ReturnRules::carryTopUp(TypeRules::config($r), (float) $year->entitlement, (float) $year->used, (float) $year->pending, (float) ($next->carried ?? 0), (float) $back);
-        if ($add <= 0) return 0.0;
-        if ($this->store->addCarried((int) $next->id, $add, $now) === false) return false;
-        $this->audit->record('leave_carry_topped_up', 'leave_balance', (int) $next->id, 'leave #' . (int) $r->id . ': ' . (int) $bal->leave_year . ' → ' . ((int) $bal->leave_year + 1) . ' +' . $add . ' carried');
-        return $add;
+        $done = $this->carry->moved($r, (int) $bal->id, (float) $back, 'leave #' . (int) $r->id);
+        return $done['code'] === '' ? $done['added'] : false;
     }
 
     /* ------------------------------------------------------------------ decisions (in the caller's transaction) */
@@ -212,7 +208,7 @@ final class LeaveReturnService
         if ($from !== null) return $this->applyCancellationFrom($r, $emp, $bal, $now, $from);
         if ((int) $r->deduct_balance) {
             $q = $this->store->lowerUsed($bal ? $bal->id : null, $r->requested_days, $now);
-            if ($q === false) return self::out('save');
+            if ($q === false || $this->carryTopUp($r, $bal, $r->requested_days) === false) return self::out('save');
         }
         $rows = $this->store->leaveDays((int) $r->id);
         if ($rows === null) return self::out('save');
@@ -242,7 +238,7 @@ final class LeaveReturnService
         if (!$this->restoreDays($rows, $emp, $now, true)) return self::out('save');
         if ((int) $r->deduct_balance && $back > 0) {
             $q = $this->store->lowerUsed($bal ? $bal->id : null, $back, $now);
-            if ($q === false) return self::out('save');
+            if ($q === false || $this->carryTopUp($r, $bal, $back) === false) return self::out('save');
         }
         $end = gmdate('Y-m-d', (int) strtotime($from . ' -1 day'));
         $q = $this->store->shorten((int) $r->id, $end, max(0.0, (float) $r->requested_days - $back), $this->site->actorId(), $now);
@@ -301,7 +297,7 @@ final class LeaveReturnService
         if ((int) $r->deduct_balance && $back > 0) {
             if (!$bal) return self::out('save');
             if ($this->store->lowerUsed((int) $bal->id, $back, $now) === false) return self::out('save');
-            $top = $this->carryTopUp($r, $bal, $back, $now);
+            $top = $this->carryTopUp($r, $bal, $back);
             if ($top === false) return self::out('save');
         }
         $whole = $has ? $remaining === 0 : $eff <= (string) $r->start_date;

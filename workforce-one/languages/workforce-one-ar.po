@@ -17406,3 +17406,91 @@ msgstr "تسجيل حضورك أنت ما زال مفتوحًا: سجّل انص
 
 msgid "Auto Sign Out everyone in your department who has signed in today and has not signed out yet?"
 msgstr "هل تريد تسجيل الانصراف تلقائيًا لكل من سجّل حضوره اليوم في قسمك ولم يسجّل انصرافه بعد؟"
+
+#. translators: 1: a year, 2: days left in it, 3: days the rule carries
+msgid "%1$d has %2$s left; the type's rule gives %3$s."
+msgstr "تبقّى من عام %1$d: %2$s يوم، وقاعدة نوع الإجازة تُرحّل %3$s."
+
+#. translators: 1: employee, 2: a year
+msgid "%1$s has days carried from %2$d. Check both numbers, then save. Nothing was saved yet."
+msgstr "لدى %1$s أيام مرحّلة من عام %2$d. راجع الرقمين ثم احفظ. لم يُحفظ شيء بعد."
+
+#. translators: 1: employee, 2: leave type, 3: year, 4: days of the year, 5: carried days, 6: total, 7: days left
+msgid "%1$s, %2$s %3$d: %4$s + %5$s carried = %6$s, %7$s left."
+msgstr "%1$s، %2$s %3$d: %4$s + %5$s مرحّلة = %6$s، والمتبقي %7$s."
+
+#. translators: %d: number of balances
+msgid "%d balance checked."
+msgid_plural "%d balances checked."
+msgstr[0] "لم تتم مراجعة أي رصيد (%d)."
+msgstr[1] "تمت مراجعة رصيد واحد (%d)."
+msgstr[2] "تمت مراجعة رصيدين (%d)."
+msgstr[3] "تمت مراجعة %d أرصدة."
+msgstr[4] "تمت مراجعة %d رصيدًا."
+msgstr[5] "تمت مراجعة %d رصيد."
+
+#. translators: %d: number of balances
+msgid "%d more is shown after these."
+msgid_plural "%d more are shown after these."
+msgstr[0] "لا يوجد غيرها (%d)."
+msgstr[1] "يظهر رصيد آخر (%d) بعد الانتهاء من هذه."
+msgstr[2] "يظهر رصيدان آخران (%d) بعد الانتهاء من هذه."
+msgstr[3] "تظهر %d أرصدة أخرى بعد الانتهاء من هذه."
+msgstr[4] "يظهر %d رصيدًا آخر بعد الانتهاء من هذه."
+msgstr[5] "يظهر %d رصيد آخر بعد الانتهاء من هذه."
+
+msgid "By the rule"
+msgstr "حسب القاعدة"
+
+msgid "Carried days to check"
+msgstr "أيام مرحّلة تحتاج إلى مراجعة"
+
+#. translators: %d: a year
+msgid "Carried from %d"
+msgstr "مرحّل من %d"
+
+msgid "Carried from the year before"
+msgstr "المرحّل من العام السابق"
+
+msgid "Carried now"
+msgstr "المرحّل حاليًا"
+
+msgid "Days of the year"
+msgstr "أيام العام"
+
+msgid "Days of the year (without carried days)"
+msgstr "أيام العام (بدون الأيام المرحّلة)"
+
+#. translators: 1: employee, 2: leave type
+msgid "Edit %1$s, %2$s"
+msgstr "تعديل %1$s، %2$s"
+
+msgid "Keep as they are"
+msgstr "إبقاؤها كما هي"
+
+msgid "Left after the change"
+msgstr "المتبقي بعد التغيير"
+
+#. translators: %d: a year
+msgid "Left in %d"
+msgstr "المتبقي في %d"
+
+#. translators: %s: number of days
+msgid "No more than %s days are carried for this leave type."
+msgstr "لا يُرحَّل أكثر من %s يوم لنوع الإجازة هذا."
+
+msgid "Set by the rule"
+msgstr "تطبيق القاعدة"
+
+msgid "Some balances could not be saved. Try them again."
+msgstr "تعذّر حفظ بعض الأرصدة. حاول مرة أخرى."
+
+#. translators: %d: a year
+msgid "These balances do not match what is left of %d. Nothing changes until you choose."
+msgstr "هذه الأرصدة لا تطابق المتبقي من عام %d. لن يتغير شيء حتى تختار."
+
+msgid "This leave type does not carry days over."
+msgstr "نوع الإجازة هذا لا يُرحّل أيامًا إلى العام التالي."
+
+msgid "Those days were carried to next year, and a leave there already uses them. Ask HR."
+msgstr "هذه الأيام رُحّلت إلى العام القادم، وتستخدمها إجازة هناك بالفعل. تواصل مع الموارد البشرية."

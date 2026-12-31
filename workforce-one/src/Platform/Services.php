@@ -102,6 +102,10 @@ use WorkforceOne\Messages\Data\MessageOverrideStore;
 use WorkforceOne\Messages\Data\WordPressMessageOverrideStore;
 use WorkforceOne\Messages\MessageCatalog;
 use WorkforceOne\Messages\MessageOverrideService;
+use WorkforceOne\Leave\CarryService;
+use WorkforceOne\Leave\Data\LeaveCarryStore;
+use WorkforceOne\Leave\Data\WordPressLeaveCarryQuery;
+use WorkforceOne\Leave\Data\WordPressLeaveCarryStore;
 use WorkforceOne\Leave\LeaveReturnPorts;
 use WorkforceOne\Leave\LeaveReturnService;
 use WorkforceOne\Leave\Data\ChangedDaysQuery;
@@ -485,8 +489,21 @@ final class Services
     {
         if (!isset($this->made[__FUNCTION__])) {
             if (!$this->leaveReturnPorts) throw new \LogicException('Leave return: no ports were given');
-            $this->made[__FUNCTION__] = new LeaveReturnService($this->leaveReturnStore(), $this->leaveReturnPorts, $this->scheduleDays(), $this->wholeSave(), $this->audit, $this->clock);
+            $this->made[__FUNCTION__] = new LeaveReturnService($this->leaveReturnStore(), $this->leaveReturnPorts, $this->scheduleDays(), $this->wholeSave(), $this->audit, $this->clock, $this->leaveCarry());
         }
+        return $this->made[__FUNCTION__];
+    }
+
+    public function leaveCarryStore(): LeaveCarryStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressLeaveCarryStore($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** Days carried into the next leave year follow the year they came from (3.31.233). */
+    public function leaveCarry(): CarryService
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new CarryService($this->leaveCarryStore(), new WordPressLeaveCarryQuery($this->db, (string) ($this->tables['employees'] ?? '')), $this->wholeSave(), $this->audit, $this->clock);
         return $this->made[__FUNCTION__];
     }
 

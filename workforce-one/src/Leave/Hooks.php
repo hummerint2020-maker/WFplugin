@@ -11,6 +11,7 @@ final class Hooks
     {
         add_action('admin_post_ews_leave_type_save', [$plugin, 'admin_leave_type_save']);
         add_action('admin_post_ews_leave_balance_save', [$plugin, 'admin_leave_balance_save']);
+        add_action('admin_post_ews_leave_carry_check', [$plugin, 'admin_leave_carry_check']);   // carried days that do not match the year before (3.31.233)
         add_action('admin_post_ews_admin_leave_record', [$plugin, 'admin_admin_leave_record']);
         // Leave return (3.31.161): HR records "back at work"; the report puts a changed day back to leave.
         add_action('admin_post_ews_leave_return_record', [$plugin, 'admin_leave_return_record']);

@@ -16,6 +16,8 @@ final class AdminRecordRules
     public const NO_WORKING_DAYS = 'no_working_days';
     public const OVERLAP = 'overlap';
     public const BALANCE = 'balance';
+    /** The days were carried to the next year, and a leave there uses them (3.31.233). */
+    public const CARRY_USED = 'carry_used';
 
     /**
      * @param array{start_valid: bool, end_valid: bool, start: string, end: string, employee_found?: bool,
@@ -45,6 +47,7 @@ final class AdminRecordRules
             case self::NO_WORKING_DAYS: return 'The selected range contains no configured working days.';
             case self::OVERLAP: return 'This employee already has a pending or approved leave overlapping the selected dates.';
             case self::BALANCE: return sprintf('Not enough leave balance: %s day(s) left for that year. Raise the annual balance first if this leave should still be recorded.', rtrim(rtrim(number_format($remaining, 1, '.', ''), '0'), '.'));
+            case self::CARRY_USED: return 'The last days of that year were carried to the next one, and a leave there already uses them. Raise one of the two balances first.';
         }
         return 'The leave could not be recorded.';
     }

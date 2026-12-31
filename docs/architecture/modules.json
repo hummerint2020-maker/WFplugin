@@ -807,6 +807,34 @@
           "traits_clean": []
         },
         {
+          "slice": "carry",
+          "tables": [
+            "leave_balances",
+            "leave_types"
+          ],
+          "store": "workforce-one/src/Leave/Data/WordPressLeaveCarryStore.php",
+          "services": [
+            "workforce-one/src/Leave/CarryService.php"
+          ],
+          "reads": [
+            {
+              "file": "workforce-one/src/Leave/Data/WordPressLeaveCarryQuery.php",
+              "tables": [
+                "leave_balances",
+                "leave_types",
+                "employees"
+              ]
+            }
+          ],
+          "moved": [
+            "leave_carry_moved",
+            "leave_carry_save",
+            "leave_carry_view",
+            "admin_leave_carry_check"
+          ],
+          "traits_clean": []
+        },
+        {
           "slice": "limits",
           "tables": [
             "leave_limits",
