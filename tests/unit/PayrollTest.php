@@ -254,7 +254,9 @@ final class PayrollTest extends TestCase
         foreach ([
             // days, adjustments, rules, the salary not paid, net
             '26 absent' => [self::absent(26), [], [], 1200.0, 0.0],
-            'divisor 22' => [self::absent(26), [], ['day_divisor' => 22], -1636.34, 0.0],
+            'divisor 22' => [self::absent(26), [], ['day_divisor' => 22], 0.0, 0.0],
+            'an absent day deducts 2' => [self::absent(26), [], ['absence_days' => 2.0], 0.0, 0.0],
+            '...and one worked' => [array_merge(self::absent(25), [self::day('2026-11-26')]), [], ['absence_days' => 2.0], null, 0.0],
             'limit of 5 days' => [self::absent(26), [], ['max_deduction_days' => 5.0], 7500.0, 0.0],
             'leave at 0%' => [self::absent(26, '2026-11', $leave(0)), [], [], 1200.0, 0.0],
             'leave at 50%' => [self::absent(26, '2026-11', $leave(50)), [], [], null, 5100.0],
@@ -269,6 +271,21 @@ final class PayrollTest extends TestCase
             $this->assertAddsUp($p);
         }
         $this->assertEquals([500.0, 250.0], [($a = self::pay(9000.0, self::absent(26), [$bonus, self::advance([1 => 750.0])])['advance'])['taken'], $a['left']]);
+    }
+
+    /** Owner, 31 December 2026: what attendance and unpaid leave take is the salary at most; what is entered by hand still goes below. */
+    public function test_attendance_takes_the_salary_at_most(): void
+    {
+        $worked = array_merge(self::absent(25), [self::day('2026-11-26')]);
+        $p = self::pay(9000.0, $worked, [['id' => 1, 'kind' => 'bonus', 'amount' => 500.0, 'reason' => 'Eid'], self::advance([1 => 750.0])], ['absence_days' => 2.0]);
+        $this->assertSame([6000.0, null, 500.0, 0.0], [$p['over_salary'], $p['no_attendance'], $p['before_advance'], $p['net']], 'a bonus is still paid');
+        $this->assertAddsUp($p);
+        $p = self::pay(9000.0, $worked, [['id' => 1, 'kind' => 'deduction', 'amount' => 200.0, 'reason' => 'Laptop']], ['absence_days' => 2.0]);
+        $this->assertSame([6000.0, -200.0], [$p['over_salary'], $p['net']]);
+        $this->assertAddsUp($p);
+        $this->assertNull(self::pay(9000.0, self::absent(3))['over_salary']);
+        $old = self::pay(9000.0, $worked, [], ['absence_days' => 2.0], [], '2026-11', null);
+        $this->assertSame([null, -6000.0], [$old['over_salary'], $old['net']], 'a month closed before the rule');
     }
 
     public function test_the_rule_is_not_used_where_it_is_not_asked_for(): void

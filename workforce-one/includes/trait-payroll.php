@@ -293,7 +293,7 @@ trait EWS_Payroll_Trait {
             $history=[];
             foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i ORDER BY effective_from DESC,id DESC",$this->payroll_table())) as $r)$history[(int)$r->employee_id][]=$this->payroll_rate_row($r);
             $today=current_time('Y-m-d');
-            $mine=array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT id FROM %i WHERE wp_user_id=%d AND wp_user_id>0",$this->employees,get_current_user_id())));   // the list has no accounts
+            $mine=[];foreach((array)$this->people_active_users() as $e)if((int)$e->wp_user_id===(int)get_current_user_id())$mine[]=(int)$e->id;   // the list has no accounts
             foreach($emps as $e){
                 $list=$history[(int)$e->id]??[];
                 $current=null;foreach($list as $r){if($r['effective_from']<=$today){$current=$r;break;}}
@@ -758,19 +758,20 @@ trait EWS_Payroll_Trait {
             return [$run,$run?$this->payroll_payslips((int)$run->id):array_values(array_filter($this->payroll_month($month),function($x){return $x['pay']!==null;}))];
         });
         if($reads->failed())$this->payroll_redirect(['month'=>$month,'payroll_error'=>$this->payroll_unread($month,$reads)['error']]);
-        $headers=['Employee','Basic','Allowances','Monthly pay','Paid for','Overtime (h:mm)','Overtime pay','Absent days','Absence','Late (min)','Late','Early leave (min)','Early leave','Unpaid leave days','Unpaid leave','Attendance deductions','Bonuses','Other deductions','Net pay','Days to review','No attendance','Advance taken','Advance still open'];
+        $headers=['Employee','Basic','Allowances','Monthly pay','Paid for','Overtime (h:mm)','Overtime pay','Absent days','Absence','Late (min)','Late','Early leave (min)','Early leave','Unpaid leave days','Unpaid leave','Attendance deductions','Bonuses','Other deductions','Net pay','Days to review','Over the salary, not deducted','No attendance','Advance taken','Advance still open'];
         $rows=[];$days=[];
         foreach($people as $x){
             $p=$x['pay'];$name=(string)$x['employee']->name;
             $rows[]=[$name,$p['basic'],$p['allowances_total'],$p['monthly'],$p['prorated']?'From '.$p['prorated']['from'].(!empty($p['prorated']['left'])?' to '.$p['prorated']['to']:''):'Full month',PayCalculator::hm((int)$p['overtime']['minutes']),$p['overtime']['amount'],
                 count($p['absence']['days']),-$p['absence']['amount'],(int)$p['late']['minutes'],-$p['late']['amount'],(int)$p['early']['minutes'],-$p['early']['amount'],
-                count($p['leave']['days']),-$p['leave']['amount'],-$p['deductions'],$p['bonuses']['amount'],-$p['manual']['amount'],$p['net'],count($p['review']),-($p['no_attendance']['amount']??0),-($p['advance']['taken']??0),$p['advance']['left']??0];
+                count($p['leave']['days']),-$p['leave']['amount'],-$p['deductions'],$p['bonuses']['amount'],-$p['manual']['amount'],$p['net'],count($p['review']),$p['over_salary']??0,-($p['no_attendance']['amount']??0),-($p['advance']['taken']??0),$p['advance']['left']??0];
             foreach($p['absence']['days'] as $d)$days[]=[$name,$d['date'],'Absent','',-$d['amount']];
             foreach($p['late']['days'] as $d)$days[]=[$name,$d['date'],'Late arrival (in '.$d['sign_in'].')',$d['minutes'],-$d['amount']];
             foreach($p['early']['days'] as $d)$days[]=[$name,$d['date'],'Early leave without approval (out '.$d['sign_out'].')',$d['minutes'],-$d['amount']];
             foreach($p['leave']['days'] as $d)$days[]=[$name,$d['date'],$d['type'].' ('.$d['paid'].'% paid)','',-$d['amount']];
             foreach($p['overtime']['days'] as $d)$days[]=[$name,$d['date'],'Overtime × '.$d['rate'].($d['off']?' (day off)':''),$d['minutes'],$d['amount']];
             foreach($p['review'] as $d)$days[]=[$name,$d['date'],'To review: '.$d['reason'],'',''];
+            if(!empty($p['over_salary']))$days[]=[$name,$month,'Not deducted: absence, lateness and unpaid leave take the salary at most','',$p['over_salary']];
             if(!empty($p['no_attendance']))$days[]=[$name,$month,'No attendance this month','',-$p['no_attendance']['amount']];
             foreach($p['bonuses']['items'] as $a)$days[]=[$name,$month,'Bonus: '.$a['reason'],'',$a['amount']];
             foreach($p['manual']['items'] as $a)$days[]=[$name,$month,'Deduction: '.$a['reason'].(isset($a['of'])?' ('.PayRules::money((float)$a['amount']).' of '.PayRules::money((float)$a['of']).')':''),'',-$a['amount']];
@@ -778,7 +779,7 @@ trait EWS_Payroll_Trait {
         }
         $label=gmdate('F Y',strtotime($month.'-01'));
         $xlsx=$this->payroll_xlsx([
-            ['Payroll '.$label,$headers,$rows,[26,12,12,12,16,14,12,12,12,10,12,14,12,14,12,14,12,14,14,12,14,14,16]],
+            ['Payroll '.$label,$headers,$rows,[26,12,12,12,16,14,12,12,12,10,12,14,12,14,12,14,12,14,14,12,24,14,14,16]],
             ['Days',['Employee','Date','Item','Minutes','Amount'],$days,[26,12,44,10,12]],
         ]);
         $this->audit('payroll_exported','payroll',0,$month.' ('.count($people).' employees'.($run?', closed':'').')');

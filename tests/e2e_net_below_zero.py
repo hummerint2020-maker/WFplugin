@@ -7,7 +7,7 @@ a payslip from before this version; one's own salary, bonus and deduction; "Paid
 Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_net_below_zero.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin, emp1/emp1pass) at http://127.0.0.1:8080. Wipes Workforce One test data; never run against a real site.
 """
-import atexit, html, json, os, re, sys, uuid
+import atexit, html, io, json, os, re, shutil, subprocess, sys, uuid, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import HERE, Session, break_writes, check, ids, php, q, results, wp  # noqa: E402
@@ -30,6 +30,17 @@ def clean():
 atexit.register(clean)
 clean()
 adm, emp = Session('admin', 'admin'), Session('emp1', 'emp1pass')
+
+
+def files(month):
+    """The payslip PDF of the month and its Excel, as text."""
+    page = adm.req(PAY + '&month=%s&employee=%d' % (month, E))[1]
+    pdf = adm.op.open(html.unescape(re.search(r'href="([^"]*action=ews_payroll_pdf[^"]*)"', page).group(1))).read()
+    out = subprocess.run(['pdftotext', '-layout', '-', '-'], input=pdf, capture_output=True).stdout.decode() if shutil.which('pdftotext') else None
+    x = zipfile.ZipFile(io.BytesIO(adm.op.open(html.unescape(re.search(r'href="([^"]*action=ews_payroll_export[^"]*)"', adm.req(PAY + '&month=' + month)[1]).group(1))).read()))
+    return pdf[:5], out, ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', x.read(n).decode())) for n in x.namelist() if 'xml' in n)
+
+
 money = lambda x: '{:,.2f}'.format(x)  # noqa: E731
 
 
@@ -100,6 +111,8 @@ php("$wpdb->update($p.'ews_employees',['active'=>0,'last_working_day'=>'%s-28'],
 p0 = pay(O)
 first = rows()
 due = p0['advance']['taken']
+Z = q("SELECT ID FROM {p}users WHERE user_login='admin'")[0]['ID']
+hash_of = lambda uid, month: php(CALL + "$l=WorkforceOne\\Payroll\\BeforeClosing::people($f('payroll_month','%s'));wp_set_current_user(%s);echo $f('payroll_seen','%s',$l);" % (O, uid, month))  # noqa: E731
 check('the pay covers a part: the net is zero, and the rest stays open', p0['net'] == 0.0 and 0 < due < 1000 and round(p0['advance']['left'] + due, 2) == 10000.0 and p0['before_advance'] == due, p0)
 page = adm.req(PAY + '&month=' + O)[1]
 look = re.search(r'<div class="ews-pay-look".*?</div>', page, re.S)
@@ -108,12 +121,17 @@ qs = close(O, drop=('seen',))
 check('without the tick nothing is closed', qs.get('payroll_error') == 'unseen' and runs() == 0 and rows() == first, qs)
 qs = close(O, seen='x')
 check('...nor with a tick of something else', qs.get('payroll_error') == 'seen_changed' and runs() == 0, qs)
+for what, tick in (('another person', hash_of(int(Z) + 1, O)), ('another month', hash_of(Z, N))):
+    qs = close(O, seen=tick)
+    check('...nor with the tick of ' + what, qs.get('payroll_error') == 'seen_changed' and runs() == 0, qs)
 old = form(adm, PAY + '&month=' + O, 'ews_payroll_close')[0]
+check('(the tick of this person and month is the one on the page)', old['seen'] == hash_of(Z, O))
 php("$wpdb->insert($p.'ews_pay_adjustments',['employee_id'=>%d,'month'=>'%s','kind'=>'bonus','amount'=>0.01,'reason'=>'a cent','created_by'=>1,'created_at'=>current_time('mysql')]);" % (E, O))
 qs = adm.post('ews_payroll_close', **old)[1]
 said = text(adm.req('/wp-admin/admin.php?' + adm.last_location.split('?', 1)[1])[1])
 check('one cent changed since the page was opened: not closed, and it says so', qs.get('payroll_error') == 'seen_changed' and runs() == 0 and 'The list below changed since you opened the page' in said, (qs, said[:600]))
 php("$wpdb->query(\"DELETE FROM {$p}ews_pay_adjustments\");")
+old = form(adm, PAY + '&month=' + O, 'ews_payroll_close')[0]
 qs = close(O)
 check('with the tick it is closed', qs.get('payroll_saved') == 'closed' and runs() == 1, qs)
 s = shape()
@@ -121,10 +139,12 @@ check('one instalment is two rows: the part that was taken and the rest, open', 
 check('the Audit Log says who was on the list, and no amount', 'seen: ' in log('payroll_closed')[0]['details'] and len(log('payroll_seen')) == 1 and int(log('payroll_seen')[0]['entity_id']) == E and 'advance not covered' in log('payroll_seen')[0]['details'] and '9,' not in str(log('payroll_seen')), (log('payroll_closed'), log('payroll_seen')))
 page = text(adm.req(PAY + '&month=%s&employee=%d' % (O, E))[1])
 check('the payslip says how much of it was taken, and what stays open', '%s of %s' % (money(due), money(2500)) in page and 'Advance: the rest (last month) · 7,500.00' in page and 'Stays open: ' + money(10000 - due) in page and 'did not cover' in page, page[-1500:])
-qs = close(O)
-check('closing it again closes nothing twice', runs() == 1, qs)
+qs = adm.post('ews_payroll_close', **old)[1]
+check('the same form sent again closes nothing twice', qs.get('payroll_error') == 'already_closed' and runs() == 1 and shape() == s, qs)
+head, pdf, xls = files(O)
+check('the PDF and Excel too', head == b'%PDF-' and (pdf is None or (money(due) + ' of 2,500.00' in pdf and 'was not covered' in pdf)) and 'Advance still open' in xls and 'Not covered by the pay, stays open' in xls and str(round(10000 - due, 2)) in xls, (pdf, xls[-900:]))
 page = text(adm.req(ADV)[1])
-check('Advances: 0 of 4 taken, a part of the next one, and nobody will take the rest', '0 of 4 taken' in page and money(due) + ' EGP of the next one' in page and money(10000 - due) + ' EGP' in page and 'No payslip will take what is left' in page and '(the rest of one)' in page, page[-2500:])
+check('Advances: 0 of 4 taken, a part of the next one, and nobody will take the rest', '0 of 4 taken' in page and money(due) + ' EGP taken in part' in page and money(10000 - due) + ' EGP' in page and 'No payslip will take what is left' in page and '(the rest of one)' in page, page[-2500:])
 qs = reopen(O)
 check('reopened: exactly the rows from before', qs.get('payroll_saved') == 'reopened' and rows() == first, (qs, rows()))
 check('...and the same figures', pay(O) == p0)
@@ -135,7 +155,7 @@ A = advance([M, N, O], 1500)
 first = rows()
 check('the rest of the first month comes before the next instalment', close(M).get('payroll_saved') == 'closed' and close(N).get('payroll_saved') == 'closed' and shape() == [(1, M, 500.0, 1), (1, M, 1000.0, 1), (2, N, 500.0, 1), (2, N, 1000.0, 0), (3, O, 1500.0, 0)], shape())
 page = text(adm.req(ADV)[1])
-check('...1 of 3 taken, and 500 of the next one', '1 of 3 taken' in page and '500 EGP of the next one' in page and '2,500 EGP' in page, page[-1500:])
+check('...1 of 3 taken, and 500 of the next one', '1 of 3 taken' in page and '500 EGP taken in part' in page and '2,500 EGP' in page, page[-1500:])
 reopen(M)
 check('the first month reopened: its own part is open again, the later month keeps its own', (1, M, 1000.0, 0) in shape() and (1, M, 500.0, 1) in shape() and (2, N, 500.0, 1) in shape() and round(sum(r[2] for r in shape()), 2) == 4500.0, shape())
 reopen(N)
@@ -165,7 +185,6 @@ check('a bonus is still paid', pay(M)['net'] == 500.0, pay(M))
 qs = close(M)
 page = text(adm.req(PAY + '&month=%s&employee=%d' % (M, E))[1])
 php("update_option('ews_payroll_employee_view',1,false);")
-pdf = adm.req('/wp-admin/admin-post.php?action=ews_payslip_pdf&month=%s&employee=%d' % (M, E))
 check('closed, and the payslip says why', qs.get('payroll_saved') == 'closed' and 'No attendance this month' in page, (qs, page[-900:]))
 mine = text(emp.req('/app/?ews_view=pay&month=' + M)[1])
 check('My Pay says it too', 'No attendance this month' in mine and '500.00' in mine, mine[-1200:])
@@ -178,6 +197,12 @@ for what, sql in (('one Sign In', "$wpdb->insert($p.'ews_time_logs',['employee_i
     M, N, O = seed(9000, work=False)
     php(sql)
     check('not for somebody with ' + what, pay(N).get('no_attendance') is None, pay(N).get('no_attendance'))
+# Rest days planned as a type without Sign In (a company with rotating days off): neither present nor absent.
+M, N, O = seed(9000, work=False)
+TYPES = php("echo base64_encode(serialize(get_option('ews_schedule_types_config')));").splitlines()[-1]
+atexit.register(lambda: php("$t=unserialize(base64_decode('%s'));if($t===false)delete_option('ews_schedule_types_config');else update_option('ews_schedule_types_config',$t,false);" % TYPES))
+php(CALL + "$t=$f('default_schedule_types_config');$t[]=['name'=>'Day Off','requires_sign_in'=>0,'requires_location'=>0,'attendance_rule'=>'attendance','active'=>1,'icon'=>'•','bg_color'=>'#f2f4f7','text_color'=>'#667085','border_color'=>'#e5e7eb'];update_option('ews_schedule_types_config',$t,false);$wpdb->update($p.'ews_schedule',['status'=>'Day Off'],['employee_id'=>%d,'work_date'=>'%s']);" % (E, DAY))
+check('a planned rest day is not a presence: zero, and listed', (pay(N).get('no_attendance') or {}).get('amount') is not None and pay(N)['net'] == 0.0 and 'No attendance all month (1)' in text(adm.req(PAY + '&month=' + N)[1]), pay(N))
 M, N, O = seed(9000, work=False)
 php("$wpdb->query(\"DELETE FROM {$p}ews_schedule\");for($t=strtotime('%s-01');$t<strtotime('%s-01');$t+=86400)$wpdb->insert($p.'ews_company_calendar',['event_date'=>gmdate('Y-m-d',$t),'title'=>'x','event_type'=>'holiday','is_working_day'=>0]);" % (N, O))
 check('a month of holidays only is paid', pay(N)['net'] == 9000.0, pay(N))
@@ -206,12 +231,21 @@ close(M)
 whole = pay(M)['no_attendance']['amount']
 check('present one day of a month closed as "no attendance": the whole difference', fix(DAY) == [(N, 'bonus', round(300.0 + whole, 2))], (whole, q("SELECT * FROM {p}ews_pay_adjustments")))
 M, N, O = seed(9000, work=False)
+php("update_option('ews_payroll_absence_days',2,false);")
+close(M)
+check('an absent day deducts 2: one day at work never leaves them owing more than none', pay(M)['net'] == 0.0 and fix(DAY) == [], (pay(M), q("SELECT * FROM {p}ews_pay_adjustments")))
+reopen(M)
+page = text(adm.req(PAY + '&month=%s&employee=%d' % (M, E))[1])
+check('...and the open month says what was not deducted', pay(M)['net'] == 0.0 and pay(M)['no_attendance'] is None and pay(M)['over_salary'] > 0 and 'Not deducted' in page, page[-1200:])
+M, N, O = seed(9000, work=False)
 close(M)
 # The payslip as the version before made it: absent days taken off, none of the new keys.
 php(CALL + "$r=$wpdb->get_row(\"SELECT * FROM {$p}ews_payslips WHERE employee_id=%d\");$d=json_decode($r->data,true);$z=$d['pay']['no_attendance']['amount'];unset($d['pay']['no_attendance'],$d['pay']['before_advance'],$d['pay']['advance']);$d['pay']['net']=$z;$d['pay']['total_deductions']-=$z;$wpdb->update($p.'ews_payslips',['net'=>$z,'data'=>wp_json_encode($d)],['id'=>$r->id]);" % E)
 check('a month closed before the rule: the corrected day only, not the salary it never knew of', fix(DAY) == [(N, 'bonus', 300.0)], q("SELECT * FROM {p}ews_pay_adjustments"))
 st, body = adm.req(PAY + '&month=%s&employee=%d' % (M, E))[:2]
-check('...its payslip and Excel still open', st == 200 and 'Net pay' in body and 'Warning' not in body and 'No attendance this month' not in body, st)
+head, pdf, xls = files(M)
+check('...its PDF and Excel still open', head == b'%PDF-' and (pdf is None or ('Net pay' in pdf and 'No attendance' not in pdf)) and 'Warning' not in xls and 'No attendance this month' not in xls and 'Emp One' in xls, (head, xls[:300]))
+check('...its payslip still opens', st == 200 and 'Net pay' in body and 'Warning' not in body and 'No attendance this month' not in body, st)
 php("update_option('ews_payroll_employee_view',1,false);")
 check('...and My Pay', 'Warning' not in emp.req('/app/?ews_view=pay&month=' + M)[1])
 
@@ -285,7 +319,7 @@ twice = [adm.post('ews_advance_repaid', **f, amount='1000', paid_on=TODAY, paid_
 s = shape()
 check('a part: from the last instalment back, once, although pressed twice', [t.get('adv_done') for t in twice] == ['repaid'] * 2 and len(q("SELECT id FROM {p}ews_advance_repayments")) == 1 and s == [(1, N, 750.0, 1), (2, O, 750.0, 0), (3, later(O, 1), 250.0, 2), (3, later(O, 1), 500.0, 0), (4, later(O, 2), 750.0, 2)], (twice, s))
 note = q("SELECT title,message FROM {p}ews_notifications WHERE title LIKE '%advance%' ORDER BY id")
-check('the employee is told, once', len(note) == 1 and 'was recorded' in note[0]['title'] and '1,000 EGP' in note[0]['message'], note)
+check('the employee is told, once', len(note) == 1 and 'was recorded' in note[0]['title'] and 'EGP' not in note[0]['message'], note)
 check('the Audit Log has it, without the amount', len(log('advance_repaid')) == 1 and '1,000' not in log('advance_repaid')[0]['details'] and 'transfer' in log('advance_repaid')[0]['details'], log('advance_repaid'))
 page = text(adm.req(ADV)[1])
 check('Advances shows it', '1,000 EGP paid back another way' in page and '1 of 4 taken' in page and '1,250 EGP' in page and 'in hand' in page, page[-2000:])
@@ -317,7 +351,9 @@ mark = 'name="advance_id" value="%d"' % A
 close(M)
 first = rows()
 repaid(amount='200'), repaid(amount='300', paid_method='transfer')
-check('the rest of a part, paid back in two goes', shape() == [(1, M, 200.0, 2), (1, M, 300.0, 2), (1, M, 1000.0, 1)] and '1 of 1 taken' in text(adm.req(ADV)[1]) or shape(), shape())
+check('the rest of a part, paid back in two goes', shape() == [(1, M, 200.0, 2), (1, M, 300.0, 2), (1, M, 1000.0, 1)], shape())
+x = json.loads(php(CALL + "echo wp_json_encode($f('advance_rows',%d)[0]);" % E))
+check('...which is one instalment, taken, and nothing left', [x[k] for k in ('state', 'taken', 'count', 'left', 'part', 'repaid')] == ['done', 1, 1, 0, 0, 500], x)
 for r in q("SELECT id FROM {p}ews_advance_repayments ORDER BY id"):
     press(adm, ADV, 'ews_advance_repaid_undo', 'value="%s"' % r['id'])
 check('...both undone, the oldest first: one row again', [(r['seq'], r['amount'], r['taken_run_id']) for r in rows()] == [(r['seq'], r['amount'], r['taken_run_id']) for r in first], rows())
@@ -326,6 +362,16 @@ reopen(M)
 check('reopened while a part was paid back: the rest is one, the payment stays', shape() == [(1, M, 200.0, 2), (1, M, 1300.0, 0)], shape())
 press(adm, ADV, 'ews_advance_repaid_undo')
 check('...and undone after it: the planned instalment', shape() == [(1, M, 1500.0, 0)], shape())
+
+# The rest of a part moved to the end, taken there by another month, then the first month reopened.
+M, N, O = seed(1000)
+A = advance([M, N], 1500)
+close(M)
+i = [r for r in rows() if float(r['amount']) == 500.0][0]
+qs = adm.post('ews_advance_move', _wpnonce=adm.nonce('ews_advance_move_' + i['id']), instalment_id=i['id'], instalment_month=i['month'])[1]
+check('the rest of a part can be moved to the end', qs.get('adv_done') == 'moved' and (1, O, 500.0, 0) in shape(), (qs, shape()))
+reopen(M)
+check('...and the month reopened: both parts stay, each in its month, and count as one instalment', shape() == [(1, M, 1000.0, 0), (1, O, 500.0, 0), (2, N, 1500.0, 0)] and '0 of 2 taken' in text(adm.req(ADV)[1]), rows())
 
 # ------------------------------------------------------------------ who may
 php("""$wpdb->query("DELETE FROM {$p}ews_salary_advances");$wpdb->query("DELETE FROM {$p}ews_advance_instalments");foreach(['nbzfin'] as $l){$u=get_user_by('login',$l);if($u)$u->add_cap('ews_manage_payroll');}""")
@@ -352,8 +398,9 @@ check('...and not on their own', qs.get('adv_error') == 'self', qs)
 php("update_option('ews_feature_advances',0,false);")
 check('advances off: refused', direct(adm, ea, left='400.00').get('adv_error') == 'access')
 
-# ------------------------------------------------------------------ the update
-php("$wpdb->query(\"DROP TABLE {$p}ews_advance_repayments\");delete_option('ews_schema_current');foreach(['ews_schema_version','ews_db_version'] as $x)if(get_option($x)!==false)update_option($x,'3.31.225');" + CALL + "$f('ensure_advances_schema');")
-check('the table is made by the update', len(q("SHOW TABLES LIKE '{p}ews_advance_repayments'")) == 1)
+# ------------------------------------------------------------------ the update, from the version before
+php("$wpdb->query(\"DROP TABLE {$p}ews_advance_repayments\");update_option('ews_schema_version','3.31.225',false);")
+adm.req(PAY)
+check('the table is made by the update', len(q("SHOW TABLES LIKE '{p}ews_advance_repayments'")) == 1 and php("echo get_option('ews_schema_version');") == '3.31.232')
 print(f'{sum(results)} / {len(results)}')
 sys.exit(0 if all(results) else 1)

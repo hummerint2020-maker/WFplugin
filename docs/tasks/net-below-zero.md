@@ -492,6 +492,24 @@ Asked after section 13 (the same day):
 - **Undo (13.4): yes, for administrators only** (`manage_options`), and not on one's own advance. Whoever records a payment cannot take it back alone.
 - **The employee is told** when a payment is recorded (13.3).
 
+Asked after the review (the same day):
+- **One day at work must not be worse than none.** Where an absent day deducts 2 days, or a day is the salary ÷ 22, 25 absent days took more than the salary (−6,000 on 9,000), while 26 gave 0; and a correction
+  that proved one day of a closed month carried a *deduction* of 6,000. Answer: **absence, lateness and unpaid leave take the salary at most.** Overtime and bonuses are still paid on top; what is entered by hand can
+  still bring the net below zero. The payslip has a line "Not deducted" (key `over_salary`), and Excel a column. A month closed before 3.31.232 is compared without it, as with the no-attendance rule.
+- **A planned type without Sign In ("Day Off", "Rest") is neither present nor absent.** This replaces that part of Q1(a): one planned rest day kept the salary of somebody absent all month, and kept them off the
+  list. Missions and training still count as present, and a month made only of such days is still paid (nothing was missed). So `report_days()` has no new key.
+
+# THE REVIEW (31 December 2026)
+
+Read-only, against this design. No path that loses, doubles or invents money was found (4,000 random histories of split, payment, undo, reopening and moving).
+
+- **Fixed:** the two above; the buttons on one's own advance ("Paid", "Move to the end", also on the Payroll page) that were always refused; "own" by the linked account in paying and moving too, as in the new
+  buttons; the message to the employee has no amount and no phone notification (13.3); the words of the undo question; "taken in part" instead of "of the next one", as two may be split.
+- **Tests:** checks that could not fail, and the missing ones of §10 and §13.7 (the tick of another person or month, the form sent twice, the PDF and Excel of an old payslip, the update from 3.31.225, a rest
+  that was moved).
+- **Not changed:** a month closed before this version, reopened and closed again, uses the new rules (Q12 a); it is on the list before closing, but the question before reopening does not say it. `payroll_seen` in the
+  Audit Log names who was on the list, without amounts, as designed.
+- **Beyond the design:** the employee is told when a payment is undone, as they were told when it was recorded.
 
 ---
 

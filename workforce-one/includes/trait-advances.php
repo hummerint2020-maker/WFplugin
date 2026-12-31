@@ -536,9 +536,8 @@ trait EWS_Advances_Trait {
             $a=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND status='Approved'",$t['advances'],$id));
             if(!$a)return [null,'access'];
             // Not for oneself, and not for someone who has left: no payslip would take the instalments.
-            $me=$this->current_employee();
-            if($me && (int)$me->id===(int)$a->employee_id)return [$a,'self'];
             $borrower=$this->people_employee((int)$a->employee_id);
+            if($this->advance_own($borrower))return [$a,'self'];
             return [$a,!$borrower || !(int)$borrower->active?'inactive':''];
         },$stop);
         if($why!=='')$stop($why);
@@ -577,8 +576,7 @@ trait EWS_Advances_Trait {
             $i=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$t['instalments'],$iid));
             $max=(int)$this->advance_settings()['max_moves'];
             if(!$i)return [null,'access',$max];
-            $me=$this->current_employee();
-            if($me && (int)$me->id===(int)$i->employee_id)return [$i,'self',$max];
+            if($this->advance_own($this->people_employee((int)$i->employee_id)))return [$i,'self',$max];
             if((int)$i->taken_run_id>0)return [$i,Advances::byPayslip((int)$i->taken_run_id)?'closed':'repaid_already',$max];
             if($from!=='' && $from!==(string)$i->month)return [$i,'moved',$max];
             return [$i,$max>0 && (int)$wpdb->get_var($wpdb->prepare("SELECT SUM(moved) FROM %i WHERE advance_id=%d",$t['instalments'],(int)$i->advance_id))>=$max?'moves':'',$max];
@@ -640,7 +638,7 @@ trait EWS_Advances_Trait {
         $this->audit('advance_repaid','salary_advance',$id,'Paid back another way ('.$method.') on '.$day.($open?'; something is still open':'; nothing is left'));
         $uid=(int)$this->people_user_id((int)$a->employee_id);
         if($uid)$this->notify($uid,'system',__('A payment towards your salary advance was recorded','workforce-one'),
-            sprintf(/* translators: 1: amount, 2: date */__('%1$s on %2$s. My requests shows what is left.','workforce-one'),$this->advance_money($amount),date_i18n('j M Y',strtotime($day))),['entity'=>'approval','push'=>true]);
+            __('My requests shows what is left.','workforce-one'),['entity'=>'approval']);
         wp_safe_redirect(add_query_arg('adv_done','repaid',$back));exit;
     }
 
@@ -717,7 +715,7 @@ trait EWS_Advances_Trait {
         $this->audit('advance_repaid_undone','salary_advance',(int)$r->advance_id,'The payment of '.$r->paid_on.' was undone; its amount is open again');
         $uid=(int)$this->people_user_id((int)$r->employee_id);
         if($uid)$this->notify($uid,'system',__('A payment towards your salary advance was taken back','workforce-one'),
-            sprintf(/* translators: 1: amount, 2: date */__('%1$s of %2$s had been recorded by mistake. My requests shows what is left.','workforce-one'),$this->advance_money((float)$r->amount),date_i18n('j M Y',strtotime((string)$r->paid_on))),['entity'=>'approval','push'=>true]);
+            __('It had been recorded by mistake. My requests shows what is left.','workforce-one'),['entity'=>'approval']);
         wp_safe_redirect(add_query_arg('adv_done','undone',$back));exit;
     }
 }

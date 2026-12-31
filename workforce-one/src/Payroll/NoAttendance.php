@@ -9,8 +9,9 @@ if (!defined('ABSPATH')) exit;
  *
  * Only their paid days count: from the first salary's start to the last working day.
  * - Present: a Sign In or a Sign Out on any day (a day off and a holiday too).
- * - Not zero either: leave paid above 0% (or planned by a manager without a request), a mission or training, a planned type that needs no Sign In.
- * - Missed: absent, or leave paid at 0%. A month with nothing missed (holidays, days off, no plan) is paid as always.
+ * - Not zero either: leave paid above 0% (or planned by a manager without a request), a mission or training.
+ * - Missed: absent, or leave paid at 0%. Every other day says nothing: a holiday, a day off, no plan, a planned type that needs no Sign In (a "Day Off" of a
+ *   company with rotating rest days is one). A month with nothing missed is paid as always.
  */
 final class NoAttendance
 {
@@ -38,7 +39,7 @@ final class NoAttendance
     {
         if ((string) ($d['sign_in'] ?? '') !== '' || (string) ($d['sign_out'] ?? '') !== '') return 'present';
         $bucket = (string) ($d['bucket'] ?? '');
-        if ($bucket === 'Business Trip' || !empty($d['no_sign_in'])) return 'present';
+        if ($bucket === 'Business Trip') return 'present';
         if ($bucket === 'Leave') return (int) ($d['leave_paid'] ?? 100) > 0 ? 'present' : 'missed';
         return (string) ($d['result'] ?? '') === 'Absent' ? 'missed' : '';
     }

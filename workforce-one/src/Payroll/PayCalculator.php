@@ -156,6 +156,9 @@ final class PayCalculator
         }
         // The key is there from 3.31.232 on: a payslip without it was closed before the rule, and a correction of its month does not use it.
         $salary = round($out['earned'] - $out['deductions'], 2);
+        // Absence, lateness and unpaid leave take the salary at most (owner): one day at work never leaves somebody owing more than no day at all.
+        $out['over_salary'] = isset($context['today']) && $salary < 0 ? -$salary : null;
+        if ($out['over_salary'] !== null) $salary = 0.0;
         $out['no_attendance'] = isset($context['today']) && $out['earned'] > 0 && NoAttendance::applies($days, $from, $to, (string) $context['today'], (float) $rules['absence_days']) ? ['amount' => $salary] : null;
         $none = $out['no_attendance']['amount'] ?? 0.0;
         $out['before_advance'] = round($salary - $none + $out['overtime']['amount'] + $out['bonuses']['amount'] - $out['manual']['amount'], 2);
@@ -168,7 +171,7 @@ final class PayCalculator
             }
             $out['manual']['amount'] = round($out['manual']['amount'] + $c['taken'], 2);
         }
-        $out['total_deductions'] = round($out['deductions'] + $none + $out['manual']['amount'], 2);
+        $out['total_deductions'] = round($out['deductions'] - ($out['over_salary'] ?? 0.0) + $none + $out['manual']['amount'], 2);
         $out['net'] = round($out['before_advance'] - ($out['advance']['taken'] ?? 0.0), 2);
         return $out;
     }

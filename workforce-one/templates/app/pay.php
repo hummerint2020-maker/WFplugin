@@ -103,7 +103,8 @@ $days_list = static function (array $rows) {
             <?php echo $days_list(array_map(static function ($d) use ($day) { return [$day($d), '']; }, $t['dates'])); ?></details>
         <?php endforeach; ?>
         <?php foreach ($p['manual']['items'] ?? [] as $a): echo $line(esc_html__('Deduction', 'workforce-one'), $a['reason'] . (isset($a['of']) ? ' · ' . sprintf(/* translators: 1: the part that was taken, 2: the whole amount */ __('%1$s of %2$s', 'workforce-one'), $money($a['amount']), $money($a['of'])) : ''), '− ' . $money($a['amount']), 'minus'); endforeach; ?>
-        <?php if (!empty($p['no_attendance'])): $x = (float) $p['no_attendance']['amount']; echo $line(esc_html__('No attendance this month', 'workforce-one'), __('The salary for this month is zero', 'workforce-one'), ($x < 0 ? '+ ' : '− ') . $money(abs($x)), $x < 0 ? 'plus' : 'minus'); endif; ?>
+        <?php if (!empty($p['no_attendance'])): $x = (float) $p['no_attendance']['amount']; echo $line(esc_html__('No attendance this month', 'workforce-one'), __('The salary for this month is zero', 'workforce-one'), $x > 0 ? '− ' . $money($x) : '—', 'minus'); endif; ?>
+        <?php if (!empty($p['over_salary'])): echo $line(esc_html__('Not deducted', 'workforce-one'), __('Absence, lateness and unpaid leave take the salary at most', 'workforce-one'), '+ ' . $money($p['over_salary']), 'plus'); endif; ?>
         <?php if ($p['cap'] !== null): echo $line(esc_html(sprintf(/* translators: %s: number of days */ __('Limited to %s day(s)\' pay', 'workforce-one'), (string) $rules['max_deduction_days'])), sprintf(/* translators: %s: amount */ __('attendance deductions before the limit: %s', 'workforce-one'), $money($p['deductions_before_cap'])), '+ ' . $money(round($p['deductions_before_cap'] - $p['cap'], 2)), 'plus'); endif; ?>
     </div>
 

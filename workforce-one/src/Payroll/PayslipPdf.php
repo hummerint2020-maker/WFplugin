@@ -135,10 +135,11 @@ final class PayslipPdf
         }
         foreach ($p['manual']['items'] ?? [] as $a) { $any = true; $this->row('Deduction', (string) $a['reason'] . (isset($a['of']) ? ' · ' . $money($a['amount']) . ' of ' . $money($a['of']) : ''), '−' . $money($a['amount']), self::RED, $s); }
         if ($p['cap'] !== null) $this->row('Limited to ' . $s['rules']['max_deduction_days'] . " day(s)' pay", 'attendance deductions before the limit: ' . $money($p['deductions_before_cap']), '+' . $money(round($p['deductions_before_cap'] - $p['cap'], 2)), self::GREEN, $s);
+        if (!empty($p['over_salary'])) $this->row('Not deducted', 'these take the salary at most', '+' . $money($p['over_salary']), self::GREEN, $s);
         if (!empty($p['no_attendance'])) {
             $any = true;
             $x = (float) $p['no_attendance']['amount'];
-            $this->row('No attendance this month', 'the salary is zero', ($x < 0 ? '+' : '−') . $money(abs($x)), $x < 0 ? self::GREEN : self::RED, $s);
+            $this->row('No attendance this month', 'the salary is zero', $x > 0 ? '−' . $money($x) : '—', self::RED, $s);
         }
         if (!$any) $this->row('None this month', '', '—', self::MUTED, $s);
         $this->y += 12;

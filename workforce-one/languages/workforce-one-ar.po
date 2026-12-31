@@ -17414,23 +17414,21 @@ msgstr "اختر يومًا من يوم صرف السلفة وحتى اليوم.
 msgid "A payment towards your salary advance was recorded"
 msgstr "سُجِّلت دفعة من سداد سلفتك"
 
-#. translators: 1: amount, 2: date
-msgid "%1$s on %2$s. My requests shows what is left."
-msgstr "%1$s بتاريخ %2$s. تعرض صفحة طلباتي المبلغ المتبقي."
+msgid "My requests shows what is left."
+msgstr "تعرض صفحة طلباتي المبلغ المتبقي."
 
 msgid "A payment towards your salary advance was taken back"
 msgstr "أُلغيت دفعة من سداد سلفتك"
 
-#. translators: 1: amount, 2: date
-msgid "%1$s of %2$s had been recorded by mistake. My requests shows what is left."
-msgstr "سُجِّل %1$s بتاريخ %2$s بالخطأ. تعرض صفحة طلباتي المبلغ المتبقي."
+msgid "It had been recorded by mistake. My requests shows what is left."
+msgstr "كانت قد سُجِّلت بالخطأ. تعرض صفحة طلباتي المبلغ المتبقي."
 
 msgid "No payslip will take what is left. Record it here when it is paid back."
 msgstr "لن يُخصم المتبقي من أي قسيمة راتب. سجّله هنا عند سداده."
 
 #. translators: %s: amount
-msgid "%s of the next one"
-msgstr "%s من القسط التالي"
+msgid "%s taken in part"
+msgstr "خُصم %s من قسط لم يكتمل"
 
 msgid "the rest of one"
 msgstr "باقي قسط"
@@ -17441,8 +17439,8 @@ msgstr "سداد بطريقة أخرى"
 msgid "Record this payment? It is taken off what is left and does not come off the pay."
 msgstr "هل تريد تسجيل هذه الدفعة؟ تُطرح من المتبقي ولا تُخصم من الراتب."
 
-msgid "Undo this payment? The amount is owed again and comes off the next pay."
-msgstr "هل تريد التراجع عن هذه الدفعة؟ يعود المبلغ مستحقًا ويُخصم من الراتب التالي."
+msgid "Undo this payment? The amount is owed again."
+msgstr "هل تريد التراجع عن هذه الدفعة؟ يعود المبلغ مستحقًا."
 
 msgid "Recorded by"
 msgstr "سجّلها"
@@ -17464,3 +17462,12 @@ msgstr "لم يغطِّ هذا الراتب %s من سلفتك. بقي المب�
 #. translators: %s: amount
 msgid "%s of your salary advance is not covered by this pay so far. It would stay open."
 msgstr "لا يغطي هذا الراتب حتى الآن %s من سلفتك. سيبقى المبلغ مستحقًا."
+
+msgid "Your own advance: someone else records it."
+msgstr "سلفتك أنت: يسجّلها شخص آخر."
+
+msgid "Not deducted"
+msgstr "لم يُخصم"
+
+msgid "Absence, lateness and unpaid leave take the salary at most"
+msgstr "لا يتجاوز خصم الغياب والتأخير والإجازة غير المدفوعة قيمة الراتب"

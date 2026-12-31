@@ -40,7 +40,7 @@ final class NoAttendanceTest extends TestCase
             'worked with no plan' => [self::day('Not Scheduled', ['sign_in' => '09:00']), false, false],
             'mission' => [self::day('Business Trip'), false, false],
             'training' => [self::day('Training Course', ['bucket' => 'Business Trip']), false, false],
-            'a type that needs no Sign In' => [self::day('Not Scheduled', ['no_sign_in' => true]), false, false],
+            'a type that needs no Sign In (a rest day)' => [self::day('Not Scheduled', ['planned_type' => 'Day Off']), false, true],
             'holiday' => [self::day('Holiday'), false, true],
             'day off with approved overtime, not worked' => [self::day('Off Day'), false, true],
             'no plan' => [self::day('Not Scheduled'), false, true],
