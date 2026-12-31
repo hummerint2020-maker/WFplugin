@@ -421,7 +421,7 @@ try:
           and 'time_manual_add' in audit_actions and 'time_manual_edit' in audit_actions and 'time_manual_add_failed' in audit_actions and 'time_manual_edit_failed' in audit_actions and 'time_reset' in audit_actions
           and rret('event_in_ok').get('ok') is True and rret('event_in_again').get('reason') == 'already_signed_in' and rret('event_out_before_in').get('reason') == 'sign_in_after_target'
           and rret('event_fault_insert').get('reason') == 'db_error' and rret('event_fault_first_row').get('reason') == 'already_signed_in' and rret('event_attendance_disabled').get('reason') == 'attendance_disabled'
-          and 'saved=1' in rto('rule_save_create') and 'saved=1' in rto('rule_save_update_deleted_id') and 'bulk_sign_out=' in rto('bulk_ok') and 'bulk_failed=0' in rto('bulk_ok') and 'bulk_sign_out=0' in rto('bulk_again')
+          and 'saved=1' in rto('rule_save_create') and 'Rule not found' in rto('rule_save_update_deleted_id') and 'bulk_sign_out=' in rto('bulk_ok') and 'bulk_failed=0' in rto('bulk_ok') and 'bulk_sign_out=0' in rto('bulk_again')
           and rc.get('crons_after_bulk') == [] and len(rc.get('crons_before_bulk') or []) == 2
           and 'time_notice=saved' in rto('man_add_in') and 'time_error=duplicate' in rto('man_add_in_duplicate') and 'time_error=order' in rto('man_add_out_before_in') and 'time_error=scope' in rto('man_mgr_other_department')
           and 'time_error=save' in rto('man_fault_insert') and 'time_error=not_found' in rto('man_edit_not_found') and 'break_reset=2' in rto('reset_with_breaks') and 'time_error=scope' in rto('reset_scope')
