@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.31.236
+### Paying the daily workers: what is missing is said, and a payout can be taken back (#125; R38, R39, R40, R51 of #126; owner, 2027-01-01; docs/tasks/daily-worker-payouts.md)
+Only with Daily workers on. Until now paying a period locked its days for good, without a word about a day nobody had recorded.
+- **What is missing, before paying.** A day without a sheet, a worker without a mark, a change that waits and who has not signed in today are listed on the payout page, by name. Paying
+  asks for a clear yes about exactly that list; if something changes meanwhile, it asks again. The printed sheet says the same. Days of rest (Settings, Friday to start with) are not a question.
+- **A payout can be cancelled** by a manager, at any time, with a reason. Its days open again and its advances are owed again. The manager says who already got the money (everybody, nobody
+  or some): that comes off their next sheet as an advance. The cancelled sheet stays, can be printed, and is marked as cancelled; the cashier and the foremen are told, without amounts.
+- **A wrong photo of the signed sheet can be replaced** by a manager with a reason. The old one is kept and can be opened.
+- **A maximum daily rate** (R40) for each trade, and one for any other trade or none (Settings; empty = no maximum). On site nobody can add a worker above it. In wp-admin a manager is asked first. Those already above it are marked in the list, and nothing of theirs changes.
+- **Every rate that is set or changed** is in the Audit Log with who did it.
+- **A site whose pay period changes in the middle of a week** (R39): a day that was paid stays paid, and the days left of the week are one sheet of their own. Until now they could be paid
+  twice, or never.
+- **On site, an hourly rate above the company's is refused**, with or without a maximum: otherwise a low daily rate with a high hourly one goes around it. The form there never had that field; only the
+  API or a hand-made request could send it.
+- **A worker who is owed money**, or whose advance is not taken back, is not deleted (R51).
+- **An old sheet keeps the rate it was paid with.** Printed again, it showed today's.
+- **Two people at the same moment, or a lost connection** (R38): one payout, one Sign In, one change; all of it is saved or nothing, and figures that could not be read are never paid.
+- **The mobile app** reads what is missing and sends the yes: `check`, `seal` and `sure` (docs/api/openapi.yaml). A version of the app that does not know them is told to confirm when something is missing.
+
+### Internal
+- `src/DailyWorkers/PayoutService.php` (`PayPeriods`, `PayoutCheck`, `AdvanceRules`, `RateRules`, `SiteRoster`, `Data/PayoutStore`, `PayoutPorts`); every save of the module goes through `WholeSave`, under one lock
+  for what touches money. Database update: new columns in `dw_payouts`, `dw_lines` and `dw_advances`, and the unique key of a payout now allows a cancelled one beside the valid one.
+
 ## 3.31.235
 ### A change approved after its payroll month was closed changes the next pay (#123; R1 of #126; owner, 2027-01-01; docs/tasks/leave-closed-month.md)
 Always on. Until now a leave approved for a day of a closed month changed nothing in anybody's pay: an absent day that became a paid leave stayed deducted for good.

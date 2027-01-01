@@ -10,6 +10,7 @@ use WorkforceOne\Pdf\TrueTypeFont;
  * The printed payout sheet (كشف اليومية, 3.31.76): A4, one row per worker with days, rate, extra
  * hours, amount, advance, net and an empty column for the signature or thumbprint; totals; the
  * workers' declaration; signature lines for the foreman, the cashier and the site manager.
+ * What is missing from a sheet that is not paid yet, and who cancelled it, are printed on it (3.31.236).
  * Right-to-left when the labels are Arabic ($s['rtl']). Pure: no WordPress calls.
  */
 final class PayoutPdf
@@ -18,6 +19,7 @@ final class PayoutPdf
     private const MUTED = [0.33, 0.33, 0.33];
     private const GRID = [0.53, 0.53, 0.53];
     private const HEAD = [0.925, 0.933, 0.957];
+    private const NOTE = [1.0, 0.95, 0.87];
     private const LEFT = 30.0;
     private const RIGHT = 565.0;
     private const BOTTOM = 790.0;
@@ -27,7 +29,7 @@ final class PayoutPdf
 
     /**
      * @param array{rtl:bool,company:string,title:string,subtitle:string,meta:list<array{0:string,1:string}>,heads:list<string>,
-     *   rows:list<list<string>>,total_label:string,totals:array{0:string,1:string,2:string},note:string,signatures:list<string>,generated:string,empty:string} $s
+     *   rows:list<list<string>>,total_label:string,totals:array{0:string,1:string,2:string},cancelled:string,missing:string,note:string,signatures:list<string>,generated:string,empty:string} $s
      */
     public static function render(TrueTypeFont $font, array $s): string
     {
@@ -49,6 +51,19 @@ final class PayoutPdf
             [$cells[6], $cells[7], $cells[8]] = $s['totals'];
             self::row($doc, $s['rtl'], $y, $cells, true);
             $y += self::ROW;
+        }
+        foreach (['cancelled' => true, 'missing' => false] as $k => $bold) {
+            if ($s[$k] === '') continue;
+            $said = self::wrap($doc, $s[$k], 9, self::RIGHT - self::LEFT - 20);
+            if ($y + 24 + min(count($said), 4) * 14 > self::BOTTOM) { $doc->addPage(); $y = 40.0; }
+            while ($said) {   // as much as the page has room for, the rest on the next one
+                $part = array_splice($said, 0, max(1, (int) floor((self::BOTTOM - $y - 24) / 14)));
+                $h = 12 + count($part) * 14;
+                $doc->rect(self::LEFT, $y + 10, self::RIGHT - self::LEFT, $h, self::NOTE);
+                foreach ($part as $i => $l) $doc->text($s['rtl'] ? self::RIGHT - 10 : self::LEFT + 10, $y + 25 + $i * 14, $l, 9, $s['rtl'] ? 'right' : 'left', self::INK, $bold);
+                $y += 10 + $h;
+                if ($said) { $doc->addPage(); $y = 40.0; }
+            }
         }
         $lines = self::wrap($doc, $s['note'], 9, self::RIGHT - self::LEFT);
         if ($y + 30 + count($lines) * 14 + 70 > self::BOTTOM + 30) { $doc->addPage(); $y = 40.0; }

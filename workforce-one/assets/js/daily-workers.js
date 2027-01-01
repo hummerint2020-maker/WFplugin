@@ -4,7 +4,9 @@
      the national ID's length while typing.
    - Confirming the day, a worker's "I am at the site": the phone's position (GPS) is read and sent
      with the form; the server decides whether it is inside the site.
-   - Photo boxes show that a photo was taken. Sheets: assets/js/sheet.js. */
+   - Photo boxes show that a photo was taken. Sheets: assets/js/sheet.js.
+   - Payout (3.31.236): the button waits for the yes about what is missing; cancelling asks who was
+     given the money and says what comes off. A new worker's rate: the most for the trade. */
 (function () {
     'use strict';
 
@@ -89,6 +91,46 @@
         if (t && has) t.textContent = box.getAttribute('data-taken');
     });
 
+    /* Paying with days missing: the button waits for the box. */
+    function initSure(box) {
+        var b = box.form.querySelector('button[type=submit]');
+        function show() { b.disabled = !box.checked; }
+        box.addEventListener('change', show);
+        show();
+    }
+
+    /* Cancelling a payout: who was given the money, and what comes off their new sheet. */
+    function initCancel(form) {
+        var fmt = moneyFormat(form), list = form.querySelector('[data-dw-got]'), say = form.querySelector('[data-dw-say]'), go = form.querySelector('button[type=submit]');
+        function show() {
+            var r = form.querySelector('[name=handed]:checked'), boxes = list.querySelectorAll('input'), n = 0, sum = 0;
+            list.hidden = !r || r.value !== 'some';
+            boxes.forEach(function (b) {
+                b.disabled = list.hidden;
+                if (r && (r.value === 'all' || (r.value === 'some' && b.checked)) && num(b.getAttribute('data-net')) > 0) { n++; sum += num(b.getAttribute('data-net')); }
+            });
+            go.disabled = !r || (r.value === 'some' && !list.querySelector('input:checked'));
+            say.hidden = false;
+            say.textContent = go.disabled ? form.getAttribute('data-pick') : (n ? form.getAttribute('data-some').replace('%1$s', fmt(sum)).replace('%2$s', n).replace('%3$s', boxes.length) : form.getAttribute('data-none'));
+        }
+        form.addEventListener('change', show);
+        show();
+    }
+
+    /* A new worker's rate: the most for the trade. The server decides. */
+    function initMax(trade) {
+        var rate = trade.form.querySelector('[name=daily_rate]'), hint = trade.form.querySelector('[data-dw-max]'), add = trade.form.querySelector('button[type=submit]');
+        function show() {
+            var o = trade.options[trade.selectedIndex], max = o ? o.getAttribute('data-max') : null, over = max !== null && num(rate.value) > num(max);
+            hint.textContent = max === null ? '' : o.getAttribute('data-says') + (over ? ' ' + hint.getAttribute('data-over') : '');
+            hint.className = 'wfo-dw-hint' + (over ? ' is-bad' : '');
+            add.disabled = over;
+        }
+        trade.addEventListener('change', show);
+        rate.addEventListener('input', show);
+        show();
+    }
+
     /* National ID: Egyptian numbers are 14 digits. */
     document.addEventListener('input', function (e) {
         if (!e.target.matches || !e.target.matches('[data-dw-nid]')) return;
@@ -143,6 +185,9 @@
                 var t = gps.querySelector('[data-dw-gps-text]'); if (t) t.textContent = gps.getAttribute('data-fail');
             });
         }
+        document.querySelectorAll('[data-dw-sure]').forEach(initSure);
+        document.querySelectorAll('[data-dw-cancel]').forEach(initCancel);
+        document.querySelectorAll('select[data-dw-trade]').forEach(initMax);
         var self = document.querySelector('[data-dw-self-form]');
         if (self) {
             var btn = self.querySelector('button[type=submit]');

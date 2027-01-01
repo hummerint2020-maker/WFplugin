@@ -17657,3 +17657,276 @@ msgstr "ليس للموظف راتب في %s، لذلك لن يُصرف الفر
 #. translators: %s: month
 msgid "The change was saved, but the employee's pay of %s could not be worked out again, so no difference was added: settle it by hand."
 msgstr "حُفظ التعديل، لكن تعذّرت إعادة حساب راتب الموظف عن %s، فلم يُضف أي فرق: سوِّه يدويًا."
+
+msgid "Above the maximum rate"
+msgstr "أعلى من الحد الأقصى"
+
+msgid "above the maximum"
+msgstr "فوق الحد"
+
+msgid "%1$s is above the most for this trade (%2$s)."
+msgstr "%1$s أعلى من الحد الأقصى للمهنة دي (%2$s)."
+
+msgid "A rate above the most for the trade is saved only with this box."
+msgstr "اليومية الأعلى من الحد الأقصى للمهنة بتتحفظ بس لما تعلّم هنا."
+
+msgid "The period is paid. Cancel the payout to approve it."
+msgstr "الفترة اتصرفت. الغِ الصرف الأول علشان توافق."
+
+msgid "Open the payout"
+msgstr "افتح الصرف"
+
+msgid "Show them"
+msgstr "اعرضهم"
+
+msgid "Rest days at the sites"
+msgstr "أيام الراحة في المواقع"
+
+msgid "A rest day without a day sheet is not asked about when a period is paid."
+msgstr "يوم الراحة اللي مالوش كشف مابيتسألش عليه وقت الصرف."
+
+msgid "Maximum daily rate"
+msgstr "أقصى يومية"
+
+msgid "Another trade"
+msgstr "مهنة جديدة"
+
+msgid "No maximum"
+msgstr "من غير حد"
+
+msgid "Any other trade, or none"
+msgstr "أي مهنة تانية، أو من غير مهنة"
+
+msgid "Empty a trade to remove it. Nobody can add a worker on site above the maximum; here it takes a clear yes. The general maximum is also used for a trade without its own."
+msgstr "فضّي خانة المهنة عشان تشيلها. محدش يقدر يضيف عامل من الموقع بيومية أعلى من الحد، وهنا لازم تأكيد واضح. الحد العام بيمشي كمان على أي مهنة مالهاش حد خاص بيها."
+
+msgid "The most for %1$s is %2$s a day."
+msgstr "أقصى يومية لمهنة %1$s هي %2$s."
+
+msgid "A higher rate is set by HR in wp-admin."
+msgstr "الأعلى من كده HR بيحطها من لوحة التحكم."
+
+msgid "The figures could not be read completely. Nothing is shown, so nobody pays from half of them. Open the page again in a moment."
+msgstr "ماقدرناش نقرا الأرقام كاملة، فمش هنعرض حاجة علشان محدش يصرف على أرقام ناقصة. افتح الصفحة تاني بعد شوية."
+
+msgid "Open the changes"
+msgstr "افتح التعديلات"
+
+msgid "A manager decides it in wp-admin. Once the period is paid, it cannot be approved."
+msgstr "المدير بيقرر فيه من لوحة التحكم. بعد ما الفترة تتصرف مش هينفع يوافق عليه."
+
+msgid "Open the day"
+msgstr "افتح اليوم"
+
+msgid "HR can record it in wp-admin."
+msgstr "HR يقدر يسجله من لوحة التحكم."
+
+msgid "The photo before"
+msgstr "الصورة القديمة"
+
+msgid "Replaced by %1$s, %2$s: %3$s"
+msgstr "بدّلها %1$s، %2$s: %3$s"
+
+msgid "Replace the photo"
+msgstr "بدّل الصورة"
+
+msgid "Cancel this payout"
+msgstr "إلغاء الصرف ده"
+
+msgid "First choose who was given the money."
+msgstr "اختار الأول مين استلم الفلوس."
+
+msgid "No money is taken off. The new sheet has the full amount."
+msgstr "مفيش فلوس هتتخصم. الكشف الجديد هيطلع بالمبلغ كامل."
+
+msgid "%1$s with %2$s of %3$s workers comes off their new sheet."
+msgstr "%1$s مع %2$s من %3$s عمال هتتخصم من كشفهم الجديد."
+
+msgid "Cancel sheet %s"
+msgstr "إلغاء كشف %s"
+
+msgid "Its days open again, and the advances it took are owed again."
+msgstr "الأيام هتتفتح تاني، والسلف اللي اتخصمت هترجع."
+
+msgid "Reason (written in the Audit Log)"
+msgstr "السبب (بيتكتب في سجل التدقيق)"
+
+msgid "Were the workers given the money?"
+msgstr "الفلوس اتسلمت للعمال؟"
+
+msgid "Yes, all of them"
+msgstr "أيوه، كلهم استلموا"
+
+msgid "No, nobody"
+msgstr "لا، محدش استلم"
+
+msgid "Only some of them"
+msgstr "بعضهم بس"
+
+msgid "Cancel the payout"
+msgstr "إلغاء الصرف"
+
+msgid "Whoever recorded it and the people of the site are told, without amounts."
+msgstr "اللي سجّل الصرف ومسؤولين الموقع بيوصلهم إشعار، من غير مبالغ."
+
+msgid "The new photo"
+msgstr "الصورة الجديدة"
+
+msgid "The signed sheet of this payout"
+msgstr "الكشف الموقّع بتاع الصرف ده"
+
+msgid "The old photo is kept with the reason. The payout itself does not change."
+msgstr "الصورة القديمة بتفضل محفوظة مع السبب. الصرف نفسه مابيتغيرش."
+
+msgid "I checked them. Lock the period without them."
+msgstr "راجعتهم. اقفل الفترة من غيرهم."
+
+msgid "Cancelled sheet: %s"
+msgstr "كشف ملغي: %s"
+
+msgid "Paid by %1$s: %2$s."
+msgstr "صرفه %1$s: %2$s."
+
+msgid "Latest payouts"
+msgstr "آخر صرف"
+
+msgid "Some days or changes are missing from this payout. Check them, then send it again with a yes."
+msgstr "في أيام أو تعديلات ناقصة من الصرف ده. راجعها، وبعدين ابعته تاني بالموافقة."
+
+msgid "Some days or changes are missing from this payout. Look at the list at the top of the page, tick the box under it, then lock the period."
+msgstr "في أيام أو تعديلات ناقصة من الصرف ده. راجع القايمة اللي أول الصفحة، وعلّم على المربع، وبعدين اقفل الفترة."
+
+msgid "The figures or the missing days changed since you opened the page. Check them again, and if the sheet was already signed, print it again."
+msgstr "الأرقام أو الأيام الناقصة اتغيرت من ساعة ما فتحت الصفحة. راجعها تاني، ولو الكشف اتوقّع اطبعه من جديد."
+
+msgid "The figures could not be read completely, so nothing was saved. Try again in a moment."
+msgstr "ماقدرناش نقرا الأرقام كاملة، فمفيش حاجة اتحفظت. جرّب بعد شوية."
+
+msgid "This payout is already cancelled."
+msgstr "الصرف ده ملغي قبل كده."
+
+msgid "Write why you cancel the payout."
+msgstr "اكتب سبب إلغاء الصرف."
+
+msgid "Choose who was given the money: everybody, nobody, or the names of those who were."
+msgstr "اختار مين استلم الفلوس: كلهم، أو محدش، أو أسماء اللي استلموا."
+
+msgid "Sheet %s covers some of the same days. Cancel that one first."
+msgstr "كشف %s فيه أيام من نفس الفترة. الغيه الأول."
+
+msgid "The plugin's database update is not finished, so nothing can be paid or cancelled yet. Tell the administrator."
+msgstr "تحديث قاعدة بيانات الإضافة لسه ما كملش، فمش هينفع صرف ولا إلغاء دلوقتي. بلّغ المسؤول."
+
+msgid "The most for this trade is %s a day. A higher rate is set by HR in wp-admin."
+msgstr "أقصى يومية للمهنة دي %s. الأعلى من كده HR بيحطها من لوحة التحكم."
+
+msgid "This is above the most for this trade. A higher rate is set by HR in wp-admin."
+msgstr "اليومية دي أعلى من الحد الأقصى للمهنة. الأعلى من كده HR بيحطها من لوحة التحكم."
+
+msgid "The most for this trade is %s a day. Tick \"Save it anyway\" to save a higher rate."
+msgstr "أقصى يومية للمهنة دي %s. علّم على \"احفظها برضه\" عشان تحفظ يومية أعلى."
+
+msgid "This is above the most for this trade. Tick \"Save it anyway\" to save it."
+msgstr "اليومية دي أعلى من الحد الأقصى للمهنة. علّم على \"احفظها برضه\" عشان تحفظها."
+
+msgid "A maximum is an amount above zero, or empty for no maximum."
+msgstr "الحد الأقصى يبقى رقم أكبر من صفر، أو سيبه فاضي من غير حد."
+
+msgid "The hourly rate cannot be above the company's (%s). A higher one is set by HR in wp-admin."
+msgstr "أجر الساعة مايزيدش عن بتاع الشركة (%s). الأعلى من كده HR بيحطه من لوحة التحكم."
+
+msgid "The hourly rate cannot be above the company's. A higher one is set by HR in wp-admin."
+msgstr "أجر الساعة مايزيدش عن بتاع الشركة. الأعلى من كده HR بيحطه من لوحة التحكم."
+
+msgid "This worker is owed for days not paid yet, or has an advance that was not taken back. Settle it first, or mark the worker \"Do not rehire\"."
+msgstr "العامل ده ليه أيام لسه ماتصرفتش، أو عليه سلفة لسه ماتخصمتش. خلّصها الأول، أو علّمه \"لا يُعاد تشغيله\"."
+
+msgid "Payout cancelled"
+msgstr "الصرف اتلغى"
+
+msgid "Its days are open again and the advances it took are owed again. Record what was missing, then pay the period."
+msgstr "الأيام اتفتحت تاني والسلف اللي اتخصمت رجعت. سجّل الناقص، وبعدين اصرف الفترة."
+
+msgid "Photo replaced"
+msgstr "الصورة اتبدّلت"
+
+msgid "The old photo is kept with the payout."
+msgstr "الصورة القديمة محفوظة مع الصرف."
+
+msgid "A payout was cancelled"
+msgstr "في صرف اتلغى"
+
+msgid "Sheet %1$s of %2$s (%3$s) was cancelled. Its days are open again."
+msgstr "كشف %1$s بتاع %2$s (%3$s) اتلغى. الأيام اتفتحت تاني."
+
+msgid "Cancelled on %1$s by %2$s: %3$s"
+msgstr "اتلغى يوم %1$s، لغاه %2$s: %3$s"
+
+msgid "%s: no day sheet"
+msgstr "%s: مفيش كشف"
+
+msgid "%s: nobody signed in"
+msgstr "%s: محدش سجّل حضور"
+
+msgid "%1$d of %2$d have not signed in today yet"
+msgstr "%1$d من %2$d لسه ماسجلوش النهارده"
+
+msgid "%s. If you lock now, they cannot sign in any more."
+msgstr "%s. لو اتقفل دلوقتي مش هيعرفوا يسجلوا."
+
+msgid "%1$s: a change for %2$s is waiting"
+msgstr "%1$s: تعديل مستني المدير (%2$s)"
+
+msgid "%s is a rest day, and has no day sheet."
+msgstr "%s يوم راحة، ومفيش كشف."
+
+msgid "Not in this sheet: %s."
+msgstr "مش محسوب في الكشف ده: %s."
+
+msgid "Handed over with cancelled sheet %s"
+msgstr "اتسلم مع الكشف الملغي %s"
+
+msgid "%d thing is missing from this period"
+msgid_plural "%d things are missing from this period"
+msgstr[0] "%d حاجة ناقصة في الفترة دي"
+msgstr[1] "حاجة ناقصة في الفترة دي (%d)"
+msgstr[2] "حاجتين ناقصين في الفترة دي (%d)"
+msgstr[3] "%d حاجات ناقصة في الفترة دي"
+msgstr[4] "%d حاجة ناقصة في الفترة دي"
+msgstr[5] "%d حاجة ناقصة في الفترة دي"
+
+msgid "%d day in this period was recorded after the payout, and was not paid. Cancel the payout and pay again to include it."
+msgid_plural "%d days in this period were recorded after the payout, and were not paid. Cancel the payout and pay again to include them."
+msgstr[0] "%d يوم اتسجل بعد الصرف ولسه ماتصرفش. الغِ الصرف واصرف تاني عشان يدخل."
+msgstr[1] "%d يوم اتسجل بعد الصرف ولسه ماتصرفش. الغِ الصرف واصرف تاني عشان يدخل."
+msgstr[2] "%d يوم اتسجلوا بعد الصرف ولسه ماتصرفوش. الغِ الصرف واصرف تاني عشان يدخلوا."
+msgstr[3] "%d أيام اتسجلت بعد الصرف ولسه ماتصرفتش. الغِ الصرف واصرف تاني عشان تدخل."
+msgstr[4] "%d يوم اتسجلوا بعد الصرف ولسه ماتصرفوش. الغِ الصرف واصرف تاني عشان يدخلوا."
+msgstr[5] "%d يوم اتسجلوا بعد الصرف ولسه ماتصرفوش. الغِ الصرف واصرف تاني عشان يدخلوا."
+
+msgid "%d worker is paid above the maximum rate. Their rate stays until you change it."
+msgid_plural "%d workers are paid above the maximum rate. Their rates stay until you change them."
+msgstr[0] "%d عامل يوميته أعلى من الحد الأقصى. يوميته زي ما هي لحد ما تغيّرها."
+msgstr[1] "%d عامل يوميته أعلى من الحد الأقصى. يوميته زي ما هي لحد ما تغيّرها."
+msgstr[2] "%d عامل يوميته أعلى من الحد الأقصى. يوميته زي ما هي لحد ما تغيّرها."
+msgstr[3] "%d عمال يوميتهم أعلى من الحد الأقصى. يومياتهم زي ما هي لحد ما تغيّرها."
+msgstr[4] "%d عامل يوميتهم أعلى من الحد الأقصى. يومياتهم زي ما هي لحد ما تغيّرها."
+msgstr[5] "%d عامل يوميتهم أعلى من الحد الأقصى. يومياتهم زي ما هي لحد ما تغيّرها."
+
+msgid "%d worker signed in alone that day."
+msgid_plural "%d workers signed in by themselves that day."
+msgstr[0] "%d عامل سجّل بنفسه اليوم ده."
+msgstr[1] "%d عامل سجّل بنفسه اليوم ده."
+msgstr[2] "%d عامل سجّل بنفسه اليوم ده."
+msgstr[3] "%d عمال سجّلوا بنفسهم اليوم ده."
+msgstr[4] "%d عامل سجّلوا بنفسهم اليوم ده."
+msgstr[5] "%d عامل سجّلوا بنفسهم اليوم ده."
+
+msgid "%1$s: %2$d worker without a mark"
+msgid_plural "%1$s: %2$d workers without a mark"
+msgstr[0] "%1$s: %2$d عامل من غير علامة"
+msgstr[1] "%1$s: %2$d عامل من غير علامة"
+msgstr[2] "%1$s: %2$d عامل من غير علامة"
+msgstr[3] "%1$s: %2$d عمال من غير علامة"
+msgstr[4] "%1$s: %2$d عامل من غير علامة"
+msgstr[5] "%1$s: %2$d عامل من غير علامة"

@@ -36,6 +36,11 @@ final class SchemaCheck
     /** Made with their feature, and read for pay only once its option says that they were. */
     public const MONEY_MADE = ['ews_journeys'];
 
+    /** What the daily workers' money is worked out from (3.31.236). The update makes these on every site, as the ones of MONEY. */
+    public const DAILY = [
+        'ews_dw_workers', 'ews_dw_sites', 'ews_dw_foremen', 'ews_dw_moves', 'ews_dw_days', 'ews_dw_sheets', 'ews_dw_advances', 'ews_dw_payouts', 'ews_dw_lines', 'ews_dw_changes',
+    ];
+
     /** Columns added to a table after it was first created. */
     public const COLUMNS = [
         'ews_employees' => ['email', 'wp_user_id', 'default_shift_id', 'attendance_enabled', 'department_id', 'last_working_day', 'job_title', 'name_ar', 'gender', 'hire_date'],
@@ -48,11 +53,15 @@ final class SchemaCheck
         'ews_leave_balances' => ['carried', 'carry_cap', 'carry_extra'],
         'ews_employee_achievements' => ['period'],
         'ews_shift_versions' => ['sign_in_early_minutes'],
+        'ews_dw_payouts' => ['cancel_slot', 'cancelled_by', 'cancelled_at', 'cancel_reason', 'photos_before'],
+        'ews_dw_lines' => ['rate'],
+        'ews_dw_advances' => ['from_payout'],
     ];
 
     /** A key that replaced another one: table => [the new key, the one that must be gone]. dbDelta drops none, and a failed ALTER is easy to miss. */
     public const KEYS = [
         'ews_employee_achievements' => ['employee_achievement_period', 'employee_achievement'],
+        'ews_dw_payouts' => ['site_period_live', 'site_period'],
     ];
 
     /**

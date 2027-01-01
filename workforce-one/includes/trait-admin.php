@@ -78,6 +78,7 @@ trait EWS_Admin_Trait {
         if(substr((string)$hook_suffix,-strlen('ews31-daily-workers'))==='ews31-daily-workers'){
             wp_enqueue_style('workforce-one-admin-daily-workers', $this->plugin_url('assets/css/admin-daily-workers.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-daily-workers', 'rtl', 'replace');
+            wp_enqueue_script('workforce-one-admin-daily-workers', $this->plugin_url('assets/js/admin-daily-workers.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-corrections'))==='ews31-corrections'){
             wp_enqueue_style('workforce-one-admin-corrections', $this->plugin_url('assets/css/admin-corrections.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);

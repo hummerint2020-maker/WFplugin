@@ -6,6 +6,7 @@
  * day is locked and a change becomes a request (the ⋯ button). Also: quick-add a worker, move a
  * worker to another site. Script: assets/js/daily-workers.js; styles: assets/css/app-daily-workers.css.
  *
+ * @var array<string,float> $max  trade => the most a day (3.31.236)
  * @var object $site           EWS_Daily_Workers_Trait::dw_site()
  * @var array<int,array<string,mixed>> $rows
  * @var object|null $sheet     the saved sheet (locked)
@@ -137,9 +138,10 @@ $num = static function ($v) { return number_format_i18n((float) $v, abs((float) 
         <div class="wfo-rq-field"><label for="wfo-dw-name"><?php esc_html_e('Name', 'workforce-one'); ?></label><input id="wfo-dw-name" type="text" name="name" required maxlength="190"></div>
         <div class="wfo-rq-field"><label for="wfo-dw-mobile"><?php esc_html_e('Mobile', 'workforce-one'); ?></label><input id="wfo-dw-mobile" type="tel" name="mobile" dir="ltr" inputmode="tel"></div>
         <div class="wfo-rq-two">
-            <div class="wfo-rq-field"><label for="wfo-dw-trade"><?php esc_html_e('Trade', 'workforce-one'); ?></label><select id="wfo-dw-trade" name="trade"><?php foreach ($trades as $t): ?><option value="<?php echo esc_attr($t); ?>"><?php echo esc_html($trade_label($t)); ?></option><?php endforeach; ?></select></div>
+            <div class="wfo-rq-field"><label for="wfo-dw-trade"><?php esc_html_e('Trade', 'workforce-one'); ?></label><select id="wfo-dw-trade" name="trade"<?php if ($max): ?> data-dw-trade<?php endif; ?>><?php foreach ($trades as $t): ?><option value="<?php echo esc_attr($t); ?>"<?php if (isset($max[$t])): ?> data-max="<?php echo esc_attr((string) $max[$t]); ?>" data-says="<?php /* translators: 1: trade, 2: amount */ echo esc_attr(sprintf(__('The most for %1$s is %2$s a day.', 'workforce-one'), $trade_label($t), $money($max[$t]))); ?>"<?php endif; ?>><?php echo esc_html($trade_label($t)); ?></option><?php endforeach; ?></select></div>
             <div class="wfo-rq-field"><label for="wfo-dw-rate"><?php esc_html_e('Daily rate', 'workforce-one'); ?></label><input id="wfo-dw-rate" type="number" name="daily_rate" min="1" step="0.01" required inputmode="decimal"></div>
         </div>
+        <?php if ($max): ?><p class="wfo-dw-hint" data-dw-max data-over="<?php esc_attr_e('A higher rate is set by HR in wp-admin.', 'workforce-one'); ?>" aria-live="polite"></p><?php endif; ?>
         <div class="wfo-rq-field"><label for="wfo-dw-nid"><?php esc_html_e('National ID', 'workforce-one'); ?></label><input id="wfo-dw-nid" type="text" name="nid" inputmode="numeric" dir="ltr" maxlength="30" data-dw-nid autocomplete="off"><input type="hidden" name="nid_kind" value="eg">
             <p class="wfo-dw-hint" data-dw-nid-msg data-ok="<?php esc_attr_e('Looks valid: 14 digits', 'workforce-one'); ?>" data-bad="<?php esc_attr_e('An Egyptian national ID is 14 digits', 'workforce-one'); ?>"></p></div>
         <?php if ($subs): ?>

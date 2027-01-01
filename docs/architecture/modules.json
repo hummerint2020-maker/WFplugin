@@ -1240,7 +1240,37 @@
         "dw_lines",
         "dw_changes"
       ],
-      "api": []
+      "api": [],
+      "layered": [
+        {
+          "slice": "payouts",
+          "namespace": "DailyWorkers",
+          "tables": [
+            "dw_days",
+            "dw_sheets",
+            "dw_advances",
+            "dw_payouts",
+            "dw_lines",
+            "dw_changes",
+            "dw_moves",
+            "dw_workers"
+          ],
+          "store": "workforce-one/src/DailyWorkers/Data/WordPressPayoutStore.php",
+          "services": [
+            "workforce-one/src/DailyWorkers/PayoutService.php"
+          ],
+          "reads": [],
+          "moved": [
+            "dw_paid_for",
+            "dw_outstanding",
+            "dw_payout",
+            "dw_unpaid_periods",
+            "dw_mark_paid",
+            "dw_cancel_payout"
+          ],
+          "traits_clean": []
+        }
+      ]
     },
     "announcements": {
       "label": "Announcements: HR to anyone, a manager to their team, who read it (3.31.205, docs/tasks/announcements.md)",
