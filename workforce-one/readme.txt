@@ -3,7 +3,7 @@ Tags: attendance, schedule, employees, hr, payroll
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.31.235
+Stable tag: 3.31.236
 License: Proprietary (commercial, see LICENSE.txt)
 
 Workforce management for schedules, attendance, leave, requests, reports and payroll, with an employee app.
@@ -38,6 +38,12 @@ PHP 7.4 or newer. Push notifications need HTTPS and the PHP cURL and OpenSSL ext
 In CHANGELOG.md, in the plugin folder.
 
 == Changelog ==
+
+= 3.31.236 =
+* Daily workers: before a period is paid, the payout says what is missing from it (a day without a sheet, a worker without a mark, a change still waiting), by name, and asks before locking it. The printed sheet says it too.
+* A manager can cancel a payout recorded by mistake. Its days open again, and what the workers were already given comes off their next sheet. The cancelled sheet stays on record, and a wrong photo of the signed sheet can be replaced with the old one kept.
+* A maximum daily rate for each trade: nobody can add a worker above it on site, and a manager is asked first in wp-admin. Every rate that is set or changed is written in the Audit Log.
+* A site whose pay period changes in the middle of a week pays no day twice and loses none. A worker who is still owed money, or has an advance left, cannot be deleted.
 
 = 3.31.235 =
 * A leave, overtime or early leave approved for a day whose payroll month is already closed now changes the next pay: the closed payslip stays as it is, and the difference, up or down, goes to the first month that is still open. Also for a leave HR records, a cancelled leave, and a Sign In or Sign Out changed or reset by hand. Until now the difference was lost.

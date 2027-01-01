@@ -461,3 +461,23 @@ Arabic and English. App at 390 px, wp-admin at desktop width, sheet at A4. Folde
 21. Not paid yet, with "Not in this sheet: …".
 22. Paid again, with the handed-over money in the Advance column.
 23. Cancelled.
+
+## 13. As built (3.31.236)
+
+Where the code differs from the design above, and why.
+
+- **Reads:** `PayoutPorts::complete()` goes around the reads of a payout; a failed one answers `unread` and nothing is shown or paid.
+- **Asked first, then the photo.** The question about what is missing comes before the photo is looked at, so nobody takes a photo twice.
+- **Overlap:** cancelling is refused only while a *later* payout covers some of the same days. The earlier one can follow it.
+- **The maximum:** a trade without its own maximum takes the general one.
+- **"Handed over"** on a new sheet comes from `dw_advances.from_payout`, not from a stored note, so it follows the language of the reader.
+- **`PayoutService::one()`** was added, to print a cancelled sheet by its number.
+- **Names:** `SiteRoster::at()`, `RateRules::audit()` and `RateRules::rulesText()`; the API answers `confirm_needed`.
+- **The insert of an ordinary advance** stays in the trait.
+- **`dw_told()`** was added after the fault lab: a setting read while the connection was lost looked like its default (an hourly rate of zero, "switched off", "not yours"). What a person asks
+  for now begins with the connection it was read on; when that one is lost, nothing is saved and the answer says so.
+- **The settings form** reads the people of the sites with the rest of what it needs, so a lost read never empties a site of its foremen (found by the lab).
+- **SQLite:** the unique key cannot be swapped there, so a cancelled period cannot be paid again on such a site.
+
+Tests: `tests/unit/DailyPayoutRulesTest.php`, `DailyPayoutServiceTest.php`, `WholeSaveUseTest.php`; `tests/e2e_daily_payouts.py`, `e2e_daily_workers.py`, `e2e_daily_workers_atomic.py`
+(`daily_workers_atomic_lab.php`, 20 ways of saving, a fault at every statement), `daily_payouts_browser.js`.

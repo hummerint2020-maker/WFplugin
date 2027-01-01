@@ -352,17 +352,20 @@ if p['end'] > TODAY:
 php("$wpdb->update($p.'ews_dw_sites',['period'=>'daily'],['location_id'=>%d]);" % A)
 p = json.loads(call('dw_payout', str(A), "'%s'" % TODAY).splitlines()[-1])
 check('paid: the day\'s payout has the same figures', (p['amount'], p['advance'], p['net']) == (900, 200, 700), (p['amount'], p['advance'], p['net']))
-check('paid: the signed sheet photo is required', post(cash, {'action': 'ews_dw_paid', '_wpnonce': npd, 'site': A, 'start': p['start']}, {}).get('dw_error') == 'photo')
+check('paid: the signed sheet photo is required', post(cash, {'action': 'ews_dw_paid', '_wpnonce': npd, 'site': A, 'start': p['start'], 'seal': p['seal'], 'sure': 1}, {}).get('dw_error') == 'photo')
+# 3.31.236: Ramadan Awad is at the site and has no mark: said on the page, and accepted before the days lock (tests/e2e_daily_payouts.py has the rest).
+check('paid: a worker without a mark is named on the page, and paying asks first', 'without a mark' in ppg and 'Ramadan Awad' in ppg and post(cash, {'action': 'ews_dw_paid', '_wpnonce': npd, 'site': A, 'start': p['start']}, {'photo': PNG}).get('dw_error') == 'ask'
+      and not q("SELECT id FROM {p}ews_dw_payouts"))
 check('paid: an employee cannot', post(emp, {'action': 'ews_dw_paid', '_wpnonce': nonce_for(emp, 'ews_dw_paid'), 'site': A, 'start': p['start']}, {'photo': PNG}).get('dw_error') == 'access')
 # 3.31.90: a line that cannot be saved undoes the whole payout (it was recorded without that worker).
 photos = lambda: int(php("echo count(glob(wp_upload_dir()['basedir'].'/workforce-one-daily-workers/*'));").strip() or 0)
 n_photos = photos()
 break_writes('ews_dw_lines')
-qs = post(cash, {'action': 'ews_dw_paid', '_wpnonce': npd, 'site': A, 'start': p['start']}, {'photo': PNG})
+qs = post(cash, {'action': 'ews_dw_paid', '_wpnonce': npd, 'site': A, 'start': p['start'], 'seal': p['seal'], 'sure': 1}, {'photo': PNG})
 break_writes('')
 check('paid: a worker\'s line that cannot be saved: nothing is recorded (no payout, days not locked, photo removed)', qs.get('dw_error') == 'save' and not q("SELECT id FROM {p}ews_dw_payouts")
       and q("SELECT COUNT(*) n FROM {p}ews_dw_days WHERE location_id=%d AND payout_id IS NOT NULL" % A)[0]['n'] == '0' and photos() == n_photos, (qs, photos(), n_photos))
-qs = post(cash, {'action': 'ews_dw_paid', '_wpnonce': npd, 'site': A, 'start': p['start']}, {'photo': PNG})
+qs = post(cash, {'action': 'ews_dw_paid', '_wpnonce': npd, 'site': A, 'start': p['start'], 'seal': p['seal'], 'sure': 1}, {'photo': PNG})
 check('paid: recorded', 'dw_paid' in qs, qs)
 po = q("SELECT * FROM {p}ews_dw_payouts")[0]
 check('paid: the payout and its lines are stored; the days carry the payout', float(po['net']) == 700 and len(q("SELECT * FROM {p}ews_dw_lines WHERE payout_id=%s" % po['id'])) == 2

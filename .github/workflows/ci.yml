@@ -314,6 +314,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_corrections.py "$S"
       - name: Daily workers (day sheet from inside the site, national ID, modes, payouts, never mixed with staff)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_workers.py "$S"
+      - name: Daily workers' payouts (what is missing, the yes, cancelling, the photo, maximum rates, a pay period that changes, a lost connection, the upgrade)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_payouts.py "$S"
       - name: Refresh-token race (safer refresh switch, grace uses, database errors, truly concurrent refreshes on a 6-worker server)
         run: |
           PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8081 -t "$WP" tests/router.php > "$S/server8081.log" 2>&1 &
@@ -475,6 +477,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" node tests/leave_change_browser.js
       - name: Leave limits in a browser (the chosen days, the suggested days, a late answer, no internet, no JavaScript, the approver's block, Arabic, a small phone)
         run: WP_CLI="wp --path=$WP" node tests/leave_limit_browser.js
+      - name: Daily workers' payouts in a browser (the yes, the cancel sheet, the maximum under a rate, Arabic, a small phone, wp-admin)
+        run: WP_CLI="wp --path=$WP" node tests/daily_payouts_browser.js
       - name: Login page in a browser (an empty form comes back to the app; the sign-in helpers, off by default)
         run: WP_CLI="wp --path=$WP" node tests/login_assist_browser.js
       - name: Skeleton loading in a browser (off changes nothing; a slow page shows the next screen's outline, a phone, reduced motion)
@@ -503,6 +507,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_money_atomic.py "$S"
       - name: A change of a closed payroll month is saved with its difference in pay, or not at all
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
+      - name: The daily workers' money is saved whole or not at all
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_workers_atomic.py "$S"
       - name: Arabic (RTL) pass
         run: |
           wp language core install ar --path="$WP"
@@ -607,6 +613,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_money_atomic.py "$S"
       - name: A change of a closed payroll month is saved with its difference in pay, or not at all
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
+      - name: The daily workers' money is saved whole or not at all
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_workers_atomic.py "$S"
 
   golden:
     name: Golden (old and new code, same pages and writes)

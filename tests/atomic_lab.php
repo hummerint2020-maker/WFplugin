@@ -184,6 +184,8 @@ final class Lab
                 if (isset($r['note'])) $r['note'] = preg_replace('/#\d+/', '#', $r['note']);
                 if (isset($r['reason'])) $r['reason'] = preg_replace('/#\d+/', '#', $r['reason']);   // a carried difference names its request
                 if (isset($r['file_key'])) $r['file_key'] = 'key';
+                foreach (['photo_key', 'nid_enc', 'pin_hash'] as $k) if (isset($r[$k])) $r[$k] = 'key';   // daily workers: made at random
+                if (isset($r['photos_before'])) $r['photos_before'] = preg_replace(['/"key":"[^"]*"/', '/"at":"[^"]*"/'], ['"key":0', '"at":0'], $r['photos_before']);
                 if (isset($r['data'])) $r['data'] = preg_replace(['/"(id|instalment_id)":\d+/', '/"instalment_ids":\[[^\]]*\]/'], ['"$1":0', '"instalment_ids":[]'], $r['data']);   // a payslip
                 if (isset($r['schedule_data'])) $r['schedule_data'] = $r['schedule_data'] === null ? null : 'json';
                 foreach ($r as $k => $v) if (is_string($v) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d/', $v)) $r[$k] = '~';

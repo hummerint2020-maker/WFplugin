@@ -2239,7 +2239,9 @@ paths:
   /daily-workers/sites:
     get:
       summary: My sites
-      description: Daily workers (3.31.76). Full schema in its own PR.
+      description: >-
+        Daily workers (3.31.76). Full schema in its own PR. Since 3.31.236 settings.max_daily_rates (trade to the most a day) and
+        settings.max_daily_rate_other (any other trade, null = no maximum).
       tags:
       - Daily workers
       operationId: getdaily_workers_sites
@@ -2524,7 +2526,10 @@ paths:
   /daily-workers/sites/{id}/payout:
     get:
       summary: 'Daily workers: payout (read)'
-      description: Full schema in its own PR.
+      description: >-
+        Full schema in its own PR. Since 3.31.236 payout_id (null = not paid) and check: what is missing from the payout, {needed, seal, days: [{date, kind, count}],
+        changes: [{id, date, worker_id}]}; kind is no_sheet, no_sign_in, today_self, unmarked or rest. VALIDATION_FAILED with details.reason "unread" when the
+        figures could not be read.
       tags:
       - Daily workers
       operationId: getdaily_workers_sites_id_payout
@@ -2596,7 +2601,10 @@ paths:
                   api_version: '1.0'
     post:
       summary: 'Daily workers: payout (write)'
-      description: Full schema in its own PR.
+      description: >-
+        Full schema in its own PR. Since 3.31.236 seal (check.seal of what the person saw) and sure. When days or changes are missing and sure is not true the
+        answer is VALIDATION_FAILED with details.reason "confirm_needed" and details.check; when the figures are not those of the seal, "changed" and the new check.
+        Show them, then send the payment again with that seal and sure=true.
       tags:
       - Daily workers
       operationId: postdaily_workers_sites_id_payout

@@ -25,6 +25,7 @@ from check_modules import PROPS, strip_comments  # noqa: E402
 LIT = re.compile(r"""(?:prefix\s*\.\s*['"]|prefix\}|\{\$p\}|\$p\s*\.\s*['"])ews_([a-z0-9_]+)""")
 HELPERS = {'approval_tables': 'approval_steps', 'substitutes_table': 'approval_substitutes', 'team_tables': 'teams', 'department_tables': 'departments',
            'org_moves_table': 'org_moves', 'tl_live': 'time_logs', 'attempts_table': 'signin_attempts', 'cx_table': 'attendance_corrections'}   # $this->helper() hands out table names: one reference each
+DW = re.compile(r"""\$this->dw_t\(\s*['"]([a-z_]+)['"]""")   # the daily workers' tables by their short name
 HELPER = re.compile(r'\$this->(' + '|'.join(HELPERS) + r')\s*\(')
 PROP = re.compile(r'\$this->(' + '|'.join(PROPS) + r')\b(?!\s*\()')
 L2_BAD = [r'\bglobal\s+\$', r'\$wpdb\b', r'\$_(?:GET|POST|REQUEST|COOKIE|SERVER|FILES)\b', r'\becho\b', r'\bprint\b', r'\bexit\b', r'\bdie\b',
@@ -38,7 +39,7 @@ FUNC = re.compile(r'function\s+&?([A-Za-z0-9_]+)\s*\(')
 
 
 def tables_in(src):
-    return [PROPS[p] for p in PROP.findall(src)] + LIT.findall(src) + [HELPERS[h] for h in HELPER.findall(src)]
+    return [PROPS[p] for p in PROP.findall(src)] + LIT.findall(src) + [HELPERS[h] for h in HELPER.findall(src)] + ['dw_' + t for t in DW.findall(src)]
 
 
 GUARD = re.compile(r"if\s*\(\s*!\s*defined\(\s*'ABSPATH'\s*\)\s*\)\s*exit\s*;")
@@ -101,6 +102,7 @@ def self_test():
     ok &= tables_in("<?php $t=$this->team_tables(); $d=$this->department_tables(); $m=$this->org_moves_table();") == ['teams', 'departments', 'org_moves']
     ok &= tables_in("<?php $x = $wpdb->get_var(\"SELECT 1 FROM t WHERE a\".$this->tl_live());") == ['time_logs']
     ok &= tables_in("<?php $x = $wpdb->get_var(\"SELECT 1 FROM {$this->cx_table()}\");") == ['attendance_corrections']
+    ok &= tables_in("<?php $wpdb->insert($this->dw_t('days'),$row);") == ['dw_days']
     ok &= not tables_in("<?php private function approval_tables(){ return []; }")
     ok &= (body("<?php function a(){ if(1){ x(); } } function b(){}", 'a') or '').count('{') == 2
     return ok

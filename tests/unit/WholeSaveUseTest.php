@@ -57,4 +57,22 @@ final class WholeSaveUseTest extends TestCase
             foreach (array_slice(preg_split('/\$save->one\((?!\$write)|payroll_adjust_locked\(\S+,(?=function)/', $code) ?: [], 1) as $i => $part) $this->assertStringContainsString('->about(', substr($part, 0, 160), $f . ' one ' . $i);
         }
     }
+
+    /** The daily workers (3.31.236, docs/tasks/daily-worker-payouts.md); behaviour: tests/e2e_daily_workers_atomic.py. */
+    public function test_every_save_of_the_daily_workers_goes_through_whole_save(): void
+    {
+        $root = dirname(__DIR__, 2) . '/workforce-one/';
+        $files = array_merge([$root . 'includes/trait-daily-workers.php'], (array) glob($root . 'src/DailyWorkers/*.php'), (array) glob($root . 'src/DailyWorkers/Data/*.php'));
+        $this->assertGreaterThan(8, count($files));
+        foreach ($files as $f) {
+            $code = (string) file_get_contents((string) $f);
+            foreach (['START TRANSACTION', "'COMMIT'", "'ROLLBACK'"] as $sql) $this->assertStringNotContainsString($sql, $code, (string) $f);
+        }
+        $code = (string) file_get_contents($root . 'includes/trait-daily-workers.php');
+        foreach (array_slice(preg_split('/\$save->run\(function|\},function\(\$save\)/', $code) ?: [], 1) as $i => $part) if (strpos($part, '()use($write,$save)') !== 0) $this->assertStringContainsString('$save->about(', substr($part, 0, 420), 'save ' . $i);
+        // Each thing a person asks for begins with dw_told(), so a right or a setting that was not read is never the answer.
+        foreach (['dw_save_sheet', 'dw_self_record', 'dw_request_change', 'dw_decide_change', 'dw_add_advance', 'dw_quick_add', 'dw_move', 'dw_delete_worker', 'dw_cancel_payout', 'dw_mark_paid', 'dw_admin_set_day'] as $fn) {
+            $this->assertMatchesRegularExpression('/function ' . $fn . '\([^{]*\)\{ return \$this->dw_told\(/', $code, $fn);
+        }
+    }
 }

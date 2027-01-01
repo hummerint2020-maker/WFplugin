@@ -85,11 +85,12 @@ final class PayoutService
     /**
      * Pays a period and locks its days. $photo is saved already: when the answer is an error and the save is not uncertain(), the caller deletes it.
      * @param array<string,mixed> $site
+     * @param object|null $on WholeSave::connection() from before the first read of what is asked, here when null
      * @return array{id?:int,error?:string}
      */
-    public function pay(array $site, string $date, string $photo, string $seal, bool $sure): array
+    public function pay(array $site, string $date, string $photo, string $seal, bool $sure, ?object $on = null): array
     {
-        $on = $this->save->connection();   // before the lock: when the answer about it is lost, the lock is not held
+        $on = $on ?? $this->save->connection();   // before the lock: when the answer about it is lost, the lock is not held
         return $this->ports->lock(function () use ($site, $date, $photo, $seal, $sure, $on) {
             $v = $this->ports->schemaReady() ? $this->view($site, $date) : null;
             $why = $this->refusal($site, $v, $seal, $sure);
@@ -121,12 +122,12 @@ final class PayoutService
      * @param list<int> $workers those who did, for "some"
      * @return array{payout?:object,error?:string,other?:int} other: the payout to cancel first
      */
-    public function cancel(int $id, string $site, string $reason, string $handed, array $workers): array
+    public function cancel(int $id, string $site, string $reason, string $handed, array $workers, ?object $on = null): array
     {
         $reason = trim($reason);
         if ($reason === '') return ['error' => 'cancel_reason'];
         if (!in_array($handed, ['all', 'none', 'some'], true)) return ['error' => 'handed'];
-        $on = $this->save->connection();
+        $on = $on ?? $this->save->connection();
         return $this->ports->lock(function () use ($id, $site, $reason, $handed, $workers, $on) {
             [$p, $lines, $others] = $this->ports->schemaReady() ? ($this->ports->complete(function () use ($id) {
                 $p = $this->store->payout($id);
@@ -165,11 +166,11 @@ final class PayoutService
     }
 
     /** The signed sheet's photo was wrong: another takes its place and the old one is kept. $photo as in pay(). @return string '' or an error code */
-    public function replacePhoto(int $id, string $site, string $photo, string $reason): string
+    public function replacePhoto(int $id, string $site, string $photo, string $reason, ?object $on = null): string
     {
         $reason = trim($reason);
         if ($reason === '') return 'reason';
-        $on = $this->save->connection();
+        $on = $on ?? $this->save->connection();
         $r = $this->ports->lock(function () use ($id, $site, $photo, $reason, $on) {
             $p = $this->ports->schemaReady() ? $this->ports->complete(function () use ($id) { return [$this->store->payout($id)]; }) : null;
             if ($p === null || !$this->save->same($on)) return ['error' => 'unread'];

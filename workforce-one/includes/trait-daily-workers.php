@@ -40,6 +40,8 @@ trait EWS_Daily_Workers_Trait {
 
     /** @var array<int,object|null> dw_site() by location id */
     private $dw_site_cache=[];
+    /** @var object|null the connection that what is asked began with: dw_told() */
+    private $dw_on=null;
 
     private function dw_enabled(){ return (bool)$this->option('ews_feature_daily_workers'); }
 
@@ -312,7 +314,7 @@ trait EWS_Daily_Workers_Trait {
      * @return string '' or an error code
      */
     private function dw_money_save(callable $check,callable $write,?callable $kept=null){
-        $save=$this->services()->wholeSave();$on=$save->connection();   // before the lock: when the answer about it is lost, the lock is not held
+        $save=$this->services()->wholeSave();$on=$this->dw_on?:$save->connection();   // before the lock: when the answer about it is lost, the lock is not held
         return $this->ews_with_lock('dw_money',function()use($check,$write,$kept,$save,$on){
             $reads=$this->services()->completeDailyRead();
             $e=$reads->run($check);
@@ -321,6 +323,21 @@ trait EWS_Daily_Workers_Trait {
             $r=$save->run(function()use($write,$save){return $write($save);},$kept,$on);
             return $r===true?'':(is_string($r)?$r:'save');
         },'busy');
+    }
+
+    /**
+     * Something a person asked for, from its first read on (3.31.236): a setting or a right that could not be read looks like "switched off" or "not yours", and an hourly rate
+     * like the one the plugin comes with. When the connection was lost on the way nothing is saved, and the answer is that.
+     * @return mixed what $do() answers: a code, or an array with its error
+     */
+    private function dw_told(callable $do){
+        if($this->dw_on)return $do();
+        $this->dw_on=$on=$this->services()->wholeSave()->connection();
+        try{$r=$do();}finally{$this->dw_on=null;}
+        $e=is_array($r)?(string)($r['error']??''):(string)$r;
+        if(in_array($e,['','approved','rejected','busy','unread'],true))return $r;
+        $now=$this->save_answer($on,$e);
+        return $now===$e?$r:(is_array($r)?['error'=>$now]:$now);
     }
 
     /** The photo of a save that was refused; kept when nobody knows whether it was saved after all. */
@@ -634,9 +651,9 @@ trait EWS_Daily_Workers_Trait {
         if(isset($_GET['dw_added']))return $this->ux_modal(__('Worker added','workforce-one'),__('No email or account needed. The worker is in today\'s list for this site.','workforce-one'),'success');
         if(isset($_GET['dw_moved']))return $this->ux_modal(__('Worker moved','workforce-one'),__('Days at the old site stay in the worker\'s history and in that project\'s cost.','workforce-one'),'success');
         if(isset($_GET['dw_adv']))return $this->ux_modal(__('Advance recorded','workforce-one'),__('It comes off the worker\'s next payout.','workforce-one'),'success');
-        if(isset($_GET['dw_paid']))return $this->ux_modal(__('Payout recorded','workforce-one'),__('The period is paid and locked. A new advance comes off the next payout.','workforce-one'),'success');
-        if(isset($_GET['dw_cancel_done']))return $this->ux_modal(__('Payout cancelled','workforce-one'),__('Its days are open again and the advances it took are owed again. Record what was missing, then pay the period.','workforce-one'),'success');
-        if(isset($_GET['dw_photo_saved']))return $this->ux_modal(__('Photo replaced','workforce-one'),__('The old photo is kept with the payout.','workforce-one'),'success');
+        foreach(['dw_paid'=>[__('Payout recorded','workforce-one'),__('The period is paid and locked. A new advance comes off the next payout.','workforce-one')],
+            'dw_cancel_done'=>[__('Payout cancelled','workforce-one'),__('Its days are open again and the advances it took are owed again. Record what was missing, then pay the period.','workforce-one')],
+            'dw_photo_saved'=>[__('Photo replaced','workforce-one'),__('The old photo is kept with the payout.','workforce-one')]] as $k=>[$title,$msg])if(isset($_GET[$k]))return $this->ux_modal($title,$msg,'success');
         if(isset($_GET['dw_change']))return $this->ux_modal(__('Change requested','workforce-one'),__('The day stays as saved until a manager approves the change.','workforce-one'),'success');
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         return '';
@@ -668,7 +685,7 @@ trait EWS_Daily_Workers_Trait {
      */
     private function dw_save_worker(array $in,$id=0,$full=false,array $how=[]){
         global $wpdb;
-        $save=$this->services()->wholeSave();$on=$save->connection();
+        $save=$this->services()->wholeSave();$on=$this->dw_on?:$save->connection();
         $reads=$this->services()->completeDailyRead();
         $r=$reads->run(function()use($in,$id,$full,$how){return $this->dw_worker_row($in,(int)$id,(bool)$full,$how);});
         if($reads->failed())return ['error'=>'save'];
@@ -751,7 +768,8 @@ trait EWS_Daily_Workers_Trait {
     }
 
     /** Quick-add on site (foreman): the worker is at this site from today. @return array{id?:int,error?:string,worker?:int,max?:float} */
-    private function dw_quick_add($location_id,array $in){
+    private function dw_quick_add($location_id,array $in){ return $this->dw_told(function()use($location_id,$in){return $this->dw_quick_add_now($location_id,$in);}); }
+    private function dw_quick_add_now($location_id,array $in){
         if(!$this->dw_enabled())return ['error'=>'disabled'];
         $this->ensure_dw_schema_once();
         if(!$this->dw_site($location_id) || !$this->dw_can_record($location_id))return ['error'=>'access'];
@@ -787,7 +805,8 @@ trait EWS_Daily_Workers_Trait {
      * @param mixed $photo an entry of $_FILES
      * @return array{id?:int,error?:string}
      */
-    private function dw_save_sheet($location_id,array $marks,array $extra,array $pos,$photo){
+    private function dw_save_sheet($location_id,array $marks,array $extra,array $pos,$photo){ return $this->dw_told(function()use($location_id,$marks,$extra,$pos,$photo){return $this->dw_save_sheet_now($location_id,$marks,$extra,$pos,$photo);}); }
+    private function dw_save_sheet_now($location_id,array $marks,array $extra,array $pos,$photo){
         if(!$this->dw_enabled())return ['error'=>'disabled'];
         $this->ensure_dw_schema_once();
         $site=$this->dw_site($location_id);
@@ -864,7 +883,8 @@ trait EWS_Daily_Workers_Trait {
     }
 
     /** @return string '' or an error code */
-    private function dw_move($worker_id,$to,$from){
+    private function dw_move($worker_id,$to,$from){ return $this->dw_told(function()use($worker_id,$to,$from){return $this->dw_move_now($worker_id,$to,$from);}); }
+    private function dw_move_now($worker_id,$to,$from){
         if(!$this->dw_enabled())return 'disabled';
         $w=$this->dw_worker($worker_id);
         if(!$w)return 'worker';
@@ -880,7 +900,7 @@ trait EWS_Daily_Workers_Trait {
             if(!$this->dw_move_to((int)$w->id,(int)$to,$from))return 'save';
             $this->audit('dw_worker_move','daily_worker',(int)$w->id,$w->name.': '.($old?$old->name:'—').' -> '.$name.' from '.$from);
             return true;
-        },null,$save->connection());
+        },function()use($w,$to,$from){return $this->dw_worker_site((int)$w->id,$from)===(int)$to;},$this->dw_on?:$save->connection());
         return $r===true?'':'save';
     }
 
@@ -895,7 +915,8 @@ trait EWS_Daily_Workers_Trait {
     /* ------------------------------------------------------------------ a change to a saved day */
 
     /** @return array{id?:int,error?:string} */
-    private function dw_request_change($day_id,$mark,$extra,$reason){
+    private function dw_request_change($day_id,$mark,$extra,$reason){ return $this->dw_told(function()use($day_id,$mark,$extra,$reason){return $this->dw_request_change_now($day_id,$mark,$extra,$reason);}); }
+    private function dw_request_change_now($day_id,$mark,$extra,$reason){
         global $wpdb;
         if(!$this->dw_enabled())return ['error'=>'disabled'];
         $this->ensure_dw_schema_once();
@@ -940,7 +961,8 @@ trait EWS_Daily_Workers_Trait {
     }
 
     /** A manager's decision. It holds the daily workers' money lock, so it never interleaves with a payout (3.31.90). @return string approved | rejected, or an error code */
-    private function dw_decide_change($id,$decision,$note){
+    private function dw_decide_change($id,$decision,$note){ return $this->dw_told(function()use($id,$decision,$note){return $this->dw_decide_change_now($id,$decision,$note);}); }
+    private function dw_decide_change_now($id,$decision,$note){
         global $wpdb;
         if(!$this->dw_is_manager())return 'access';
         if(!in_array($decision,['approve','reject'],true))return 'save';
@@ -968,7 +990,7 @@ trait EWS_Daily_Workers_Trait {
         },function()use($wpdb,$id,$status,$me,$now){return (bool)$wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d AND status=%s AND decided_by=%d AND decided_at=%s FOR UPDATE",$this->dw_t('changes'),(int)$id,$status,$me,$now));});
         if($e!=='')return $e;
         $this->notify((int)$c->requested_by,'daily_workers',$decision==='approve'?__('Day sheet change approved','workforce-one'):__('Day sheet change rejected','workforce-one'),
-            $decision==='approve'?__('The day is changed. The original values are kept with the request.','workforce-one'):$note,['entity_id'=>(int)$id,'url'=>add_query_arg('ews_view','sites',$this->app_home_url())]);
+            $decision==='approve'?__('The day is changed. The original values are kept with the request.','workforce-one'):$note,['entity_id'=>(int)$id,'url'=>$this->dw_day_url(0,'')]);
         return $status;
     }
 
@@ -1001,7 +1023,8 @@ trait EWS_Daily_Workers_Trait {
     private function dw_unpaid_periods($location_id,$before){ return $this->services()->dailyPayouts()->unpaidBefore($this->dw_pay_site($this->dw_site($location_id)),(string)$before); }
 
     /** @return string '' or an error code */
-    private function dw_add_advance($worker_id,$location_id,$amount,$note){
+    private function dw_add_advance($worker_id,$location_id,$amount,$note){ return $this->dw_told(function()use($worker_id,$location_id,$amount,$note){return $this->dw_add_advance_now($worker_id,$location_id,$amount,$note);}); }
+    private function dw_add_advance_now($worker_id,$location_id,$amount,$note){
         global $wpdb;
         if(!$this->dw_enabled())return 'disabled';
         $this->ensure_dw_schema_once();
@@ -1042,7 +1065,8 @@ trait EWS_Daily_Workers_Trait {
      * @param bool $sure they accepted that days or changes are missing from it
      * @return array{id?:int,error?:string}
      */
-    private function dw_mark_paid($location_id,$start,$photo,$seal='',$sure=false){
+    private function dw_mark_paid($location_id,$start,$photo,$seal='',$sure=false){ return $this->dw_told(function()use($location_id,$start,$photo,$seal,$sure){return $this->dw_mark_paid_now($location_id,$start,$photo,$seal,$sure);}); }
+    private function dw_mark_paid_now($location_id,$start,$photo,$seal,$sure){
         if(!$this->dw_enabled())return ['error'=>'disabled'];
         $this->ensure_dw_schema_once();
         $site=$this->dw_site($location_id);
@@ -1054,7 +1078,7 @@ trait EWS_Daily_Workers_Trait {
         if($e!=='')return ['error'=>$e];
         [$key,$e]=$this->dw_save_photo($photo);
         if($e!=='')return ['error'=>$e];
-        $r=$pay->pay($for,(string)$start,(string)$key,(string)$seal,(bool)$sure);
+        $r=$pay->pay($for,(string)$start,(string)$key,(string)$seal,(bool)$sure,$this->dw_on);
         if(isset($r['error']))$this->dw_drop_photo($key,$r['error']);
         return $r;
     }
@@ -1068,14 +1092,15 @@ trait EWS_Daily_Workers_Trait {
     }
 
     /** Cancels a payout (managers): PayoutService::cancel(), then whoever recorded it and the site's people are told. @param list<int> $workers @return array{error?:string,other?:int} */
-    private function dw_cancel_payout($id,$reason,$handed,array $workers){
+    private function dw_cancel_payout($id,$reason,$handed,array $workers){ return $this->dw_told(function()use($id,$reason,$handed,$workers){return $this->dw_cancel_payout_now($id,$reason,$handed,$workers);}); }
+    private function dw_cancel_payout_now($id,$reason,$handed,array $workers){
         if(!$this->dw_enabled())return ['error'=>'disabled'];
         if(!$this->dw_is_manager())return ['error'=>'access'];
         $this->ensure_dw_schema_once();
         $pay=$this->services()->dailyPayouts();
         $p=$pay->one((int)$id);$site=$p?$this->dw_site((int)$p['paid']->location_id):null;   // its site comes from the payout, never from the form
         if(!$site || !$this->dw_can_pay((int)$site->location_id))return ['error'=>'access'];
-        $r=$pay->cancel((int)$id,(string)$site->name,(string)$reason,(string)$handed,$workers);
+        $r=$pay->cancel((int)$id,(string)$site->name,(string)$reason,(string)$handed,$workers,$this->dw_on);
         if(!isset($r['payout']))return $r;
         $p=$r['payout'];$to=array_column($this->dw_site_foremen((int)$p->location_id),'id');$to[]=(int)$p->paid_by;
         foreach(array_diff(array_unique($to),[get_current_user_id()]) as $uid){
@@ -1102,23 +1127,32 @@ trait EWS_Daily_Workers_Trait {
         $id=absint($_POST['payout']??0);
         check_admin_referer('ews_dw_payout_photo_'.$id);
         $this->ensure_dw_schema_once();
-        $pay=$this->services()->dailyPayouts();
-        $p=$this->dw_enabled() && $this->dw_is_manager()?$pay->one($id):null;$site=$p?$this->dw_site((int)$p['paid']->location_id):null;
-        if(!$site || !$this->dw_can_pay((int)$site->location_id))$this->dw_back(['dw_error'=>'access'],'payout');
-        $reason=trim(sanitize_textarea_field(wp_unslash((string)($_POST['reason']??''))));
-        if($reason==='')$this->dw_back(['dw_error'=>'reason'],'payout');
-        if((int)$p['paid']->cancel_slot)$this->dw_back(['dw_error'=>'cancelled'],'payout');
-        [$key,$e]=$this->dw_save_photo($_FILES['photo']??null); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the upload is checked by dw_save_photo()
+        $e=$this->dw_replace_photo($id,trim(sanitize_textarea_field(wp_unslash((string)($_POST['reason']??'')))),$_FILES['photo']??null); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the upload is checked by dw_save_photo()
         if($e!=='')$this->dw_back(['dw_error'=>$e],'payout');
-        $e=$pay->replacePhoto($id,(string)$site->name,(string)$key,$reason);
-        if($e!==''){$this->dw_drop_photo($key,$e);$this->dw_back(['dw_error'=>$e],'payout');}
         $this->dw_back(['dw_photo_saved'=>$id],'payout');
+    }
+
+    /** The signed sheet's photo was wrong (3.31.236). @param mixed $file the upload @return string '' or an error code */
+    private function dw_replace_photo($id,$reason,$file){
+        return $this->dw_told(function()use($id,$reason,$file){
+            $pay=$this->services()->dailyPayouts();
+            $p=$this->dw_enabled() && $this->dw_is_manager()?$pay->one((int)$id):null;$site=$p?$this->dw_site((int)$p['paid']->location_id):null;
+            if(!$site || !$this->dw_can_pay((int)$site->location_id))return 'access';
+            if($reason==='')return 'reason';
+            if((int)$p['paid']->cancel_slot)return 'cancelled';
+            [$key,$e]=$this->dw_save_photo($file);
+            if($e!=='')return $e;
+            $e=$pay->replacePhoto((int)$id,(string)$site->name,(string)$key,(string)$reason,$this->dw_on);
+            if($e!=='')$this->dw_drop_photo($key,$e);
+            return $e;
+        });
     }
 
     /** A payout's number on paper. @param object $p a row of payouts */
     private function dw_sheet_no($p){ return PayPeriods::number((string)$p->period_start,(int)$p->id); }
 
-    private function dw_payout_url($location_id,$start){ return add_query_arg(['ews_view'=>'payout','site'=>(int)$location_id,'start'=>$start],$this->app_home_url()); }
+    /** The payout page; '' = the period of today. */
+    private function dw_payout_url($location_id,$start=''){ return add_query_arg(['ews_view'=>'payout','site'=>(int)$location_id]+($start!==''?['start'=>$start]:[]),$this->app_home_url()); }
 
     private function dw_period_text($start,$end){
         if($start===$end)return date_i18n('l j F Y',strtotime($start));
@@ -1298,7 +1332,8 @@ trait EWS_Daily_Workers_Trait {
     }
 
     /** @param array{lat:?float,lng:?float,accuracy:?float,ts:?int} $pos @return string '' or an error code */
-    private function dw_self_record($w,array $pos){
+    private function dw_self_record($w,array $pos){ return $this->dw_told(function()use($w,$pos){return $this->dw_self_record_now($w,$pos);}); }
+    private function dw_self_record_now($w,array $pos){
         global $wpdb;
         if(!$this->dw_enabled())return 'disabled';
         $this->ensure_dw_schema_once();
@@ -1401,7 +1436,7 @@ trait EWS_Daily_Workers_Trait {
             $foreman=SiteRules::allows($s->eff_mode,'foreman');
             if(!$sheet && $foreman)$todo++;
             $workers+=$n;
-            $cards[]=['site'=>$s,'workers'=>$n,'sheet'=>$sheet,'present'=>$present,'foreman'=>$foreman,'url'=>add_query_arg(['ews_view'=>'sites','site'=>$id],$this->app_home_url())];
+            $cards[]=['site'=>$s,'workers'=>$n,'sheet'=>$sheet,'present'=>$present,'foreman'=>$foreman,'url'=>$this->dw_day_url($id,$date)];
         }
         return $this->render_template('app/dw-sites',['cards'=>$cards,'todo'=>$todo,'workers'=>$workers,'today'=>date_i18n('l j F',current_time('timestamp')),
             'period_label'=>function($p){return $this->dw_period_label($p);}]);
@@ -1437,7 +1472,7 @@ trait EWS_Daily_Workers_Trait {
             'foreman_ok'=>SiteRules::allows($s->eff_mode,'foreman'),'paid'=>(bool)$this->dw_paid_for($site_id,$date),'photo'=>(int)$set['photo']===1,
             'photo_url'=>$sheet&&$sheet->photo_key?$this->dw_file_url('sheet',(int)$sheet->id):'','photo_thumb'=>$sheet&&$sheet->photo_key?$this->dw_file_url('sheet',(int)$sheet->id,true):'','others'=>$others,'trades'=>$set['trades'],'max'=>$this->dw_maximums($set),'subs'=>$set['subcontractors'],
             'trade_label'=>function($t){return $this->dw_trade_label($t);},'money'=>function($v){return $this->dw_money($v);},
-            'post_url'=>admin_url('admin-post.php'),'back_url'=>add_query_arg('ews_view','sites',$this->app_home_url()),
+            'post_url'=>admin_url('admin-post.php'),'back_url'=>$this->dw_day_url(0,''),
             'open'=>sanitize_key($_GET['dw_open']??''), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
             'tomorrow'=>gmdate('Y-m-d',strtotime($date.' +1 day')),'date'=>$date,
         ]);
@@ -1466,10 +1501,10 @@ trait EWS_Daily_Workers_Trait {
         return is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/',$d,$m) && checkdate((int)$m[2],(int)$m[3],(int)$m[1]);
     }
 
-    /** A site's day sheet in the app: today without ?dw_day=. */
+    /** A site's day sheet in the app: today without ?dw_day=; site 0 = the list of sites. */
     private function dw_day_url($site_id,$date){
-        $args=['ews_view'=>'sites','site'=>(int)$site_id];
-        if($date<current_time('Y-m-d'))$args['dw_day']=$date;
+        $args=['ews_view'=>'sites']+($site_id?['site'=>(int)$site_id]:[]);
+        if($date!=='' && $date<current_time('Y-m-d'))$args['dw_day']=$date;
         return add_query_arg($args,$this->app_home_url());
     }
 
@@ -1483,7 +1518,7 @@ trait EWS_Daily_Workers_Trait {
         if(!$site_id && count($ids)===1)$site_id=$ids[0];
         $sites=[];
         foreach($ids as $id){$s=$this->dw_site($id);if($s)$sites[$id]=$s;}
-        if(!$site_id || !isset($sites[$site_id]))return $this->render_template('app/dw-payout',['sites'=>$sites,'site'=>null,'url'=>function($id){return add_query_arg(['ews_view'=>'payout','site'=>$id],$this->app_home_url());}]);
+        if(!$site_id || !isset($sites[$site_id]))return $this->render_template('app/dw-payout',['sites'=>$sites,'site'=>null,'url'=>function($id){return $this->dw_payout_url((int)$id);}]);
         $today=current_time('Y-m-d');
         $start=sanitize_text_field(wp_unslash((string)($_GET['start']??$today))); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- navigation
         if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$start) || $start>$today)$start=$today;
@@ -1504,7 +1539,7 @@ trait EWS_Daily_Workers_Trait {
                 'url'=>(int)$r->cancel_slot?$this->dw_pdf_url($site_id,(string)$r->period_start,(int)$r->id):$this->dw_payout_url($site_id,(string)$r->period_start)];},$history['latest']),
             'cancelled'=>array_map(function($r)use($site_id,$name){return ['number'=>$this->dw_sheet_no($r),'text'=>$this->dw_cancelled_text($r),'paid_by'=>$name($r->paid_by),'net'=>(float)$r->net,'pdf'=>$this->dw_pdf_url($site_id,(string)$r->period_start,(int)$r->id),'photo'=>$r->photo_key?$this->dw_file_url('payout',(int)$r->id):''];},$history['cancelled']),
             'workers'=>$workers,'money'=>function($v){return $this->dw_money($v);},'days_text'=>function($d){return $this->dw_days_text($d);},
-            'post_url'=>admin_url('admin-post.php'),'url'=>function($id){return add_query_arg(['ews_view'=>'payout','site'=>$id],$this->app_home_url());},
+            'post_url'=>admin_url('admin-post.php'),'url'=>function($id){return $this->dw_payout_url((int)$id);},
             'advances'=>array_map(function($a){
                 if($a->from_payout)/* translators: %s: sheet number */$a->note=sprintf(__('Handed over with cancelled sheet %s','workforce-one'),PayPeriods::number((string)$a->given_on,(int)$a->from_payout));
                 return $a;
@@ -1655,7 +1690,8 @@ trait EWS_Daily_Workers_Trait {
      * @param array<int,mixed>  $extra
      * @return array{changed?:int,error?:string}
      */
-    private function dw_admin_set_day($location_id,$date,array $marks,array $extra,$reason){
+    private function dw_admin_set_day($location_id,$date,array $marks,array $extra,$reason){ return $this->dw_told(function()use($location_id,$date,$marks,$extra,$reason){return $this->dw_admin_set_day_now($location_id,$date,$marks,$extra,$reason);}); }
+    private function dw_admin_set_day_now($location_id,$date,array $marks,array $extra,$reason){
         global $wpdb;
         if(!$this->dw_enabled())return ['error'=>'disabled'];
         if(!$this->dw_is_manager())return ['error'=>'access'];
@@ -1731,7 +1767,8 @@ trait EWS_Daily_Workers_Trait {
     }
 
     /** @return string '' or an error code: has_paid (a payout has their name), owed (days not paid yet, or an advance not taken back) */
-    private function dw_delete_worker($id){
+    private function dw_delete_worker($id){ return $this->dw_told(function()use($id){return $this->dw_delete_worker_now($id);}); }
+    private function dw_delete_worker_now($id){
         global $wpdb;
         if(!$this->dw_is_manager())return 'access';
         $w=new \stdClass();
@@ -1765,6 +1802,7 @@ trait EWS_Daily_Workers_Trait {
     public function dw_settings_save(){
         if(!$this->dw_is_manager())wp_die(esc_html__('Access denied','workforce-one'));
         check_admin_referer('ews_dw_settings');
+        $this->dw_on=$this->services()->wholeSave()->connection();   // until the end of this request: what the form leaves as it is comes from what is read here
         $this->ensure_dw_schema_once();
         $post=[];
         foreach(['dw_mode','dw_period','dw_hourly_rate','dw_week_start','dw_photo','dw_self_decide','dw_self_decide_shown'] as $k)$post[$k]=sanitize_text_field(wp_unslash((string)($_POST[$k]??'')));
@@ -1776,9 +1814,9 @@ trait EWS_Daily_Workers_Trait {
         if($err!==''){wp_safe_redirect($this->dw_admin_url(['tab'=>'settings','dw_error'=>$err==='rate'?'hourly':($err==='trades'?'trade':($err==='max'?'rate_rule':'save'))]));exit;}
         global $wpdb;$now=current_time('mysql');$sites=[];
         $reads=$this->services()->completeDailyRead();
-        [$valid,$there]=$reads->run(function()use($wpdb){return [array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT id FROM %i WHERE active=1",$this->locations))),array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT location_id FROM %i",$this->dw_t('sites'))))];});
+        [$valid,$there,$allowed]=$reads->run(function()use($wpdb){return [array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT id FROM %i WHERE active=1",$this->locations))),array_map('intval',(array)$wpdb->get_col($wpdb->prepare("SELECT location_id FROM %i",$this->dw_t('sites')))),
+            array_map('intval',wp_list_pluck(get_users(['capability__in'=>['ews_dw_foreman','ews_dw_cashier'],'fields'=>['ID']]),'ID'))];});
         if($reads->failed()){wp_safe_redirect($this->dw_admin_url(['tab'=>'settings','dw_error'=>'save']));exit;}
-        $allowed=array_map('intval',wp_list_pluck(get_users(['capability__in'=>['ews_dw_foreman','ews_dw_cashier'],'fields'=>['ID']]),'ID'));
         foreach((array)($_POST['sites']??[]) as $loc=>$row){ // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- each field is unslashed and sanitized by $g below
             $loc=(int)$loc;
             if(!in_array($loc,$valid,true) || !is_array($row))continue;
@@ -1801,7 +1839,7 @@ trait EWS_Daily_Workers_Trait {
      */
     private function dw_settings_write(array $s,array $sites){
         global $wpdb;$save=$this->services()->wholeSave();
-        $forget=function(){wp_cache_delete('ews_dw_settings','options');$this->dw_site_cache=[];};
+        $forget=function(){wp_cache_delete('ews_dw_settings','options');wp_cache_delete('notoptions','options');$this->dw_site_cache=[];};
         $reads=$this->services()->completeDailyRead();
         $raw=$reads->run(function()use($forget){$forget();return get_option('ews_dw_settings',null);});   // update_option() saves nothing when it believes that the value is there already
         if($reads->failed())return false;
@@ -1820,7 +1858,7 @@ trait EWS_Daily_Workers_Trait {
             $said=RateRules::rulesText($was,$new);
             if($said!=='')$this->audit('dw_rate_rules','settings',0,$said);
             return true;
-        },null,$save->connection());
+        },null,$this->dw_on?:$save->connection());
         $forget();
         if($r===true)return true;
         // A settings table that keeps no transactions (MyISAM) still has the new one: put back here.
