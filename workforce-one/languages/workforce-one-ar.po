@@ -17930,3 +17930,678 @@ msgstr[2] "%1$s: %2$d عامل من غير علامة"
 msgstr[3] "%1$s: %2$d عمال من غير علامة"
 msgstr[4] "%1$s: %2$d عامل من غير علامة"
 msgstr[5] "%1$s: %2$d عامل من غير علامة"
+
+msgid "A request to work on a day off"
+msgstr "طلب شغل في يوم إجازة"
+
+msgid "The day has a new last day, and the employee was told."
+msgstr "اليوم بقى له آخر يوم جديد، والموظف وصله إشعار."
+
+msgid "The day was removed, and the employee was told."
+msgstr "اليوم اتشال، والموظف وصله إشعار."
+
+msgid "Marked as looked at."
+msgstr "اتعلّم إنه اتراجع."
+
+msgid "Write the reason. Nothing was changed."
+msgstr "اكتب السبب. مفيش حاجة اتغيّرت."
+
+msgid "Choose a last day after the present one, within two years. Nothing was changed."
+msgstr "اختار آخر يوم بعد الحالي، وخلال سنتين. مفيش حاجة اتغيّرت."
+
+msgid "That day changed meanwhile, so nothing was changed. Look at it again."
+msgstr "اليوم ده اتغيّر في نفس الوقت، فمفيش حاجة اتغيّرت. راجعه تاني."
+
+msgid "Substitute day"
+msgstr "يوم بديل"
+
+msgid "Work on a day off"
+msgstr "شغل في يوم إجازة"
+
+msgid "The first until %s"
+msgstr "أقربهم لحد %s"
+
+msgid "You have no substitute day to take."
+msgstr "مالكش أيام بديلة تاخدها."
+
+msgid "You have %1$s substitute day, and it can be taken until %2$s. Ask for that many working days, up to that day."
+msgid_plural "You have %1$s substitute days, and the last one can be taken until %2$s. Ask for that many working days, each before the end of one of them."
+msgstr[0] "مالكش أيام بديلة دلوقتي (%1$s، لحد %2$s)."
+msgstr[1] "ليك يوم بديل واحد (%1$s)، وينفع يتاخد لحد %2$s. اطلب يوم عمل واحد لحد التاريخ ده."
+msgstr[2] "ليك يومين بديلين (%1$s)، وآخرهم ينفع يتاخد لحد %2$s. اطلب أيام عمل بعددهم، وكل يوم قبل ما مدة واحد منهم تخلص."
+msgstr[3] "ليك %1$s أيام بديلة، وآخرهم ينفع يتاخد لحد %2$s. اطلب أيام عمل بعددهم، وكل يوم قبل ما مدة واحد منهم تخلص."
+msgstr[4] "ليك %1$s يوم بديل، وآخرهم ينفع يتاخد لحد %2$s. اطلب أيام عمل بعددهم، وكل يوم قبل ما مدة واحد منهم تخلص."
+msgstr[5] "ليك %1$s يوم بديل، وآخرهم ينفع يتاخد لحد %2$s. اطلب أيام عمل بعددهم، وكل يوم قبل ما مدة واحد منهم تخلص."
+
+msgid "The hours between your Sign In and Sign Out are paid at the day-off rate."
+msgstr "الساعات اللي بين حضورك وانصرافك بتتحسب بسعر شغل يوم الإجازة."
+
+msgid "The substitute day is added once you sign out, if you worked %s or more."
+msgstr "اليوم البديل بيتضاف بعد تسجيل الانصراف، لو اشتغلت %s أو أكتر."
+
+msgid "Don't forget to sign out"
+msgstr "متنساش الانصراف"
+
+msgid "Public holiday: %s"
+msgstr "إجازة رسمية: %s"
+
+msgid "Your day off"
+msgstr "يوم إجازتك"
+
+msgid "A day off"
+msgstr "يوم إجازة"
+
+msgid "And be paid for it"
+msgstr "وتاخد بداله فلوس"
+
+msgid "And get a day for it"
+msgstr "وتاخد بداله يوم"
+
+msgid "Worked"
+msgstr "اشتغلته"
+
+msgid "You worked %s."
+msgstr "اشتغلت %s."
+
+msgid "A substitute day was added to your balance; its last day is %s."
+msgstr "اتضاف لرصيدك يوم بديل، آخر يوم ليه %s."
+
+msgid "You worked %s. They are paid with the month."
+msgstr "اشتغلت %s، وبتنزل مع مرتب الشهر."
+
+msgid "No day earned"
+msgstr "من غير يوم بديل"
+
+msgid "No hours counted"
+msgstr "مفيش ساعات اتحسبت"
+
+msgid "You worked %1$s; the minimum is %2$s. If the times are wrong, ask for a correction."
+msgstr "اشتغلت %1$s، وأقل حاجة %2$s. لو الوقت غلط اطلب تصحيح حضور."
+
+msgid "No time inside the approved hours was found. If the times are wrong, ask for a correction."
+msgstr "مفيش وقت اتسجّل جوه الساعات المتوافق عليها. لو الوقت غلط اطلب تصحيح حضور."
+
+msgid "Not worked"
+msgstr "ما اشتغلتش"
+
+msgid "There was no Sign In on that day."
+msgstr "مفيش تسجيل حضور في اليوم ده."
+
+msgid "No Sign Out"
+msgstr "ناقص انصراف"
+
+msgid "Ask for an attendance correction, so the day can be counted."
+msgstr "اطلب تصحيح حضور عشان اليوم يتحسب."
+
+msgid "Sign In opens for you on %1$s at %2$s."
+msgstr "الحضور هيفتحلك %1$s الساعة %2$s."
+
+msgid "You declined"
+msgstr "إنت اعتذرت"
+
+msgid "Until %s"
+msgstr "لحد %s"
+
+msgid "Kept for the leave of %s"
+msgstr "محجوز لإجازة %s"
+
+msgid "Taken on %s"
+msgstr "خدته %s"
+
+msgid "Expired on %s"
+msgstr "خلصت مدته %s"
+
+msgid "Removed by HR"
+msgstr "الموارد البشرية شالته"
+
+msgid "Request sent. You will be told when it is decided."
+msgstr "الطلب اتبعت. هيوصلك إشعار لما يتقرّر."
+
+msgid "You agreed. It now goes to the approver, and you will be told."
+msgstr "إنت وافقت. الطلب راح للي بيوافق، وهيوصلك إشعار."
+
+msgid "You agreed, and the day is approved: Sign In opens for you then."
+msgstr "إنت وافقت، واليوم اتوافق عليه: الحضور هيفتحلك وقتها."
+
+msgid "You declined, and they were told."
+msgstr "إنت اعتذرت، ووصلهم إشعار."
+
+msgid "Approved. It now goes to the next level."
+msgstr "اتوافق عليه. راح للمستوى اللي بعده."
+
+msgid "Approved, and they were told."
+msgstr "اتوافق عليه، ووصلهم إشعار."
+
+msgid "Called off. That day is a day off again."
+msgstr "اتلغى. اليوم ده رجع يوم إجازة."
+
+msgid "Money, at the day-off rate"
+msgstr "فلوس، بسعر شغل يوم الإجازة"
+
+msgid "A whole day off for it, if you work %s or more"
+msgstr "يوم إجازة كامل بداله، لو اشتغلت %s أو أكتر"
+
+msgid "A substitute day, after at least %s of work"
+msgstr "يوم بديل، بعد %s شغل على الأقل"
+
+msgid "You get"
+msgstr "هتاخد"
+
+msgid "Earns"
+msgstr "بياخد"
+
+msgid "%s substitute day in the balance is not taken yet."
+msgid_plural "%s substitute days in the balance are not taken yet."
+msgstr[0] "مفيش أيام بديلة في الرصيد (%s)."
+msgstr[1] "في الرصيد يوم بديل واحد لسه ما اتاخدش."
+msgstr[2] "في الرصيد يومين بديلين لسه ما اتاخدوش."
+msgstr[3] "في الرصيد %s أيام بديلة لسه ما اتاخدوش."
+msgstr[4] "في الرصيد %s يوم بديل لسه ما اتاخدوش."
+msgstr[5] "في الرصيد %s يوم بديل لسه ما اتاخدوش."
+
+msgid "Already approved for the same day: %s."
+msgstr "متوافق عليهم لنفس اليوم: %s."
+
+msgid "Without an answer, the request closes at the end of that day."
+msgstr "لو ما رديتش لحد نهاية اليوم، الطلب بيتقفل لوحده."
+
+msgid "Asks you to work on a day off"
+msgstr "بيطلب منك تشتغل في يوم إجازة"
+
+msgid "Can you work on %s?"
+msgstr "تقدر تشتغل %s؟"
+
+msgid "I agree"
+msgstr "موافق"
+
+msgid "I can't"
+msgstr "مش هقدر"
+
+msgid "%s person was asked. You will be told when they answer."
+msgid_plural "%s people were asked. You will be told when they answer."
+msgstr[0] "ما اتطلبش من حد (%s)."
+msgstr[1] "اتطلب من شخص واحد. هيوصلك إشعار لما يرد."
+msgstr[2] "اتطلب من شخصين. هيوصلك إشعار لما يردّوا."
+msgstr[3] "اتطلب من %s أشخاص. هيوصلك إشعار لما يردّوا."
+msgstr[4] "اتطلب من %s شخص. هيوصلك إشعار لما يردّوا."
+msgstr[5] "اتطلب من %s شخص. هيوصلك إشعار لما يردّوا."
+
+msgid "%s hour"
+msgid_plural "%s hours"
+msgstr[0] "%s ساعة"
+msgstr[1] "ساعة واحدة"
+msgstr[2] "ساعتين"
+msgstr[3] "%s ساعات"
+msgstr[4] "%s ساعة"
+msgstr[5] "%s ساعة"
+
+msgid "Already asked for that day"
+msgstr "اتطلب منه اليوم ده قبل كده"
+
+msgid "On leave, or a leave is waiting"
+msgstr "في إجازة، أو فيه إجازة مستنية"
+
+msgid "A working day"
+msgstr "يوم عمل"
+
+msgid "Their schedule that day needs no Sign In"
+msgstr "جدوله في اليوم ده مش محتاج حضور"
+
+msgid "Public holidays cannot be asked for"
+msgstr "الإجازات الرسمية ما ينفعش تتطلب"
+
+msgid "Overtime is asked for that day"
+msgstr "فيه وقت إضافي مطلوب في اليوم ده"
+
+msgid "Attendance is off for them"
+msgstr "الحضور مقفول ليه"
+
+msgid "Not employed on that day"
+msgstr "مش موظف في اليوم ده"
+
+msgid "Not in your team"
+msgstr "مش من فريقك"
+
+msgid "Their night shift ends after that time"
+msgstr "شيفت الليل بتاعه بيخلص بعد الوقت ده"
+
+msgid "Busy now: ask again"
+msgstr "مشغول دلوقتي: اطلب تاني"
+
+msgid "It could not be asked"
+msgstr "ما اتطلبش"
+
+msgid "Work on a day off is not available, or you cannot do that."
+msgstr "شغل يوم الإجازة مش متاح، أو مش من صلاحياتك."
+
+msgid "Choose the day."
+msgstr "اختار اليوم."
+
+msgid "That day has passed."
+msgstr "اليوم ده فات."
+
+msgid "Choose a day within a year from today."
+msgstr "اختار يوم خلال سنة من النهارده."
+
+msgid "The employee does not work here on that day."
+msgstr "الموظف مش بيشتغل هنا في اليوم ده."
+
+msgid "There is already a request for that day."
+msgstr "فيه طلب لليوم ده بالفعل."
+
+msgid "There is a leave on that day, or one waiting for a decision."
+msgstr "فيه إجازة في اليوم ده، أو إجازة مستنية قرار."
+
+msgid "Public holidays cannot be asked for."
+msgstr "الإجازات الرسمية ما ينفعش تتطلب."
+
+msgid "That day is a working day, so nothing needs to be asked."
+msgstr "اليوم ده يوم عمل، فمش محتاج طلب."
+
+msgid "That day is a working day of the company that the schedule marks as needing no Sign In. Only the weekly days off and public holidays can be asked for."
+msgstr "اليوم ده يوم عمل في الشركة، والجدول محدد فيه إن مفيش حضور. اللي ينفع يتطلب هو أيام الإجازة الأسبوعية والإجازات الرسمية بس."
+
+msgid "Overtime is already asked for on that day."
+msgstr "فيه وقت إضافي مطلوب في اليوم ده بالفعل."
+
+msgid "The end must be after the start, on the same day."
+msgstr "النهاية لازم تكون بعد البداية، وفي نفس اليوم."
+
+msgid "Those hours are over already."
+msgstr "الساعات دي خلصت بالفعل."
+
+msgid "Start after the night shift of the day before has ended."
+msgstr "ابدأ بعد ما شيفت الليل بتاع اليوم اللي قبله يخلص."
+
+msgid "Ask for at least %s: fewer earn no substitute day."
+msgstr "اطلب %s على الأقل: أقل من كده مفيش يوم بديل."
+
+msgid "Choose where the work will be."
+msgstr "اختار الشغل هيكون فين."
+
+msgid "Choose at least one person."
+msgstr "اختار شخص واحد على الأقل."
+
+msgid "At most %d people can be asked at once."
+msgstr "أقصى عدد ينفع تطلب منهم مرة واحدة %d."
+
+msgid "Nobody was asked."
+msgstr "ما اتطلبش من حد."
+
+msgid "Another request is being saved. Try again."
+msgstr "فيه طلب تاني بيتحفظ دلوقتي. جرّب تاني."
+
+msgid "There is a Sign In on that day already, so it can no longer be called off."
+msgstr "فيه تسجيل حضور في اليوم ده بالفعل، فما ينفعش يتلغي."
+
+msgid "Nobody decided it by the end of the day."
+msgstr "محدش قرّر فيه لحد نهاية اليوم."
+
+msgid "The day is a working day now."
+msgstr "اليوم بقى يوم عمل."
+
+msgid "There is an approved leave on that day."
+msgstr "فيه إجازة متوافق عليها في اليوم ده."
+
+msgid "The employee no longer works here on that day."
+msgstr "الموظف مابقاش بيشتغل هنا في اليوم ده."
+
+msgid "Work on a day off was switched off."
+msgstr "شغل يوم الإجازة اتقفل."
+
+msgid "It is paid at the day-off rate."
+msgstr "بيتحسب بسعر شغل يوم الإجازة."
+
+msgid "You get a whole day off for it, if you work %s or more."
+msgstr "هتاخد بداله يوم إجازة كامل، لو اشتغلت %s أو أكتر."
+
+msgid "%1$s asks: can you work on %2$s?"
+msgstr "%1$s بيسألك: تقدر تشتغل %2$s؟"
+
+msgid "Answer in My approvals."
+msgstr "رد من «موافقاتي»."
+
+msgid "A request to work on a day off waits for you"
+msgstr "طلب شغل في يوم إجازة مستنيك"
+
+msgid "%1$s asks to work on %2$s, %3$s. Open My approvals."
+msgstr "%1$s بيطلب يشتغل %2$s، %3$s. افتح «موافقاتي»."
+
+msgid "%1$s agreed to work on %2$s"
+msgstr "%1$s وافق يشتغل %2$s"
+
+msgid "It is approved: Sign In opens for them on that day."
+msgstr "اتوافق عليه: الحضور هيفتح له في اليوم ده."
+
+msgid "It now waits for the next approval."
+msgstr "دلوقتي مستني الموافقة اللي بعدها."
+
+msgid "%1$s cannot work on %2$s"
+msgstr "%1$s مش هيقدر يشتغل %2$s"
+
+msgid "You can ask somebody else."
+msgstr "تقدر تطلب من حد تاني."
+
+msgid "Your work on %s is approved"
+msgstr "اتوافق على شغلك %s"
+
+msgid "Sign In opens for you on %1$s, %2$s."
+msgstr "الحضور هيفتحلك %1$s، %2$s."
+
+msgid "Work on %s was not approved"
+msgstr "شغل %s ما اتوافقش عليه"
+
+msgid "That day stays a day off."
+msgstr "اليوم ده فاضل يوم إجازة."
+
+msgid "%1$s will not come on %2$s"
+msgstr "%1$s مش هيجي %2$s"
+
+msgid "They called it off."
+msgstr "الإلغاء جه من الموظف."
+
+msgid "Your work on %s was called off"
+msgstr "شغلك %s اتلغى"
+
+msgid "That day is a day off again."
+msgstr "اليوم ده رجع يوم إجازة."
+
+msgid "The request for %s was closed"
+msgstr "طلب يوم %s اتقفل"
+
+msgid "No substitute day was added"
+msgstr "ما اتضافش يوم بديل"
+
+msgid "%1$s: you worked %2$s, and the minimum is %3$s. If the times are wrong, ask for a correction."
+msgstr "%1$s: اشتغلت %2$s، وأقل حاجة %3$s. لو الوقت غلط اطلب تصحيح حضور."
+
+msgid "A day off worked for too few hours"
+msgstr "شغل يوم إجازة ساعاته أقل من المطلوب"
+
+msgid "%1$s worked %3$s on %2$s; the minimum for a substitute day is %4$s."
+msgstr "%1$s اشتغل %3$s يوم %2$s؛ وأقل حاجة عشان ياخد يوم بديل %4$s."
+
+msgid "You did not sign out on %s"
+msgstr "ما سجّلتش انصراف %s"
+
+msgid "A substitute day was added"
+msgstr "اتضاف لرصيدك يوم بديل"
+
+msgid "For %1$s. You can take it until %2$s."
+msgstr "عن %1$s. تقدر تاخده لحد %2$s."
+
+msgid "Your substitute day ends soon"
+msgstr "يومك البديل قرب يخلص"
+
+msgid "The one of %1$s can be taken until %2$s."
+msgstr "يوم %1$s ينفع يتاخد لحد %2$s."
+
+msgid "A substitute day has expired"
+msgstr "يوم بديل خلصت مدته"
+
+msgid "The one of %1$s could be taken until %2$s."
+msgstr "يوم %1$s كان ينفع يتاخد لحد %2$s."
+
+msgid "Your substitute day has a new last day"
+msgstr "يومك البديل بقى له آخر يوم جديد"
+
+msgid "A substitute day was removed"
+msgstr "يوم بديل اتشال"
+
+msgid "The one of %1$s. Reason: %2$s"
+msgstr "يوم %1$s. السبب: %2$s"
+
+msgid "A substitute day was taken back"
+msgstr "يوم بديل رجع من رصيدك"
+
+msgid "The times of %1$s changed to %2$s, which is under the minimum."
+msgstr "وقت %1$s اتغيّر لـ %2$s، وده أقل من المطلوب."
+
+msgid "%1$s: the hours of %2$s are now under the minimum, but its substitute day is already promised to a leave or taken."
+msgstr "%1$s: ساعات %2$s بقت أقل من المطلوب، بس اليوم البديل بتاعها محجوز لإجازة أو اتاخد بالفعل."
+
+msgid "%1$s: the substitute day of %2$s had already expired when it was earned."
+msgstr "%1$s: اليوم البديل بتاع %2$s كانت مدته خلصت وقت ما اتحسب."
+
+msgid "A substitute day to check"
+msgstr "يوم بديل محتاج مراجعة"
+
+msgid "Work on a day off: My approvals is off"
+msgstr "شغل يوم الإجازة: «موافقاتي» مقفولة"
+
+msgid "%d request waiting for an answer is closed."
+msgid_plural "%d requests waiting for an answer are closed."
+msgstr[0] "مفيش طلبات مستنية رد (%d)."
+msgstr[1] "طلب واحد مستني رد هيتقفل."
+msgstr[2] "طلبين مستنيين رد هيتقفلوا."
+msgstr[3] "%d طلبات مستنية رد هتتقفل."
+msgstr[4] "%d طلب مستني رد هيتقفلوا."
+msgstr[5] "%d طلب مستني رد هيتقفلوا."
+
+msgid "%d approved day to come is called off."
+msgid_plural "%d approved days to come are called off."
+msgstr[0] "مفيش أيام جاية متوافق عليها (%d)."
+msgstr[1] "يوم واحد جاي متوافق عليه هيتلغي."
+msgstr[2] "يومين جايين متوافق عليهم هيتلغوا."
+msgstr[3] "%d أيام جاية متوافق عليها هتتلغي."
+msgstr[4] "%d يوم جاي متوافق عليهم هيتلغوا."
+msgstr[5] "%d يوم جاي متوافق عليهم هيتلغوا."
+
+msgid "The employees are told. Substitute days already earned stay."
+msgstr "الموظفين بيوصلهم إشعار. الأيام البديلة اللي اتكسبت بالفعل بتفضل."
+
+msgid "That is a day off. Ask for it in My requests → New request → Work on a day off."
+msgstr "ده يوم إجازة. اطلبه من طلباتي ← طلب جديد ← شغل في يوم إجازة."
+
+msgid "Corrections balance in My requests"
+msgstr "رصيد التصحيحات في طلباتي"
+
+msgid "An employee asks to work on a day off or a public holiday, or the manager asks and the employee agrees. Once approved, Sign In opens for that person on that day only. The day earns money or a whole substitute day, as you choose. Off by default."
+msgstr "الموظف يطلب يشتغل في يوم إجازة أو إجازة رسمية، أو المدير يطلب والموظف يوافق. لما يتوافق عليه، الحضور بيفتح للشخص ده في اليوم ده بس. واليوم بياخد فلوس أو يوم بديل كامل، زي ما تختار. مقفول لحد ما تفتحه."
+
+msgid "Substitute days"
+msgstr "الأيام البديلة"
+
+msgid "What does the day earn?"
+msgstr "الموظف بياخد إيه؟"
+
+msgid "Money"
+msgstr "فلوس"
+
+msgid "the hours are paid at the day-off rate (from Payroll's settings)."
+msgstr "الساعات بتنزل في المرتب بسعر شغل يوم الإجازة (من إعدادات المرتبات)."
+
+msgid "A substitute day"
+msgstr "يوم بديل"
+
+msgid "a whole paid day off, with a balance of its own."
+msgstr "يوم إجازة كامل بمرتبه، له رصيد لوحده."
+
+msgid "Fewest hours to earn the substitute day"
+msgstr "أقل ساعات عشان ياخد اليوم البديل"
+
+msgid "Days to take it, from the day worked"
+msgstr "مدة أخده بالأيام، من يوم الشغل"
+
+msgid "Public holidays can be asked for too"
+msgstr "الإجازات الرسمية ينفع تتطلب كمان"
+
+msgid "The manager can ask an employee, who agrees or declines"
+msgstr "المدير يقدر يطلب من موظف، والموظف يوافق أو يعتذر"
+
+msgid "Below the fewest hours there is no substitute day, and HR is told. The employee is reminded two weeks before the day ends; one that expires is not paid in money. A change here is for new requests only. While this is on, overtime on a day off is asked for only here, so a day is never counted twice."
+msgstr "لو الساعات أقل من المطلوب مفيش يوم بديل، والموارد البشرية بيوصلها تنبيه. الموظف بيوصله تذكير قبل ما اليوم يخلص بأسبوعين، واللي مدته تخلص ما بيتصرفش فلوس. أي تغيير هنا بيمشي على الطلبات الجديدة بس. طول ما الميزة شغالة، الوقت الإضافي في يوم إجازة بيتطلب من هنا بس، عشان اليوم ما يتحسبش مرتين."
+
+msgid "Made by Work on a day off. It has no yearly balance: each day is earned by working on a day off, is fully paid, and has its own last day."
+msgstr "عملته ميزة «شغل في يوم إجازة». مالوش رصيد سنوي: كل يوم بيتكسب من شغل في يوم إجازة، وبمرتبه كامل، وله آخر يوم خاص بيه."
+
+msgid "End within 2 weeks"
+msgstr "هتخلص خلال أسبوعين"
+
+msgid "Kept for a leave"
+msgstr "محجوز لإجازة"
+
+msgid "Taken"
+msgstr "اتاخد"
+
+msgid "Removed"
+msgstr "اتشال"
+
+msgid "To check"
+msgstr "محتاج مراجعة"
+
+msgid "Its hours changed to less than the minimum after it was promised to a leave or taken."
+msgstr "ساعاته بقت أقل من المطلوب بعد ما اتحجز لإجازة أو اتاخد."
+
+msgid "It came back from a leave, or was earned, after its last day."
+msgstr "رجع من إجازة، أو اتحسب، بعد آخر يوم ليه."
+
+msgid "Nobody earned a substitute day yet. One is added here when somebody works enough hours on a day off that was approved."
+msgstr "لسه محدش كسب يوم بديل. بيتضاف هنا لما حد يشتغل ساعات كفاية في يوم إجازة متوافق عليه."
+
+msgid "Worked %1$s · %2$s"
+msgstr "اشتغل %1$s · %2$s"
+
+msgid "Look at it."
+msgstr "راجعه."
+
+msgid "Extend"
+msgstr "مد المدة"
+
+msgid "New last day"
+msgstr "آخر يوم الجديد"
+
+msgid "Save the new last day"
+msgstr "احفظ آخر يوم الجديد"
+
+msgid "Yes, remove the day"
+msgstr "أيوه، شيل اليوم"
+
+msgid "Leave it as it is"
+msgstr "سيبه زي ما هو"
+
+msgid "Page %1$s of %2$s"
+msgstr "صفحة %1$s من %2$s"
+
+msgid "Extending or removing a day asks for a reason, is written in the Audit Log, and the employee is told. An expired day is not paid in money."
+msgstr "مد المدة أو شيل اليوم بيطلب سبب، وبيتسجّل في سجل المراجعة، والموظف بيوصله إشعار. اليوم اللي مدته خلصت ما بيتصرفش فلوس."
+
+msgid "Days off worked that earned nothing"
+msgstr "أيام إجازة اشتغلوها ومن غير يوم بديل"
+
+msgid "The last 60 days. Correct the attendance if its times are wrong: the day is then counted by itself."
+msgstr "آخر 60 يوم. لو الأوقات غلط صحّح الحضور، واليوم بيتحسب لوحده."
+
+msgid "No Sign Out: waiting for a correction"
+msgstr "ناقص انصراف: مستني تصحيح"
+
+msgid "No time inside the approved hours"
+msgstr "مفيش وقت جوه الساعات المتوافق عليها"
+
+msgid "Under %s: no day"
+msgstr "أقل من %s: مفيش يوم"
+
+msgid "Your substitute days"
+msgstr "أيامك البديلة"
+
+msgid "Each day off you worked gives one whole paid day. The one that ends first is taken first."
+msgstr "كل يوم إجازة اشتغلته ليه يوم كامل بمرتبه. الأقرب في المدة بيتاخد الأول."
+
+msgid "Worked %s"
+msgstr "اشتغلت %s"
+
+msgid "Take a substitute day"
+msgstr "خُد يوم بديل"
+
+msgid "Another day"
+msgstr "يوم تاني"
+
+msgid "%1$s h %2$s min"
+msgstr "%1$s س %2$s د"
+
+msgid "%s h"
+msgstr "%s س"
+
+msgid "Where is the work?"
+msgstr "الشغل هيكون فين؟"
+
+msgid "You are paid for it"
+msgstr "هتاخد بداله فلوس"
+
+msgid "The hours between your Sign In and Sign Out are paid with the month, at the day-off rate."
+msgstr "الساعات اللي بين حضورك وانصرافك بتنزل مع مرتب الشهر بسعر شغل يوم الإجازة."
+
+msgid "You get a whole day off for it"
+msgstr "هتاخد بداله يوم إجازة كامل"
+
+msgid "If you work %1$s or more. The day is added after you sign out, and you can take it until %2$s."
+msgstr "لو اشتغلت %1$s أو أكتر. اليوم بينزل في رصيدك بعد ما تسجّل الانصراف، وتقدر تاخده لحد %2$s."
+
+msgid "It goes to your manager. Once approved, Sign In opens for you on that day only."
+msgstr "بيروح لمديرك. لما يوافق، الحضور بيفتحلك في اليوم ده بس."
+
+msgid "Not asked:"
+msgstr "ما اتطلبش منهم:"
+
+msgid "Ask someone to work on a day off"
+msgstr "اطلب من حد يشتغل يوم إجازته"
+
+msgid "%s day off your team works"
+msgid_plural "%s days off your team works"
+msgstr[0] "فريقك مش شغال أيام إجازة (%s)"
+msgstr[1] "يوم إجازة واحد فريقك هيشتغله"
+msgstr[2] "يومين إجازة فريقك هيشتغلهم"
+msgstr[3] "%s أيام إجازة فريقك هيشتغلها"
+msgstr[4] "%s يوم إجازة فريقك هيشتغلهم"
+msgstr[5] "%s يوم إجازة فريقك هيشتغلهم"
+
+msgid "Call it off"
+msgstr "الغيه"
+
+msgid "%s is told, and that day is a day off again."
+msgstr "%s بيوصله إشعار، واليوم بيرجع يوم إجازة."
+
+msgid "Yes, call it off"
+msgstr "أيوه، الغيه"
+
+msgid "And %s more later."
+msgstr "وكمان %s بعدهم."
+
+msgid "Looking who can be asked…"
+msgstr "بنشوف مين ينفع تطلب منه…"
+
+msgid "The list could not be read. Choose the day again."
+msgstr "القايمة ما اتقرتش. اختار اليوم تاني."
+
+msgid "Nobody in your team can be asked for that day."
+msgstr "مفيش حد من فريقك ينفع تطلب منه في اليوم ده."
+
+msgid "Ask your team to work on a day off"
+msgstr "اطلب من فريقك يشتغل يوم إجازة"
+
+msgid "Who in your team?"
+msgstr "مين من فريقك؟"
+
+msgid "Search by name"
+msgstr "دوّر بالاسم"
+
+msgid "Reason (they see it)"
+msgstr "السبب (بيظهر لهم)"
+
+msgid "Each person agrees or declines. Nothing is recorded against someone who declines."
+msgstr "كل واحد بيوافق أو يعتذر بنفسه. ولو اعتذر مفيش حاجة بتتسجّل عليه."
+
+msgid "I can't come"
+msgstr "مش هقدر أجي"
+
+msgid "Call it off? That day is a day off again, and your manager is told."
+msgstr "تلغيه؟ اليوم ده بيرجع يوم إجازة، ومديرك بيوصله إشعار."
+
+msgid "Day off · approved work"
+msgstr "يوم إجازة · شغل متوافق عليه"
+
+msgid "Sign In is open for you today."
+msgstr "الحضور مفتوح ليك النهارده."
+
+msgid "Your time counts from %1$s to %2$s. There is no lateness on a day off."
+msgstr "وقتك بيتحسب من %1$s لحد %2$s. مفيش تأخير في يوم الإجازة."

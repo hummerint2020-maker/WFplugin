@@ -126,6 +126,8 @@ jobs:
         run: wp eval-file tests/e2e_attendance_store.php --path="$WP"
       - name: Schedule change requests storage contract
         run: wp eval-file tests/e2e_schedule_change_store.php --path="$WP"
+      - name: Work on a day off storage contract
+        run: wp eval-file tests/e2e_day_off_work_store.php --path="$WP"
       - name: Start PHP server
         run: |
           php -S 127.0.0.1:8080 -t "$WP" tests/router.php > "$S/server.log" 2>&1 &
@@ -334,6 +336,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_week_lock.py "$S"
       - name: Schedule change requests e2e
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_schedule_change.py "$S"
+      - name: Work on a day off (off asks nothing, which days, the whole journey, the manager asks, substitute days as leave, money in Payroll, a closed month, offline, races, injected faults, the upgrade)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_day_off_work.py "$S"
       - name: Approval level guard (a decision applies only to the level shown, every type)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_level_guard.py "$S"
       - name: wp-admin menu in sections (8 sections, tabs, old links, permissions, features off, Arabic)

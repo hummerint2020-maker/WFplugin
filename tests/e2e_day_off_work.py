@@ -249,6 +249,26 @@ check('...a form posted all the same is refused, and nothing is written', ask(mo
 check('...a manager sees no button in My approvals', 'wfo-dow-ask' not in app(karim, 'approvals'))
 check('...Leaves has no tab for it, Approval Workflows no card, and no leave type was made', 'tab=substitute' not in adm.req('/wp-admin/admin.php?page=ews31-leaves')[1]
       and 'day_off_work' not in adm.req('/wp-admin/admin.php?page=ews31-approvals')[1] and not q("SELECT id FROM {p}ews_leave_types WHERE system_key IS NOT NULL"))
+# §8: no page and no Sign In asks its tables anything while it was never on (a must-use plugin writes down every query that names them).
+MU = php("$d=WPMU_PLUGIN_DIR;if(!is_dir($d))wp_mkdir_p($d);file_put_contents($d.'/dow-watch.php','<?php add_filter(\"query\",function($q){if(preg_match(\"/ews_day_off_requests|ews_substitute_days|system_key/\",$q)&&!preg_match(\"/^\\\\s*(SHOW|DESCRIBE|CREATE)/i\",$q))file_put_contents(\"'.getenv('S').'/dow-q.log\",$q.PHP_EOL,FILE_APPEND);return $q;});');echo $d.'/dow-watch.php';").splitlines()[-1]
+atexit.register(lambda: os.path.exists(MU) and os.remove(MU))
+WATCH = os.path.join(sys.argv[1], 'dow-q.log')
+os.path.exists(WATCH) and os.remove(WATCH)
+php("$wpdb->query('SELECT 1 /* ews_day_off_requests */');")
+check('(the watch sees a query)', os.path.exists(WATCH) and len(open(WATCH).read().splitlines()) == 1)
+os.remove(WATCH)
+clock('09:30')
+for v in ('dashboard', 'time', 'requests', 'approvals', 'vacation', 'profile', 'schedule', 'notifications'):
+    app(mona, v)
+press(mona)
+for u in ('ews31-leaves', 'ews31-requests', 'ews31-time-report', 'ews31-payroll', 'ews31-employees', 'ews31-approvals', 'ews31-features'):
+    adm.req('/wp-admin/admin.php?page=' + u)
+report(MONA, DAY)
+tick()
+check('...and no page, Sign In, report, payroll or hourly job asked its tables anything', not os.path.exists(WATCH), open(WATCH).read()[:600] if os.path.exists(WATCH) else '')
+os.remove(MU)
+php("$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");")
+clock('10:00')
 check('...and nothing says it was ever used', php("echo 'V='.var_export(get_option('ews_day_off_work_ever'),true).var_export(get_option('ews_feature_day_off_work'),true);").endswith('V=falsefalse'))
 
 # ------------------------------------------------------------------ the settings
@@ -696,7 +716,178 @@ n1 = float(pay(S1[:7])['net'])
 check('a day that earned a substitute day adds no money', round(n1 - float(before['net']) - (gain if S1[:7] == MONTH else 0), 2) == 0, (n1, before['net'], gain))
 days_before = len(days(MONA))
 
-# ------------------------------------------------------------------ the kiosk, face and offline ways in use the same rule
-check('another entry asks the same question: open now for this person only', call('day_off_open_now', MONA) in (False, None) and call('day_off_open_now', ADEL) in (False, None))
+# a public holiday worked for money
+php("$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_company_calendar\");")
+b0 = float(pay(H[:7])['net'])
+php("$wpdb->insert($p.'ews_company_calendar',['event_date'=>'%s','title'=>'Founding Day','event_type'=>'general_leave','active'=>1,'created_by'=>1,'created_at'=>current_time('mysql')]);" % H)
+php("$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests WHERE work_date='%s'\");" % H)
+switch(dow_reward='money')
+b0 = float(pay(H[:7])['net'])
+check('a holiday, for money: asked and approved', str(approved(MONA, H, start='10:00', end='12:00')).isdigit())
+log(MONA, H, '10:00', '12:00')
+clock('18:00', H)
+settle(MONA, H)
+rep = report(MONA, H)
+check('...two hours of approved overtime on a holiday, paid at the day-off rate', (rep['result'], rep['ot_actual'], rep['ot_extra']) == ('Holiday', 120, 0) and round(float(pay(H[:7])['net']) - b0, 2) == gain, (rep, pay(H[:7])['net'], b0))
 
-print('%d/%d so far' % (sum(results), len(results)))
+# the month closed, then the times of a day off worked in it are corrected: the difference goes to the month open now (ClosedMonthCarry)
+clock('10:00', H)
+php("$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_attendance_corrections\");")
+LAST = (datetime.date.fromisoformat(H).replace(day=1) - datetime.timedelta(days=1)).isoformat()
+OLD = next(d for d in (add(LAST, -i) for i in range(7)) if dow(d) not in WEEK)   # a day off of the month before H's
+for eid, reward in ((MONA, 'money'), (ADEL, 'day')):
+    php("$wpdb->insert($p.'ews_day_off_requests',['employee_id'=>%d,'work_date'=>'%s','start_time'=>'09:00','end_time'=>'15:00','schedule_type'=>'Office','reason'=>'x','source'=>'employee','requested_by'=>1,'status'=>'approved','reward'=>'%s','min_minutes'=>%d,'expire_days'=>60,'requested_at'=>current_time('mysql'),'open_key'=>'%d|%s']);" % (eid, OLD, reward, 240 if reward == 'day' else 0, eid, OLD))
+    log(eid, OLD, '09:00', '10:00')
+tick()
+php("$wpdb->insert($p.'ews_pay_rates',['employee_id'=>%d,'effective_from'=>'2020-01-01','basic'=>9000,'allowances'=>'[]','note'=>'','created_by'=>1]);" % ADEL)
+check('(an hour on a day off of last month)', req(MONA, OLD)['outcome'] == 'paid' and req(ADEL, OLD)['outcome'] == 'short', (req(MONA, OLD), req(ADEL, OLD)))
+PM = OLD[:7]
+pg = adm.req('/wp-admin/admin.php?page=ews31-payroll&month=' + PM)[1]
+seen = re.search(r'name="seen" value="([^"]+)"', pg)
+fc = fields(adm, '/wp-admin/admin.php?page=ews31-payroll&month=' + PM, 'value="ews_payroll_close"')
+r = send(adm, fc, month=PM, **({'seen': html.unescape(seen.group(1))} if seen else {}))
+check('(the month is closed)', len(q("SELECT id FROM {p}ews_payroll_runs")) == 1, r)
+for x, eid in ((mona, MONA), (adel, ADEL)):
+    send(x, fields(x, '/app/?ews_view=corrections', 'value="ews_correction_request"'), date=OLD, type='time', target='sign_out', time_in='', time_out='14:00', reason='it was later')
+    c = q("SELECT id FROM {p}ews_attendance_corrections WHERE employee_id=%d" % eid)
+    check('(a correction is asked for a day off worked last month)', len(c) == 1)
+    if c:
+        r = send(adm, fields(adm, '/wp-admin/admin.php?page=ews31-requests', 'name="request_type" value="correction"', 'name="request_id" value="%s"' % c[0]['id']), decision='approve')
+adj = q("SELECT employee_id,month,kind,amount FROM {p}ews_pay_adjustments")
+check('money: the four more hours go to the open month, at the day-off rate, and the closed payslip stays', [(int(a['employee_id']), a['kind'], round(float(a['amount']), 2)) for a in adj] == [(MONA, 'bonus', round(4 * hour * 2, 2))] and adj[0]['month'] > PM, adj)
+check('a substitute day: it is earned, with no money', req(ADEL, OLD)['outcome'] == 'day' and len(days(ADEL, "state='free'")) == 1, (req(ADEL, OLD), days(ADEL)))
+php("$wpdb->query(\"DELETE FROM {$p}ews_pay_adjustments\");$wpdb->query(\"DELETE FROM {$p}ews_payslips\");$wpdb->query(\"DELETE FROM {$p}ews_payroll_runs\");")
+
+# ------------------------------------------------------------------ a press kept by the phone while it was offline
+import time, types  # noqa: E402
+
+OFF = types.ModuleType('offline')   # the phone's side of tests/e2e_offline_mode.py: its key, its signed presses and how it sends them
+OFF.__file__ = os.path.join(HERE, 'e2e_offline_mode.py')
+exec(compile(open(OFF.__file__).read().split("# ---------------------------------------------------------------- set-up")[0], OFF.__file__, 'exec'), OFF.__dict__)
+switch()
+php("$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_company_calendar\");update_option('ews_offline_screen',['enabled'=>1],false);update_option('ews_working_hours',['start'=>'09:00','normal_until'=>'10:00','end'=>'17:00','sign_in_cutoff_minutes'=>60],false);")
+clock('10:00')
+loc = OFF.save(adm, offline_mode_enabled='1', offline_mode_delay='12', offline_mode_cap='8')
+check('(offline mode is on)', bool((OFF.opt() or {}).get('enabled')), loc)
+check('(approved)', str(approved(MONA, S1)).isdigit())
+for who, sess, eid, want in (('the one approved', mona, MONA, 1), ('a colleague with no request', adel, ADEL, 0)):
+    clock('10:00', S1)
+    c, _, _ = OFF.config(sess, 'time')
+    key, DOC = OFF.keypair(), str(OFF.uuid.uuid4())
+    body = sess.req('/wp-admin/admin-post.php', {'action': 'ews_offline_device', '_wpnonce': c['nonce'], 'device_uuid': str(OFF.uuid.uuid4()), 'public_key': key['spki'], 'doc': DOC})[1]
+    A = json.loads(body)['anchor']
+    time.sleep(1.5)
+    _, item = OFF.press(key, A, 'sign_in', DOC, mono=500)
+    st, r = OFF.upload(sess, [item])
+    got = q("SELECT event_type,source FROM {p}ews_time_logs WHERE employee_id=%d" % eid)
+    check('a Sign In kept offline on a day off: %s' % who, [g['source'] for g in got] == ['offline'] * want, (r, got))
+php("delete_option('ews_offline_mode');delete_option('ews_offline_screen');")
+
+# ------------------------------------------------------------------ switched off with requests open
+clock('10:00')
+ask(mona, S3)
+ask_people(karim, [ADEL], S3)
+ag = req(MONA, S1)
+php("$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");")
+approved(ADEL, S4)
+R = switch(day_off_work_enabled=None)
+check('switching it off with requests open asks first, and says how many', R.get('ok') is not True and ('confirm' in str(R) or 'needs' in str(R)) and php("echo 'V='.(int)get_option('ews_feature_day_off_work');").endswith('V=1'), R)
+tok = {k: v for k, v in (R.get('fields') or {}).items()} if isinstance(R.get('fields'), dict) else {}
+R2 = switch(day_off_work_enabled=None, confirm_dependents=1, confirm=1, **tok)
+st4 = {(int(x['employee_id']), x['work_date']): x['status'] for x in q("SELECT employee_id,work_date,status FROM {p}ews_day_off_requests")}
+check('...confirmed: waiting, asked and approved ones close', R2.get('ok') is True and set(st4.values()) == {'closed'}, (R2, st4))
+check('...both sides are told', 'was closed' in ' '.join(told(MUID, '')) and 'was closed' in ' '.join(told(AUID, '')))
+check('...the request is gone from the pages, and Sign In on the day is closed', 'wfo-new-dayoff' not in app(mona, 'requests') and clock('10:00', S4) and shut(adel))
+php("$wpdb->insert($p.'ews_substitute_days',['employee_id'=>%d,'request_id'=>888,'worked_date'=>'%s','worked_minutes'=>300,'earned_at'=>current_time('mysql'),'expires_on'=>'%s','state'=>'free']);" % (MONA, S1, add(S1, 60)))
+clock('10:00')
+check('...a substitute day earned before can still be taken', leave(mona, L2, L2, SUB) == 'sent' and days(MONA)[0]['state'] == 'held', days(MONA))
+check('...HR still has the tab', 'tab=substitute' in adm.req('/wp-admin/admin.php?page=ews31-leaves')[1])
+switch()
+
+# ------------------------------------------------------------------ a write that fails: saved whole or not at all
+php("$wpdb->query(\"DELETE FROM {$p}ews_leave_requests\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_approval_steps\");$wpdb->query(\"DELETE FROM {$p}ews_approval_requests\");")
+atexit.register(break_writes)
+clock('10:00')
+break_writes('ews_approval_steps', 'INSERT')
+r = ask(mona, S1)
+break_writes()
+check('the approval cannot start: nothing is saved, and the day can be asked for again', r in ('approval', 'save') and not req(MONA, S1) and not q("SELECT id FROM {p}ews_approval_requests"), (r, req(MONA, S1)))
+ask(mona, S1)
+break_writes('ews_day_off_requests', 'UPDATE')
+r = decide(karim, req(MONA, S1)['id'])
+break_writes()
+check('the request cannot be updated: the approver\'s level is not decided either', r == 'save' and q("SELECT status FROM {p}ews_approval_steps ORDER BY id DESC LIMIT 1")[0]['status'] not in ('APPROVED',) and req(MONA, S1)['status'] == 'pending', (r, q("SELECT status FROM {p}ews_approval_steps")))
+check('...and it can be decided afterwards', decide(karim, req(MONA, S1)['id']) == 'approved')
+clock('09:01', S1)
+press(mona)
+clock('14:30', S1)
+break_writes('ews_substitute_days', 'INSERT')
+press(mona, 'sign_out')
+break_writes()
+check('the substitute day cannot be written at Sign Out: the Sign Out is kept, and the request is not half settled', [x['event_type'] for x in q("SELECT event_type FROM {p}ews_time_logs ORDER BY id")] == ['sign_in', 'sign_out'] and req(MONA, S1)['outcome'] is None and not days(MONA), req(MONA, S1))
+clock('01:00', add(S1, 1))
+tick()
+check('...the hourly job adds it', req(MONA, S1)['outcome'] == 'day' and len(days(MONA, "state='free'")) == 1, (req(MONA, S1), days(MONA)))
+clock('10:00')
+break_writes('ews_substitute_days', 'UPDATE')
+r = leave(mona, L2, L2, SUB)
+break_writes()
+check('the day cannot be held: the leave is not saved', r not in ('sent', 'sub_none') and not q("SELECT id FROM {p}ews_leave_requests") and days(MONA)[0]['state'] == 'free', (r, days(MONA)))
+leave(mona, L2, L2, SUB)
+LID = int(q("SELECT MAX(id) m FROM {p}ews_leave_requests")[0]['m'])
+break_writes('ews_substitute_days', 'UPDATE')
+r = decide_leave(LID, 'approve')
+break_writes()
+check('the day cannot be used: the leave is not approved', r != 'approved' and q("SELECT status FROM {p}ews_leave_requests WHERE id=%d" % LID)[0]['status'] == 'Pending' and days(MONA)[0]['state'] == 'held', (r, days(MONA)))
+check('...approved afterwards', decide_leave(LID, 'approve') == 'approved' and days(MONA)[0]['state'] == 'used')
+
+# ------------------------------------------------------------------ the upgrade from 3.31.236: two tables, a column, an inactive workflow row
+SCHEMA = "global $wpdb;$has=function()use($wpdb,$p){return [(bool)$wpdb->get_var(\"SHOW TABLES LIKE '{$p}ews_day_off_requests'\"),(bool)$wpdb->get_var(\"SHOW TABLES LIKE '{$p}ews_substitute_days'\"),in_array('system_key',$wpdb->get_col(\"SHOW COLUMNS FROM {$p}ews_leave_types\"),true),(int)$wpdb->get_var(\"SELECT COUNT(*) FROM {$p}ews_approval_workflows WHERE workflow_key='day_off_work'\")];};"
+OLDER = "$wpdb->query(\"DROP TABLE IF EXISTS {$p}ews_day_off_requests\");$wpdb->query(\"DROP TABLE IF EXISTS {$p}ews_substitute_days\");$wpdb->query(\"ALTER TABLE {$p}ews_leave_types DROP COLUMN system_key\");$wpdb->query(\"DELETE FROM {$p}ews_approval_workflows WHERE workflow_key='day_off_work'\");foreach(['ews_feature_day_off_work','ews_day_off_work','ews_day_off_work_ever'] as $o)delete_option($o);update_option('ews_schema_version','3.31.236',false);delete_transient('ews_schema_retry');"
+state = lambda extra: json.loads(php(SCHEMA + extra + "echo 'J'.wp_json_encode([$has(),get_option('ews_schema_version'),get_option('ews_schema_failed')]);").splitlines()[-1][1:])  # noqa: E731
+TARGET = call('ews_schema_target')
+types = len(q("SELECT id FROM {p}ews_leave_types"))
+h = state(OLDER)
+check('(as 3.31.236 left it)', h[0] == [False, False, False, 0] and h[1] == '3.31.236', h)
+mona.req('/app/?ews_view=dashboard')
+h = state('')
+check('upgraded by the first page opened: both tables, the column and the workflow, the feature still off', h[0] == [True, True, True, 1] and h[1] == TARGET and not h[2] and len(q("SELECT id FROM {p}ews_leave_types")) == types
+      and q("SELECT active FROM {p}ews_approval_workflows WHERE workflow_key='day_off_work'")[0]['active'] == '0' and 'wfo-new-dayoff' not in app(mona, 'requests'), h)
+state(OLDER)
+break_writes('ews_substitute_days')
+mona.req('/app/?ews_view=dashboard')
+mid = state('')
+break_writes()
+check('the upgrade is cut in the middle: it is not taken as done', mid[1] != TARGET and not mid[0][1], mid)
+state("delete_transient('ews_schema_retry');")
+mona.req('/app/?ews_view=dashboard')
+h = state('')
+check('...and the next try completes it', h[0] == [True, True, True, 1] and h[1] == TARGET and not h[2], h)
+check('...then it can be switched on', switch().get('ok') is True and switch().get('ok') is True)
+SUB = int(q("SELECT id FROM {p}ews_leave_types WHERE system_key='substitute_day' ORDER BY id DESC LIMIT 1")[0]['id'])
+
+# ------------------------------------------------------------------ the pages, in Arabic and in the other layouts
+php("$wpdb->query(\"DELETE FROM {$p}ews_leave_requests\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_approval_steps\");$wpdb->query(\"DELETE FROM {$p}ews_approval_requests\");")
+approved(MONA, S2)
+ask(mona, S3)
+ask_people(karim, [ADEL], S3)
+LAYOUTS = [[], ['ews_feature_requests_waiting_first', 'ews_feature_my_requests_leave'], ['ews_feature_approvals_overdue_first']]
+for on in LAYOUTS:
+    php("foreach(['ews_feature_requests_waiting_first','ews_feature_my_requests_leave','ews_feature_approvals_overdue_first'] as $o)update_option($o,in_array($o,json_decode('%s',true),true)?1:0,false);" % json.dumps(on))
+    m1, k1, a1 = app(mona, 'requests'), app(karim, 'approvals'), app(adel, 'approvals')
+    name = ' + '.join(x.replace('ews_feature_', '') for x in on) or 'the plain pages'
+    check('%s: the employee sees both requests and can withdraw or call off' % name, m1.count('data-req="dayoff-') >= 2 and 'value="ews_day_off_cancel"' in m1 and 'name="kind" value="dayoff"' in m1)
+    check('...the manager decides in My approvals', fields(karim, '/app/?ews_view=approvals', 'value="ews_day_off_decide"') is not None)
+    check('...and the one who was asked can answer', 'value="ews_day_off_answer"' in a1)
+php("file_put_contents(WPMU_PLUGIN_DIR.'/dow-watch.php','<?php add_filter(\"locale\",function(){return \"ar\";});');$wpdb->query(\"DELETE FROM {$p}ews_notifications\");")
+for sess, view, must in ((mona, 'requests', 'شغل في يوم إجازة'), (karim, 'approvals', 'اطلب من حد يشتغل يوم إجازته')):
+    t = app(sess, view)
+    check('Arabic: %s' % view, must in t and 'Work on a day off' not in text(t), text(t)[:400])
+os.remove(MU)
+
+LOGF = php("echo WP_CONTENT_DIR.'/debug.log';").splitlines()[-1]
+bad = [x for x in (open(LOGF, errors='replace').read().splitlines() if os.path.exists(LOGF) else []) if re.search(r'day.off|DayOff|substitute.da', x, re.I) and 'PHP' in x]
+check('nothing in the PHP log', not bad, bad[:3])
+
+print('%d/%d ok' % (sum(results), len(results)))
+sys.exit(0 if all(results) else 1)
