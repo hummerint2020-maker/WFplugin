@@ -76,6 +76,6 @@ $p = $d->page(null, '', '2027-02-20', '2027-03-06', 2, 0);
 $check($p['total'] === 3 && count($p['rows']) === 2 && (int) $p['rows'][0]->id === $y, 'page(): what HR should look at comes first');
 $check($ids($d->page(null, 'check', '2027-02-20', '2027-03-06', 10, 0)['rows']) === [$y] && $ids($d->page([5], 'ending', '2027-02-20', '2027-03-06', 10, 0)['rows']) === [$x] && $d->page([], '', '2027-02-20', '2027-03-06', 10, 0)['total'] === 0, '...by state, by people, and nobody');
 $check((int) $db->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}ews_day_off_requests WHERE reason='جرد المخزن'") === 0, 'the stores followed the prefix of their connection: the site\'s tables are untouched');
-echo "work on a day off stores: all passed\n";
 $zz = $earn(6, 97, '2027-06-01');
 $check($d->expire($zz, '2027-01-01', '2027-01-01 01:00:00') === 0 && $d->find($zz)->state === 'free' && $d->expire($zz, '2027-06-02', '2027-06-02 01:00:00') === 1 && $d->find($zz)->state === 'expired', 'expire(): not a day HR gave more time meanwhile');
+echo "work on a day off stores: all passed\n";
