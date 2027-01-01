@@ -1,6 +1,6 @@
 # 3.31.236: daily workers' payouts: nothing missed before locking, cancel a payout, a maximum daily rate (#125 R38, R39, R40, R51)
 
-**Status:** design by the read-only architect on 3.31.235 (`403034a1`). It comes from reading the code; no test, database or site was used. The owner has not answered §11 yet. The text is written with the recommended answers, marked **[Q1]** to **[Q11]**.
+**Status:** design by the read-only architect on 3.31.235 (`403034a1`). It comes from reading the code; no test, database or site was used. The owner answered §11 on 1 January 2027: the recommended answer to every question (Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a, Q8 a, Q9 a, Q10 a, Q11a a, Q11b a). The text says so at **[Q1]** to **[Q11]**.
 
 Paths are under `workforce-one/` unless they start with `tests/` or `docs/`. **DW** = `includes/trait-daily-workers.php`. **[D]** = deduced, not verified.
 
@@ -370,7 +370,7 @@ final class PayoutService {
 
    Correcting an advance, paying one worker alone, or keeping rates with dates are not made harder **[D]**.
 
-## 11. Open questions for the owner
+## 11. Questions for the owner (answered: the recommended one, each time)
 
 1. **A day is missing, or a change is waiting. Who may still lock the payout?**
    (a) Whoever pays (cashier, foreman or manager), with their name kept.
@@ -426,6 +426,8 @@ final class PayoutService {
 **Said, not asked:** a weekly payout can still be locked only on its last day or later. Paying on Thursday for a week that ends on Friday is refused, as today.
 
 ## 12. What the mockup must show
+
+Made: `docs/mockups/daily-worker-payouts/index.html` (one Arabic page with the main states; waiting for the owner). States 3, 11, 13, 14 and 23 are not drawn, and 19 and 22 only in part; they are still to be built and checked.
 
 Arabic and English. App at 390 px, wp-admin at desktop width, sheet at A4. Folder `docs/mockups/daily-worker-payouts/`, built on the existing `docs/mockups/daily-workers/` pages.
 
