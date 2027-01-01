@@ -775,21 +775,21 @@ final class Services
     /** Requests to work on a day off (3.31.237). */
     public function dayOffRequests(): DayOffRequestService
     {
-        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new DayOffRequestService($this->dayOffRequestStore(), $this->dayOffPorts(), $this->tx, $this->audit, $this->clock);
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new DayOffRequestService($this->dayOffRequestStore(), $this->dayOffPorts(), $this->wholeSave(), $this->audit, $this->clock);
         return $this->made[__FUNCTION__];
     }
 
     /** What a worked day off came to. */
     public function dayOffSettle(): DayOffSettleService
     {
-        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new DayOffSettleService($this->dayOffRequestStore(), $this->substituteDayStore(), $this->dayOffPorts(), $this->tx, $this->audit, $this->clock);
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new DayOffSettleService($this->dayOffRequestStore(), $this->substituteDayStore(), $this->dayOffPorts(), $this->wholeSave(), $this->audit, $this->clock);
         return $this->made[__FUNCTION__];
     }
 
     /** The substitute days worked days off earned. */
     public function substituteDays(): SubstituteDayService
     {
-        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new SubstituteDayService($this->substituteDayStore(), $this->dayOffPorts(), $this->audit, $this->clock);
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new SubstituteDayService($this->substituteDayStore(), $this->dayOffPorts(), $this->wholeSave(), $this->audit, $this->clock);
         return $this->made[__FUNCTION__];
     }
 

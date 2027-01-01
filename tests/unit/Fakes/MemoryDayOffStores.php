@@ -81,6 +81,7 @@ final class MemorySubstituteDayStore implements SubstituteDayStore
     }
 
     public function find(int $id): ?object { return isset($this->rows[$id]) ? clone $this->rows[$id] : null; }
+    public function lock(int $id): ?object { return $this->find($id); }
     public function lockByRequest(int $q): ?object { return $this->where(static function ($r) use ($q) { return (int) $r->request_id === $q; })[0] ?? null; }
     public function lockFree(int $e): ?array { return $this->fail ? null : $this->where(static function ($r) use ($e) { return (int) $r->employee_id === $e && $r->state === 'free'; }); }
     public function lockOfLeave(int $l): ?array { return $this->fail ? null : $this->where(static function ($r) use ($l) { return (int) $r->leave_request_id === $l && in_array($r->state, ['held', 'used'], true); }); }

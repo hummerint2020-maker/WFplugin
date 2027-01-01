@@ -396,8 +396,8 @@ trait EWS_Approvals_Trait {
      * workflow's module handles); the checks are WorkforceOne\Approvals\Workflows::plan().
      * @return true|WP_Error
      */
-    private function approval_configure_workflow($workflow_key,$mode,$step_configs=[],$supported=null){
-        $r=$this->services()->workflows()->configure(sanitize_key((string)$workflow_key),strtoupper(sanitize_key($mode)),is_array($step_configs)?$step_configs:[],$supported);
+    private function approval_configure_workflow($workflow_key,$mode,$step_configs=[],$supported=null,$manage_transaction=true){
+        $r=$this->services()->workflows()->configure(sanitize_key((string)$workflow_key),strtoupper(sanitize_key($mode)),is_array($step_configs)?$step_configs:[],$supported,(bool)$manage_transaction);
         return $r->ok?true:new WP_Error($r->code,$r->message);
     }
 

@@ -346,7 +346,7 @@ trait EWS_Services_Trait {
             public function withEmployeeLock(int $employeeId,callable $fn,$busy) { return ($this->call)('ews_with_lock','leave_emp_'.$employeeId,$fn,$busy); }
             public function withAttendanceLock(int $employeeId,callable $fn,$busy) { return ($this->call)('dow_attendance_locked',$employeeId,$fn,$busy); }
             public function presence(int $employeeId,string $date): ?array { return ($this->call)('dow_presence',$employeeId,$date); }
-            public function markUsed(): void { ($this->call)('dow_mark_used'); }
+            public function markUsed(): bool { return (bool)($this->call)('dow_mark_used'); }
             public function workflowReady(): bool { return (bool)($this->call)('dow_workflow_ready'); }
             public function startApproval(int $requestId,int $employeeId,float $hours): bool { return !is_wp_error(($this->call)('approval_start','day_off_work','day_off_request',$requestId,$employeeId,['amount'=>$hours],false)); }
             public function findApproval(int $requestId): ?object { $r=($this->call)('approval_find_request','day_off_work','day_off_request',$requestId); return is_object($r)?$r:null; }

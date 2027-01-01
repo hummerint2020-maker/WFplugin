@@ -120,7 +120,7 @@ trait EWS_Day_Off_Work_Trait {
     private function day_off_settle($employee_id,$date){
         if(!$this->dow_used() || !(int)$employee_id || !DayOffRules::isDate((string)$date))return;
         global $wpdb;$last=$wpdb->insert_id;
-        try{ if($this->services()->dayOffRequestStore()->approvedOn((int)$employee_id,(string)$date) && $this->services()->dayOffSettle()->settle((int)$employee_id,(string)$date)===false)$this->audit('day_off_settle_failed','employee',(int)$employee_id,(string)$date.': the job tries again'); }
+        try{ if($this->services()->dayOffSettle()->settle((int)$employee_id,(string)$date)===false)$this->audit('day_off_settle_failed','employee',(int)$employee_id,(string)$date.': the job tries again'); }
         catch(\Throwable $e){ $this->audit('day_off_settle_failed','employee',(int)$employee_id,(string)$date.': the job tries again'); }
         $wpdb->insert_id=$last;   // the Sign Out's own audit row reads it
     }
@@ -218,20 +218,46 @@ trait EWS_Day_Off_Work_Trait {
 
     /** The first request sets the workflow to one level, the line manager; their own goes to the administrators; rejecting needs a reason. */
     private function dow_workflow_ready(){
+        $save=$this->services()->wholeSave();$on=$save->connection();
         $w=$this->approval_workflow('day_off_work');
         if($w && (int)$w->active)return true;
-        $self=get_option('ews_approval_self_rule',[]);
-        if(!is_array($self))$self=[];
-        if(!isset($self['day_off_work'])){$self['day_off_work']='admins';update_option('ews_approval_self_rule',$self,false);}
-        $note=get_option('ews_approval_reject_note',[]);
-        if(!is_array($note))$note=[];
-        if(!array_key_exists('day_off_work',$note)){$note['day_off_work']=1;update_option('ews_approval_reject_note',$note,false);}
-        return $this->approval_configure_workflow('day_off_work','LEVEL_1',[1=>['resolver_type'=>'SUPERVISOR']],\WorkforceOne\Approvals\Workflows::IN_USE['day_off_work'][1])===true;
+        if(!$w || !$save->same($on))return false;   // not read: the company's own levels may be there
+        // All of it or nothing, and the rules before the workflow: once it is active, nobody comes back here.
+        if(!$this->dow_rule_kept('ews_approval_self_rule','admins') || !$this->dow_rule_kept('ews_approval_reject_note',1))return false;
+        return $save->run(function()use($save){
+            $save->about('approval_workflow',0);
+            return $this->approval_configure_workflow('day_off_work','LEVEL_1',[1=>['resolver_type'=>'SUPERVISOR']],\WorkforceOne\Approvals\Workflows::IN_USE['day_off_work'][1],false)===true?true:'save';
+        },function(){$w=$this->approval_workflow('day_off_work');return $w && (int)$w->active;},$on)===true;
     }
 
+    /** This type's own rule in a setting all types share, unless the company set it. The others' rules are never written over by a read that was lost. @return bool it is there */
+    private function dow_rule_kept($option,$value){
+        $on=$this->services()->wholeSave()->connection();
+        $all=get_option($option,[]);
+        if(!$this->services()->wholeSave()->same($on))return false;
+        if(!is_array($all))$all=[];
+        if(array_key_exists('day_off_work',$all))return true;
+        $all['day_off_work']=$value;
+        return update_option($option,$all,false);
+    }
+
+    /**
+     * "A request was made once", loaded with the options because every Sign In asks. Read back from the database: a request saved without it would be approved and never
+     * open a Sign In, nor earn its day. @return bool it is there, so a request may be saved
+     */
     private function dow_mark_used(){
-        if(!$this->dow_used())update_option('ews_day_off_work_ever',1,true);   // loaded with the options: asked on every Sign In
         $this->day_off_forget();
+        if($this->dow_used())return true;
+        global $wpdb;
+        $there=function()use($wpdb){
+            $r=$wpdb->get_row($wpdb->prepare("SELECT option_value,autoload FROM {$wpdb->options} WHERE option_name=%s",'ews_day_off_work_ever'));
+            return $r && (string)$r->option_value==='1' && !in_array((string)$r->autoload,['no','off','auto-off'],true) && $this->dow_used();
+        };
+        update_option('ews_day_off_work_ever',1,true);
+        if($there())return true;
+        delete_option('ews_day_off_work_ever');   // there, but not loaded with the options (a copied site): made again
+        add_option('ews_day_off_work_ever',1,'',true);
+        return $there();
     }
 
     /* ------------------------------------------------------------------ words */
@@ -324,28 +350,35 @@ trait EWS_Day_Off_Work_Trait {
         wp_safe_redirect(add_query_arg($args,$this->app_return_url($view)));exit;
     }
 
+    /** Back with why nothing was saved. @param object|null $on WholeSave::connection() from before the first read */
+    private function dow_stop($view,$code,$on){ $this->dow_go($view,['dow_error'=>$this->save_answer($on,$code)]); }
+
     /** admin-post ews_day_off_ask: the employee's own request (My requests → New request). */
     public function day_off_ask(){
         if(!is_user_logged_in())wp_die(esc_html__('You must be logged in.','workforce-one'));
         check_admin_referer('ews_day_off_ask');
-        if(!$this->dow_requestable())$this->dow_go('requests',['dow_error'=>'access']);
-        $r=$this->services()->dayOffRequests()->ask($this->current_employee(),(int)get_current_user_id(),$this->dow_posted());
+        $on=$this->services()->wholeSave()->connection();   // what is read from here on is saved on this connection, or not at all
+        if(!$this->dow_requestable())$this->dow_stop('requests','access',$on);
+        $r=$this->services()->dayOffRequests()->ask($this->current_employee(),(int)get_current_user_id(),$this->dow_posted(),$on);
         $this->day_off_forget();
-        $this->dow_go('requests',$r['error']===''?['dow_sent'=>1]:['dow_error'=>$r['error']]);
+        if($r['error']!=='')$this->dow_stop('requests',$r['error'],$on);
+        $this->dow_go('requests',['dow_sent'=>1]);
     }
 
     /** admin-post ews_day_off_ask_people: the manager asks people of their team (My approvals). */
     public function day_off_ask_people(){
         if(!is_user_logged_in())wp_die(esc_html__('You must be logged in.','workforce-one'));
         check_admin_referer('ews_day_off_ask_people');
-        if(!$this->dow_can_ask_people())$this->dow_go('approvals',['dow_error'=>'access']);
+        $on=$this->services()->wholeSave()->connection();   // as day_off_ask()
+        if(!$this->dow_can_ask_people())$this->dow_stop('approvals','access',$on);
         $ids=array_map('absint',(array)wp_unslash($_POST['dow_people']??[]));
-        $r=$this->services()->dayOffRequests()->askPeople((int)get_current_user_id(),$ids,$this->dow_posted());
+        $r=$this->services()->dayOffRequests()->askPeople((int)get_current_user_id(),$ids,$this->dow_posted(),$on);
         $this->day_off_forget();
         $key='ews_dow_refused_'.get_current_user_id();
         if($r['refused'])set_transient($key,array_slice($r['refused'],0,50,true),5*MINUTE_IN_SECONDS);else delete_transient($key);
-        if($r['error']!=='')$this->dow_go('approvals',['dow_error'=>$r['error']]);
-        $this->dow_go('approvals',$r['sent']?['dow_people_sent'=>count($r['sent'])]:['dow_error'=>'none']);
+        if($r['error']!=='')$this->dow_stop('approvals',$r['error'],$on);
+        if(!$r['sent'])$this->dow_stop('approvals','none',$on);
+        $this->dow_go('approvals',['dow_people_sent'=>count($r['sent'])]);
     }
 
     /** admin-post ews_day_off_people (GET): the manager's team on one day, and why somebody cannot be asked. JSON. */
@@ -371,10 +404,12 @@ trait EWS_Day_Off_Work_Trait {
         if(!is_user_logged_in())wp_die(esc_html__('You must be logged in.','workforce-one'));
         $id=absint($_POST['request_id']??0);
         check_admin_referer('ews_day_off_answer_'.$id);
+        $on=$this->services()->wholeSave()->connection();   // as day_off_ask()
         $me=$this->current_employee();$agree=sanitize_key($_POST['decision']??'')==='agree';
-        $r=$me?$this->services()->dayOffRequests()->answer($id,(int)$me->id,$agree):'employee';
+        $r=$me?$this->services()->dayOffRequests()->answer($id,(int)$me->id,$agree,$on):'employee';
         $this->day_off_forget();
-        $this->dow_go('approvals',in_array($r,['','approved'],true)?['dow_done'=>$agree?($r===''?'agreed':'agreed_approved'):'declined']:['dow_error'=>$r]);
+        if(!in_array($r,['','approved'],true))$this->dow_stop('approvals',$r,$on);
+        $this->dow_go('approvals',['dow_done'=>$agree?($r===''?'agreed':'agreed_approved'):'declined']);
     }
 
     /** admin-post ews_day_off_decide: a level's decision (My approvals). */
@@ -395,19 +430,21 @@ trait EWS_Day_Off_Work_Trait {
         if(!is_user_logged_in())wp_die(esc_html__('You must be logged in.','workforce-one'));
         $id=absint($_POST['request_id']??0);
         check_admin_referer('ews_day_off_cancel_'.$id);
+        $on=$this->services()->wholeSave()->connection();   // as day_off_ask(), and the lock of the Sign In is taken on it
         $me=$this->current_employee();$my=$me?(int)$me->id:0;
         $r=$this->services()->dayOffRequestStore()->find($id);
         $own=$r && $my && (int)$r->employee_id===$my;
         $view=$own?'requests':'approvals';
-        if(!$r)$this->dow_go('requests',['dow_error'=>'done']);
-        if(!$own && !$this->dow_in_scope((int)$r->employee_id) && (int)$r->requested_by!==(int)get_current_user_id())$this->dow_go($view,['dow_error'=>'access']);
-        if((string)$r->status!==DayOffRules::APPROVED)$res=$this->services()->dayOffRequests()->withdraw($id,$my,(int)get_current_user_id());
+        if(!$r)$this->dow_stop('requests','done',$on);
+        if(!$own && !$this->dow_in_scope((int)$r->employee_id) && (int)$r->requested_by!==(int)get_current_user_id())$this->dow_stop($view,'access',$on);
+        if((string)$r->status!==DayOffRules::APPROVED)$res=$this->services()->dayOffRequests()->withdraw($id,$my,(int)get_current_user_id(),$on);
         else{
             // Not while a Sign In of theirs is being recorded: the two never pass each other.
-            $res=$this->dow_attendance_locked((int)$r->employee_id,function()use($id,$own){return $this->services()->dayOffRequests()->cancel($id,$own?'employee':'manager',$this->approval_posted_note());},'busy');
+            $res=$this->dow_attendance_locked((int)$r->employee_id,function()use($id,$own,$on){return $this->services()->dayOffRequests()->cancel($id,$own?'employee':'manager',$this->approval_posted_note(),$on);},'busy');
         }
         $this->day_off_forget();
-        $this->dow_go($view,$res===''?['dow_done'=>'cancelled']:['dow_error'=>$res]);
+        if($res!=='')$this->dow_stop($view,$res,$on);
+        $this->dow_go($view,['dow_done'=>'cancelled']);
     }
 
     /** My requests → Withdraw. @return true|string */
@@ -431,7 +468,9 @@ trait EWS_Day_Off_Work_Trait {
         if(!$this->dow_used())return;
         $requests=$this->services()->dayOffRequests();
         if($this->dow_enabled())$requests->closeStale();else $requests->closeAll();   // what the switch could not close
-        $this->services()->dayOffSettle()->settleDue();
+        $settle=$this->services()->dayOffSettle();
+        $settle->settleDue();
+        $settle->settleAgain();
         $days=$this->services()->substituteDays();
         $days->expireDue();
         $days->remindDue();

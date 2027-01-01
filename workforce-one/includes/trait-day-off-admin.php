@@ -45,7 +45,7 @@ trait EWS_Day_Off_Admin_Trait {
         if($on===$was)return;
         update_option('ews_feature_day_off_work',$on?1:0,true);   // loaded with the options: asked on every page
         $this->day_off_forget();
-        if(!$on && $this->dow_used())$this->services()->dayOffRequests()->closeAll();
+        if(!$on && !$this->dow_enabled() && $this->dow_used())$this->services()->dayOffRequests()->closeAll();
     }
 
     /** What switching it off would close, for the page's question. @return array{asked:int,pending:int,approved:int} */
@@ -95,11 +95,12 @@ trait EWS_Day_Off_Admin_Trait {
         if(!$this->can('ews_manage_settings'))wp_die('Access denied');
         $id=absint($_POST['id']??0);
         check_admin_referer('ews_substitute_day_change_'.$id);
+        $on=$this->services()->wholeSave()->connection();   // what is read from here on is saved on this connection, or not at all
         $do=sanitize_key($_POST['what']??'');$reason=sanitize_textarea_field(wp_unslash($_POST['reason']??''));
         $days=$this->services()->substituteDays();
-        if($do==='extend')$r=$days->extend($id,sanitize_text_field(wp_unslash($_POST['until']??'')),$reason);
-        elseif($do==='remove')$r=$days->remove($id,$reason);
-        else $r=$days->checked($id);
+        if($do==='extend')$r=$days->extend($id,sanitize_text_field(wp_unslash($_POST['until']??'')),$reason,$on);
+        elseif($do==='remove')$r=$days->remove($id,$reason,$on);
+        else $r=$days->checked($id,$on);
         $back=$this->dow_hr_url(sanitize_key($_POST['sub_state']??''));
         if(absint($_POST['employee']??0))$back=add_query_arg('employee',absint($_POST['employee']),$back);
         wp_safe_redirect(add_query_arg($r===''?['sub_done'=>$do==='extend'?'extended':($do==='remove'?'removed':'checked')]:['sub_error'=>$r],$back));exit;

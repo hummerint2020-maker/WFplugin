@@ -6,7 +6,7 @@ use WorkforceOne\DayOffWork\DayOffSettleService;
 use WorkforceOne\DayOffWork\SubstituteDayService;
 use WorkforceOne\Platform\AuditLog;
 use WorkforceOne\Platform\Clock;
-use WorkforceOne\Platform\Transaction;
+use WorkforceOne\Platform\WholeSave;
 use WorkforceOne\Tests\Fakes\MemoryDayOffRequestStore;
 use WorkforceOne\Tests\Fakes\MemorySubstituteDayStore;
 
@@ -41,6 +41,12 @@ final class DayOffServicesTest extends TestCase
     public $used = 0;
     public $locks = 0;
     public $commitFails = false;
+    public $unmarked = false;          // "a request was made once" could not be saved
+    public $lost = '';                 // save()
+    public $same = true;
+    public $saves = 0;
+    /** @var string[] */
+    public $about = [];
     public $signingIn = false;          // somebody holds the lock a Sign In is recorded with
 
     protected function setUp(): void
@@ -49,15 +55,31 @@ final class DayOffServicesTest extends TestCase
         $this->days = new MemorySubstituteDayStore();
     }
 
-    private function tx(): Transaction
+    /** The stores are put back when the work is not kept. lost: 'work' = the connection is lost before COMMIT; 'answer' = COMMIT was done and its answer lost. */
+    private function save(): WholeSave
     {
-        return new class($this) implements Transaction {
-            private $t; private $snap;
+        return new class($this) implements WholeSave {
+            private $t;
             public function __construct($t) { $this->t = $t; }
             private static function copy(array $r): array { return array_map(static function ($o) { return clone $o; }, $r); }
-            public function begin(): bool { $this->snap = [self::copy($this->t->req->rows), self::copy($this->t->days->rows), self::copy($this->t->ar)]; return true; }
-            public function commit(): bool { return !$this->t->commitFails; }
-            public function rollback(): void { [$this->t->req->rows, $this->t->days->rows, $this->t->ar] = $this->snap; }
+            public function run(callable $work, ?callable $kept = null, ?object $on = null)
+            {
+                $this->t->saves++;
+                $snap = [self::copy($this->t->req->rows), self::copy($this->t->days->rows), self::copy($this->t->ar)];
+                $r = $work();
+                $lost = $this->t->lost;
+                if ($r === true && $lost === 'answer') { $this->t->same = false; return $kept !== null && $kept() ? true : self::FAILED; }
+                if ($lost === 'work') { $this->t->same = false; $r = self::FAILED; }
+                if ($r === true && $this->t->commitFails) $r = self::FAILED;
+                if ($r !== true) [$this->t->req->rows, $this->t->days->rows, $this->t->ar] = $snap;
+                return $r;
+            }
+            public function one(callable $write, ?callable $kept = null, ?object $on = null) { $r = $write(); return $r === false ? self::FAILED : $r; }
+            public function about(string $entity, int $id): void { $this->t->about[] = $entity . '#' . $id; }
+            public function connection(): ?object { $this->t->same = true; return null; }
+            public function same(?object $on): bool { return $this->t->same; }
+            public function lost(): bool { return !$this->t->same; }
+            public function uncertain(): bool { return false; }
         };
     }
 
@@ -80,7 +102,7 @@ final class DayOffServicesTest extends TestCase
             public function withEmployeeLock(int $e, callable $fn, $busy) { $this->t->locks++; return $fn(); }
             public function withAttendanceLock(int $e, callable $fn, $busy) { if ($this->t->signingIn) return $busy; $this->t->locks++; return $fn(); }
             public function presence(int $e, string $d): ?array { return array_key_exists("$e|$d", $this->t->came) ? $this->t->came["$e|$d"] : ['in' => null, 'out' => null]; }
-            public function markUsed(): void { $this->t->used++; }
+            public function markUsed(): bool { if ($this->t->unmarked) return false; $this->t->used++; return true; }
             public function workflowReady(): bool { return true; }
             public function startApproval(int $id, int $e, float $h): bool { if ($this->t->startFails) return false; $this->t->ar[$id] = (object) ['id' => 100 + $id, 'status' => 'WAITING_FOR_LEVEL_1', 'hours' => $h]; return true; }
             public function findApproval(int $id): ?object { return isset($this->t->ar[$id]) ? clone $this->t->ar[$id] : null; }
@@ -104,9 +126,9 @@ final class DayOffServicesTest extends TestCase
         };
     }
 
-    private function requests(): DayOffRequestService { return new DayOffRequestService($this->req, $this->ports(), $this->tx(), $this->audit(), $this->clock()); }
-    private function settle(): DayOffSettleService { return new DayOffSettleService($this->req, $this->days, $this->ports(), $this->tx(), $this->audit(), $this->clock()); }
-    private function subs(): SubstituteDayService { return new SubstituteDayService($this->days, $this->ports(), $this->audit(), $this->clock()); }
+    private function requests(): DayOffRequestService { return new DayOffRequestService($this->req, $this->ports(), $this->save(), $this->audit(), $this->clock()); }
+    private function settle(): DayOffSettleService { return new DayOffSettleService($this->req, $this->days, $this->ports(), $this->save(), $this->audit(), $this->clock()); }
+    private function subs(): SubstituteDayService { return new SubstituteDayService($this->days, $this->ports(), $this->save(), $this->audit(), $this->clock()); }
 
     private const IN = ['date' => '2027-01-08', 'start' => '09:00', 'end' => '15:00', 'type' => 'Office', 'reason' => 'Stock'];
 
@@ -156,6 +178,111 @@ final class DayOffServicesTest extends TestCase
         $this->assertSame('save', $this->ask()['error']);
         $this->assertSame([], $this->req->rows);
         $this->assertSame([], $this->told);
+    }
+
+    public function test_not_accepted_before_the_site_knows_that_it_is_used(): void
+    {
+        $this->unmarked = true;
+        $this->assertSame('save', $this->ask()['error']);
+        $this->assertSame(['error' => 'save', 'sent' => [], 'refused' => []], $this->requests()->askPeople(50, [7], self::IN));
+        $this->assertSame([[], [], 0], [$this->req->rows, $this->told, $this->saves]);
+    }
+
+    /* ---- the connection is lost on the way (WholeSave) */
+
+    /** @return array<string,array{0:string}> */
+    public static function ways(): array
+    {
+        $out = [];
+        foreach (['ask', 'ask people', 'agree', 'decline', 'advance', 'approve', 'reject', 'withdraw', 'cancel', 'settle', 'extend', 'remove', 'checked', 'expire', 'remind'] as $w) $out[$w] = [$w];
+        return $out;
+    }
+
+    /** The state before, and the act. */
+    private function way(string $w): callable
+    {
+        $q = $this->requests();
+        if ($w === 'ask') return function () { return $this->ask()['error']; };
+        if ($w === 'ask people') return function () use ($q) { $r = $q->askPeople(50, [7], self::IN); return $r['error'] ?: ($r['refused'][7] ?? ''); };
+        if (in_array($w, ['agree', 'decline'], true)) { $q->askPeople(50, [7], self::IN); return function () use ($q, $w) { return $q->answer(1, 7, $w === 'agree'); }; }
+        if (in_array($w, ['advance', 'approve', 'reject', 'withdraw'], true)) {
+            if ($w === 'advance') $this->levels = 2;
+            $this->ask();
+            return function () use ($q, $w) { return $w === 'withdraw' ? $q->withdraw(1, 7, 70) : $q->decide(1, $w === 'reject' ? 'reject' : 'approve', 'why', null, false); };
+        }
+        if ($w === 'cancel') { $this->approved(); return function () use ($q) { return $q->cancel(1, 'employee', ''); }; }
+        if ($w === 'settle') { $this->approved(); $this->came['7|2027-01-08'] = ['in' => '2027-01-08 09:00:00', 'out' => '2027-01-08 15:00:00']; $this->now = '2027-01-08 20:00:00'; return function () { return $this->settle()->settle(7, '2027-01-08') ? '' : 'save'; }; }
+        $this->have([$w === 'expire' ? '2026-12-20' : '2027-01-10']);
+        $this->days->rows[1]->worked_date = '2026-10-01';
+        if ($w === 'checked') $this->days->rows[1]->to_check = 'late';
+        $s = $this->subs();
+        return function () use ($w, $s) {
+            switch ($w) {
+                case 'extend': return $s->extend(1, '2027-02-01', 'x');
+                case 'remove': return $s->remove(1, 'x');
+                case 'checked': return $s->checked(1);
+                case 'expire': return $s->expireDue() ? '' : 'save';
+                default: return $s->remindDue() ? '' : 'save';
+            }
+        };
+    }
+
+    /** @dataProvider ways */
+    #[\PHPUnit\Framework\Attributes\DataProvider('ways')]
+    public function test_lost_on_the_way_nothing_is_kept_and_nobody_is_told(string $w): void
+    {
+        $act = $this->way($w);
+        $before = serialize([$this->req->rows, $this->days->rows, $this->ar, $this->told]);
+        $this->lost = 'work';
+        $this->about = [];
+        $this->assertSame('save', $act());
+        $this->lost = '';
+        $this->assertSame($before, serialize([$this->req->rows, $this->days->rows, $this->ar, $this->told]));
+        $this->assertNotSame([], $this->about, 'a save nobody can be sure of is written down with its number');
+        $this->assertNotSame('save', $act(), 'and it can be done again');
+    }
+
+    /** @dataProvider ways */
+    #[\PHPUnit\Framework\Attributes\DataProvider('ways')]
+    public function test_only_the_answer_lost_it_is_looked_for_and_found(string $w): void
+    {
+        $act = $this->way($w);
+        $told = count($this->told);
+        $this->lost = 'answer';
+        $this->assertNotSame('save', $act());
+        $this->assertGreaterThan($told, count($this->told) + (in_array($w, ['checked', 'withdraw'], true) ? 1 : 0), 'and who it concerns is told');
+    }
+
+    public function test_a_refusal_read_on_a_lost_connection_is_not_an_answer(): void
+    {
+        $q = $this->requests();
+        $on = new \stdClass();   // from before the caller's reads
+        $this->same = false;
+        $this->assertSame('save', $q->decide(5, 'approve', '', null, false, $on));
+        $this->assertSame('save', $q->cancel(5, 'employee', '', $on));
+        $this->assertSame('save', $q->withdraw(5, 7, 70, $on));
+        $this->assertSame('save', $q->answer(5, 7, true, $on));
+        $this->assertSame('save', $q->ask(null, 5, self::IN, $on)['error']);
+        $this->assertSame('save', $this->subs()->extend(5, '2027-02-01', 'x', $on));
+    }
+
+    /** Times changed while nothing could be written: the job finds the day again, once a day, and writes only when it differs. */
+    public function test_the_job_looks_at_the_last_weeks_again(): void
+    {
+        $id = $this->approved();
+        $this->worked('2027-01-08', '09:00:00', '15:00:00');
+        $this->came['7|2027-01-08'] = ['in' => '2027-01-08 09:00:00', 'out' => '2027-01-08 10:00:00'];
+        $this->now = sprintf('2027-01-10 %02d:05:00', ($id + 1) % 24);
+        $this->assertSame(0, $this->settle()->settleAgain());
+        $this->now = sprintf('2027-01-10 %02d:05:00', $id % 24);
+        $this->assertSame(1, $this->settle()->settleAgain());
+        $this->assertSame(['short', 'removed'], [$this->req->rows[$id]->outcome, $this->days->rows[1]->state]);
+        $stamp = $this->req->rows[$id]->updated_at;
+        $this->now = sprintf('2027-01-11 %02d:05:00', $id % 24);
+        $this->assertSame(1, $this->settle()->settleAgain());
+        $this->assertSame($stamp, $this->req->rows[$id]->updated_at);
+        $this->now = sprintf('2027-03-10 %02d:05:00', $id % 24);
+        $this->assertSame(0, $this->settle()->settleAgain());
     }
 
     /* ---- deciding */

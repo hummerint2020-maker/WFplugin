@@ -6,7 +6,7 @@ The site's own clock is moved (its time zone), so a request is asked on one day,
 Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_day_off_work.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin, emp1/emp1pass) at http://127.0.0.1:8080. Wipes Workforce One test data; never run against a real site.
 """
-import atexit, datetime, html, json, os, re, sys, threading, urllib.parse
+import atexit, shutil, datetime, html, json, os, re, sys, threading, urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import HERE, Session, break_writes, check, ids, php, q, results, wp  # noqa: E402
@@ -897,6 +897,63 @@ r = decide_leave(LID, 'approve')
 break_writes()
 check('the day cannot be used: the leave is not approved', r != 'approved' and q("SELECT status FROM {p}ews_leave_requests WHERE id=%d" % LID)[0]['status'] == 'Pending' and days(MONA)[0]['state'] == 'held', (r, days(MONA)))
 check('...approved afterwards', decide_leave(LID, 'approve') == 'approved' and days(MONA)[0]['state'] == 'used')
+
+# ------------------------------------------------------------------ the connection is lost on the way (every statement: tests/e2e_day_off_work_atomic.py)
+php("$wpdb->query(\"DELETE FROM {$p}ews_leave_requests\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_approval_steps\");$wpdb->query(\"DELETE FROM {$p}ews_approval_requests\");")
+CUTTER = php("wp_mkdir_p(WPMU_PLUGIN_DIR);echo WPMU_PLUGIN_DIR;") + '/ews-e2e-journey.php'
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'e2e_journey_mu.php'), CUTTER)
+
+
+def jr(**what):
+    """cut: the server closes the connection before the query with this text, once in a page; fail: no query with it can be made."""
+    php("update_option('ews_e2e_jr',json_decode('%s',true));" % json.dumps(what).replace("'", "\\'"))
+
+
+atexit.register(lambda: (os.path.exists(CUTTER) and os.remove(CUTTER), php("delete_option('ews_e2e_jr');")))
+clock('10:00')
+for where in ('ews_approval_steps` (', 'COMMIT'):
+    jr(cut=where)
+    r = ask(mona, S2)
+    jr()
+    check('asking, the connection lost at %s: said so, and nothing of it is there' % where, r == ('save' if where != 'COMMIT' else r) and (where == 'COMMIT' or (not req(MONA, S2) and not q("SELECT id FROM {p}ews_approval_requests"))), (r, req(MONA, S2)))
+    if where == 'COMMIT':
+        check('...at COMMIT: the request and its approval are both there, or neither', bool(req(MONA, S2)) == (len(q("SELECT id FROM {p}ews_approval_requests")) == 1) == (r == 'sent'), (r, req(MONA, S2)))
+if not req(MONA, S2):
+    ask(mona, S2)
+rid = req(MONA, S2)['id']
+for where in ("ews_approval_requests` SET", "ews_day_off_requests` SET"):
+    jr(cut=where)
+    r = decide(karim, rid)
+    jr()
+    check('approving, the connection lost at %s: said so; the request and its approval still wait, together' % where, r == 'save' and req(MONA, S2)['status'] == 'pending' and [x['status'] for x in q("SELECT status FROM {p}ews_approval_requests")] == ['WAITING_FOR_LEVEL_1'] and [x['status'] for x in q("SELECT status FROM {p}ews_approval_steps")] == ['PENDING'], (r, req(MONA, S2), q("SELECT status FROM {p}ews_approval_requests")))
+clock('09:30', S2)
+press(mona)
+check('...so Sign In does not open on that day', not q("SELECT id FROM {p}ews_time_logs"))
+clock('10:00')
+check('...and it can be approved again', decide(karim, rid) == 'approved' and [x['status'] for x in q("SELECT status FROM {p}ews_approval_requests")] == ['APPROVED'])
+jr(cut="ews_day_off_requests` SET")
+r = cancel(mona, rid)
+jr()
+check('calling it off, the connection lost: said so, and it is still approved', r == 'save' and req(MONA, S2)['status'] == 'approved', (r, req(MONA, S2)))
+clock('09:01', S2)
+press(mona)
+clock('14:30', S2)
+jr(cut='ews_substitute_days` (')
+press(mona, 'sign_out')
+jr()
+check('Sign Out, the connection lost while the substitute day is added: it is added once, with what the request says', req(MONA, S2)['outcome'] == 'day' and [x['state'] for x in days(MONA)] == ['free'], (req(MONA, S2), days(MONA)))
+clock('10:00')
+# the note that the site uses this, without which an approved request would open nothing
+php("delete_option('ews_day_off_work_ever');")
+jr(fail='ews_day_off_work_ever')
+r = ask(mona, S3)
+jr()
+check('"used once" cannot be saved: the request is refused, and not there', r == 'save' and not req(MONA, S3), (r, req(MONA, S3)))
+php("delete_option('ews_day_off_work_ever');$wpdb->insert($wpdb->options,['option_name'=>'ews_day_off_work_ever','option_value'=>'1','autoload'=>'no']);")
+r = ask(mona, S3)
+check('there, but not loaded with the options (a copied site): made again, and the request is accepted', r == 'sent' and php("$a=wp_load_alloptions();echo 'V='.($a['ews_day_off_work_ever']??'');").endswith('V=1'), r)
+os.remove(CUTTER)
+php("delete_option('ews_e2e_jr');")
 
 # ------------------------------------------------------------------ the upgrade from 3.31.236: two tables, a column, an inactive workflow row
 SCHEMA = "global $wpdb;$has=function()use($wpdb,$p){return [(bool)$wpdb->get_var(\"SHOW TABLES LIKE '{$p}ews_day_off_requests'\"),(bool)$wpdb->get_var(\"SHOW TABLES LIKE '{$p}ews_substitute_days'\"),in_array('system_key',$wpdb->get_col(\"SHOW COLUMNS FROM {$p}ews_leave_types\"),true),(int)$wpdb->get_var(\"SELECT COUNT(*) FROM {$p}ews_approval_workflows WHERE workflow_key='day_off_work'\")];};"

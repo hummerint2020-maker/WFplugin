@@ -515,6 +515,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
       - name: The daily workers' money is saved whole or not at all
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_workers_atomic.py "$S"
+      - name: Work on a day off is saved whole or not at all (a fault at every statement: the request, its approval, the substitute day, the leave)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_day_off_work_atomic.py "$S"
       - name: Arabic (RTL) pass
         run: |
           wp language core install ar --path="$WP"
@@ -621,6 +623,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
       - name: The daily workers' money is saved whole or not at all
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_workers_atomic.py "$S"
+      - name: Work on a day off is saved whole or not at all (a fault at every statement: the request, its approval, the substitute day, the leave)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_day_off_work_atomic.py "$S"
 
   golden:
     name: Golden (old and new code, same pages and writes)

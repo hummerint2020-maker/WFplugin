@@ -53,11 +53,16 @@ final class WordPressSubstituteDayStore implements SubstituteDayStore
         return $this->rows('id=%d', [$id])[0] ?? null;
     }
 
+    public function lock(int $id): ?object
+    {
+        return $this->rows('id=%d' . $this->lockSql(), [$id])[0] ?? null;
+    }
+
     public function lockByRequest(int $requestId): ?object
     {
         // By id, and only one that is there: a lock on a row that is not would hold up (or deadlock) everybody else's first Sign Out of a holiday.
         $d = $this->rows('request_id=%d', [$requestId])[0] ?? null;
-        return $d ? ($this->rows('id=%d' . $this->lockSql(), [(int) $d->id])[0] ?? null) : null;
+        return $d ? $this->lock((int) $d->id) : null;
     }
 
     public function lockFree(int $employeeId): ?array

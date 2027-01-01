@@ -46,8 +46,8 @@ interface DayOffPorts
     /** First Sign In and last Sign Out of the day, as Payroll reads them. @return array{in:?string,out:?string}|null null on a database error */
     public function presence(int $employeeId, string $date): ?array;
 
-    /** A request was made once: the day's readers look from now on (also while the feature is off). */
-    public function markUsed(): void;
+    /** A request was made once: the day's readers look from now on (also while the feature is off). Before the first request is saved. @return bool whether it is really in the database */
+    public function markUsed(): bool;
 
     /** The workflow is set (the first request sets it to one level, the line manager). Its own transaction: called before ours. */
     public function workflowReady(): bool;

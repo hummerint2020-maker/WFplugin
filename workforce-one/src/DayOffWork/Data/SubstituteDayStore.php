@@ -17,6 +17,9 @@ interface SubstituteDayStore
 
     public function find(int $id): ?object;
 
+    /** The row, locked until the transaction ends (not on SQLite). */
+    public function lock(int $id): ?object;
+
     /** The day a request earned, locked until the transaction ends; null when there is none. */
     public function lockByRequest(int $requestId): ?object;
 

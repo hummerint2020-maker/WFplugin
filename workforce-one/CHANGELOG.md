@@ -20,6 +20,7 @@ Off by default: Feature Configuration → Requests & approvals → Work on a day
 ### Internal
 - `src/DayOffWork/` (`DayOffRules`, `DayOffSettings`, `DayOffRequestService`, `DayOffSettleService`, `SubstituteDayService`, `DayOffPorts`, `Data/`), a module of its own in docs/architecture/modules.json. Database update: two tables,
   `day_off_requests` and `substitute_days`, `leave_types.system_key` and an inactive `day_off_work` workflow. `src/Payroll/` is not touched: the reports give it the day's numbers.
+- Every save of it goes through `WholeSave`: a request and its approval, a worked day and its substitute day, are kept together or not at all, also when the database connection is lost on the way.
 
 ## 3.31.236
 ### Paying the daily workers: what is missing is said, and a payout can be taken back (#125; R38, R39, R40, R51 of #126; owner, 2027-01-01; docs/tasks/daily-worker-payouts.md)

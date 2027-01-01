@@ -4,6 +4,7 @@ namespace WorkforceOne\DayOffWork;
 use WorkforceOne\DayOffWork\Data\SubstituteDayStore;
 use WorkforceOne\Platform\AuditLog;
 use WorkforceOne\Platform\Clock;
+use WorkforceOne\Platform\WholeSave;
 
 if (!defined('ABSPATH')) exit;
 
@@ -13,7 +14,7 @@ if (!defined('ABSPATH')) exit;
  * HR gives one more time or takes one away.
  *
  * holdForLeave(), useForLeave() and giveBack() run inside the leave's own transaction and never begin one: the leave and its days are
- * saved together or not at all.
+ * saved together or not at all (the leave's save goes through WholeSave). What the job and HR change is a save of its own, through it too.
  */
 final class SubstituteDayService
 {
@@ -27,15 +28,18 @@ final class SubstituteDayService
     private $store;
     /** @var DayOffPorts */
     private $site;
+    /** @var WholeSave */
+    private $save;
     /** @var AuditLog */
     private $audit;
     /** @var Clock */
     private $clock;
 
-    public function __construct(SubstituteDayStore $store, DayOffPorts $site, AuditLog $audit, Clock $clock)
+    public function __construct(SubstituteDayStore $store, DayOffPorts $site, WholeSave $save, AuditLog $audit, Clock $clock)
     {
         $this->store = $store;
         $this->site = $site;
+        $this->save = $save;
         $this->audit = $audit;
         $this->clock = $clock;
     }
@@ -140,14 +144,42 @@ final class SubstituteDayService
         return $this->store->page($employeeIds, $state, $this->site->today(), $this->soon(), $limit, $offset);
     }
 
+    /* ------------------------------------------------------------------ one change of one day, a save by itself */
+
+    /** @param callable $change returns the rows changed, or false @param array<string,?string> $is how this change leaves the day @return string '' | done | save */
+    private function saved(int $id, callable $change, array $is, ?object $on): string
+    {
+        $done = $this->save->run(function () use ($id, $change) {
+            $this->save->about('substitute_day', $id);
+            $n = $change();
+            return $n === 1 ? true : ($n === false ? WholeSave::FAILED : 'done');
+        }, function () use ($id, $is) {
+            $d = $this->store->lock($id);
+            foreach ($is as $k => $v) if (!$d || (string) $d->$k !== (string) $v) return false;
+            return $d !== null;
+        }, $on);
+        return $done === true ? '' : $this->told($on, (string) $done);
+    }
+
+    /** An answer worked out from what was read since $on: when the connection was lost on the way, what was read is not an answer. */
+    private function told(?object $on, string $code): string
+    {
+        return $code !== WholeSave::FAILED && !$this->save->same($on) ? WholeSave::FAILED : $code;
+    }
+
     /* ------------------------------------------------------------------ the job */
 
     /** Free days whose last day has passed. One held for a leave does not expire. @return int expired */
     public function expireDue(): int
     {
         $n = 0;
-        foreach ($this->store->overdue($this->site->today(), 1000) as $d) {
-            if ($this->store->expire((int) $d->id, $this->site->today(), $this->clock->now()) !== 1) continue;
+        $on = $this->save->connection();
+        $today = $this->site->today();
+        $rows = $this->store->overdue($today, 1000);
+        if (!$this->save->same($on)) return 0;   // the site's time zone may not have been read: another day than today
+        foreach ($rows as $d) {
+            $now = $this->clock->now();
+            if ($this->saved((int) $d->id, function () use ($d, $today, $now) { return $this->store->expire((int) $d->id, $today, $now); }, ['state' => SubstituteDayStore::EXPIRED, 'updated_at' => $now], null) !== '') continue;
             $n++;
             $this->audit->record('substitute_day_expired', 'employee', (int) $d->employee_id, $this->site->personName((int) $d->employee_id) . ' · worked ' . (string) $d->worked_date . ' · its last day was ' . (string) $d->expires_on);
             $this->site->notify('expired', $d);
@@ -159,8 +191,12 @@ final class SubstituteDayService
     public function remindDue(): int
     {
         $n = 0;
-        foreach ($this->store->toRemind($this->site->today(), $this->soon(), 1000) as $d) {
-            if ($this->store->change((int) $d->id, [SubstituteDayStore::FREE], ['reminded_at' => $this->clock->now()]) !== 1) continue;
+        $on = $this->save->connection();
+        $rows = $this->store->toRemind($this->site->today(), $this->soon(), 1000);
+        if (!$this->save->same($on)) return 0;
+        foreach ($rows as $d) {
+            $now = $this->clock->now();
+            if ($this->saved((int) $d->id, function () use ($d, $now) { return $this->store->change((int) $d->id, [SubstituteDayStore::FREE], ['reminded_at' => $now]); }, ['reminded_at' => $now], null) !== '') continue;
             $n++;
             // Given fewer days than that from the start, they were told the last day when they earned it.
             if (DayOffRules::addDays((string) $d->worked_date, self::REMIND_DAYS) < (string) $d->expires_on) $this->site->notify('ending', $d);
@@ -171,16 +207,18 @@ final class SubstituteDayService
     /* ------------------------------------------------------------------ HR */
 
     /** A new last day, for a free or an expired one. @return string '' | reason | date | done | save */
-    public function extend(int $id, string $until, string $reason): string
+    public function extend(int $id, string $until, string $reason, ?object $on = null): string
     {
+        $on = $on ?? $this->save->connection();
         $reason = trim(mb_substr($reason, 0, 500));
         if ($reason === '') return 'reason';
         $d = $this->store->find($id);
-        if (!$d || !in_array((string) $d->state, [SubstituteDayStore::FREE, SubstituteDayStore::EXPIRED], true)) return 'done';
+        if (!$d || !in_array((string) $d->state, [SubstituteDayStore::FREE, SubstituteDayStore::EXPIRED], true)) return $this->told($on, 'done');
         $today = $this->site->today();
         if (!DayOffRules::isDate($until) || $until < $today || $until <= (string) $d->expires_on || $until > DayOffRules::addDays($today, 2 * DayOffSettings::EXPIRE_DAYS[1])) return 'date';
-        $n = $this->store->change($id, [(string) $d->state], ['state' => SubstituteDayStore::FREE, 'expires_on' => $until, 'to_check' => '', 'reminded_at' => null, 'changed_by' => $this->site->actorId(), 'change_reason' => $reason, 'updated_at' => $this->clock->now()]);
-        if ($n !== 1) return $n === false ? 'save' : 'done';
+        $set = ['state' => SubstituteDayStore::FREE, 'expires_on' => $until, 'to_check' => '', 'reminded_at' => null, 'changed_by' => $this->site->actorId(), 'change_reason' => $reason, 'updated_at' => $this->clock->now()];
+        $no = $this->saved($id, function () use ($id, $d, $set) { return $this->store->change($id, [(string) $d->state], $set); }, $set, $on);
+        if ($no !== '') return $no;
         $this->audit->record('substitute_day_extended', 'employee', (int) $d->employee_id, sprintf('%s · worked %s · last day %s → %s · %s', $this->site->personName((int) $d->employee_id), (string) $d->worked_date, (string) $d->expires_on, $until, $reason));
         $d->expires_on = $until;
         $this->site->notify('extended', $d, ['note' => $reason]);
@@ -188,26 +226,30 @@ final class SubstituteDayService
     }
 
     /** A free day taken away. One held or taken by a leave goes back through the leave first. @return string '' | reason | done | save */
-    public function remove(int $id, string $reason): string
+    public function remove(int $id, string $reason, ?object $on = null): string
     {
+        $on = $on ?? $this->save->connection();
         $reason = trim(mb_substr($reason, 0, 500));
         if ($reason === '') return 'reason';
         $d = $this->store->find($id);
-        if (!$d || !in_array((string) $d->state, [SubstituteDayStore::FREE, SubstituteDayStore::EXPIRED], true)) return 'done';
-        $n = $this->store->change($id, [(string) $d->state], ['state' => SubstituteDayStore::REMOVED, 'to_check' => '', 'changed_by' => max(1, $this->site->actorId()), 'change_reason' => $reason, 'updated_at' => $this->clock->now()]);
-        if ($n !== 1) return $n === false ? 'save' : 'done';
+        if (!$d || !in_array((string) $d->state, [SubstituteDayStore::FREE, SubstituteDayStore::EXPIRED], true)) return $this->told($on, 'done');
+        $set = ['state' => SubstituteDayStore::REMOVED, 'to_check' => '', 'changed_by' => max(1, $this->site->actorId()), 'change_reason' => $reason, 'updated_at' => $this->clock->now()];
+        $no = $this->saved($id, function () use ($id, $d, $set) { return $this->store->change($id, [(string) $d->state], $set); }, $set, $on);
+        if ($no !== '') return $no;
         $this->audit->record('substitute_day_removed', 'employee', (int) $d->employee_id, sprintf('%s · worked %s · last day %s · removed: %s', $this->site->personName((int) $d->employee_id), (string) $d->worked_date, (string) $d->expires_on, $reason));
         if ((string) $d->state === SubstituteDayStore::FREE) $this->site->notify('removed', $d, ['note' => $reason]);
         return '';
     }
 
     /** HR looked at a day marked "to check" and leaves it as it is. @return string '' | done | save */
-    public function checked(int $id): string
+    public function checked(int $id, ?object $on = null): string
     {
+        $on = $on ?? $this->save->connection();
         $d = $this->store->find($id);
-        if (!$d || (string) $d->to_check === '') return 'done';
-        $n = $this->store->change($id, [(string) $d->state], ['to_check' => '', 'updated_at' => $this->clock->now()]);
-        if ($n !== 1) return $n === false ? 'save' : 'done';
+        if (!$d || (string) $d->to_check === '') return $this->told($on, 'done');
+        $set = ['to_check' => '', 'updated_at' => $this->clock->now()];
+        $no = $this->saved($id, function () use ($id, $d, $set) { return $this->store->change($id, [(string) $d->state], $set); }, $set, $on);
+        if ($no !== '') return $no;
         $this->audit->record('substitute_day_checked', 'employee', (int) $d->employee_id, sprintf('%s · worked %s · looked at, left as it is', $this->site->personName((int) $d->employee_id), (string) $d->worked_date));
         return '';
     }
