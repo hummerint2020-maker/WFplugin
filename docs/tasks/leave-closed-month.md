@@ -1,6 +1,6 @@
 # 3.31.235: leave approved on a closed payroll month (#123, R36)
 
-**Status:** design by the read-only architect on 3.31.234. The owner's answers to §11 are not in yet, and nothing is built.
+**Status:** design by the read-only architect on 3.31.234. The owner answered §11 on 1 January 2027 (below). Nothing is built yet.
 
 Paths are under `workforce-one/` unless they start with `tests/`. I read code only and ran no tests. **[D]** = deduced, not verified.
 
@@ -207,3 +207,14 @@ Approvers have no payroll access by default: `ews_administrator` lacks `ews_mana
 6. **Leaves already approved on closed months in the past.** (a) A read-only list for HR in the next release. (b) In this one. (c) None. *Recommend (a): nothing is paid automatically, and it does not delay the fix.*
 7. **Overtime, early leave and manual day records have the same problem.** (a) Next release. (b) All now. *Recommend (a): smaller and safer steps.*
 8. **Old vacation requests from before version 3 that touch a closed month.** (a) Refuse, and say to record it from Leaves. (b) Carry for them too. *Recommend (a): very few should remain, and that screen already does it correctly.*
+
+## 12. The owner's answers (1 January 2027)
+
+1. A month paid 0 for no attendance, one paid sick day approved later: **the full difference**.
+2. The month closed after the page or message was sent: **approve, and say so in the answer**.
+3. Leave return off, a cancellation approved after the month closed: **the difference is carried**.
+4. HR records a leave in a closed month: **ask before saving**.
+5. The employee is told that the difference is in a later month's pay, **without the amount**.
+6. Leaves approved on closed months in the past: **left as they are, no list**.
+7. Overtime, early leave and manual day records: **all in this release** (§13).
+8. Vacation requests from before version 3 that touch a closed month: **refused, with the way to record it from Leaves**.
