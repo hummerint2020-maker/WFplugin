@@ -334,6 +334,7 @@ final class WhatsAppTest extends TestCase
         foreach (['access', 'self', 'employee'] as $c) $this->assertSame('access', DecisionReply::map($c, '')['outcome']);
         $this->assertSame(['state' => 'open', 'outcome' => '', 'reply' => 'note'], DecisionReply::map('note', ''), 'reason needed: try again');
         $this->assertSame('open', DecisionReply::map('save', '')['state']);
+        $this->assertSame(['state' => 'open', 'outcome' => '', 'reply' => 'busy'], DecisionReply::map('payroll_busy', ''), 'a month is being closed: the same reply works in a moment (3.31.235)');
         $this->assertSame(['state' => 'void', 'outcome' => 'failed', 'reply' => 'failed'], DecisionReply::map('balance', ''));
     }
 

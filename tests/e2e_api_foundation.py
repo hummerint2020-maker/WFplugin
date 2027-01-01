@@ -10,7 +10,10 @@ Wipes Workforce One test data; never run against a real site.
 import json, os, random, re, subprocess, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from e2e_support import B, S, WP, Session, check, ids, php, q, results, wp, HERE  # noqa: E402
+from e2e_support import B, S, WP, Session, check, ids, php, q, results, site_day, use_utc, wp, HERE  # noqa: E402
+
+use_utc()
+site_day(300)   # its Sign In and its breaks are of one day
 
 
 def seed(**options):

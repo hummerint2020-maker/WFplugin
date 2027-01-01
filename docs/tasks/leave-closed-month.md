@@ -396,3 +396,17 @@ Step 2 must ship with or before steps 3-6: otherwise a reopened month would pay 
 9. **HR changes a Sign In / Out in a closed month and the employee's next pay changes. Do we tell the employee?** Today a manual change sends no message. (a) Yes, without the amount. (b) No; they see the line in the next payslip. *Recommend (a): it can be a deduction, and answer 5 already does this for leave.* Text: `Your attendance of %1$s was changed. The payroll of %2$s was closed, so the difference is in your pay for %3$s.`
 
 The owner (1 January 2027): **yes, without the amount**. The mockup is approved.
+
+## 17. As built (3.31.235)
+
+Where the code differs from the design:
+- `carry($before, $kind, $id)` returns true, or false for "take the change back"; what was carried is read with `carried()`, after the save. `$days` is not passed again: `before()` keeps each month's day.
+- A request's reason that is already there is skipped ("added once"). A day's never is.
+- The words for the screens are in a trait of their own, `includes/trait-closed-month.php`.
+- After a month is reopened the page counts corrections and other adjustments to check apart.
+- A manual record or Reset Day of **any** day before this month takes the lock of closing a month, not only one whose month is known to be closed: the month could close between the question and the save. For this month nothing is locked.
+- `deleteDay()` of the two stores answers null when the database refused, instead of a second method.
+- An edited record that somebody moved to another day or employee since it was read is not saved ("could not be saved"): the difference would be worked out for the wrong day.
+- From the Hub, and when HR records a leave, the employee hears nothing today. They are now told when, and only when, their next pay changes.
+- The Hub shows the refusal of a pre-3 request on its row, before anybody presses Approve.
+- Faults are in a lab of their own, `tests/closed_month_lab.php`; the screens in `tests/e2e_leave_closed_month.py`.

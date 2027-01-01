@@ -3,7 +3,7 @@ Tags: attendance, schedule, employees, hr, payroll
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.31.234
+Stable tag: 3.31.235
 License: Proprietary (commercial, see LICENSE.txt)
 
 Workforce management for schedules, attendance, leave, requests, reports and payroll, with an employee app.
@@ -38,6 +38,11 @@ PHP 7.4 or newer. Push notifications need HTTPS and the PHP cURL and OpenSSL ext
 In CHANGELOG.md, in the plugin folder.
 
 == Changelog ==
+
+= 3.31.235 =
+* A leave, overtime or early leave approved for a day whose payroll month is already closed now changes the next pay: the closed payslip stays as it is, and the difference, up or down, goes to the first month that is still open. Also for a leave HR records, a cancelled leave, and a Sign In or Sign Out changed or reset by hand. Until now the difference was lost.
+* The approver reads before deciding that the month is closed, HR is asked before saving, and the employee is told when their next pay changes. Nobody outside Payroll sees an amount. Reopening the month takes the differences back.
+* Leaves approved before this update are not touched: check by hand the ones approved after their month was closed.
 
 = 3.31.234 =
 * Leave days carried into the next year follow the year they came from: days taken from last year after the new one started leave the new year's balance too, and days that come back are carried again, within the type's limit. Only for leave types that carry days.

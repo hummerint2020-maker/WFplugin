@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.31.235
+### A change approved after its payroll month was closed changes the next pay (#123; R1 of #126; owner, 2027-01-01; docs/tasks/leave-closed-month.md)
+Always on. Until now a leave approved for a day of a closed month changed nothing in anybody's pay: an absent day that became a paid leave stayed deducted for good.
+- **The closed payslip stays as it is.** The difference, up or down, is added as one bonus or deduction to the first month that is still open, in the same save as the change: both are there, or
+  neither. It is the same that an approved attendance correction already did.
+- **For:** a leave approved (the app, My approvals, the Requests Hub, WhatsApp) or recorded by HR; a leave cancelled, with Leave return off; overtime and early leave approved; a Sign In or Sign Out
+  added, edited, moved or reset by hand in wp-admin.
+- **Said before and after, without the amount.** The approver reads above the buttons that the month is closed and where a difference goes. HR is asked before a leave or a record is saved, and asked
+  again if another month was closed meanwhile. The employee is told only when their next pay changes.
+- **Reopening the month** takes all of it back, as it does for corrections, and is refused while a later month that holds one is closed.
+- **Payroll being closed at that moment:** nothing is saved, and the page says to try again.
+- **A vacation request from before version 3** that covers a closed month is not approved from the Hub: reject it, then record the leave from Leaves.
+- **Leaves approved before this version are not touched.** Check by hand the ones approved after their month was closed.
+- Not in this version: the schedule grid and its import, general leave days, a shift changed from a past day, and the paid % of a leave type.
+
+### Internal
+- `src/Payroll/ClosedMonthCarry.php` (`AdjustmentStore`, `ClosedMonthPorts`), `includes/trait-closed-month.php`; the words of the rows in `CarriedDifference::KINDS`, which must never change. Overtime and
+  early leave decisions are saved through `WholeSave`. No database update.
+
 ## 3.31.234
 ### Days carried into the next leave year follow the year they came from (#124; R47 of #129; docs/tasks/leave-carry.md)
 Only for a leave type that carries what is left at year end. Always on for those; every other type works as before.

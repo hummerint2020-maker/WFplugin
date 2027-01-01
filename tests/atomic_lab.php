@@ -31,6 +31,8 @@ final class Lab
     public $only_at = null;
     /** @var string[] settings that are saved together: one more table of the lab */
     public $options = [];
+    /** @var array<string,list<array>> the tables after the last scenario's run without a fault */
+    public $after = [];
     private $fresh; private $statics = []; private $fired = false; private $commits = 0;
     private $count = 0; private $at = 0; private $fault = ''; public $sql = []; private $committed = false; private $aside = false; public $starts = 0; public $opened = 0;
 
@@ -251,6 +253,7 @@ final class Lab
         $this->once($act, 0, '');   // what a first time leaves for good (an option it makes) is there from now on: the tries send the same statements as the run they are compared with
         $this->restore($before);
         $good = $this->once($act, 0, '');
+        $this->after = $this->rows();
         $r = ['name' => $name, 'statements' => $good['n'], 'answer' => substr($good['answer'], 0, 160), 'changed' => $good['print'] !== $printed, 'starts' => $this->starts, 'tries' => 0, 'bad' => [],
             'ddl' => array_values(array_filter($this->sql, function ($q) { return (bool) preg_match('/^\s*(CREATE|ALTER|DROP|TRUNCATE|LOCK TABLES)/i', $q); })), 'files' => $good['files'] === $files, 'rules' => $good['rules'], 'missing' => strpos($good['print'], '"MISSING"') !== false, 'commits' => $this->commits, 'wp' => $good['wp'] === $wp ? true : [$wp, $good['wp']]];
         $list = [];

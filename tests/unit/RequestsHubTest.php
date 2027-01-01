@@ -69,6 +69,10 @@ final class RequestsHubTest extends TestCase
         $this->assertStringContainsString('moved to another level', (string) Hub::hubNotice(Hub::MOVED));
         $this->assertStringContainsString('nothing was changed', (string) Hub::faceResetNotice(Hub::MOVED));
         $this->assertTrue(Hub::isErrorNotice(Hub::MOVED));
+        foreach ([Hub::PAYROLL_BUSY => 'try again in a moment', Hub::CLOSED_MONTH => 'record the leave from Leaves'] as $k => $said) {   // 3.31.235
+            $this->assertTrue(Hub::isErrorNotice($k));
+            $this->assertStringContainsString($said, (string) Hub::hubNotice($k));
+        }
         $this->assertSame(Hub::MOVED, Hub::fromEngineError('approval_moved'));
         $this->assertSame(Hub::ERROR, Hub::fromEngineError('approval_not_authorized'));
         $this->assertSame(Hub::ERROR, Hub::fromEngineError(''));

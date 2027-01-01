@@ -17584,3 +17584,68 @@ msgstr "هذه الأيام رُحّلت إلى العام القادم، وتس
 #. translators: 1: employee, 2: leave type, 3: year
 msgid "The form was filled for another balance. These are the numbers of %1$s, %2$s %3$d. Check them, then save. Nothing was saved yet."
 msgstr "كان النموذج معبّأ لرصيد آخر. هذه أرقام %1$s، %2$s %3$d. راجعها ثم احفظ. لم يُحفظ شيء بعد."
+
+msgid "Leave recorded"
+msgstr "سُجلت إجازة"
+
+#. translators: 1: leave type, 2: first day, 3: last day
+msgid "Your %1$s from %2$s to %3$s was recorded."
+msgstr "سُجلت لك %1$s من %2$s إلى %3$s."
+
+#. translators: 1: employee, 2: day
+msgid "%1$s, %2$s: not reset yet. Its Sign In / Out records will be deleted."
+msgstr "%1$s، %2$s: لم تُمسح بعد. ستُحذف سجلات الحضور والانصراف لهذا اليوم."
+
+#. translators: 1: employee, 2: day, 3: Sign In or Sign Out, 4: time
+msgid "%1$s, %2$s, %3$s %4$s: not saved yet."
+msgstr "%1$s، %2$s، %3$s %4$s: لم يُحفظ بعد."
+
+msgid "Reset it anyway"
+msgstr "امسح اليوم على أي حال"
+
+msgid "Save it anyway"
+msgstr "احفظ على أي حال"
+
+msgid "Attendance changed"
+msgstr "تغيّر حضورك"
+
+#. translators: %s: day
+msgid "Your attendance of %s was changed."
+msgstr "عُدّل حضورك يوم %s."
+
+msgid "It could not be checked whether the payroll of these days is closed. Open the page again before you decide."
+msgstr "تعذّر التحقق مما إذا كانت رواتب هذه الأيام مغلقة. افتح الصفحة مرة أخرى قبل أن تقرر."
+
+#. translators: %s: months
+msgid "The payroll of %s is closed. If you approve, any difference in pay goes to the first open month after each."
+msgstr "رواتب %s مغلقة. إذا وافقت، يُضاف أي فرق في الراتب إلى أول شهر مفتوح بعد كل منها."
+
+#. translators: 1: the closed month, 2: the month the difference goes to
+msgid "The payroll of %1$s is closed. If you approve, any difference in pay goes to %2$s."
+msgstr "رواتب %1$s مغلقة. إذا وافقت، يُضاف أي فرق في الراتب إلى %2$s."
+
+#. translators: 1: the closed month, 2: the month the difference goes to
+msgid "The payroll of %1$s is closed. Its payslip stays as it is; any difference in pay goes to %2$s."
+msgstr "رواتب %1$s مغلقة. تبقى قسيمة الراتب كما هي، ويُضاف أي فرق في الراتب إلى %2$s."
+
+#. translators: 1: the closed month, 2: the month the difference went to
+msgid "Saved. The payroll of %1$s was closed, so the difference in pay was added to %2$s."
+msgstr "تم الحفظ. كانت رواتب %1$s مغلقة، فأُضيف فرق الراتب إلى %2$s."
+
+#. translators: 1: the closed month, 2: the month the difference went to
+msgid "Approved. The payroll of %1$s was closed, so the difference in pay was added to %2$s."
+msgstr "تمت الموافقة. كانت رواتب %1$s مغلقة، فأُضيف فرق الراتب إلى %2$s."
+
+#. translators: 1: the closed month, 2: the month the difference went to
+msgid "The payroll of %1$s was closed, so the difference in pay was added to %2$s."
+msgstr "كانت رواتب %1$s مغلقة، فأُضيف فرق الراتب إلى %2$s."
+
+#. translators: 1: the closed month, 2: the month whose pay has the difference
+msgid "The payroll of %1$s was closed, so the difference is in your pay for %2$s."
+msgstr "كانت رواتب %1$s مغلقة، لذلك ستجد الفرق في راتب %2$s."
+
+msgid "Payroll is being closed or changed right now. Nothing was saved; try again in a moment."
+msgstr "يجري الآن إغلاق الرواتب أو تعديلها. لم يُحفظ شيء، حاول مرة أخرى بعد لحظات."
+
+msgid "Nothing Was Saved"
+msgstr "لم يُحفظ شيء"
