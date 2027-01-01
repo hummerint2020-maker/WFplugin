@@ -853,8 +853,8 @@ mona.req('/app/?ews_view=dashboard')
 h = state('')
 check('upgraded by the first page opened: both tables, the column and the workflow, the feature still off', h[0] == [True, True, True, 1] and h[1] == TARGET and not h[2] and len(q("SELECT id FROM {p}ews_leave_types")) == types
       and q("SELECT active FROM {p}ews_approval_workflows WHERE workflow_key='day_off_work'")[0]['active'] == '0' and 'wfo-new-dayoff' not in app(mona, 'requests'), h)
+break_writes('ews_substitute_days')   # before: every wp call opens the plugin, which would upgrade at once
 state(OLDER)
-break_writes('ews_substitute_days')
 mona.req('/app/?ews_view=dashboard')
 mid = state('')
 break_writes()
