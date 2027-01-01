@@ -421,4 +421,6 @@ No way found to lose, double or half-save a difference, and no hole in permissio
 - **The closed months are read once under the lock**, never again inside the transaction, as reading them can make a missing table.
 - Tests: the lab's break was never there; "said once" is now looked for in the page; added: WhatsApp (prompt, busy, answer, Arabic), a manager who is not an administrator, a month with no attendance, a leave paid in part, a record moved to an open and to another closed month, somebody who left.
 
+Also changed on the way: a record that the database refused to save says its reason in the Audit Log (it said "Database error").
+
 Not changed: a closed month with **no payslip** for the person (their salary was entered after it was closed). The difference is still carried, as approved corrections have always done. Changing it changes corrections too, so it is a question for the owner.
