@@ -215,8 +215,9 @@ trait EWS_Leave_Limits_Trait {
             if($d['closed']!=='')$lines[]=sprintf(/* translators: 1: a day, 2: the reason */__('%1$s: closed for leave (%2$s)','workforce-one'),$day,$d['closed']);
             foreach($d['over'] as $o)$lines[]=sprintf(/* translators: 1: a day, 2: people away with this leave, 3: the most allowed, 4: department or "Whole company" */__('%1$s: %2$d away, %3$d allowed (%4$s)','workforce-one'),$day,$o['count'],$o['places'],$o['department']?($names[$o['department']]??__('Department','workforce-one')):__('Whole company','workforce-one'));
         }
+        $closed=(array)($a['closed']??[])+['lines'=>[],'seal'=>''];   // a question from before 3.31.235 has none
         // 'over': a limit or closed days are in the question, and the Audit Log keeps the yes; a closed payroll month alone is not that.
-        return ['lines'=>array_merge($lines,$a['closed']['lines']),'seal'=>$a['ask']['seal'],'closed_seal'=>$a['closed']['seal'],'over'=>(bool)$lines]+$a;
+        return ['lines'=>array_merge($lines,(array)$closed['lines']),'seal'=>$a['ask']['seal'],'closed_seal'=>$closed['seal'],'over'=>(bool)$lines]+$a;
     }
 
     /** After HR recorded a leave they were asked about: what they said yes to, as it was when it was saved. */

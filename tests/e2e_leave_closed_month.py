@@ -23,7 +23,7 @@ OPTIONS = "['ews_payroll_day_divisor','ews_payroll_day_base','ews_payroll_absenc
 CALL = "wp_set_current_user(1);$o=new EWS_Manager_V31_1();$f=function($n,...$a)use($o){$m=new ReflectionMethod('EWS_Manager_V31_1',$n);$m->setAccessible(true);return $m->invokeArgs($o,$a);};"
 WIPE = "$wpdb->suppress_errors(true);foreach(%s as $t)$wpdb->query(\"DELETE FROM {$p}$t\");foreach(%s as $x)delete_option($x);" % (TABLES, OPTIONS)
 NOFLOW = "$wpdb->query(\"DELETE FROM {$p}ews_approval_workflow_steps\");$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='NONE',active=0\");"
-atexit.register(lambda: php(WIPE + NOFLOW + "$wpdb->query(\"DELETE FROM {$p}ews_employees WHERE domain_name='cmtwo'\");$wpdb->query(\"DELETE FROM {$p}ews_leave_types WHERE name='CM Unpaid'\");require_once ABSPATH.'wp-admin/includes/user.php';if($u=username_exists('cmboss'))wp_delete_user($u);"))
+atexit.register(lambda: php(WIPE + NOFLOW + "$wpdb->query(\"DELETE FROM {$p}ews_employees WHERE domain_name IN ('cmtwo','cmlead')\");$wpdb->query(\"DELETE FROM {$p}ews_leave_types WHERE name='CM Unpaid'\");require_once ABSPATH.'wp-admin/includes/user.php';foreach(['cmboss','cmlead'] as $n)if($u=username_exists($n))wp_delete_user($u);"))
 BOSS = int(php("$u=username_exists('cmboss')?:wp_create_user('cmboss','cmbosspass','cmboss@example.com');(new WP_User($u))->set_role('administrator');echo $u;"))
 adm, boss = Session('admin', 'admin'), Session('cmboss', 'cmbosspass')   # the last level is the first one's: two different people, or one press decides both
 
@@ -70,7 +70,8 @@ def after(sess=None):
 
 
 def press(action, month):
-    return send(adm, form(adm, PAY + '&month=' + month, 'value="%s"' % action) or {'action': action}, month=month)
+    seen = re.search(r'name="seen" value="([^"]+)"', adm.req(PAY + '&month=' + month)[1])   # "I have looked at them"
+    return send(adm, form(adm, PAY + '&month=' + month, 'value="%s"' % action) or {'action': action}, month=month, **({'seen': html.unescape(seen.group(1))} if seen else {}))
 
 
 close = lambda m: press('ews_payroll_close', m)  # noqa: E731
@@ -130,7 +131,7 @@ said = after()
 check('approved: the whole difference is one bonus in the next month', status('ews_leave_requests', i) == 'Approved' and shape() == [(N, 'bonus', 600.0)] and net(M) == 8400.0 and net(N) == 9600.0, (r, shape(), net(M), net(N)))
 check('...the words of the row', reasons() == ['Leave #%d (closed month %s)' % (i, M)], reasons())
 check('...the page says where it went, without the amount', DONE in said and '600' not in said, said[:1500])
-check('...and only once: the same page again says it no more, as its link is used up', r.get('cm_done') == M + '.' + N, r)
+check('...and only once: no link of the page keeps it', r.get('cm_done') == M + '.' + N and not re.search(r'(?:href|action)="[^"]*cm_done', adm.req(re.sub(r'^https?://[^/]+', '', adm.last_location).split('#')[0])[1]), r)
 check('the employee is told, without the amount', len(told()) == 1 and MINE in told()[0] and '600' not in told()[0], told())
 log = ' '.join(x['action'] + ': ' + x['details'] for x in q("SELECT action,details FROM {p}ews_audit_log"))
 check('the Audit Log has the adjustment, without the amount', 'pay_adjustment_added' in log and 'Leave #%d (closed month %s)' % (i, M) in log and '600' not in log, log[-800:])
@@ -347,6 +348,53 @@ said = after()
 check('reopened: all of them are taken back', r.get('payroll_saved') == 'reopened' and shape() == [] and 'changes of Sign In / Out records was removed from %s' % NN in said, (r, said[-700:]))
 put(W[1][5], 'sign_out', '15:00', logid(W[1][5], 'sign_out'))
 check('an open month is not asked about', adm.last_location.find('time_notice=saved') > 0 and shape() == [], adm.last_location)
+
+# ------------------------------------------------------------------ a record moved out of a closed month; somebody who left
+(M, N, O), W, TWO = seed()
+W = [W[M], W[N], W[O]]
+php("$wpdb->query(\"DELETE FROM {$p}ews_time_logs WHERE employee_id=%d AND work_date IN ('%s','%s')\");" % (E, W[1][0], W[2][0]))
+close(M)
+put(W[2][0], 'sign_in', '08:00', logid(W[0][5], 'sign_in')), agreed()
+s = q(ADJ)
+check('moved to a day of an open month: only the closed one has a difference', [x[0] for x in day(W[0][5])] == ['sign_out'] and day(W[2][0]) == [('sign_in', '08:00')] and {a['reason'].split('(')[1] for a in s} <= {'closed month %s)' % M}, s)
+close(N)
+x = len(s)
+put(W[1][0], 'sign_in', '08:00', logid(W[0][6], 'sign_in'))
+ask = after()
+agreed()
+s = q(ADJ)[x:]
+check('moved to another closed month: both are asked about', ASK % (MN, ON) in ask and ASK % (NN, ON) in ask and day(W[1][0]) == [('sign_in', '08:00')], ask[:1500])
+check('...and the day that is not absent any more has its difference', any(a['kind'] == 'bonus' and a['month'] == O and a['reason'].endswith('(closed month %s)' % N) for a in s), s)
+php("$wpdb->update($p.'ews_employees',['active'=>0,'last_working_day'=>'%s'],['id'=>%d]);" % (W[0][-1], TWO))
+x = len(shape())
+put(W[0][5], 'sign_in', '12:00', int(q("SELECT id FROM {p}ews_time_logs WHERE employee_id=%d AND work_date='%s' AND event_type='sign_in'" % (TWO, W[0][5]))[0]['id']), who=TWO), agreed()
+check('somebody who left and gets no pay that month: HR is told to settle it by hand', len(shape()) == x + 1 and 'The employee has no pay in %s, so it will not be paid by itself: settle it by hand.' % ON in after(), (shape(), after()[:900]))
+
+# ------------------------------------------------------------------ an approver who is not an administrator; a month nobody came; a leave paid in part
+(M, N, O), W, TWO = seed()
+W = [W[M], W[N], W[O]]
+php("$wpdb->query(\"DELETE FROM {$p}ews_time_logs WHERE employee_id=%d AND work_date LIKE '%s%%'\");" % (E, M))
+LEAD = int(php("$u=username_exists('cmlead')?:wp_create_user('cmlead','cmleadpass','cmlead@example.com');(new WP_User($u))->set_role('subscriber');$wpdb->query(\"DELETE FROM {$p}ews_employees WHERE domain_name='cmlead'\");$wpdb->insert($p.'ews_employees',['name'=>'Lead CM','domain_name'=>'cmlead','email'=>'cmlead@example.com','wp_user_id'=>$u,'active'=>1,'attendance_enabled'=>1]);echo $u;").split()[-1])
+levels('vacation')
+php("$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='LEVEL_1' WHERE workflow_key='vacation'\");$wpdb->query(\"UPDATE {$p}ews_approval_workflow_steps SET resolver_value='%d' WHERE resolver_value='%d'\");update_option('ews_feature_my_approvals',1,false);" % (LEAD, BOSS))
+lead = Session('cmlead', 'cmleadpass')
+i = leave(W[0][0], W[0][0], levels=True)
+close(M)
+check('a month nobody saw them in pays nothing', net(M) == 0.0, net(M))
+page = text(lead.req('/app/?ews_view=approvals')[1])
+r = send(lead, card(i, lead), decision='approve')
+said = after(lead)
+s = shape()
+worth = str(int(s[0][2])) if s else '?'
+check('a manager who sees no pay reads the sentence, and never an amount', WARN in page and DONE in said and worth not in said and '{:,}'.format(int(worth) if worth != '?' else 0) not in said, (r, page[:900], said[:900]))
+check('one paid day in it: the salary counts again, less the other absent days (owner, 1)', status('ews_leave_requests', i) == 'Approved' and len(s) == 1 and s[0][:2] == (N, 'bonus') and s[0][2] == max(0.0, round(9000 - 300.0 * (len(W[0]) - 1), 2)) and net(M) == 0.0, (s, len(W[0])))
+check('...and a manager cannot open Payroll', lead.req(PAY)[0] in (302, 403) or 'not allowed' in lead.req(PAY)[1], lead.req(PAY)[0])
+php(NOFLOW + "$wpdb->query(\"UPDATE {$p}ews_leave_types SET paid_percent=75 WHERE name='CM Unpaid'\");$wpdb->query(\"DELETE FROM {$p}ews_pay_adjustments\");")
+close(N)
+i = leave(W[1][5], W[1][5], 'CM Unpaid')
+hub('leave', i)
+check('a leave paid 75% on a worked day: a quarter of the day is taken', shape() == [(O, 'deduction', 75.0)], shape())
+php("$wpdb->query(\"UPDATE {$p}ews_leave_types SET paid_percent=0 WHERE name='CM Unpaid'\");")
 
 # ------------------------------------------------------------------ a month is being closed right now
 (M, N, O), W, TWO = seed()

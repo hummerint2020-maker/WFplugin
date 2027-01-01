@@ -29,7 +29,11 @@ final class ClosedMonthCarry
     private $audit;
     /** @var array<string,true>|null "employee month" that guarded() read under the lock it holds now; null = it holds none */
     private $ready = null;
-    /** @var list<array{employee:int,from:string,to:string}> what the last guarded() carried */
+    /** @var bool guarded() holds the lock */
+    private $held = false;
+    /** @var array<string,list<string>> the closed months that guarded() read under the lock it holds now, by days: not read again inside the transaction, as that may make a table */
+    private $known = [];
+    /** @var list<array{employee:int,from:string,to:string,paid:bool}> what the last guarded() carried */
     private $carried = [];
 
     public function __construct(AdjustmentStore $store, ClosedMonthPorts $ports, AuditLog $audit)
@@ -43,9 +47,11 @@ final class ClosedMonthCarry
     public function monthsIn(string $from, string $to): ?array
     {
         if (!$this->past($from)) return [];
+        if (isset($this->known["$from $to"])) return $this->known["$from $to"];
         $months = $this->ports->closedMonths($from, $to);
         if ($months === null) return null;
         sort($months);
+        if ($this->held) $this->known["$from $to"] = $months;
         return $months;
     }
 
@@ -72,15 +78,18 @@ final class ClosedMonthCarry
         foreach ($days as $d) $past = $past || $this->past($d['from']);
         if (!$past) return $work();
         return $this->ports->lock(function () use ($days, $work) {
-            $todo = $this->closed($days);
-            if ($todo === null || ($todo && !$this->ports->schemaReady())) return self::FAILED;
-            foreach ($todo as $x) {
-                if ($this->ports->pay($x['employee'], $x['month']) === false) return self::FAILED;
-            }
-            $this->ready = array_fill_keys(array_keys($todo), true);
+            $this->held = true;
             try {
+                $todo = $this->closed($days);
+                if ($todo === null || ($todo && !$this->ports->schemaReady())) return self::FAILED;
+                foreach ($todo as $x) {
+                    if ($this->ports->pay($x['employee'], $x['month']) === false) return self::FAILED;
+                }
+                $this->ready = array_fill_keys(array_keys($todo), true);
                 return $work();
             } finally {
+                $this->held = false;
+                $this->known = [];
                 $this->ready = null;
             }
         }, self::BUSY, $wait);
@@ -113,7 +122,14 @@ final class ClosedMonthCarry
     public function carry(array $before, string $kind, int $id = 0): bool
     {
         foreach ($before as $x) {
-            if ($x['pay'] === null) continue;   // not paid that month
+            if ($x['pay'] === null) {   // not paid that month; or paid, and not in it any more (archived since, without a last working day)
+                $slip = $this->ports->hasPayslip($x['employee'], $x['month']);
+                if ($slip === null) return false;
+                if (!$slip) continue;
+                $this->audit->record('pay_adjustment_failed', 'employee', $x['employee'], $this->ports->name($x['employee']) . ' ' . $x['month'] . ': changed after it was closed, and their pay cannot be worked out again, so no difference was added: settle it by hand');
+                $this->carried[] = ['employee' => $x['employee'], 'from' => $x['month'], 'to' => '', 'paid' => false];
+                continue;
+            }
             $after = $this->ports->pay($x['employee'], $x['month']);
             if ($after === false) return false;
             $diff = $after === null ? 0.0 : round($after - $x['pay'], 2);
@@ -126,15 +142,17 @@ final class ClosedMonthCarry
             if ($kind === 'day') $n = CarriedDifference::nextChange($said, $x['date']);   // a day can be changed many times, and each has its own difference
             $reason = CarriedDifference::reasonFor($kind, $id, $x['date'], $x['month'], $n);
             if (in_array($reason, $said, true)) continue;   // a request is approved once, so its difference is added once
+            $paid = $this->ports->paidIn($x['employee'], $to);   // somebody who left gets no pay there: the row stays for who settles it
+            if ($paid === null) return false;
             $bonus = $diff > 0 ? 'bonus' : 'deduction';
             if (!$this->store->add($x['employee'], $to, $bonus, abs($diff), $reason, $this->ports->actorId(), $this->ports->now())) return false;
-            $this->audit->record('pay_adjustment_added', 'employee', $x['employee'], $this->ports->name($x['employee']) . ' ' . $to . ': ' . $bonus . ' — ' . $reason);
-            $this->carried[] = ['employee' => $x['employee'], 'from' => $x['month'], 'to' => $to];
+            $this->audit->record('pay_adjustment_added', 'employee', $x['employee'], $this->ports->name($x['employee']) . ' ' . $to . ': ' . $bonus . ' — ' . $reason . ($paid ? '' : ' — no pay in that month: settle it by hand'));
+            $this->carried[] = ['employee' => $x['employee'], 'from' => $x['month'], 'to' => $to, 'paid' => $paid];
         }
         return true;
     }
 
-    /** What the last guarded() carried, once its work was saved. @return list<array{employee:int,from:string,to:string}> */
+    /** What the last guarded() carried, once its work was saved. To '' = a payslip that could not be worked out again. @return list<array{employee:int,from:string,to:string,paid:bool}> */
     public function carried(): array
     {
         return $this->carried;

@@ -130,7 +130,7 @@ trait EWS_WhatsApp_Approvals_Trait {
         if((int)$f['away'])$warn[]=sprintf(/* translators: %d: people */_n('%d other in the department away','%d others in the department away',(int)$f['away'],'workforce-one'),(int)$f['away']);
         /* translators: %s: what else to look at */
         if($warn)$line.=' '.sprintf(__('(%s: open the app to see.)','workforce-one'),implode(', ',$warn));
-        if(!empty($f['closed_pay']))$line.=' '.$f['closed_pay'];   // its payroll month is closed (3.31.235)
+        if(!empty($f['days_at']) && $this->closed_month_any(...$f['days_at']))$line.=' '.$this->closed_month_line(...$f['days_at']);   // its payroll month is closed (3.31.235): in the approver's language
         /* translators: %s: day and time */
         $line.=' '.sprintf(__('Swipe-reply to this message: 1 to approve, or 2 and the reason to reject. Valid until %s.','workforce-one'),wp_date('j M H:i',(int)$until));
         $link=$this->whatsapp_settings()['include_link']?$this->app_view_url($this->my_approvals_enabled()?'approvals':'vacation'):'';

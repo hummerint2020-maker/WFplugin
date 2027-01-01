@@ -61,9 +61,9 @@ trait EWS_Closed_Month_Trait {
         return ['lines'=>array_values($lines),'seal'=>implode(',',$seals)];
     }
 
-    /** What was just carried, as "2026-12.2027-01,…": for the page that comes next. @return array<string,string> */
+    /** What was just carried, as "2026-12.2027-01,…" (".x": they have no pay there; "2026-12.x": not worked out): for the page that comes next. @return array<string,string> */
     private function closed_month_done_arg(){
-        $moves=array_values(array_unique(array_map(function($x){return $x['from'].'.'.$x['to'];},$this->services()->closedMonths()->carried())));
+        $moves=array_values(array_unique(array_map(function($x){return $x['from'].($x['to']!==''?'.'.$x['to']:'').($x['paid']?'':'.x');},$this->services()->closedMonths()->carried())));
         return $moves?['cm_done'=>implode(',',$moves)]:[];
     }
 
@@ -73,15 +73,26 @@ trait EWS_Closed_Month_Trait {
         $raw=isset($_GET['cm_done'])?sanitize_text_field(wp_unslash($_GET['cm_done'])):'';
         $out=[];
         foreach(explode(',',substr($raw,0,200)) as $x){
-            if(!preg_match('/^(\d{4}-(?:0[1-9]|1[0-2]))\.(\d{4}-(?:0[1-9]|1[0-2]))$/D',$x,$m))continue;
-            $a=[$this->closed_month_name($m[1]),$this->closed_month_name($m[2])];
-            $out[]=$kind==='saved'
+            if(!preg_match('/^(\d{4}-(?:0[1-9]|1[0-2]))(?:\.(\d{4}-(?:0[1-9]|1[0-2])))?(\.x)?$/D',$x,$m) || (($m[2]??'')==='' && empty($m[3])))continue;
+            $to=$m[2]??'';
+            $a=[$this->closed_month_name($m[1]),$to!==''?$this->closed_month_name($to):''];
+            if($to!=='')$out[]=$kind==='saved'
                 /* translators: 1: the closed month, 2: the month the difference went to */
                 ?vsprintf(__('Saved. The payroll of %1$s was closed, so the difference in pay was added to %2$s.','workforce-one'),$a)
                 /* translators: 1: the closed month, 2: the month the difference went to */
                 :vsprintf(__('Approved. The payroll of %1$s was closed, so the difference in pay was added to %2$s.','workforce-one'),$a);
+            if(!empty($m[3]))$out[]=$this->closed_month_by_hand($m[1],$to);
         }
         return implode(' ',$out);
+    }
+
+    /** They get no pay in the month it went to, or the closed month could not be worked out again: somebody has to settle it. */
+    private function closed_month_by_hand($from,$to){
+        return $to!==''
+            /* translators: %s: month */
+            ?sprintf(__('The employee has no pay in %s, so it will not be paid by itself: settle it by hand.','workforce-one'),$this->closed_month_name($to))
+            /* translators: %s: month */
+            :sprintf(__('The change was saved, but the employee\'s pay of %s could not be worked out again, so no difference was added: settle it by hand.','workforce-one'),$this->closed_month_name($from));
     }
 
     /** The same for an answer that is not a page (WhatsApp). */
@@ -91,20 +102,38 @@ trait EWS_Closed_Month_Trait {
             if(isset($said[$x['from']]))continue;
             $said[$x['from']]=true;
             /* translators: 1: the closed month, 2: the month the difference went to */
-            $out.=' '.sprintf(__('The payroll of %1$s was closed, so the difference in pay was added to %2$s.','workforce-one'),$this->closed_month_name($x['from']),$this->closed_month_name($x['to']));
+            if($x['to']!=='')$out.=' '.sprintf(__('The payroll of %1$s was closed, so the difference in pay was added to %2$s.','workforce-one'),$this->closed_month_name($x['from']),$this->closed_month_name($x['to']));
+            if(!$x['paid'])$out.=' '.$this->closed_month_by_hand($x['from'],$x['to']);
         }
         return $out;
     }
 
-    /** What the employee's message adds, without the amount; '' when nothing of theirs was carried. */
+    /** What the employee's message adds, without the amount; '' when nothing of theirs goes to a pay they will get. */
     private function closed_month_told($employee_id){
         $out=[];
         foreach($this->services()->closedMonths()->carried() as $x){
-            if($x['employee']!==(int)$employee_id)continue;
+            if($x['employee']!==(int)$employee_id || !$x['paid'])continue;
             /* translators: 1: the closed month, 2: the month whose pay has the difference */
             $out[]=sprintf(__('The payroll of %1$s was closed, so the difference is in your pay for %2$s.','workforce-one'),$this->closed_month_name($x['from']),$this->closed_month_name($x['to']));
         }
         return $out?' '.implode(' ',$out):'';
+    }
+
+    /** Whether an open month pays them. @return bool|null null = could not be read */
+    private function closed_month_paid_in($employee_id,$month){
+        $reads=$this->services()->completeRead();
+        $paid=$reads->run(function()use($employee_id,$month){
+            foreach($this->payroll_month($month,(int)$employee_id,true) as $x)if((int)$x['employee']->id===(int)$employee_id)return $x['pay']!==null;
+            return false;
+        });
+        return $reads->failed()?null:(bool)$paid;
+    }
+
+    /** @return bool|null null = could not be read */
+    private function closed_month_has_payslip($employee_id,$month){
+        $reads=$this->services()->completeRead();
+        $slip=$reads->run(function()use($employee_id,$month){return $this->payroll_payslip($month,(int)$employee_id)!==null;});
+        return $reads->failed()?null:(bool)$slip;
     }
 
     /** Somebody is closing a month, or changing what its pay is made of, right now. */

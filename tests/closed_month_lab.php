@@ -123,7 +123,7 @@ try {
     $try('a Sign In changed', null, $entry('sign_in', $work[4], '12:00', 0, $log));
     $other = function () use ($wpdb, $p, $E, $work) { $wpdb->query("DELETE FROM {$p}ews_time_logs WHERE employee_id={$E[1]} AND work_date='{$work[4]}' AND event_type='sign_in'"); };
     $try('a Sign In given to somebody else', $other, $entry('sign_in', $work[4], '08:00', 1, $log));
-    $break = function () use ($wpdb, $p, $E, $work) { $wpdb->insert($p . 'ews_break_sessions', ['employee_id' => $E[0], 'work_date' => $work[5], 'started_at' => $work[5] . ' 12:00:00', 'status' => 'Completed']); };
+    $break = function () use ($wpdb, $p, $E, $work, $uid) { $wpdb->insert($p . 'ews_break_sessions', ['employee_id' => $E[0], 'work_date' => $work[5], 'user_id' => $uid, 'start_at' => $work[5] . ' 12:00:00', 'end_at' => $work[5] . ' 12:30:00', 'status' => 'Completed']) or print "LAB ERROR no break: {$wpdb->last_error}\n"; };
     $try('a day reset', $break, $post('admin_time_reset', 'ews31_time_reset', ['employee_id' => $E[0], 'work_date' => $work[5], 'closed_yes' => $yes]));
 
     // Two levels: the last one.

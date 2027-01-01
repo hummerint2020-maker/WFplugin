@@ -256,6 +256,8 @@ trait EWS_Services_Trait {
             public function name(int $employeeId): string { return (string)($this->call)('people_name',$employeeId); }
             public function closedMonths(string $from,string $to): ?array { return ($this->call)('payroll_closed_months',$from,$to); }
             public function pay(int $employeeId,string $month) { return ($this->call)('cx_payroll_net',$employeeId,$month); }
+            public function paidIn(int $employeeId,string $month): ?bool { return ($this->call)('closed_month_paid_in',$employeeId,$month); }
+            public function hasPayslip(int $employeeId,string $month): ?bool { return ($this->call)('closed_month_has_payslip',$employeeId,$month); }
             public function schemaReady(): bool { return (bool)($this->call)('ews_schema_is_current'); }
             public function lock(callable $fn,string $busy,int $wait) { return ($this->call)('ews_with_lock','payroll',$fn,$busy,$wait); }
         };

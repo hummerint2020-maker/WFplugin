@@ -17649,3 +17649,11 @@ msgstr "يجري الآن إغلاق الرواتب أو تعديلها. لم ي
 
 msgid "Nothing Was Saved"
 msgstr "لم يُحفظ شيء"
+
+#. translators: %s: month
+msgid "The employee has no pay in %s, so it will not be paid by itself: settle it by hand."
+msgstr "ليس للموظف راتب في %s، لذلك لن يُصرف الفرق تلقائيًا: سوِّه يدويًا."
+
+#. translators: %s: month
+msgid "The change was saved, but the employee's pay of %s could not be worked out again, so no difference was added: settle it by hand."
+msgstr "حُفظ التعديل، لكن تعذّرت إعادة حساب راتب الموظف عن %s، فلم يُضف أي فرق: سوِّه يدويًا."

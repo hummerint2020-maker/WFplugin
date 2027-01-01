@@ -19,7 +19,7 @@ final class ClosedMonthCarryTest extends TestCase
         $this->w = new class implements AdjustmentStore, ClosedMonthPorts, AuditLog {
             /** @var list<string>|null */ public $closed = ['2026-11', '2026-12'];
             /** @var array<string,mixed> "employee month" => the pays read, in order */ public $pay = [];
-            public $rows = []; public $log = []; public $locked = 0; public $held = false; public $busy = false; public $ready = true; public $reads = 0; public $refuse = false; public $lost = false;
+            public $rows = []; public $log = []; public $locked = 0; public $held = false; public $busy = false; public $ready = true; public $reads = 0; public $refuse = false; public $lost = false; public $paid = true; public $slip = false;
             public function thisMonth(): string { return '2027-01'; }
             public function now(): string { return '2027-01-08 10:00:00'; }
             public function actorId(): int { return 7; }
@@ -29,6 +29,8 @@ final class ClosedMonthCarryTest extends TestCase
                 return $this->closed === null ? null : array_values(array_filter($this->closed, static function ($m) use ($f, $t) { return $m >= substr($f, 0, 7) && $m <= substr($t, 0, 7); }));
             }
             public function pay(int $e, string $m) { $k = "$e $m"; return count($this->pay[$k]) > 1 ? array_shift($this->pay[$k]) : $this->pay[$k][0]; }
+            public function paidIn(int $e, string $m): ?bool { return $this->paid; }
+            public function hasPayslip(int $e, string $m): ?bool { return $this->slip; }
             public function schemaReady(): bool { return $this->ready; }
             public function lock(callable $fn, string $busy, int $wait) { if ($this->busy) return $busy; $this->locked++; $this->held = true; try { return $fn(); } finally { $this->held = false; } }
             public function closedAfter(string $m): ?array { return $this->lost ? null : array_values(array_filter($this->closed, static function ($x) use ($m) { return $x > $m; })); }
@@ -73,7 +75,7 @@ final class ClosedMonthCarryTest extends TestCase
         $this->assertTrue($this->change($s, [['employee' => 5, 'from' => '2026-12-10', 'to' => '2026-12-10']], 'leave', 41));
         $this->assertSame([[5, '2027-01', 'bonus', 300.0, 'Leave #41 (closed month 2026-12)']], $this->w->rows);
         $this->assertSame(['P5 2027-01: bonus — Leave #41 (closed month 2026-12)'], $this->w->log);
-        $this->assertSame([['employee' => 5, 'from' => '2026-12', 'to' => '2027-01']], $s->carried());
+        $this->assertSame([['employee' => 5, 'from' => '2026-12', 'to' => '2027-01', 'paid' => true]], $s->carried());
     }
 
     public function testMinusTwoMonthsAndTheNextMonthsAlsoClosed(): void
@@ -165,5 +167,40 @@ final class ClosedMonthCarryTest extends TestCase
         $this->assertSame('2 attendance corrections', CarriedDifference::said(['correction' => 2]));
         $this->assertSame(['leave' => 2], CarriedDifference::counts('leave.2,x.1,overtime.y,day'));
         $this->assertSame([], CarriedDifference::match([$row(1, '2027-01', 'Leave #41 (closed month 2026-12)')], [], '2026-12')['remove'], 'a correction matches only its own');
+    }
+
+    /** They left before the month the difference goes to: the row stays, and whoever saved it is told to settle it by hand. */
+    public function testSomebodyWithNoPayInTheNextMonthIsSaidToBeSettledByHand(): void
+    {
+        $this->w->paid = false;
+        $this->w->pay['5 2026-12'] = [1000.0, 1000.0, 1100.0];
+        $s = $this->service();
+        $this->assertTrue($this->change($s, [['employee' => 5, 'from' => '2026-12-10', 'to' => '2026-12-10']], 'leave', 41));
+        $this->assertCount(1, $this->w->rows);
+        $this->assertFalse($s->carried()[0]['paid']);
+        $this->assertStringContainsString('settle it by hand', $this->w->log[0]);
+    }
+
+    /** Archived since without a last working day: the closed month has their payslip, and it cannot be worked out again. */
+    public function testAPayslipThatCannotBeWorkedOutAgainIsSaidNotDropped(): void
+    {
+        $days = [['employee' => 5, 'from' => '2026-12-10', 'to' => '2026-12-10']];
+        $this->w->pay['5 2026-12'] = [null];
+        $s = $this->service();
+        $this->assertTrue($this->change($s, $days, 'leave', 41));
+        $this->assertSame([[], [], []], [$this->w->rows, $this->w->log, $s->carried()], 'never paid that month: nothing to say');
+        $this->w->slip = true;
+        $this->assertTrue($this->change($s, $days, 'leave', 41));
+        $this->assertSame([], $this->w->rows);
+        $this->assertSame([['employee' => 5, 'from' => '2026-12', 'to' => '', 'paid' => false]], $s->carried());
+        $this->assertStringContainsString('settle it by hand', $this->w->log[0]);
+    }
+
+    /** Reading the closed months may make a missing table, which ends a transaction: once, under the lock, before it. */
+    public function testTheClosedMonthsAreReadOnceUnderTheLock(): void
+    {
+        $this->w->pay['5 2026-12'] = [1000.0, 1000.0, 1100.0];
+        $this->assertTrue($this->change($this->service(), [['employee' => 5, 'from' => '2026-12-10', 'to' => '2026-12-10']], 'leave', 41));
+        $this->assertSame(1, $this->w->reads);
     }
 }
