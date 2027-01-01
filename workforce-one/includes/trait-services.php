@@ -233,6 +233,7 @@ trait EWS_Services_Trait {
             public function balance(object $leave): ?object { $b=($this->call)('leave_request_balance',$leave); return is_object($b)?$b:null; }
             public function restoreDay(object $leaveDay,object $employee,string $now,int $leaveId): bool { return (bool)($this->call)('leave_return_restore_day',$leaveDay,$employee,$now,$leaveId); }
             public function carryTopUp(object $leave,object $balance,float $days,string $now) { return ($this->call)('leave_carry_top_up',$leave,$balance,$days,$now); }
+            public function substituteDaysBackOn(object $leave,array $days): ?bool { return ($this->call)('substitute_days_back_on',$leave,$days); }
             public function weekLockRecord(int $employeeId,array $days,string $ref): void { ($this->call)('week_lock_record_request',$employeeId,$days,'leave_holiday_refund',$ref); }
             public function notifyGivenBack(int $wpUserId,array $facts,int $leaveId): void {
                 ($this->call)('notify',$wpUserId,'leave',__('Leave days given back','workforce-one'),
@@ -343,6 +344,7 @@ trait EWS_Services_Trait {
             public function typeAllowed(string $type): bool { return in_array($type,(array)($this->call)('dow_types'),true); }
             public function inScope(int $employeeId): bool { return (bool)($this->call)('dow_in_scope',$employeeId); }
             public function withEmployeeLock(int $employeeId,callable $fn,$busy) { return ($this->call)('ews_with_lock','leave_emp_'.$employeeId,$fn,$busy); }
+            public function withAttendanceLock(int $employeeId,callable $fn,$busy) { return ($this->call)('dow_attendance_locked',$employeeId,$fn,$busy); }
             public function presence(int $employeeId,string $date): ?array { return ($this->call)('dow_presence',$employeeId,$date); }
             public function markUsed(): void { ($this->call)('dow_mark_used'); }
             public function workflowReady(): bool { return (bool)($this->call)('dow_workflow_ready'); }

@@ -535,7 +535,9 @@ php("$wpdb->query(\"UPDATE {$p}ews_time_logs SET event_at='%s 10:30:00' WHERE ev
 settle(MONA, S1)
 u = days(MONA, "worked_date='%s'" % S1)[0]
 check('the day worked falls below the minimum after it was taken: nothing is taken back, HR gets it to check', u['state'] == 'used' and u['to_check'] not in ('', None, '0') and 'Its hours changed to less than the minimum' in text(adm.req('/wp-admin/admin.php?page=ews31-leaves&tab=substitute')[1]), u)
-# the leave is cancelled by HR after the day's last day has passed
+# HR looks at it and leaves it; then the leave is cancelled after the day's last day has passed
+r = send(adm, fields(adm, '/wp-admin/admin.php?page=ews31-leaves&tab=substitute', 'value="checked"', 'name="id" value="%s"' % u['id']), reason='')
+check('HR leaves it as it is', days(MONA, "worked_date='%s'" % S1)[0]['to_check'] == '', r)
 php("$wpdb->query(\"UPDATE {$p}ews_substitute_days SET expires_on='%s' WHERE worked_date='%s'\");" % (add(DAY, -1), S1))
 f = fields(mona, '/app/?ews_view=vacation', 'value="ews_leave_cancel"', 'value="%d"' % LA)
 r = send(mona, f, reason='Plans changed')
@@ -586,6 +588,61 @@ th = [threading.Thread(target=lambda s=s, f=f, d=d: send(s, f, leave_type_id=SUB
 [t.join() for t in th]
 check('two devices ask with the last free day at the same moment: one leave, one day held', len(q("SELECT id FROM {p}ews_leave_requests WHERE status='Pending'")) == 1 and len(days(MONA, "state='held'")) == 1, (q("SELECT id,start_date,status FROM {p}ews_leave_requests"), days(MONA)))
 php("$wpdb->query(\"DELETE FROM {$p}ews_leave_requests\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_schedule\");$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_approval_steps\");$wpdb->query(\"DELETE FROM {$p}ews_approval_requests\");$wpdb->query(\"DELETE FROM {$p}ews_notifications\");")
+
+# ------------------------------------------------------------------ what the review found (3.31.237)
+# exactly the minimum, a few minutes early and with seconds
+S8 = S3
+check('(asked for exactly the minimum)', str(approved(MONA, S8, start='12:00', end='16:00')).isdigit())
+clock('11:30', S8)
+press(mona)
+check('half an hour before: closed', not q("SELECT id FROM {p}ews_time_logs"))
+clock('11:50', S8)
+press(mona)
+check('Sign In opens 15 minutes before the start, so the minimum can be worked', len(q("SELECT id FROM {p}ews_time_logs")) == 1)
+clock('16:04', S8)
+press(mona, 'sign_out')
+check('...and the time counts from the start: exactly 4 hours', req(MONA, S8)['worked_minutes'] == '240' and len(days(MONA, "state='free'")) == 1, req(MONA, S8))
+# a day worked with no record at all can be corrected, though the reports have no row for it
+clock('10:00')
+approved(MONA, S4)
+php("update_option('ews_correction_settings',['monthly_limit'=>20,'photo'=>['day'=>'optional']],false);")
+clock('10:00', add(S4, 1))
+r = send(mona, fields(mona, '/app/?ews_view=corrections', 'value="ews_correction_request"'), date=S4, type='day', target='', time_in='09:00', time_out='14:00', reason='forgot both')
+recent = [d['date'] for d in json.loads(php(CALL.replace('wp_set_current_user(1)', 'wp_set_current_user(%d)' % MUID) + "echo 'J'.wp_json_encode($f('cx_recent_days',$wpdb->get_row(\"SELECT * FROM {$p}ews_employees WHERE id=%d\")));" % MONA).splitlines()[-1][1:])]
+check('neither Sign In nor Sign Out: the day is offered in the correction sheet, and can be asked for', S4 in recent and recent == sorted(recent, reverse=True) and len(q("SELECT id FROM {p}ews_attendance_corrections WHERE work_date='%s'" % S4)) == 1, (r, recent))
+# a holiday announced over a leave taken from substitute days
+php("update_option('ews_feature_leave_holidays',1,false);")
+clock('10:00')
+check('(a leave from a substitute day)', leave(mona, H2, H2, SUB) == 'sent' and decide_leave(int(q("SELECT MAX(id) m FROM {p}ews_leave_requests")[0]['m']), 'approve') == 'approved' and len(days(MONA, "state='used'")) == 1)
+php("$wpdb->insert($p.'ews_company_calendar',['event_date'=>'%s','title'=>'New holiday','event_type'=>'general_leave','active'=>1,'created_by'=>1,'created_at'=>current_time('mysql')]);" % H2)
+lid = int(q("SELECT MAX(id) m FROM {p}ews_leave_requests")[0]['m'])
+r = service("$s->leaveHolidays()->giveBack([%d])" % lid)
+check('a public holiday announced over it later: HR gives the substitute day back', r['days'] == 1 and len(days(MONA, "state='free'")) == 1 and not days(MONA, "state='used'"), (r, days(MONA)))
+php("delete_option('ews_feature_leave_holidays');$wpdb->query(\"DELETE FROM {$p}ews_company_calendar\");$wpdb->query(\"DELETE FROM {$p}ews_leave_requests\");$wpdb->query(\"DELETE FROM {$p}ews_leave_schedule_snapshots\");$wpdb->query(\"DELETE FROM {$p}ews_leave_holiday_refunds\");$wpdb->query(\"DELETE FROM {$p}ews_schedule\");$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_attendance_corrections\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");")
+# a night shift left open the evening before
+php("update_option('ews_allow_overnight_shift',1,false);update_option('ews_working_hours',['start'=>'22:00','normal_until'=>'22:30','end'=>'06:00','overnight'=>1],false);$wpdb->insert($p.'ews_schedule',['employee_id'=>%d,'work_date'=>'%s','status'=>'Office']);" % (MONA, DAY))
+log(MONA, DAY, '22:03')
+clock('10:00')
+check('(approved for the day after a night shift)', str(approved(MONA, S1)).isdigit(), req(MONA, S1))
+clock('09:01', S1)
+press(mona)
+clock('15:20', S1)
+press(mona, 'sign_out')
+ev = [(e['work_date'], e['event_type']) for e in q("SELECT work_date,event_type FROM {p}ews_time_logs ORDER BY id")]
+check('a night shift never signed out of: the Sign Out after the asked hours still closes the day off', ev == [(DAY, 'sign_in'), (S1, 'sign_in'), (S1, 'sign_out')] and req(MONA, S1)['outcome'] == 'day', (ev, req(MONA, S1)))
+php("delete_option('ews_allow_overnight_shift');update_option('ews_working_hours',['start'=>'09:00','normal_until'=>'10:00','end'=>'17:00'],false);$wpdb->query(\"DELETE FROM {$p}ews_schedule\");$wpdb->query(\"DELETE FROM {$p}ews_time_logs\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");")
+# My approvals switched off
+clock('10:00')
+approved(MONA, S2)
+page = adm.req(FEAT)[1]
+n = re.search(r'name="_wpnonce" value="([^"]+)"', page).group(1)
+OFFAPV = {'action': 'ews31_features_save', '_wpnonce': n, 'section': 'my_approvals', 'format': 'json', 'my_approvals_present': 1}
+st, body, _ = adm.req('/wp-admin/admin-post.php', OFFAPV)
+check('switching My approvals off asks first: work on a day off goes off too', st == 409 and 'day_off_work' in body and req(MONA, S2)['status'] == 'approved', body[:400])
+st, body, _ = adm.req('/wp-admin/admin-post.php', dict(OFFAPV, confirm_dependents=1))
+check('...confirmed: both are off, and the open request is closed', st == 200 and php("echo 'V='.(int)get_option('ews_feature_my_approvals').(int)get_option('ews_feature_day_off_work');").endswith('V=00') and req(MONA, S2)['status'] == 'closed', body[:400])
+php("update_option('ews_feature_my_approvals',1,false);$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_notifications\");")
+switch()
 
 # ------------------------------------------------------------------ the manager asks
 page = app(karim, 'approvals')

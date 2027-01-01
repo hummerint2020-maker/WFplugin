@@ -81,20 +81,25 @@ trait EWS_Day_Off_Work_Trait {
         return ['start'=>$from,'end'=>$to,'normal_until'=>$to,'grace'=>0,'overnight'=>0,'sign_in_cutoff_minutes'=>DayOffRules::minutes($from,$to),'sign_in_early_minutes'=>0];
     }
 
-    /** The Sign In window of an approved day: the hours asked for, to their end. @return array<string,mixed>|null */
+    /** The Sign In window of an approved day: the hours asked for, to their end, open a little before the start (not while the night shift of the day before runs). @return array<string,mixed>|null */
     private function day_off_window($employee_id,$date){
         $r=$this->day_off_request_on($employee_id,$date);
         if(!$r)return null;
-        $from=(int)strtotime($date.' '.$r->start_time);$to=(int)strtotime($date.' '.$r->end_time);
-        return ['start'=>$from,'cutoff'=>$to,'end'=>$to,'cutoff_minutes'=>intdiv($to-$from,60),'opens'=>$from];
+        $from=(int)strtotime($date.' '.$r->start_time);$to=(int)strtotime($date.' '.$r->end_time);$opens=$from-60*DayOffRules::OPENS_EARLY;
+        $y=$this->working_hours((int)$employee_id,DayOffRules::addDays((string)$date,-1));
+        if($opens<(int)strtotime($date.' 00:00:00') || (!empty($y['overnight']) && $y['start']>$y['end'] && strtotime($date.' '.$y['end'])>=$opens))$opens=$from;
+        return ['start'=>$from,'cutoff'=>$to,'end'=>$to,'cutoff_minutes'=>intdiv($to-$from,60),'opens'=>$opens];
     }
 
-    /** Whether the approved hours of today have begun and not ended: the Sign In of the day off is open. */
+    /** Whether today is theirs: the approved hours run, or they signed in today already, whatever was left open yesterday. */
     private function day_off_open_now($employee_id,$at=null){
         if(!$this->dow_used())return false;
         $now=$at===null?(int)current_time('timestamp'):(int)$at;
         $w=$this->day_off_window($employee_id,gmdate('Y-m-d',$now));
-        return $w && $now>=$w['opens'] && $now<=$w['cutoff'];
+        if(!$w || $now<$w['opens'])return false;
+        if($now<=$w['cutoff'])return true;
+        $p=$this->dow_presence($employee_id,gmdate('Y-m-d',$now));
+        return $p && $p['in']!==null;
     }
 
     /** Whether the signed-in employee is approved to work on this day. */
@@ -115,7 +120,7 @@ trait EWS_Day_Off_Work_Trait {
     private function day_off_settle($employee_id,$date){
         if(!$this->dow_used() || !(int)$employee_id || !DayOffRules::isDate((string)$date))return;
         global $wpdb;$last=$wpdb->insert_id;
-        try{ if($this->services()->dayOffRequestStore()->approvedOn((int)$employee_id,(string)$date))$this->services()->dayOffSettle()->settle((int)$employee_id,(string)$date); }
+        try{ if($this->services()->dayOffRequestStore()->approvedOn((int)$employee_id,(string)$date) && $this->services()->dayOffSettle()->settle((int)$employee_id,(string)$date)===false)$this->audit('day_off_settle_failed','employee',(int)$employee_id,(string)$date.': the job tries again'); }
         catch(\Throwable $e){ $this->audit('day_off_settle_failed','employee',(int)$employee_id,(string)$date.': the job tries again'); }
         $wpdb->insert_id=$last;   // the Sign Out's own audit row reads it
     }
@@ -127,8 +132,9 @@ trait EWS_Day_Off_Work_Trait {
         $this->day_off_forget();
     }
 
-    /** Overtime on a day off is asked for here only, while the feature is on, so a day is never counted twice. */
-    private function day_off_takes_overtime($date){
+    /** Overtime on a day off is asked for here only, while the feature is on, so a day is never counted twice; never on a day this person has a request for. */
+    private function day_off_takes_overtime($employee_id,$date){
+        if($this->dow_used() && DayOffRules::isDate((string)$date) && $this->services()->dayOffRequestStore()->liveBetween([(int)$employee_id],(string)$date,(string)$date))return true;
         return $this->dow_requestable() && DayOffRules::isDate((string)$date) && (!$this->is_working_day($date) || (bool)$this->company_leave_dates($date,$date));
     }
 
@@ -159,6 +165,12 @@ trait EWS_Day_Off_Work_Trait {
                 'leave'=>$state,'overtime'=>!empty($overtime[$id]),'night_until'=>$night];
         }
         return $out;
+    }
+
+    /** $fn under the lock a Sign In of this person is recorded with, or $busy. @return mixed */
+    private function dow_attendance_locked($employee_id,callable $fn,$busy){
+        if(!$this->attendance_lock((int)$employee_id))return $busy;
+        try{ return $fn(); }finally{ $this->attendance_unlock((int)$employee_id); }
     }
 
     /** First Sign In and last Sign Out of a day, as the reports read them. @return array{in:?string,out:?string}|null null on a database error */
@@ -345,7 +357,7 @@ trait EWS_Day_Off_Work_Trait {
         $team=$this->dow_team();
         $ids=array_map(function($e){return (int)$e->id;},$team);
         $no=$ids?$this->services()->dayOffRequests()->dayRefusals($ids,$date):[];
-        $kinds=$this->leave_types_by_day($ids,$date,$date);$kind=$this->dow_day_kind($date);$rows=[];
+        $kinds=$this->leave_type_enabled()?$this->leave_types_by_day($ids,$date,$date):[];$kind=$this->dow_day_kind($date);$rows=[];
         foreach($team as $e){
             $id=(int)$e->id;$code=(string)($no[$id]??'employment');
             $rows[]=['id'=>$id,'name'=>(string)$e->name,'ok'=>$code==='','line'=>$code===''?$kind:$this->dow_refused_text($code,(string)($kinds[$id][$date]??''))];
@@ -391,10 +403,8 @@ trait EWS_Day_Off_Work_Trait {
         if(!$own && !$this->dow_in_scope((int)$r->employee_id) && (int)$r->requested_by!==(int)get_current_user_id())$this->dow_go($view,['dow_error'=>'access']);
         if((string)$r->status!==DayOffRules::APPROVED)$res=$this->services()->dayOffRequests()->withdraw($id,$my,(int)get_current_user_id());
         else{
-            $locked=$this->attendance_lock((int)$r->employee_id);
-            if(!$locked)$this->dow_go($view,['dow_error'=>'busy']);   // a Sign In of theirs is being recorded: the two never pass each other
-            try{ $res=$this->services()->dayOffRequests()->cancel($id,$own?'employee':'manager',$this->approval_posted_note()); }
-            finally{ $this->attendance_unlock((int)$r->employee_id); }
+            // Not while a Sign In of theirs is being recorded: the two never pass each other.
+            $res=$this->dow_attendance_locked((int)$r->employee_id,function()use($id,$own){return $this->services()->dayOffRequests()->cancel($id,$own?'employee':'manager',$this->approval_posted_note());},'busy');
         }
         $this->day_off_forget();
         $this->dow_go($view,$res===''?['dow_done'=>'cancelled']:['dow_error'=>$res]);

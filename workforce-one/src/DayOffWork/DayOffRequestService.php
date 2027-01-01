@@ -371,7 +371,7 @@ final class DayOffRequestService
         $today = $this->site->today();
         foreach ($this->store->undecidedBefore($today, 500) as $r) if ($this->closeBySystem($r, 'day_over')) $n++;
         $by = [];
-        foreach ($this->store->inState(DayOffRules::LIVE, 2000) as $r) if ((string) $r->work_date >= $today && $r->outcome === null) $by[(string) $r->work_date][] = $r;
+        foreach ($this->store->openFrom($today, 5000) as $r) $by[(string) $r->work_date][] = $r;
         foreach ($by as $date => $rows) {
             $facts = $this->site->dayFacts(array_map(static function ($r) { return (int) $r->employee_id; }, $rows), $date);
             foreach ($rows as $r) {
@@ -385,8 +385,7 @@ final class DayOffRequestService
                     elseif ($no === 'leave') $why = 'leave';
                     elseif ($no === 'working_day' || $no === 'rest_type') $why = 'not_day_off';
                 }
-                if ($why === '' || $this->started($r)) continue;
-                if ($this->closeBySystem($r, $why)) $n++;
+                if ($why !== '' && $this->closeUnlessStarted($r, $why)) $n++;
             }
         }
         return $n;
@@ -396,7 +395,7 @@ final class DayOffRequestService
     public function closeForLeave(int $employeeId, string $from, string $to): int
     {
         $n = 0;
-        foreach ($this->store->liveBetween([$employeeId], max($from, $this->site->today()), $to) as $r) if (!$this->started($r) && $this->closeBySystem($r, 'leave')) $n++;
+        foreach ($this->store->liveBetween([$employeeId], max($from, $this->site->today()), $to) as $r) if ($this->closeUnlessStarted($r, 'leave')) $n++;
         return $n;
     }
 
@@ -405,8 +404,16 @@ final class DayOffRequestService
     {
         $n = 0;
         foreach ($this->store->inState(DayOffRules::WAITING, 5000) as $r) if ($this->closeBySystem($r, 'off')) $n++;
-        foreach ($this->store->approvedFrom($this->site->today(), 5000) as $r) if ($r->outcome === null && !$this->started($r) && $this->closeBySystem($r, 'off')) $n++;
+        foreach ($this->store->approvedFrom($this->site->today(), 5000) as $r) if ($r->outcome === null && $this->closeUnlessStarted($r, 'off')) $n++;
         return $n;
+    }
+
+    /** Today's approved day is closed under the lock a Sign In is recorded with, so the two never pass each other; when it is held, the job comes back. */
+    private function closeUnlessStarted(object $r, string $why): bool
+    {
+        $close = function () use ($r, $why): bool { return !$this->started($r) && $this->closeBySystem($r, $why); };
+        if ((string) $r->status !== DayOffRules::APPROVED || (string) $r->work_date !== $this->site->today()) return $close();
+        return (bool) $this->site->withAttendanceLock((int) $r->employee_id, $close, false);
     }
 
     /** An approved day with a Sign In already: left as it is. */

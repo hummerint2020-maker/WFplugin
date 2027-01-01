@@ -10,12 +10,12 @@ if (!defined('ABSPATH')) exit;
 interface LeaveHolidayStore
 {
     /**
-     * Approved leaves charged to a type that deducts, to the balance of $fromYear or later (an old leave without a balance: asked
+     * Approved leaves charged to a type that deducts (or that is paid from days of its own: substitute days, 3.31.237), to the balance of $fromYear or later (an old leave without a balance: asked
      * in $fromYear or later), with a leave day on one of $days. @param string[] $days Y-m-d @return int[] leave ids
      */
     public function leavesOnDays(array $days, int $fromYear): array;
 
-    /** @param int[] $ids @return object[] id, employee_id, start_date, end_date, requested_days, status, cancellation_status, type_name, deduct_balance */
+    /** @param int[] $ids @return object[] id, employee_id, start_date, end_date, requested_days, status, cancellation_status, type_name, deduct_balance, system_key */
     public function leaves(array $ids): array;
 
     /** @param int[] $ids @return array<int,string[]> leave id => its leave days (Y-m-d, ascending) */

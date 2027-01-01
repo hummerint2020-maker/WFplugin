@@ -4608,6 +4608,7 @@ return [
 'Work locations'=>['m'=>'shell','r'=>['includes/trait-admin-nav.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Work on %s was not approved'=>['m'=>'day_off_work','r'=>['includes/trait-day-off-work.php'],'n'=>1,'c'=>'translators: %s: day','p'=>0,'j'=>0,'k'=>'notification'],
 'Work on a day off'=>['m'=>'day_off_work','r'=>['includes/trait-day-off-leave.php','includes/trait-day-off-views.php','includes/trait-my-approvals.php'],'n'=>10,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
+'Work on a day off goes off too. Substitute days already earned stay.'=>['m'=>'platform','r'=>['includes/trait-features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Work on a day off is not available, or you cannot do that.'=>['m'=>'day_off_work','r'=>['includes/trait-day-off-work.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
 'Work on a day off was switched off.'=>['m'=>'day_off_work','r'=>['includes/trait-day-off-work.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Work on a day off: My approvals is off'=>['m'=>'platform','r'=>['includes/trait-features.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],

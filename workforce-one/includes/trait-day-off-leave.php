@@ -56,6 +56,9 @@ trait EWS_Day_Off_Leave_Trait {
     /** The leave is over, or ends earlier: the days from $from on ('' = all) go back with the last day they had. In its transaction. */
     private function substitute_days_back($leave,$from=''){ return !$this->is_substitute_leave($leave) || $this->services()->substituteDays()->giveBack((int)$leave->id,(string)$from); }
 
+    /** The substitute days of these dates of a leave go back: they are company holidays now. In its transaction. @param string[] $days @return bool|null null: not such a leave */
+    private function substitute_days_back_on($leave,array $days){ return $this->is_substitute_leave($leave)?$this->services()->substituteDays()->giveBackOn((int)$leave->id,$days):null; }
+
     /** The type in the leave form: the days free, and until when. Null when the person has none. @return array<string,mixed>|null */
     private function substitute_form_type($employee_id){
         if(!$employee_id || !$this->dow_used())return null;

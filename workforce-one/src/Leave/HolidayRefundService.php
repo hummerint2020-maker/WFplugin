@@ -58,7 +58,7 @@ final class HolidayRefundService
                 'days' => array_map(static function ($x) use ($hol) { return ['day' => $x, 'holiday' => isset($hol[$x]) ? (string) $hol[$x] : null]; }, $d),
                 'charged' => (float) $l->requested_days, 'back' => count($back), 'should' => max(0, (float) $l->requested_days - count($back)),
                 'partly' => (string) $l->cancellation_status === 'Approved',
-                'restorable' => HolidayRefund::restorable((string) $l->status, (bool) (int) $l->deduct_balance, $l->cancellation_status !== null ? (string) $l->cancellation_status : null)];
+                'restorable' => HolidayRefund::restorable((string) $l->status, self::charged($l), $l->cancellation_status !== null ? (string) $l->cancellation_status : null)];
         }
         usort($list, static function ($a, $b) { return [$a['employee'], $a['start']] <=> [$b['employee'], $b['start']]; });
         return $list;
@@ -101,6 +101,12 @@ final class HolidayRefundService
         return $out;
     }
 
+    /** The leave cost the person days: of a yearly balance, or substitute days. */
+    private static function charged(object $leave): bool
+    {
+        return (int) $leave->deduct_balance === 1 || (string) ($leave->system_key ?? '') !== '';
+    }
+
     /**
      * One leave's company holidays given back, under the employee's lock and in this service's transaction, the leave row locked.
      * @param array<string,mixed> $done filled with what was given back
@@ -109,7 +115,7 @@ final class HolidayRefundService
     private function restoreLocked(int $id, object $emp, string $now, array &$done)
     {
         $r = $this->store->lockLeave($id);
-        if (!$r || !HolidayRefund::restorable((string) $r->status, (bool) (int) $r->deduct_balance, $r->cancellation_status !== null ? (string) $r->cancellation_status : null)) return 'done';
+        if (!$r || !HolidayRefund::restorable((string) $r->status, self::charged($r), $r->cancellation_status !== null ? (string) $r->cancellation_status : null)) return 'done';
         $bal = $this->site->balance($r);
         if (!$bal || (int) $bal->leave_year < $this->site->leaveYear()) return 'done';   // owner: not a past leave year
         $rows = $this->store->lockLeaveDays($id);
@@ -129,9 +135,14 @@ final class HolidayRefundService
         $after = max(0.0, $before - $n);
         $q = $this->store->setRequestedDays($id, $before, $after);
         if ($q !== 1) return $q === false ? 'save' : 'done';
-        if (!$this->store->lowerUsed((int) $bal->id, $n, $now)) return 'save';
-        $top = $this->site->carryTopUp($r, $bal, $n, $now);
-        if ($top === false) return 'save';
+        $own = $this->site->substituteDaysBackOn($r, $days);   // substitute days have no yearly balance: the days themselves go back (3.31.237)
+        if ($own === false) return 'save';
+        $top = 0.0;
+        if ($own === null) {
+            if (!$this->store->lowerUsed((int) $bal->id, $n, $now)) return 'save';
+            $top = $this->site->carryTopUp($r, $bal, $n, $now);
+            if ($top === false) return 'save';
+        }
         $this->site->weekLockRecord((int) $emp->id, $days, 'leave #' . $id);
         $num = static function ($x) { return rtrim(rtrim(number_format((float) $x, 2, '.', ''), '0'), '.'); };
         $done = ['days' => $days, 'type' => (string) $r->type_name, 'start' => (string) $r->start_date, 'end' => (string) $r->end_date,

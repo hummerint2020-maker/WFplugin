@@ -18605,3 +18605,6 @@ msgstr "الحضور مفتوح ليك النهارده."
 
 msgid "Your time counts from %1$s to %2$s. There is no lateness on a day off."
 msgstr "وقتك بيتحسب من %1$s لحد %2$s. مفيش تأخير في يوم الإجازة."
+
+msgid "Work on a day off goes off too. Substitute days already earned stay."
+msgstr "شغل يوم الإجازة هيتقفل كمان. الأيام البديلة اللي اتكسبت بالفعل بتفضل."

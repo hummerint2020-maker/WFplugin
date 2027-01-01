@@ -48,6 +48,7 @@ final class MemoryDayOffRequestStore implements DayOffRequestStore
     public function askedBy(int $u, int $limit): array { return $this->where(static function ($r) use ($u) { return (int) $r->requested_by === $u && $r->source === 'manager'; }); }
     public function pending(int $limit): array { return $this->inState(['pending'], $limit); }
     public function inState(array $states, int $limit): array { return $this->where(static function ($r) use ($states) { return in_array($r->status, $states, true); }); }
+    public function openFrom(string $d, int $limit): array { return $this->where(static function ($r) use ($d) { return in_array($r->status, DayOffRules::LIVE, true) && $r->work_date >= $d && $r->outcome === null; }); }
     public function undecidedBefore(string $d, int $limit): array { return $this->where(static function ($r) use ($d) { return in_array($r->status, DayOffRules::WAITING, true) && $r->work_date < $d; }); }
     public function unsettledBefore(string $d, int $limit): array { return $this->where(static function ($r) use ($d) { return $r->status === 'approved' && $r->work_date < $d && $r->settled_at === null; }); }
     public function approvedFrom(string $d, int $limit): array { return $this->where(static function ($r) use ($d) { return $r->status === 'approved' && $r->work_date >= $d; }); }
@@ -104,6 +105,7 @@ final class MemorySubstituteDayStore implements SubstituteDayStore
         return $out;
     }
 
+    public function expire(int $id, string $today, string $now) { return ($this->rows[$id]->expires_on ?? '9') < $today ? $this->change($id, ['free'], ['state' => 'expired', 'updated_at' => $now]) : 0; }
     public function overdue(string $today, int $limit): array { return $this->where(static function ($r) use ($today) { return $r->state === 'free' && $r->expires_on < $today; }); }
     public function toRemind(string $a, string $b, int $limit): array { return $this->where(static function ($r) use ($a, $b) { return $r->state === 'free' && $r->reminded_at === null && $r->expires_on >= $a && $r->expires_on <= $b; }); }
     public function totals(string $today, string $soon, ?array $ids): array { return ['free' => 0, 'ending' => 0, 'check' => 0]; }

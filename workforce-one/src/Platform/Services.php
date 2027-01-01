@@ -244,7 +244,7 @@ final class Services
     /** Reads that decide money (3.31.228): whether one of them failed. A new one each time: one inside another each look at their own statements. */
     public function completeRead(): CompleteRead
     {
-        return new CompleteRead($this->db, array_merge(SchemaCheck::MONEY, SchemaCheck::MONEY_MADE), $this->onTableGone);
+        return new CompleteRead($this->db, array_merge(SchemaCheck::MONEY, SchemaCheck::MONEY_MADE, SchemaCheck::MONEY_DAY_OFF), $this->onTableGone);
     }
 
     /** As completeRead(), for the daily workers' money (3.31.236). */

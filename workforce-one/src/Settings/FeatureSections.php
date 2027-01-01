@@ -133,7 +133,7 @@ final class FeatureSections
             'options' => ['ews_feature_my_approvals', 'ews_feature_my_requests_leave', 'ews_feature_leave_page', 'ews_feature_leave_return',
                 'ews_feature_leave_holidays', 'ews_feature_my_requests_cx_balance'],
             'audited' => ['ews_feature_my_requests_leave', 'ews_feature_leave_page', 'ews_feature_leave_return', 'ews_feature_leave_holidays', 'ews_feature_my_requests_cx_balance'],
-            'dependents' => [['schedule_change', 'my_approvals_enabled']]],
+            'dependents' => [['schedule_change', 'my_approvals_enabled'], ['day_off_work', 'my_approvals_enabled']]],
         'requests_waiting_first' => ['card' => 'ews-requests-waiting-first', 'tab' => 'requests', 'label' => 'My requests, waiting first',
             'fields' => ['requests_waiting_first_present', 'requests_waiting_first_enabled'], 'required' => ['requests_waiting_first_present'],
             'options' => ['ews_feature_requests_waiting_first'], 'audited' => ['ews_feature_requests_waiting_first']],

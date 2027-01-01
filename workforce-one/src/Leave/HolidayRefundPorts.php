@@ -33,6 +33,9 @@ interface HolidayRefundPorts
     /** Next year's carried days follow days given back to this year (Leave return). @return float|false the days added */
     public function carryTopUp(object $leave, object $balance, float $days, string $now);
 
+    /** A leave taken from substitute days (3.31.237): the ones of these dates go back to the person. @param string[] $days @return bool|null null: not such a leave; false: not saved */
+    public function substituteDaysBackOn(object $leave, array $days): ?bool;
+
     /** A final (locked) week changed by this: recorded in the Audit Log. @param string[] $days */
     public function weekLockRecord(int $employeeId, array $days, string $ref): void;
 

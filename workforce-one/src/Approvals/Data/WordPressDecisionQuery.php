@@ -104,7 +104,7 @@ final class WordPressDecisionQuery implements DecisionQuery
         $add('ews_schedule_swaps', 6, $word, 'r.decided_at', "r.decided_by={$u} AND r.status IN ('Approved','Rejected') AND " . $free('schedule_swap'));
         $add('ews_schedule_change_requests', 7, "IF(r.status='rejected',2,1)", 'r.decided_at', "r.decided_by={$u} AND r.requested_by<>{$u} AND r.source<>'hr' AND r.status IN ('approved','rejected') AND " . $free('schedule_change'), '1');
         // The manager's own asking is no decision of theirs (3.31.237): a request they asked for is left out.
-        $add('ews_day_off_requests', 8, "IF(r.status='rejected',2,1)", 'r.decided_at', "r.decided_by={$u} AND r.requested_by<>{$u} AND r.status IN ('approved','rejected') AND " . $free('day_off_work'), '1');
+        $add('ews_day_off_requests', 8, "IF(r.status='rejected',2,1)", 'r.decided_at', "r.decided_by={$u} AND r.requested_by<>{$u} AND r.status IN ('approved','rejected') AND " . $free('day_off_request'), '1');
         if (!$parts) return [];
         $out = [];
         foreach ((array) $this->db->get_results(implode(' UNION ALL ', $parts)) as $r) {

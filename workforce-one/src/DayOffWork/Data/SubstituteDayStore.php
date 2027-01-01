@@ -29,6 +29,9 @@ interface SubstituteDayStore
     /** Changes the day only while it is in one of these states. @param string[] $from @param array<string,mixed> $set @return int|false rows changed */
     public function change(int $id, array $from, array $set);
 
+    /** A free day whose last day is before $today becomes expired; not one HR gave more time meanwhile. @return int|false rows changed */
+    public function expire(int $id, string $today, string $now);
+
     /** @return object[] a person's days, newest worked first */
     public function ofEmployee(int $employeeId, int $limit): array;
 

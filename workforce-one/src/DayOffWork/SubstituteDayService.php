@@ -73,18 +73,31 @@ final class SubstituteDayService
     /**
      * The days of a leave that is not one any more (all of them), or ends earlier (those from $from on), go back with the last day they had; one
      * whose last day has passed meanwhile is expired, and HR sees it in "to check" and can give it more time.
+     * One whose hours fell under the minimum while the leave had it, and HR did not say to leave it, was not earned: it does not come back.
      * @param string $from '' = all of them
      */
     public function giveBack(int $leaveId, string $from = ''): bool
+    {
+        return $this->back($leaveId, static function (string $day) use ($from): bool { return $from === '' || $day >= $from; });
+    }
+
+    /** The days of these dates alone go back: they became company holidays. @param string[] $dates */
+    public function giveBackOn(int $leaveId, array $dates): bool
+    {
+        return $this->back($leaveId, static function (string $day) use ($dates): bool { return in_array($day, $dates, true); });
+    }
+
+    private function back(int $leaveId, callable $which): bool
     {
         $rows = $this->store->lockOfLeave($leaveId);
         if ($rows === null) return false;
         $today = $this->site->today();
         foreach ($rows as $d) {
-            if ($from !== '' && (string) $d->leave_date < $from) continue;
-            $late = (string) $d->expires_on < $today;
-            $set = ['state' => $late ? SubstituteDayStore::EXPIRED : SubstituteDayStore::FREE, 'leave_request_id' => null, 'leave_date' => null, 'updated_at' => $this->clock->now()];
-            if ($late && (string) $d->to_check === '') $set['to_check'] = 'late';
+            if (!$which((string) $d->leave_date)) continue;
+            $set = ['leave_request_id' => null, 'leave_date' => null, 'updated_at' => $this->clock->now()];
+            if ((string) $d->to_check === 'hours') $set += ['state' => SubstituteDayStore::REMOVED, 'to_check' => '', 'changed_by' => 0, 'change_reason' => 'hours'];
+            elseif ((string) $d->expires_on < $today) $set += ['state' => SubstituteDayStore::EXPIRED, 'to_check' => 'late'];
+            else $set += ['state' => SubstituteDayStore::FREE];
             if ($this->store->change((int) $d->id, [(string) $d->state], $set) !== 1) return false;
         }
         return true;
@@ -134,7 +147,7 @@ final class SubstituteDayService
     {
         $n = 0;
         foreach ($this->store->overdue($this->site->today(), 1000) as $d) {
-            if ($this->store->change((int) $d->id, [SubstituteDayStore::FREE], ['state' => SubstituteDayStore::EXPIRED, 'updated_at' => $this->clock->now()]) !== 1) continue;
+            if ($this->store->expire((int) $d->id, $this->site->today(), $this->clock->now()) !== 1) continue;
             $n++;
             $this->audit->record('substitute_day_expired', 'employee', (int) $d->employee_id, $this->site->personName((int) $d->employee_id) . ' · worked ' . (string) $d->worked_date . ' · its last day was ' . (string) $d->expires_on);
             $this->site->notify('expired', $d);

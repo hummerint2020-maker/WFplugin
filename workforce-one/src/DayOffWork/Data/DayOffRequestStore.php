@@ -44,6 +44,9 @@ interface DayOffRequestStore
     /** @return object[] those in these states, oldest day first. @param string[] $states */
     public function inState(array $states, int $limit): array;
 
+    /** @return object[] asked, waiting or approved for this day or later, and not worked yet; the nearest day first */
+    public function openFrom(string $date, int $limit): array;
+
     /** @return object[] not decided although the day is before this one */
     public function undecidedBefore(string $date, int $limit): array;
 

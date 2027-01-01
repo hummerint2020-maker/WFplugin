@@ -41,6 +41,7 @@ final class DayOffServicesTest extends TestCase
     public $used = 0;
     public $locks = 0;
     public $commitFails = false;
+    public $signingIn = false;          // somebody holds the lock a Sign In is recorded with
 
     protected function setUp(): void
     {
@@ -77,6 +78,7 @@ final class DayOffServicesTest extends TestCase
             public function typeAllowed(string $type): bool { return $type === 'Office'; }
             public function inScope(int $e): bool { return $e !== 9; }
             public function withEmployeeLock(int $e, callable $fn, $busy) { $this->t->locks++; return $fn(); }
+            public function withAttendanceLock(int $e, callable $fn, $busy) { if ($this->t->signingIn) return $busy; $this->t->locks++; return $fn(); }
             public function presence(int $e, string $d): ?array { return array_key_exists("$e|$d", $this->t->came) ? $this->t->came["$e|$d"] : ['in' => null, 'out' => null]; }
             public function markUsed(): void { $this->t->used++; }
             public function workflowReady(): bool { return true; }
@@ -319,6 +321,18 @@ final class DayOffServicesTest extends TestCase
         $this->assertSame('approved', $this->req->rows[$id]->status);
     }
 
+    public function test_todays_day_is_closed_only_under_the_sign_in_lock(): void
+    {
+        $id = $this->approved();
+        $this->now = '2027-01-08 09:00:00';
+        $this->facts[7] = ['working_day' => true];
+        $this->signingIn = true;
+        $this->assertSame(0, $this->requests()->closeStale());
+        $this->assertSame('approved', $this->req->rows[$id]->status);
+        $this->signingIn = false;
+        $this->assertSame(1, $this->requests()->closeStale());
+    }
+
     public function test_leave_and_switching_off_close_the_live_ones(): void
     {
         $a = $this->approved();
@@ -473,6 +487,55 @@ final class DayOffServicesTest extends TestCase
         $this->assertSame('date', $this->subs()->extend(1, '2027-01-05', 'x'));
         $this->assertSame('', $this->subs()->extend(1, '2027-02-01', 'Cancelled by us'));
         $this->assertSame(['free', '2027-02-01', ''], [$this->days->rows[1]->state, $this->days->rows[1]->expires_on, $this->days->rows[1]->to_check]);
+    }
+
+    /** Its hours fell under the minimum while a leave had it: refusing the leave gives nobody a day they did not earn, unless HR said to leave it. */
+    public function test_one_not_earned_any_more_does_not_come_back(): void
+    {
+        $this->have(['2027-02-10', '2027-02-11']);
+        $s = $this->subs();
+        $s->holdForLeave(1, 7, ['2027-01-11', '2027-01-12']);
+        $this->days->rows[1]->to_check = 'hours';
+        $this->days->rows[2]->to_check = 'hours';
+        $this->assertSame('', $s->checked(2));
+        $this->assertTrue($s->giveBack(1));
+        $this->assertSame(['removed', 'free'], $this->states());
+        $this->assertSame('', $this->days->rows[1]->to_check);
+    }
+
+    public function test_only_the_days_that_became_holidays_go_back(): void
+    {
+        $this->have(['2027-02-10', '2027-02-11', '2027-02-12']);
+        $s = $this->subs();
+        $s->holdForLeave(1, 7, ['2027-01-11', '2027-01-12', '2027-01-13']);
+        $s->useForLeave(1);
+        $this->assertTrue($s->giveBackOn(1, ['2027-01-12']));
+        $this->assertSame(['used', 'free', 'used'], $this->states());
+    }
+
+    /** A correction that could not be saved is not lost: the job takes it up again, though the day was settled before. */
+    public function test_a_second_settling_that_fails_is_tried_again(): void
+    {
+        $id = $this->approved();
+        $this->came['7|2027-01-08'] = ['in' => '2027-01-08 09:00:00', 'out' => null];
+        $this->now = '2027-01-09 01:00:00';
+        $this->settle()->settleDue();
+        $this->assertSame('open', $this->req->rows[$id]->outcome);
+        $this->came['7|2027-01-08']['out'] = '2027-01-08 15:00:00';
+        $this->days->fail = true;
+        $this->assertFalse($this->settle()->settle(7, '2027-01-08'));
+        $this->assertNull($this->req->rows[$id]->settled_at);
+        $this->days->fail = false;
+        $this->assertSame(1, $this->settle()->settleDue());
+        $this->assertSame(['day', 'free'], [$this->req->rows[$id]->outcome, $this->days->rows[1]->state]);
+    }
+
+    /** Asked for exactly the minimum: Sign In opens a little before, and the seconds take nothing away. */
+    public function test_exactly_the_minimum_can_be_worked(): void
+    {
+        $id = $this->approved('2027-01-08', ['start' => '12:00', 'end' => '16:00']);
+        $this->worked('2027-01-08', '12:00:41', '16:00:03');
+        $this->assertSame(['day', 240], [$this->req->rows[$id]->outcome, $this->req->rows[$id]->worked_minutes]);
     }
 
     public function test_reminded_once_then_expired(): void

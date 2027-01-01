@@ -40,6 +40,9 @@ interface DayOffPorts
     /** $fn under the employee's lock of leave requests; $busy when it could not be taken. @param mixed $busy @return mixed */
     public function withEmployeeLock(int $employeeId, callable $fn, $busy);
 
+    /** Runs $fn under the lock a Sign In of this person is recorded with. @param mixed $busy @return mixed what $fn returned, or $busy */
+    public function withAttendanceLock(int $employeeId, callable $fn, $busy);
+
     /** First Sign In and last Sign Out of the day, as Payroll reads them. @return array{in:?string,out:?string}|null null on a database error */
     public function presence(int $employeeId, string $date): ?array;
 

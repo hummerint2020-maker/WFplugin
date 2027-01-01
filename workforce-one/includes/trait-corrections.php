@@ -797,11 +797,18 @@ trait EWS_Corrections_Trait {
         $from=gmdate('Y-m-d',strtotime($today.' -'.(int)$s['deadline_days'].' days'));
         $reqs=[];
         foreach($this->services()->correctionStore()->recentFor((int)$emp->id,$from,$today) as $r)$reqs[$r->work_date]=$r;
-        $overtime=$this->overtime_approved_dates((int)$emp->id,$from,$today)+($this->day_off_requests_between([(int)$emp->id],$from,$today)[(int)$emp->id]??[]);   // and approved work on a day off (3.31.237)
+        $day_off=$this->day_off_requests_between([(int)$emp->id],$from,$today)[(int)$emp->id]??[];   // approved work on a day off (3.31.237)
+        $overtime=$this->overtime_approved_dates((int)$emp->id,$from,$today)+$day_off;
         $leave=$this->schedule_leave_dates((int)$emp->id,$from,$today);
         $started=$this->cx_started($emp);
         $out=[];
-        foreach(array_reverse($this->cx_report_days($emp,$from,$today)) as $d){
+        $days=$this->cx_report_days($emp,$from,$today);
+        // An approved day off with nothing recorded has no row in the reports when it earns a substitute day, and is the day to correct (3.31.237).
+        if($more=array_diff_key($day_off,array_column($days,null,'date'))){
+            foreach(array_keys($more) as $d)$days[]=['date'=>(string)$d,'sign_in'=>'','sign_out'=>'','result'=>\WorkforceOne\Reports\DayMetrics::OFF_DAY,'planned'=>'Not Set'];
+            usort($days,function($a,$b){return strcmp((string)$a['date'],(string)$b['date']);});
+        }
+        foreach(array_reverse($days) as $d){
             $date=(string)$d['date'];
             $req=$reqs[$date]??null;
             $problem='';

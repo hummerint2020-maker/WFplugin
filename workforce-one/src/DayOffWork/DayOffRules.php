@@ -35,6 +35,9 @@ final class DayOffRules
     /** The longest time ahead that can be asked for. */
     public const MAX_AHEAD_DAYS = 365;
 
+    /** Sign In opens this many minutes before the asked start, so who asks for exactly the minimum can work all of it. The time counts from the start. */
+    public const OPENS_EARLY = 15;
+
     /**
      * Why this day cannot be asked for, '' when it can.
      * Facts: date, today, now (H:i), start, end (H:i), reason; attendance (bool), from, until (the employee's first and last day, '' unknown),
@@ -54,7 +57,7 @@ final class DayOffRules
         if (!self::isTime($start) || !self::isTime($end) || $end <= $start) return 'time';
         if ($date === (string) $f['today'] && $end <= (string) ($f['now'] ?? '')) return 'over';
         if ((string) ($f['night_until'] ?? '') !== '' && $start <= (string) $f['night_until']) return 'night';
-        if (($f['reward'] ?? '') === self::DAY && self::minutes($start, $end) < (int) ($f['min_minutes'] ?? 0)) return 'hours';
+        if (($f['reward'] ?? '') === self::DAY && self::minutes($date === (string) $f['today'] ? max($start, (string) ($f['now'] ?? '')) : $start, $end) < (int) ($f['min_minutes'] ?? 0)) return 'hours';
         if (empty($f['type'])) return 'type';
         if (trim((string) ($f['reason'] ?? '')) === '') return 'reason';
         return '';
@@ -88,11 +91,12 @@ final class DayOffRules
 
     /**
      * The minutes of presence inside the asked hours, breaks not taken off: the number DayMetrics::offDayOvertime() gives Payroll for one window
-     * (a unit test holds the two together). @param string|null $in first Sign In @param string|null $out last Sign Out
+     * (a unit test holds the two together). $byTheMinute: the seconds of both are left out, so nobody misses the minimum by them. @param string|null $in first Sign In @param string|null $out last Sign Out
      */
-    public static function minutesInside(string $date, ?string $in, ?string $out, string $start, string $end): int
+    public static function minutesInside(string $date, ?string $in, ?string $out, string $start, string $end, bool $byTheMinute = false): int
     {
         if (!$in || !$out) return 0;
+        if ($byTheMinute) { $in = substr($in, 0, 16); $out = substr($out, 0, 16); }
         $from = max((int) strtotime($date . ' ' . $start), (int) strtotime($in));
         $to = min((int) strtotime($date . ' ' . $end), (int) strtotime($out));
         return max(0, intdiv($to - $from, 60));

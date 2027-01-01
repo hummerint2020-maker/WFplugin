@@ -14,6 +14,8 @@ trait EWS_Features_Trait {
     private $ews_fs=null;
     /** @var int change requests to HR closed by this save (3.31.185: the page's answer says so) */
     private $ews_fs_closed=0;
+    /** @var bool Work on a day off went off with My approvals (3.31.237) */
+    private $ews_fs_dow=false;
 
     private function features_redirect($args){
         // A section save (3.31.184): an error names its section, as JSON for the page's own save or back to its card.
@@ -273,7 +275,7 @@ trait EWS_Features_Trait {
             if($om_error!=='')$this->features_redirect(['features_error'=>'om_'.$om_error]+($om_dept?['om_dept'=>$om_dept]:[]));
         }
         $wl=null;$sc=null;
-        $sc_was=$this->sc_enabled();
+        $sc_was=$this->sc_enabled();$apv_was=$this->my_approvals_enabled();
         // Only someone who may edit a final week may move the cutoff or switch the lock off, or a week could be reopened unaudited.
         $wl_ok=isset($post['week_lock_present'])&&$in('week_lock')&&$this->week_lock_can_override();
         if($wl_ok){
@@ -575,6 +577,11 @@ trait EWS_Features_Trait {
         }
         // Switched off here (its own switch, the week lock or My approvals): the waiting requests close and their managers are told.
         if($sc_was&&!$this->sc_enabled())$this->ews_fs_closed=(int)$this->sc_close_all('off');
+        if($this->dow_enabled()&&!$this->my_approvals_enabled()&&$apv_was){   // My approvals switched off here: nowhere left to ask or decide (3.31.237)
+            $this->dow_features_save([false,$this->dow_settings()]);
+            $this->audit('feature_setting_update','settings',0,'section=my_approvals; setting=ews_feature_day_off_work; Work on a day off: On → Off (My approvals was switched off)');
+            $this->ews_fs_dow=true;
+        }
         if($in('confirm'))update_option('ews_confirmation_actions',FeatureSettings::confirmActions($post['confirm_actions']??[]),false);
         if($rm!==null)$this->ramadan_features_save($rm);
         if($key!=='')return;   // a section save: its own audit rows and answer (features_save_section)
@@ -625,6 +632,7 @@ trait EWS_Features_Trait {
             $this->offline_mode_requirements_changed($key==='corrections'?'Attendance Corrections':'the Offline Screen');
             $also_off[]='offline_mode';
         }
+        if($this->ews_fs_dow)$also_off[]='day_off_work';
         $after=$read();
         $secrets=array_values(array_filter($own,function($o){return (\WorkforceOne\Settings\Options::all()[$o]['kind']??'')==='secret';}));
         $changed=FeatureSections::changes($before,$after,function($name,$v){return \WorkforceOne\Settings\Options::has($name)?\WorkforceOne\Settings\Options::display($name,$v):(is_scalar($v)?(string)$v:'');},$secrets);
@@ -685,6 +693,8 @@ trait EWS_Features_Trait {
             // Owner (Q5): asked when change requests are waiting to be closed.
             if($other==='schedule_change'&&$this->sc_enabled()&&($open=(int)$this->sc_admin_view()['open'])>0)
                 $found[]=['section'=>'schedule_change','label'=>FeatureSections::get('schedule_change')['label'],'pending'=>['open'=>$open]];
+            // Work on a day off is asked for and decided there (3.31.237): it goes off too.
+            if($other==='day_off_work'&&$this->dow_enabled())$found[]=['section'=>'day_off_work','label'=>FeatureSections::get('day_off_work')['label'],'pending'=>$this->dow_open_counts()];
         }
         return $found;
     }
@@ -704,6 +714,7 @@ trait EWS_Features_Trait {
                     .' '.sprintf(_n('%d phone set up stops working offline.','%d phones set up stop working offline.',(int)$p['phones'],'workforce-one'),(int)$p['phones']);
             }elseif($f['section']==='day_off_work'){
                 $n=(int)$p['asked']+(int)$p['pending'];$a=(int)$p['approved'];
+                if(!$n && !$a){$out[]=['section'=>$f['section'],'label'=>$f['label'],'text'=>__('Work on a day off goes off too. Substitute days already earned stay.','workforce-one')];continue;}
                 /* translators: %d: requests */
                 $text=($n?sprintf(_n('%d request waiting for an answer is closed.','%d requests waiting for an answer are closed.',$n,'workforce-one'),$n).' ':'')
                     /* translators: %d: approved days */

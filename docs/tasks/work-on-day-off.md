@@ -1,7 +1,7 @@
-# Work on a day off: design (Step 1, no code yet)
+# Work on a day off: design, and what was built (3.31.237: §13)
 
 Base: origin/main 2a3b391e (3.31.236), read on 1 Jan 2027. Mockup: `docs/mockups/work-on-day-off/`. File:line references are to that commit, paths under `workforce-one/`.
-Nothing here is coded. The next step starts only after the owner approves the screens.
+Written before the code; §13 says what was built and where it differs.
 
 ## 0. What was decided, and what was not
 
@@ -189,3 +189,19 @@ Nothing was changed on, or taken from, any other branch.
 - **Leave carry (3.31.234, merged)**: `CarryRules` / `CarryService` and the leave hooks are neighbours; the new type is left out of carry.
 - Version: main is 3.31.236, so the next free number is 3.31.237, but the prepared series also wants numbers from there. Take the next free one when the code is ready.
 - `CHANGELOG`, `readme`, translations and the schema target line always conflict; redo them on top of main at the end.
+
+## 13. As built (3.31.237)
+
+**Owner's answers (1 January 2027):** the company chooses money or a substitute day; the substitute day is always whole; public holidays included; the manager may ask and the employee agrees or declines; 4 hours at least; 60 days; an expired day is not paid in money and HR may give it more time; overtime on a day off only through this request while it is on; no work past midnight and no rotating rest days in the first release.
+
+Where the code differs from the design above:
+- **Sign In opens 15 minutes before the asked start** (`DayOffRules::OPENS_EARLY`), not while the night shift of the day before still runs; the time counts from the start. Otherwise who asks for exactly the minimum could never reach it. For a substitute day the seconds of Sign In and Sign Out are left out, so its minutes can be one more than the reports show.
+- **A balance row of zero** can still be made for the substitute type, because the existing leave code needs one to save a request. It is shown nowhere.
+- **The manager's sheet has the place** (the schedule type) too, as the employee's.
+- **My approvals switched off** switches this off as well, after asking.
+- **A public holiday announced over an approved substitute day** is given back by HR in Leaves → Company holidays, as for the other types, and not by itself.
+- **A day whose hours fell under the minimum while a leave had it** does not come back when that leave is refused or cancelled, unless HR pressed "Leave it as it is".
+- The Requests Hub's reports do not count the type (as for Schedule Change).
+- No JavaScript: the employee's request works; the manager's list of people needs it.
+
+Review of the diff (13 findings: 9 confirmed in the code, 2 low, 2 possible only in a very small window): all fixed. The exact minimum above; the hourly job read the oldest 2,000 approved requests instead of the ones to come; holidays announced over a substitute day; a settling that failed twice was never tried again; a night shift never signed out of took the day off's Sign Out; a day with no record was missing from the correction sheet; the unearned day above; Payroll's check of its tables did not know the new one; overtime on a day with a request once My approvals was off; the type of a colleague's leave in the manager's list although "Leave type" is off; expiry against HR's extension; closing today's request against a Sign In; the name of the type in "Your last decisions".

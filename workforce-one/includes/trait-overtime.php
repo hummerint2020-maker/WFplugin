@@ -124,7 +124,7 @@ trait EWS_Overtime_Trait {
             $facts=['date'=>$date,'today'=>current_time('Y-m-d'),'start'=>$start,'end'=>$end,'reason'=>$reason];
             $error=OvertimeRules::check($facts);
             if($error)$this->overtime_redirect(['overtime_error'=>$error]);
-            if($this->day_off_takes_overtime($date))$this->overtime_redirect(['overtime_error'=>'day_off']);   // asked for as work on a day off (3.31.237)
+            if($this->day_off_takes_overtime((int)$emp->id,$date))$this->overtime_redirect(['overtime_error'=>'day_off']);   // asked for as work on a day off (3.31.237)
             $this->ensure_overtime_schema();
             // One request at a time per employee (3.31.91): two requests sent together both passed the
             // overlap check and the same minutes were counted twice. The overlap is checked again after

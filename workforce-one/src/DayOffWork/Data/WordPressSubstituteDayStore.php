@@ -55,7 +55,9 @@ final class WordPressSubstituteDayStore implements SubstituteDayStore
 
     public function lockByRequest(int $requestId): ?object
     {
-        return $this->rows('request_id=%d' . $this->lockSql(), [$requestId])[0] ?? null;
+        // By id, and only one that is there: a lock on a row that is not would hold up (or deadlock) everybody else's first Sign Out of a holiday.
+        $d = $this->rows('request_id=%d', [$requestId])[0] ?? null;
+        return $d ? ($this->rows('id=%d' . $this->lockSql(), [(int) $d->id])[0] ?? null) : null;
     }
 
     public function lockFree(int $employeeId): ?array
@@ -80,6 +82,12 @@ final class WordPressSubstituteDayStore implements SubstituteDayStore
         $values[] = $id;
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders -- the columns are the service's own names; every value goes to prepare()
         $n = $this->db->query($this->db->prepare('UPDATE %i SET ' . implode(',', $cols) . ' WHERE id=%d AND state IN (' . self::marks($from, '%s') . ')', array_merge($values, $from)));
+        return $n === false ? false : (int) $n;
+    }
+
+    public function expire(int $id, string $today, string $now)
+    {
+        $n = $this->db->query($this->db->prepare("UPDATE %i SET state='expired',updated_at=%s WHERE id=%d AND state='free' AND expires_on<%s", $this->t, $now, $id, $today));
         return $n === false ? false : (int) $n;
     }
 

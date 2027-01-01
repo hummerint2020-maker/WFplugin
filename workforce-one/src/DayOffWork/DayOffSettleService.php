@@ -45,14 +45,22 @@ final class DayOffSettleService
     public function settle(int $employeeId, string $date): bool
     {
         $r = $this->store->approvedOn($employeeId, $date);
-        return $r ? $this->settleRequest((int) $r->id) : true;
+        return $r ? $this->settleOrWait((int) $r->id) : true;
+    }
+
+    /** Once more when it could not be saved (two people at the same moment); after that it is marked as not settled, so the job takes it up, also one that was settled before. */
+    private function settleOrWait(int $id): bool
+    {
+        if ($this->settleRequest($id) || $this->settleRequest($id)) return true;
+        $this->store->claim($id, [DayOffRules::APPROVED], ['settled_at' => null]);
+        return false;
     }
 
     /** The job: the days that are over and nobody settled (nobody came, or no Sign Out). @return int settled */
     public function settleDue(): int
     {
         $n = 0;
-        foreach ($this->store->unsettledBefore($this->site->today(), 500) as $r) if ($this->settleRequest((int) $r->id)) $n++;
+        foreach ($this->store->unsettledBefore($this->site->today(), 500) as $r) if ($this->settleOrWait((int) $r->id)) $n++;
         return $n;
     }
 
@@ -66,7 +74,7 @@ final class DayOffSettleService
         $p = $this->site->presence((int) $r->employee_id, $date);
         if ($p === null) return $fail();
         $today = $this->site->today();
-        $minutes = DayOffRules::minutesInside($date, $p['in'], $p['out'], substr((string) $r->start_time, 0, 5), substr((string) $r->end_time, 0, 5));
+        $minutes = DayOffRules::minutesInside($date, $p['in'], $p['out'], substr((string) $r->start_time, 0, 5), substr((string) $r->end_time, 0, 5), (string) $r->reward === DayOffRules::DAY);
         $outcome = DayOffRules::outcome((string) $r->reward, $minutes, (int) $r->min_minutes, $p['in'], $p['out'], $date < $today);
         $was = $r->outcome !== null ? (string) $r->outcome : null;
         $now = $this->clock->now();

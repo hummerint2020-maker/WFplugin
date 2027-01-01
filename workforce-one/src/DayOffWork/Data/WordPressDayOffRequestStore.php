@@ -125,6 +125,11 @@ final class WordPressDayOffRequestStore implements DayOffRequestStore
         return $this->rows('status IN (' . self::marks($states, '%s') . ') ORDER BY work_date,id LIMIT %d', array_merge($states, [$limit]));
     }
 
+    public function openFrom(string $date, int $limit): array
+    {
+        return $this->rows('status IN (' . self::marks(DayOffRules::LIVE, '%s') . ') AND work_date>=%s AND outcome IS NULL ORDER BY work_date,id LIMIT %d', array_merge(DayOffRules::LIVE, [$date, $limit]));
+    }
+
     public function undecidedBefore(string $date, int $limit): array
     {
         return $this->rows('status IN (' . self::marks(DayOffRules::WAITING, '%s') . ') AND work_date<%s ORDER BY work_date,id LIMIT %d', array_merge(DayOffRules::WAITING, [$date, $limit]));

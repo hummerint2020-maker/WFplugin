@@ -23,7 +23,8 @@ final class DayOffRulesTest extends TestCase
             'yesterday' => [['date' => '2026-12-31'], 'past'],
             'today, still to come' => [['date' => '2027-01-01'], ''],
             'today, already over' => [['date' => '2027-01-01', 'now' => '15:00'], 'over'],
-            'today, one minute left' => [['date' => '2027-01-01', 'now' => '14:59'], ''],
+            'today, one minute left' => [['date' => '2027-01-01', 'now' => '14:59', 'reward' => 'money'], ''],
+            'today, too late for the minimum' => [['date' => '2027-01-01', 'now' => '11:01'], 'hours'], 'today, just enough left' => [['date' => '2027-01-01', 'now' => '11:00'], ''],
             'a year ahead' => [['date' => '2028-01-01'], ''], 'more than a year' => [['date' => '2028-01-02'], 'far'],
             'attendance off' => [['attendance' => false], 'attendance'],
             'before the first day' => [['from' => '2027-01-09'], 'employment'], 'on the first day' => [['from' => '2027-01-08'], ''],
@@ -60,6 +61,7 @@ final class DayOffRulesTest extends TestCase
         $this->assertSame(360, $m('08:10:00', '17:30:00'), 'early in and late out add nothing');
         $this->assertSame(240, $m('10:00:00', '14:00:00'));
         $this->assertSame(239, $m('10:00:30', '14:00:00'), 'whole minutes');
+        $this->assertSame(240, R::minutesInside($d, "$d 10:00:30", "$d 14:00:01", '09:00', '15:00', true), 'by the minute');
         $this->assertSame(0, $m('15:30:00', '17:00:00'));
         $this->assertSame(0, $m('07:00:00', '08:59:00'));
         $this->assertSame(0, $m('09:00:00', null));

@@ -50,6 +50,7 @@ $check($ids($s->unsettledBefore('2027-01-09', 10)) === [$a], 'unsettledBefore()'
 $s->claim($a, ['approved'], ['worked_minutes' => 120, 'outcome' => 'short', 'settled_at' => '2027-01-08 20:00:00']);
 $check($s->unsettledBefore('2027-01-09', 10) === [] && $ids($s->notEarned('2027-01-01', null, 10)) === [$a] && $s->notEarned('2027-01-01', [6], 10) === [] && $s->notEarned('2027-01-09', null, 10) === [], '...a settled one leaves it; notEarned() lists it');
 $check($ids($s->approvedFrom('2027-01-09', 10)) === [$b] && $s->openCounts('2027-01-09') == ['asked' => 1, 'pending' => 0, 'approved' => 1], 'approvedFrom(), openCounts()');
+$check($ids($s->openFrom('2027-01-09', 10)) === [$b, $c] && $ids($s->openFrom('2027-01-09', 1)) === [$b] && $ids($s->openFrom('2027-01-08', 10)) === [$b, $c], 'openFrom(): the live ones from a day on, the nearest first; a settled one is not among them');
 $check($s->claim($b, ['approved'], ['status' => 'cancelled', 'open_key' => null]) === 1 && $s->find($b)->open_key === null && $add(6, '2027-01-09') > 0, 'NULL is written as NULL: the day can be asked for again');
 
 /* ---- the earned days */
@@ -67,6 +68,8 @@ $check($d->change($y, ['free'], ['state' => 'held', 'leave_request_id' => 40, 'l
 $check($ids($d->lockOfLeave(40)) === [$y] && $d->lockOfLeave(41) === [], 'lockOfLeave()');
 $check($d->free([5, 6, 7], '2027-01-02') === [5 => ['free' => 1, 'first' => '2027-03-01']] && $d->free([], '2027-01-02') === [], 'free(): not the held one, not one past its last day');
 $check($d->free([6], '2026-12-31') === [6 => ['free' => 1, 'first' => '2026-12-31']] && $d->overdue('2026-12-31', 10) === [] && $ids($d->overdue('2027-01-01', 10)) === [$z], 'its last day is still good; the day after, it is overdue');
+$zz = $earn(6, 97, '2027-06-01');
+$check($d->expire($zz, '2027-01-01', '2027-01-01 01:00:00') === 0 && $d->find($zz)->state === 'free', 'expire(): not a day HR gave more time meanwhile');
 $check($ids($d->toRemind('2027-02-20', '2027-03-06', 10)) === [$x] && $d->change($x, ['free'], ['reminded_at' => '2027-02-20 10:00:00']) === 1 && $d->toRemind('2027-02-20', '2027-03-06', 10) === [], 'toRemind(): once');
 $d->change($y, ['held'], ['state' => 'used', 'to_check' => 'hours']);
 $t = $d->totals('2027-02-20', '2027-03-06', null);
