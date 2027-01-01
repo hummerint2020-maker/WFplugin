@@ -17,6 +17,8 @@ final class Lab
     public $o; public $side; public $tables = []; public $report = []; public $folder = ''; public $notSaved = ''; public $base = []; public $only = ''; public $made = [];
     /** @var array<string,string> column => the table it points at */
     public $refs = [];
+    /** @var string[] columns with a new random value at each save */
+    public $random = [];
     /** @var callable|null what must always be true of the tables: fn(mysqli $side): list<string> what is not */
     public $rules = null;
     /** @var bool every answer other than the good one must say "not saved", also for what is read before the save */
@@ -179,6 +181,7 @@ final class Lab
                 $back = (int) ($r['taken_run_id'] ?? 0) - 2000000000;
                 if ($back > 0) $r['taken_run_id'] = isset($order['advance_repayments'][$back]) ? 'advance_repayments ' . $order['advance_repayments'][$back] : 'MISSING';
                 if (isset($r['once_key'])) $r['once_key'] = 'key';
+                foreach ($this->random as $k) if (!empty($r[$k])) $r[$k] = 'random';
                 foreach ($this->refs as $k => $to) if (!($k === 'taken_run_id' && $back > 0) && !empty($r[$k]) && isset($order[$to])) $r[$k] = isset($order[$to][(int) $r[$k]]) ? $to . ' ' . $order[$to][(int) $r[$k]] : 'MISSING';
                 foreach (array_keys($r) as $k) if ($k === 'id' || preg_match('/_(id|at)$/', $k)) if (!isset($this->refs[$k])) $r[$k] = $r[$k] === null || $r[$k] === '0' ? $r[$k] : '#';
                 if (isset($r['note'])) $r['note'] = preg_replace('/#\d+/', '#', $r['note']);
