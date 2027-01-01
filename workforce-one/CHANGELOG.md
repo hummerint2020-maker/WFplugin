@@ -5,7 +5,7 @@
 Off by default: Feature Configuration → Requests & approvals → Work on a day off. Needs My approvals. Until now overtime could be approved on a day off, but Sign In stayed closed, so nothing was counted without a correction.
 - **The employee asks** in My requests → New request for one of their days off or a public holiday: the hours, where, and why. **Or the manager asks** one or more people of their team in My approvals, and each
   agrees or declines. The approval is one level, the line manager, until the company sets another in Approval Workflows; a level the asking manager would decide counts as decided when the employee agrees.
-- **Once approved, Sign In opens** for that person, on that day, in those hours only, and there is no lateness. The Schedule is not changed, and Auto attendance never signs them in.
+- **Once approved, Sign In opens** for that person, on that day, in those hours only, and there is no lateness. It opens 15 minutes before the start; the time counts from the start. The Schedule is not changed, and Auto attendance never signs them in.
 - **The company chooses what the day earns.** *Money*: the hours between Sign In and Sign Out, inside the ones asked for, at the day-off rate of Payroll, whether Overtime is on or not. *A substitute day*: a whole
   paid day off when they worked the minimum (4 hours to start with), added after Sign Out and good for 60 days to start with.
 - **A substitute day is taken as a leave** of a type of its own, in the same form and approvals. Asking keeps the day, a refused or cancelled leave gives it back with the same last day. Employees see theirs

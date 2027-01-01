@@ -275,7 +275,7 @@ trait EWS_Features_Trait {
             if($om_error!=='')$this->features_redirect(['features_error'=>'om_'.$om_error]+($om_dept?['om_dept'=>$om_dept]:[]));
         }
         $wl=null;$sc=null;
-        $sc_was=$this->sc_enabled();$apv_was=$this->my_approvals_enabled();
+        $sc_was=$this->sc_enabled();$apv_was=$this->dow_enabled()&&$this->my_approvals_enabled();
         // Only someone who may edit a final week may move the cutoff or switch the lock off, or a week could be reopened unaudited.
         $wl_ok=isset($post['week_lock_present'])&&$in('week_lock')&&$this->week_lock_can_override();
         if($wl_ok){
@@ -577,7 +577,7 @@ trait EWS_Features_Trait {
         }
         // Switched off here (its own switch, the week lock or My approvals): the waiting requests close and their managers are told.
         if($sc_was&&!$this->sc_enabled())$this->ews_fs_closed=(int)$this->sc_close_all('off');
-        if($this->dow_enabled()&&!$this->my_approvals_enabled()&&$apv_was){   // My approvals switched off here: nowhere left to ask or decide (3.31.237)
+        if($apv_was&&$this->dow_enabled()&&!$this->my_approvals_enabled()){   // My approvals switched off here: nowhere left to ask or decide (3.31.237)
             $this->dow_features_save([false,$this->dow_settings()]);
             $this->audit('feature_setting_update','settings',0,'section=my_approvals; setting=ews_feature_day_off_work; Work on a day off: On → Off (My approvals was switched off)');
             $this->ews_fs_dow=true;
