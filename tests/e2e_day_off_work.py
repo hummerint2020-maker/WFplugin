@@ -994,7 +994,7 @@ for on in LAYOUTS:
     check('...the manager decides in My approvals', fields(karim, '/app/?ews_view=approvals', 'value="ews_day_off_decide"') is not None)
     check('...and the one who was asked can answer', 'value="ews_day_off_answer"' in a1)
 php("file_put_contents(WPMU_PLUGIN_DIR.'/dow-watch.php','<?php add_filter(\"locale\",function(){return \"ar\";});');$wpdb->query(\"DELETE FROM {$p}ews_notifications\");")
-for sess, view, must in ((mona, 'requests', 'شغل في يوم إجازة'), (karim, 'approvals', 'اطلب من حد يشتغل يوم إجازته')):
+for sess, view, must in ((mona, 'requests', 'العمل في يوم إجازة'), (karim, 'approvals', 'اطلب من حد يشتغل يوم إجازته')):
     t = app(sess, view)
     check('Arabic: %s' % view, must in t and 'Work on a day off' not in text(t), text(t)[:400])
 os.remove(MU)

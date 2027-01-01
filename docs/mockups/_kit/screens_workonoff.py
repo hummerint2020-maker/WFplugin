@@ -18,7 +18,7 @@ _build.ICONS.setdefault('dayplus', '<rect x="3" y="5" width="18" height="16" rx=
 F = 'work-on-day-off'
 CSS = 'work-on-day-off.css'
 APP = ['app-approvals.css', 'app-requests.css']
-NAME = ('شغل في يوم إجازة', 'Work on a day off')
+NAME = ('العمل في يوم إجازة', 'Work on a day off')
 SUB_DAY = ('يوم بديل', 'Substitute day')
 MONA, KARIM, HEBA, ADEL, SARA = ('منى عادل', 'Mona Adel'), ('كريم فتحي', 'Karim Fathy'), ('هبة فاروق', 'Heba Farouk'), ('عادل حمدي', 'Adel Hamdy'), ('سارة علي', 'Sara Ali')
 REASON = ('جرد المخزن قبل بداية الأسبوع، ولازم يخلص والمحل مقفول.', 'Stock count before the week starts; it has to be done while the shop is closed.')
@@ -128,12 +128,12 @@ def mine():
         got = '<p class="wfo-dow-got">%s<span>%s</span></p>' % (icon('check', 16, 2.4), t((
             'حضور 9:02 وانصراف 3:05: 5 ساعات و58 دقيقة. اتضاف لرصيدك يوم بديل، آخر يوم ليه 24 فبراير.', 'In 9:02, out 3:05: 5 h 58 min. A substitute day was added to your balance; its last day is 24 Feb.')))
         items = [
-            item(('الجمعة 15 يناير · 9:00 – 3:00', 'Fri 15 Jan · 9:00 – 15:00'), ('شغل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'waiting', ('مستني', 'Waiting'),
+            item(('الجمعة 15 يناير · 9:00 – 3:00', 'Fri 15 Jan · 9:00 – 15:00'), ('العمل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'waiting', ('مستني', 'Waiting'),
                  more([('now', mgr, ('مستني من النهارده', 'Waiting since today'))]) + small_btn(('اسحب الطلب', 'Withdraw'))),
-            item(('السبت 9 يناير · 9:00 – 3:00', 'Sat 9 Jan · 9:00 – 15:00'), ('شغل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'approved', ('اتوافق عليه', 'Approved'),
+            item(('السبت 9 يناير · 9:00 – 3:00', 'Sat 9 Jan · 9:00 – 15:00'), ('العمل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'approved', ('اتوافق عليه', 'Approved'),
                  info(t(('الحضور هيفتحلك السبت من 9:00 الصبح.', 'Sign In opens for you on Saturday at 9:00 AM.')), 'clock') + small_btn(('مش هقدر أجي', "I can't come"))),
-            item(('السبت 26 ديسمبر · 6 ساعات', 'Sat 26 Dec · 6 hours'), ('شغل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'approved', ('اشتغلته', 'Worked'), got),
-            item(('السبت 19 ديسمبر · ساعتين', 'Sat 19 Dec · 2 hours'), ('شغل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'cancelled', ('من غير يوم بديل', 'No day earned'),
+            item(('السبت 26 ديسمبر · 6 ساعات', 'Sat 26 Dec · 6 hours'), ('العمل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'approved', ('اشتغلته', 'Worked'), got),
+            item(('السبت 19 ديسمبر · ساعتين', 'Sat 19 Dec · 2 hours'), ('العمل في يوم إجازة · المكتب', 'Work on a day off · Office'), 'cancelled', ('من غير يوم بديل', 'No day earned'),
                  info(t(('اشتغلت ساعتين، وأقل حاجة 4 ساعات. لو الوقت غلط اطلب تصحيح حضور.', 'You worked 2 hours; the minimum is 4. If the times are wrong, ask for a correction.')))),
         ]
         body = ('<div class="wfo-apv is-mine"><nav class="wfo-apv-filters"><a href="#">%s</a><a href="#" aria-current="true">%s</a><a href="#">%s</a></nav><div class="wfo-apv-list">%s</div></div>') % (
@@ -172,12 +172,12 @@ def approve():
         card = ('<article class="wfo-apv-item tone-dayoff"><div class="wfo-apv-who"><span class="wfo-apv-av" aria-hidden="true">%s</span><div class="wfo-apv-t"><b>%s</b><small>%s</small></div></div>%s%s%s'
                 '<label class="wfo-apv-note"><span>%s</span><textarea rows="2"></textarea></label>'
                 '<div class="wfo-apv-acts"><button type="button" class="wfo-apv-btn is-ok">%s</button><button type="button" class="wfo-apv-btn is-bad">%s</button></div></article>') % (
-            T('م ع', 'MA'), t(MONA), t(('شغل في يوم إجازة · الحسابات', 'Work on a day off · Accounts')), facts,
+            T('م ع', 'MA'), t(MONA), t(('العمل في يوم إجازة · الحسابات', 'Work on a day off · Accounts')), facts,
             info(t(('في الرصيد يومين بديلين لسه ما اتاخدوش. وفيه طلب متوافق عليه لسارة علي في نفس اليوم.', '2 substitute days in the balance are not taken yet. Sara Ali has an approved request for the same day.')), 'users'),
             more([('now', KARIM, ('مستني قرارك', 'Waiting for you'))]), t(('ملاحظة (مطلوبة للرفض)', 'Note (needed to reject)')), t(('موافقة', 'Approve')), t(('رفض', 'Reject')))
         body = ('<div class="wfo-apv"><button type="button" class="wfo-apv-btn is-new wfo-dow-askbtn">%s<span>%s</span></button>'
                 '<nav class="wfo-apv-filters"><a href="#">%s</a><a href="#" aria-current="true">%s</a></nav><div class="wfo-apv-list">%s</div></div>') % (
-            icon('dayplus', 18, 2), t(('اطلب من حد يشتغل يوم إجازته', 'Ask someone to work on a day off')), t(('الكل · 3', 'All · 3')), t(('شغل في يوم إجازة · 1', 'Work on a day off · 1')), card)
+            icon('dayplus', 18, 2), t(('اطلب من حد يشتغل يوم إجازته', 'Ask someone to work on a day off')), t(('الكل · 3', 'All · 3')), t(('العمل في يوم إجازة · 1', 'Work on a day off · 1')), card)
         return app_page(T('موافقاتي', 'My approvals'), body, active='dashboard', css_files=APP, feature_css=CSS, who=KARIM)
     return make
 

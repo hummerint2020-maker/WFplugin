@@ -81,7 +81,7 @@ final class FeatureSections
         'announcements' => 'إعلانات الشركة إعلان تعميم announcements news company notice',
         'journey' => 'رحلة الموظف موظف جديد أول يوم قائمة خطوات مغادرة موظف آخر يوم استقالة employee journey onboarding new hire first day checklist offboarding leaving last day',
         'office_days' => 'أيام المكتب تعويض تأخير تقرير ريبورت office days report owed make up',
-        'day_off_work' => 'شغل في يوم إجازة يوم بديل بدل الراحة إجازة رسمية work on a day off substitute day compensatory time off in lieu holiday',
+        'day_off_work' => 'العمل في يوم إجازة شغل في يوم إجازة يوم بديل بدل الراحة إجازة رسمية work on a day off substitute day compensatory time off in lieu holiday',
         'leave_limits' => 'حد الغياب حد الإجازات أيام مقفولة عدد الغائبين إجازة leave limit most people away closed days blackout',
         'leave_files' => 'مرفقات الإجازات ملفات طبية leave attachments files medical', 'whatsapp' => 'واتساب واتس رسائل whatsapp messages notifications',
         'schedule_planner' => 'مخطط الجدول تخطيط الجدول جيميني schedule planner gemini', 'week_lock' => 'قفل الأسبوع قفل week lock cutoff',

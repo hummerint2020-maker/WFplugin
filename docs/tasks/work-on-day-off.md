@@ -215,3 +215,5 @@ Review of the diff (13 findings: 9 confirmed in the code, 2 low, 2 possible only
 - Overtime cannot meet a request on the same day: while this is on, overtime on a day off is refused, and a day with live overtime cannot be asked for (asked again under the lock, and at the approval).
 - Tests: `tests/e2e_day_off_work_atomic.py` (37 ways of saving, a fault at every statement, the rules above after each), the connection cut over HTTP in `tests/e2e_day_off_work.py`, the three services in `DayOffServicesTest`, and `WholeSaveUseTest` so the plain transaction cannot come back.
 - Reviewed again with this failure in the brief (6 findings, all fixed): the daily second look undid what HR had accepted; the closing job went on to the next date with settings it could not read; the note "used once" could be deleted for a moment while another first request relied on it; the second look missed hours without visitors, and money; two first requests together refused one of them; the leave type was inserted outside a save.
+
+**The Arabic name** of the request is "العمل في يوم إجازة" (owner, 2027-01-01; it was "شغل في يوم إجازة", which the settings search still finds).

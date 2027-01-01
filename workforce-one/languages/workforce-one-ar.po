@@ -17932,7 +17932,7 @@ msgstr[4] "%1$s: %2$d عامل من غير علامة"
 msgstr[5] "%1$s: %2$d عامل من غير علامة"
 
 msgid "A request to work on a day off"
-msgstr "طلب شغل في يوم إجازة"
+msgstr "طلب العمل في يوم إجازة"
 
 msgid "The day has a new last day, and the employee was told."
 msgstr "اليوم بقى له آخر يوم جديد، والموظف وصله إشعار."
@@ -17956,7 +17956,7 @@ msgid "Substitute day"
 msgstr "يوم بديل"
 
 msgid "Work on a day off"
-msgstr "شغل في يوم إجازة"
+msgstr "العمل في يوم إجازة"
 
 msgid "The first until %s"
 msgstr "أقربهم لحد %s"
@@ -18172,7 +18172,7 @@ msgid "It could not be asked"
 msgstr "ما اتطلبش"
 
 msgid "Work on a day off is not available, or you cannot do that."
-msgstr "شغل يوم الإجازة مش متاح، أو مش من صلاحياتك."
+msgstr "«العمل في يوم إجازة» مش متاح، أو مش من صلاحياتك."
 
 msgid "Choose the day."
 msgstr "اختار اليوم."
@@ -18247,7 +18247,7 @@ msgid "The employee no longer works here on that day."
 msgstr "الموظف مابقاش بيشتغل هنا في اليوم ده."
 
 msgid "Work on a day off was switched off."
-msgstr "شغل يوم الإجازة اتقفل."
+msgstr "«العمل في يوم إجازة» اتقفل."
 
 msgid "It is paid at the day-off rate."
 msgstr "بيتحسب بسعر شغل يوم الإجازة."
@@ -18262,7 +18262,7 @@ msgid "Answer in My approvals."
 msgstr "رد من «موافقاتي»."
 
 msgid "A request to work on a day off waits for you"
-msgstr "طلب شغل في يوم إجازة مستنيك"
+msgstr "طلب العمل في يوم إجازة مستنيك"
 
 msgid "%1$s asks to work on %2$s, %3$s. Open My approvals."
 msgstr "%1$s بيطلب يشتغل %2$s، %3$s. افتح «موافقاتي»."
@@ -18367,7 +18367,7 @@ msgid "A substitute day to check"
 msgstr "يوم بديل محتاج مراجعة"
 
 msgid "Work on a day off: My approvals is off"
-msgstr "شغل يوم الإجازة: «موافقاتي» مقفولة"
+msgstr "العمل في يوم إجازة: «موافقاتي» مقفولة"
 
 msgid "%d request waiting for an answer is closed."
 msgid_plural "%d requests waiting for an answer are closed."
@@ -18391,7 +18391,7 @@ msgid "The employees are told. Substitute days already earned stay."
 msgstr "الموظفين بيوصلهم إشعار. الأيام البديلة اللي اتكسبت بالفعل بتفضل."
 
 msgid "That is a day off. Ask for it in My requests → New request → Work on a day off."
-msgstr "ده يوم إجازة. اطلبه من طلباتي ← طلب جديد ← شغل في يوم إجازة."
+msgstr "ده يوم إجازة. اطلبه من طلباتي ← طلب جديد ← العمل في يوم إجازة."
 
 msgid "Corrections balance in My requests"
 msgstr "رصيد التصحيحات في طلباتي"
@@ -18433,7 +18433,7 @@ msgid "Below the fewest hours there is no substitute day, and HR is told. The em
 msgstr "لو الساعات أقل من المطلوب مفيش يوم بديل، والموارد البشرية بيوصلها تنبيه. الموظف بيوصله تذكير قبل ما اليوم يخلص بأسبوعين، واللي مدته تخلص ما بيتصرفش فلوس. أي تغيير هنا بيمشي على الطلبات الجديدة بس. طول ما الميزة شغالة، الوقت الإضافي في يوم إجازة بيتطلب من هنا بس، عشان اليوم ما يتحسبش مرتين."
 
 msgid "Made by Work on a day off. It has no yearly balance: each day is earned by working on a day off, is fully paid, and has its own last day."
-msgstr "عملته ميزة «شغل في يوم إجازة». مالوش رصيد سنوي: كل يوم بيتكسب من شغل في يوم إجازة، وبمرتبه كامل، وله آخر يوم خاص بيه."
+msgstr "عملته ميزة «العمل في يوم إجازة». مالوش رصيد سنوي: كل يوم بيتكسب من العمل في يوم إجازة، وبمرتبه كامل، وله آخر يوم خاص بيه."
 
 msgid "End within 2 weeks"
 msgstr "هتخلص خلال أسبوعين"
@@ -18607,4 +18607,4 @@ msgid "Your time counts from %1$s to %2$s. There is no lateness on a day off."
 msgstr "وقتك بيتحسب من %1$s لحد %2$s. مفيش تأخير في يوم الإجازة."
 
 msgid "Work on a day off goes off too. Substitute days already earned stay."
-msgstr "شغل يوم الإجازة هيتقفل كمان. الأيام البديلة اللي اتكسبت بالفعل بتفضل."
+msgstr "«العمل في يوم إجازة» هيتقفل كمان. الأيام البديلة اللي اتكسبت بالفعل بتفضل."
