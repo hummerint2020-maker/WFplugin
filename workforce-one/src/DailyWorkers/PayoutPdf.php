@@ -55,11 +55,15 @@ final class PayoutPdf
         foreach (['cancelled' => true, 'missing' => false] as $k => $bold) {
             if ($s[$k] === '') continue;
             $said = self::wrap($doc, $s[$k], 9, self::RIGHT - self::LEFT - 20);
-            if ($y + 24 + count($said) * 14 > self::BOTTOM) { $doc->addPage(); $y = 40.0; }
-            $h = 12 + count($said) * 14;
-            $doc->rect(self::LEFT, $y + 10, self::RIGHT - self::LEFT, $h, self::NOTE);
-            foreach ($said as $i => $l) $doc->text($s['rtl'] ? self::RIGHT - 10 : self::LEFT + 10, $y + 25 + $i * 14, $l, 9, $s['rtl'] ? 'right' : 'left', self::INK, $bold);
-            $y += 10 + $h;
+            if ($y + 24 + min(count($said), 4) * 14 > self::BOTTOM) { $doc->addPage(); $y = 40.0; }
+            while ($said) {   // as much as the page has room for, the rest on the next one
+                $part = array_splice($said, 0, max(1, (int) floor((self::BOTTOM - $y - 24) / 14)));
+                $h = 12 + count($part) * 14;
+                $doc->rect(self::LEFT, $y + 10, self::RIGHT - self::LEFT, $h, self::NOTE);
+                foreach ($part as $i => $l) $doc->text($s['rtl'] ? self::RIGHT - 10 : self::LEFT + 10, $y + 25 + $i * 14, $l, 9, $s['rtl'] ? 'right' : 'left', self::INK, $bold);
+                $y += 10 + $h;
+                if ($said) { $doc->addPage(); $y = 40.0; }
+            }
         }
         $lines = self::wrap($doc, $s['note'], 9, self::RIGHT - self::LEFT);
         if ($y + 30 + count($lines) * 14 + 70 > self::BOTTOM + 30) { $doc->addPage(); $y = 40.0; }

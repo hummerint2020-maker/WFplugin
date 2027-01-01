@@ -61,7 +61,7 @@ final class PayoutService
      * Why a payout as it was seen cannot be locked now.
      * @param array<string,mixed> $site
      * @param array<string,mixed>|null $v view()
-     * @return string '' | unread | paid | open | open_today | nothing | changed | ask
+     * @return string '' | unread | paid | update | open | open_today | nothing | changed | ask
      */
     public function refusal(array $site, ?array $v, string $seal, bool $sure): string
     {
@@ -74,9 +74,10 @@ final class PayoutService
         return PayoutCheck::needsYes($v['items']) && (!$sure || $seal === '') ? 'ask' : '';
     }
 
-    /** '' when a period that ends on $end may be paid now; open (days still to come) or open_today (today's sheet is not saved). @param array<string,mixed> $site */
+    /** '' when a period that ends on $end may be paid now; update (the plugin's tables are not up to date), open (days still to come) or open_today (today's sheet is not saved). @param array<string,mixed> $site */
     public function openYet(array $site, string $end): string
     {
+        if (!$this->ports->schemaReady()) return 'update';
         $today = $this->ports->today();
         if ($end > $today) return 'open';
         return $end === $today && SiteRules::allows($site['mode'], 'foreman') && !$this->store->hasSheet($site['id'], $today) ? 'open_today' : '';
@@ -92,7 +93,8 @@ final class PayoutService
     {
         $on = $on ?? $this->save->connection();   // before the lock: when the answer about it is lost, the lock is not held
         return $this->ports->lock(function () use ($site, $date, $photo, $seal, $sure, $on) {
-            $v = $this->ports->schemaReady() ? $this->view($site, $date) : null;
+            if (!$this->ports->schemaReady()) return ['error' => $this->save->same($on) ? 'update' : 'unread'];
+            $v = $this->view($site, $date);
             $why = $this->refusal($site, $v, $seal, $sure);
             if ($v === null || $why !== '') return ['error' => $this->save->same($on) ? $why : 'unread'];
             $id = 0;
@@ -120,7 +122,7 @@ final class PayoutService
      * @param string $site its name, for the Audit Log
      * @param string $handed who got the money: all | none | some
      * @param list<int> $workers those who did, for "some"
-     * @return array{payout?:object,error?:string,other?:int} other: the payout to cancel first
+     * @return array{payout?:object,error?:string,other?:string} other: the number of the sheet to cancel first
      */
     public function cancel(int $id, string $site, string $reason, string $handed, array $workers, ?object $on = null): array
     {
@@ -129,15 +131,16 @@ final class PayoutService
         if (!in_array($handed, ['all', 'none', 'some'], true)) return ['error' => 'handed'];
         $on = $on ?? $this->save->connection();
         return $this->ports->lock(function () use ($id, $site, $reason, $handed, $workers, $on) {
-            [$p, $lines, $others] = $this->ports->schemaReady() ? ($this->ports->complete(function () use ($id) {
+            if (!$this->ports->schemaReady()) return ['error' => $this->save->same($on) ? 'update' : 'unread'];
+            [$p, $lines, $others] = $this->ports->complete(function () use ($id) {
                 $p = $this->store->payout($id);
                 return [$p, $p ? $this->store->lines($id) : [], $p ? $this->store->valid((int) $p->location_id, (string) $p->period_start) : []];
-            }) ?? [null, null, null]) : [null, null, null];
+            }) ?? [null, null, null];
             if ($lines === null || !$this->save->same($on)) return ['error' => 'unread'];
             if (!$p) return ['error' => 'access'];
             if ((int) $p->cancel_slot) return ['error' => 'cancelled'];
             // Paid later over some of the same days (versions before 3.31.236 could): they would still look paid.
-            foreach ($others as $o) if ($o['id'] > $id && $o['start'] <= (string) $p->period_end) return ['error' => 'overlap', 'other' => $o['id']];
+            foreach ($others as $o) if ($o['id'] > $id && $o['start'] <= (string) $p->period_end) return ['error' => 'overlap', 'other' => PayPeriods::number($o['start'], $o['id'])];
             $net = $got = [];
             foreach ($lines as $l) if ((float) $l->net > 0) $net[(int) $l->worker_id] = (float) $l->net;
             if ($handed === 'all') $got = $net;
@@ -172,7 +175,8 @@ final class PayoutService
         if ($reason === '') return 'reason';
         $on = $on ?? $this->save->connection();
         $r = $this->ports->lock(function () use ($id, $site, $photo, $reason, $on) {
-            $p = $this->ports->schemaReady() ? $this->ports->complete(function () use ($id) { return [$this->store->payout($id)]; }) : null;
+            if (!$this->ports->schemaReady()) return ['error' => $this->save->same($on) ? 'update' : 'unread'];
+            $p = $this->ports->complete(function () use ($id) { return [$this->store->payout($id)]; });
             if ($p === null || !$this->save->same($on)) return ['error' => 'unread'];
             $p = $p[0];
             if (!$p) return ['error' => 'access'];

@@ -17749,7 +17749,7 @@ msgid "Its days open again, and the advances it took are owed again."
 msgstr "الأيام هتتفتح تاني، والسلف اللي اتخصمت هترجع."
 
 msgid "Reason (written in the Audit Log)"
-msgstr "السبب (بيتكتب في سجل المراجعة)"
+msgstr "السبب (بيتكتب في سجل التدقيق)"
 
 msgid "Were the workers given the money?"
 msgstr "الفلوس اتسلمت للعمال؟"
@@ -17811,8 +17811,11 @@ msgstr "اكتب سبب إلغاء الصرف."
 msgid "Choose who was given the money: everybody, nobody, or the names of those who were."
 msgstr "اختار مين استلم الفلوس: كلهم، أو محدش، أو أسماء اللي استلموا."
 
-msgid "Another payout (no. %d) covers some of the same days. Cancel that one first."
-msgstr "في صرف تاني (رقم %d) فيه أيام من نفس الفترة. الغيه الأول."
+msgid "Sheet %s covers some of the same days. Cancel that one first."
+msgstr "كشف %s فيه أيام من نفس الفترة. الغيه الأول."
+
+msgid "The plugin's database update is not finished, so nothing can be paid or cancelled yet. Tell the administrator."
+msgstr "تحديث قاعدة بيانات الإضافة لسه ما كملش، فمش هينفع صرف ولا إلغاء دلوقتي. بلّغ المسؤول."
 
 msgid "The most for this trade is %s a day. A higher rate is set by HR in wp-admin."
 msgstr "أقصى يومية للمهنة دي %s. الأعلى من كده HR بيحطها من لوحة التحكم."

@@ -352,6 +352,18 @@ check('wp-admin: with the yes it is saved', 'dw_error' not in post(hr, dict(ed, 
 au = ' '.join(r['details'] for r in rows("SELECT details FROM {p}ews_audit_log WHERE action='dw_rate_change'"))
 check('wp-admin: who got what rate is in the Audit Log', 'Eid Fathy: daily rate 300.00 -> 420.00' in au and 'above the maximum 250.00' in au, au)
 
+# ---------------------------------------------------------------- two over the same days (versions before 3.31.236 could)
+OVER = DAY[2]
+end2 = (start + datetime.timedelta(days=8)).isoformat()
+php("$wpdb->insert($p.'ews_dw_payouts',['location_id'=>%d,'period_start'=>'%s','period_end'=>'%s','amount'=>0,'advance'=>0,'net'=>0,'photo_key'=>'','paid_by'=>1,'paid_at'=>current_time('mysql')]);" % (A, OVER, end2))
+two = {r['period_start']: int(r['id']) for r in live(A)}
+check('two over the same days: each is opened by its own first day', len(two) == 2 and [payout(A, d)['paid']['id'] for d in (START, OVER)] == [str(two[START]), str(two[OVER])], two)
+r = cancel(hr, two[START], 'none')
+NUM = 'DW-%s-%03d' % (OVER[:4], two[OVER])
+check('...the earlier one says which sheet to cancel first', r.get('dw_error') == 'overlap' and r.get('dw_ref') == NUM and len(live(A)) == 2, r)
+check('...and the page says its number', NUM + ' covers some of the same days' in app(hr, 'payout', site=A, start=START, dw_error='overlap', dw_ref=NUM))
+check('...that one can be cancelled', 'dw_error' not in cancel(hr, two[OVER], 'none') and [int(x['id']) for x in live(A)] == [two[START]])
+
 # ---------------------------------------------------------------- deleting
 dele = lambda w: post(hr, {'action': 'ews_dw_worker_delete', '_wpnonce': nonce_for(hr, 'ews_dw_worker_delete_%d' % w), 'id': w})
 check('delete: someone on a payout is refused', dele(W[0]).get('dw_error') == 'has_paid')
@@ -364,7 +376,7 @@ php("$wpdb->delete($p.'ews_dw_days',['worker_id'=>%d]);" % JR)
 check('delete: nothing owed, gone', dele(JR).get('done') == 'deleted' and not rows("SELECT id FROM {p}ews_dw_workers WHERE id=%d" % JR))
 
 # ---------------------------------------------------------------- the API
-php("$wpdb->query(\"DELETE FROM {$p}ews_dw_sheets WHERE location_id=%d AND work_date='%s'\");" % (Bsite, DAY[2]))
+php("foreach(['sheets','days'] as $t)$wpdb->query(\"DELETE FROM {$p}ews_dw_$t WHERE location_id=%d AND work_date='%s'\");" % (Bsite, DAY[2]))
 API = CALL + "wp_set_current_user(%d);$x=new WP_REST_Request('%s','/x');foreach(json_decode('%s',true) as $k=>$v)$x->set_param($k,$v);echo wp_json_encode($m->%s($x));"
 api = lambda fn, verb='GET', who='cash', **k: json.loads(php(API % (setup[who], verb, json.dumps(k), fn)).splitlines()[-1])
 last = int(live(Bsite)[0]['id'])

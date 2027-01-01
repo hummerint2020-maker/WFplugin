@@ -87,10 +87,11 @@ const PNG = { name: 's.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0
     check('the sheet fits the phone', await wide(a) <= 0);
     await Promise.all([a.waitForNavigation(), s.click()]);
     check('cancelled: the period is open again and the cancelled sheet is under it', await a.locator('.wfo-dw-void').count() === 1 && await a.locator('[data-dw-paid-form]').count() === 1, a.url());
+    await a.waitForTimeout(700);
     await shot(a, '4-cancelled-ar', true);
 
     // A new worker on site: the maximum under the rate.
-    p = await open(ar, `/app/?ews_view=day&site=${W.site}`);
+    p = await open(ar, `/app/?ews_view=sites&site=${W.site}`);
     const form = p.locator('form:has(input[name=action][value=ews_dw_worker_add])');
     await p.evaluate(() => { const d = document.querySelector('form input[value=ews_dw_worker_add]').closest('dialog'); if (d) d.showModal(); });
     await form.locator('select[name=trade]').selectOption('Helper');
@@ -109,6 +110,7 @@ const PNG = { name: 's.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0
     p = await open(d, PAY);
     check('a small phone, dark: nothing wider', await wide(p) <= 0, await wide(p));
     await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    check('the links of a cancelled sheet can be read on dark', await p.evaluate(() => { const l = getComputedStyle(document.querySelector('.wfo-dw-void a')).color.match(/\d+/g).map(Number); return l[0] + l[1] + l[2] > 300; }));
     await shot(p, '6-small-dark', true);
 
     // wp-admin.

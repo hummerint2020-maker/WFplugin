@@ -478,6 +478,12 @@ Where the code differs from the design above, and why.
   for now begins with the connection it was read on; when that one is lost, nothing is saved and the answer says so.
 - **The settings form** reads the people of the sites with the rest of what it needs, so a lost read never empties a site of its foremen (found by the lab).
 - **SQLite:** the unique key cannot be swapped there, so a cancelled period cannot be paid again on such a site.
+- **The hourly rate on site** (§11 Q11a) is refused above the company's also when no maximum is set. This is the one rule about rates that works before HR fills anything in.
+
+**The review (read only, 2027-01-01)** found nothing that pays a day twice or loses an advance. All seven findings were fixed or written down: an old payout over the days of another could not be
+opened by its own first day; a long "Not in this sheet" ran off the printed page; the hourly rule above was not in the changelog; an unfinished database update was called "could not be read"; days
+where everybody had signed in were called "no sheet" after the site became foreman-only; the cancel dialog offered people with nothing to hand back; wrong issue numbers in the changelog. At a site that records both ways, a day nobody
+confirmed still asks (§2.1). One more came from the test of four people paying at once: one of them was told "the figures changed" where the truth was "already paid"; the figures are read again before such an answer.
 
 Tests: `tests/unit/DailyPayoutRulesTest.php`, `DailyPayoutServiceTest.php`, `WholeSaveUseTest.php`; `tests/e2e_daily_payouts.py`, `e2e_daily_workers.py`, `e2e_daily_workers_atomic.py`
 (`daily_workers_atomic_lab.php`, 20 ways of saving, a fault at every statement), `daily_payouts_browser.js`.

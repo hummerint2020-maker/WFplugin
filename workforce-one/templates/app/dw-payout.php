@@ -108,7 +108,7 @@ use WorkforceOne\Ui\Icons;
                     <label><input type="radio" name="handed" value="all" required><span><?php esc_html_e('Yes, all of them', 'workforce-one'); ?></span></label>
                     <label><input type="radio" name="handed" value="none"><span><?php esc_html_e('No, nobody', 'workforce-one'); ?></span></label>
                     <label><input type="radio" name="handed" value="some"><span><?php esc_html_e('Only some of them', 'workforce-one'); ?></span></label>
-                    <div class="wfo-dw-got" data-dw-got><?php foreach ($p['lines'] as $l): ?><label><input type="checkbox" name="got[]" value="<?php echo (int) $l['worker_id']; ?>" data-net="<?php echo esc_attr((string) max(0, (float) $l['net'])); ?>"><span><?php echo esc_html($l['name']); ?></span><b><?php echo esc_html($money($l['net'])); ?></b></label><?php endforeach; ?></div></fieldset>
+                    <div class="wfo-dw-got" data-dw-got><?php foreach ($p['lines'] as $l): if ($l['net'] <= 0) continue; /* nothing was handed over */ ?><label><input type="checkbox" name="got[]" value="<?php echo (int) $l['worker_id']; ?>" data-net="<?php echo esc_attr((string) max(0, (float) $l['net'])); ?>"><span><?php echo esc_html($l['name']); ?></span><b><?php echo esc_html($money($l['net'])); ?></b></label><?php endforeach; ?></div></fieldset>
                 <p class="wfo-dw-locked" data-dw-say aria-live="polite" hidden></p>
                 <button class="wfo-sheet-submit is-danger" type="submit"><?php esc_html_e('Cancel the payout', 'workforce-one'); ?></button>
                 <p class="wfo-sheet-note"><?php esc_html_e('Whoever recorded it and the people of the site are told, without amounts.', 'workforce-one'); ?></p>

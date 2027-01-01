@@ -2453,7 +2453,9 @@ paths:
   /daily-workers/sites/{id}/workers:
     post:
       summary: 'Daily workers: workers (write)'
-      description: Full schema in its own PR.
+      description: >-
+        Full schema in its own PR. Since 3.31.236 refused with rate_max (above the most for the trade), and with hourly_max when hourly_rate is
+        above the company's, with or without a maximum.
       tags:
       - Daily workers
       operationId: postdaily_workers_sites_id_workers

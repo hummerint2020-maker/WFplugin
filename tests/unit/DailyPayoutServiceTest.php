@@ -86,8 +86,9 @@ final class DailyPayoutServiceTest extends TestCase
         $this->assertNull($this->pay->view(self::SITE, '2026-12-19'));
         $this->assertSame(['error' => 'unread'], $this->pay->pay(self::SITE, '2026-12-19', 'a.jpg', '', true));
         $this->ports->lost = false;
-        $this->ports->ready = false;
-        $this->assertSame(['error' => 'unread'], $this->pay->pay(self::SITE, '2026-12-19', 'a.jpg', '', true));
+        $this->ports->ready = false;   // the plugin's tables are not up to date: said on the page before the money is handed out
+        $this->assertSame('update', $this->pay->openYet(self::SITE, '2026-12-25'));
+        $this->assertSame([['error' => 'update'], ['error' => 'update'], 'update'], [$this->pay->pay(self::SITE, '2026-12-19', 'a.jpg', '', true), $this->pay->cancel(1, 'Tower', 'x', 'none', []), $this->pay->replacePhoto(1, 'Tower', 'b.jpg', 'x')]);
         $this->ports->ready = true;
         $this->ports->busy = true;
         $this->assertSame(['error' => 'busy'], $this->pay->pay(self::SITE, '2026-12-19', 'a.jpg', '', true));
@@ -160,7 +161,7 @@ final class DailyPayoutServiceTest extends TestCase
     public function test_the_later_of_two_over_the_same_days_goes_first(): void
     {
         foreach ([[1, '2026-12-19'], [2, '2026-12-22']] as [$id, $start]) $this->store->payouts[$id] = (object) ['id' => $id, 'location_id' => 5, 'period_start' => $start, 'period_end' => '2026-12-25', 'cancel_slot' => 0, 'paid_by' => 1, 'photo_key' => 'k'];
-        $this->assertSame(['error' => 'overlap', 'other' => 2], $this->pay->cancel(1, 'Tower', 'x', 'none', []));
+        $this->assertSame(['error' => 'overlap', 'other' => 'DW-2026-002'], $this->pay->cancel(1, 'Tower', 'x', 'none', []));
         $this->assertArrayHasKey('payout', $this->pay->cancel(2, 'Tower', 'x', 'none', []));
         $this->assertArrayHasKey('payout', $this->pay->cancel(1, 'Tower', 'x', 'none', []));
     }

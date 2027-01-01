@@ -612,8 +612,9 @@ trait EWS_Daily_Workers_Trait {
             'cancelled'=>__('This payout is already cancelled.','workforce-one'),
             'cancel_reason'=>__('Write why you cancel the payout.','workforce-one'),
             'handed'=>__('Choose who was given the money: everybody, nobody, or the names of those who were.','workforce-one'),
-            /* translators: %d: the number of another payout */
-            'overlap'=>sprintf(__('Another payout (no. %d) covers some of the same days. Cancel that one first.','workforce-one'),absint($ref)),
+            'update'=>__('The plugin\'s database update is not finished, so nothing can be paid or cancelled yet. Tell the administrator.','workforce-one'),
+            /* translators: %s: the number of another sheet, like DW-2027-014 */
+            'overlap'=>sprintf(__('Sheet %s covers some of the same days. Cancel that one first.','workforce-one'),preg_match('/^DW-\d{4}-\d{3,}$/',(string)$ref)?(string)$ref:'—'),
             /* translators: %s: amount */
             'rate_max'=>$most!==''?sprintf(__('The most for this trade is %s a day. A higher rate is set by HR in wp-admin.','workforce-one'),$most):__('This is above the most for this trade. A higher rate is set by HR in wp-admin.','workforce-one'),
             /* translators: %s: amount */
@@ -1074,7 +1075,9 @@ trait EWS_Daily_Workers_Trait {
         if(!$this->dw_is_date((string)$start) || $start>current_time('Y-m-d'))return ['error'=>'date'];
         $pay=$this->services()->dailyPayouts();$for=$this->dw_pay_site($site);
         // Asked before the photo is read and made smaller, and again under the lock.
-        $e=$pay->refusal($for,$pay->view($for,(string)$start),(string)$seal,(bool)$sure);
+        $ask=function()use($pay,$for,$start,$seal,$sure){return $pay->refusal($for,$pay->view($for,(string)$start),(string)$seal,(bool)$sure);};
+        $e=$ask();
+        if(in_array($e,['ask','changed','nothing'],true))$e=$ask();   // somebody paying it between two of these reads looks like a change: read again, it says paid
         if($e!=='')return ['error'=>$e];
         [$key,$e]=$this->dw_save_photo($photo);
         if($e!=='')return ['error'=>$e];
@@ -1117,7 +1120,7 @@ trait EWS_Daily_Workers_Trait {
         $id=absint($_POST['payout']??0);
         check_admin_referer('ews_dw_payout_cancel_'.$id);
         $r=$this->dw_cancel_payout($id,sanitize_textarea_field(wp_unslash((string)($_POST['reason']??''))),sanitize_key((string)($_POST['handed']??'')),array_map('absint',(array)($_POST['got']??[])));
-        if(isset($r['error']))$this->dw_back(['dw_error'=>$r['error']]+(isset($r['other'])?['dw_ref'=>(int)$r['other']]:[]),'payout');
+        if(isset($r['error']))$this->dw_back(['dw_error'=>$r['error']]+(isset($r['other'])?['dw_ref'=>$r['other']]:[]),'payout');
         $this->dw_back(['dw_cancel_done'=>$id],'payout');
     }
 

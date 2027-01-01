@@ -38,6 +38,13 @@ final class DailyPayoutRulesTest extends TestCase
         $this->assertCount(1, PayPeriods::unpaid(['2027-01-03', '2027-01-07'], 'weekly', 6, $paid, 1));
     }
 
+    public function testTwoOverTheSameDaysAreEachOpenedByTheirFirstDay(): void
+    {
+        $paid = [['id' => 1, 'start' => '2027-01-02', 'end' => '2027-01-08'], ['id' => 2, 'start' => '2027-01-04', 'end' => '2027-01-10'], ['id' => 3, 'start' => '2027-01-06', 'end' => '2027-01-06']];
+        foreach ([1 => '2027-01-02', 2 => '2027-01-04', 3 => '2027-01-06'] as $id => $day) $this->assertSame($id, PayPeriods::stretch($day, 'weekly', 1, $paid)['payout']);
+        $this->assertSame([1, 2], [PayPeriods::stretch('2027-01-05', 'weekly', 1, $paid)['payout'], PayPeriods::stretch('2027-01-09', 'weekly', 1, $paid)['payout']]);
+    }
+
     public function testNumberAndDays(): void
     {
         $this->assertSame('DW-2027-007', PayPeriods::number('2027-01-02', 7));
@@ -129,6 +136,12 @@ final class DailyPayoutRulesTest extends TestCase
         $this->assertSame(['no_sign_in 03', 'today_self 06'], $this->kinds($i));
         $this->assertSame('2027-01-03 nobody signed in; 2027-01-06 1 not signed in yet', PayoutCheck::auditText($i));
         $this->assertSame([], $this->kinds($this->items(['mode' => 'self', 'today' => '2027-01-02'])), 'paid before its last day: today is left open');
+    }
+
+    public function testDaysSignedByThemselvesAreNotMissingAfterTheSiteBecameForemanOnly(): void
+    {
+        $i = $this->items(['today' => '2027-01-04', 'end' => '2027-01-03', 'records' => array_merge($this->days(['2027-01-02']), $this->days(['2027-01-03'], [1]))]);
+        $this->assertSame([['no_sheet', '2027-01-03', [2]]], array_map(static function ($x) { return [$x['kind'], $x['date'], $x['workers']]; }, $i));
     }
 
     public function testASiteThatStartedLateOrEnded(): void

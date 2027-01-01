@@ -44,7 +44,7 @@ final class PayoutCheck
             }
             if (!$belong) continue;
             if (in_array($d, $f['sheets'], true)) $kind = $missing ? 'unmarked' : '';
-            elseif ($foreman) $kind = $d === $f['today'] ? '' : 'no_sheet';   // today's can still be saved, and paying is refused until it is
+            elseif ($foreman) $kind = $d === $f['today'] || ($f['mode'] === 'foreman' && $signed && !$missing) ? '' : 'no_sheet';   // today's can still be saved, and paying is refused until it is; signed in themselves before the site became foreman only: nobody is missing
             elseif ($d === $f['today']) $kind = $d === $f['end'] && $missing ? 'today_self' : '';
             else $kind = $signed ? '' : 'no_sign_in';   // some came: not signing in is how absence looks there
             if ($kind === '') continue;

@@ -58,9 +58,10 @@ final class PayPeriods
         return gmdate('Y-m-d', (int) strtotime($date . ' 12:00:00 UTC') + $add * 86400);
     }
 
-    /** @param list<array{id:int,start:string,end:string}> $paid @return array{id:int,start:string,end:string}|null */
+    /** The one that starts on the day first: two over the same days (versions before 3.31.236) are each opened by their own first day. @param list<array{id:int,start:string,end:string}> $paid @return array{id:int,start:string,end:string}|null */
     private static function covering(string $date, array $paid): ?array
     {
+        foreach ($paid as $p) if ($p['start'] === $date) return $p;
         foreach ($paid as $p) if ($p['start'] <= $date && $p['end'] >= $date) return $p;
         return null;
     }
