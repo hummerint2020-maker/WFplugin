@@ -218,3 +218,179 @@ Approvers have no payroll access by default: `ews_administrator` lacks `ews_mana
 6. Leaves approved on closed months in the past: **left as they are, no list**.
 7. Overtime, early leave and manual day records: **all in this release** (§13).
 8. Vacation requests from before version 3 that touch a closed month: **refused, with the way to record it from Leaves**.
+
+*Lines are current on the branch, under `workforce-one/`. `OT` = `includes/trait-overtime.php`. [D] = deduced, not verified. No tests were run.*
+
+**Two things change in §3, §5, §6 and §9 because of answer 6 (no list of past leaves):**
+- The "Check" list of late leaves on reopening is dropped, with its string and `WordPressLateLeaveQuery`.
+- Rows are matched by their exact text and employee only.
+
+## 13. Overtime, early leave, manual day records
+
+### 13.1 Does pay depend on it?
+
+| Change | Effect on pay |
+|---|---|
+| Overtime approved | Only if the time was worked inside the approved window (`src/Reports/DayMetrics.php`, `overtime()`, `offDayOvertime()`; read at `includes/trait-reports.php:356`). Zero or a bonus. Zero with the overtime feature off. |
+| Early leave approved | Reduces that day's early minutes (`src/Payroll/PayCalculator.php`, `approved_early`). Zero or a bonus. |
+| Sign In / Out added, edited, reset | Absence, lateness, early leave, overtime, and "no attendance all month". Either direction. |
+| Breaks (also deleted by Reset Day) | None: pay never uses net or break minutes. |
+| Rejecting, withdrawing | None. Only Pending can be withdrawn (`OT:441, 452`); nothing cancels an approved one. |
+| Creating a request | None: the day must be today or later. Includes overtime approved at once (`OT:153`). |
+
+### 13.2 Paths and changes
+
+| Path | Today | Change |
+|---|---|---|
+| Overtime, levels (`OT:178-187`) | Raw transaction, no lock. `$fail` redirects inside it. | The block becomes a closure that returns `true` or a code, run by `WholeSave` inside `guarded()`. Redirect after the lock is released. |
+| Overtime, no levels (`OT:203`) | One UPDATE, no transaction or lock | Past month, approve: `guarded()` + `WholeSave`. Otherwise as today. |
+| Overtime, Hub, levels (`OT:305-312`) | Raw transaction, no lock | As levels |
+| Overtime, Hub, no levels (`OT:326`) | One UPDATE | As no levels |
+| Early leave, app (`OT:287-290`) | Raw transaction, no lock | `guarded()` + `WholeSave` |
+| Early leave, Hub (`OT:337`) | One UPDATE | As no levels |
+| Manual add or edit (`includes/trait-time-report.php:172`, `src/Attendance/ManualRecordService.php`, `save()`) | One INSERT or UPDATE, no transaction, no lock | See 13.4 |
+| Reset Day (`trait-time-report.php:193`, service `reset()`) | Two DELETEs, no transaction, no lock | See 13.4 |
+
+- My approvals posts to the same overtime and early leave handlers (`OT:356, 389`). Neither has a WhatsApp or mobile API decision (by search).
+- Single-record delete does not exist: HR can only reset the day. `TimeLogStore::delete()` is used by Sign In and the automatic records to undo their own row.
+- The carry goes right after `overtime_set_status()` (`OT:63`) and `early_leave_set_status()` (`OT:223`), on approval only. `before` is read before them.
+- No other hand-written path to the time log was found, apart from corrections (`includes/trait-corrections.php:554`).
+
+### 13.3 The shared service
+
+```php
+// $days: list<array{employee:int, from:string, to:string}>
+guarded(array $days, callable $work, int $wait = 20)        // $work()'s result | 'payroll_busy' | 'save'
+before(array $days): ?array                                 // "employee|month" => ?float; null = refuse
+carry(array $before, string $kind, int $id, array $days): ?array   // list of {employee, from, to}; null = roll back
+```
+
+`$days` is a list because an edit can move a record to another day, month or employee: **up to two employees and two months**, each with its own difference.
+
+Reasons, built by `CarriedDifference::reasonFor()`. Never translated, never changed later:
+
+| Kind | Text |
+|---|---|
+| `leave` | `Leave #41 (closed month 2026-12)` |
+| `leave_cancel` | `Leave #41 cancelled (closed month 2026-12)` |
+| `overtime` | `Overtime #12 for 2026-12-27 (closed month 2026-12)` |
+| `early_leave` | `Early leave #7 for 2026-12-27 (closed month 2026-12)` |
+| `day` | `Sign In / Out of 2026-12-27, change 1 (closed month 2026-12)` |
+
+**Once only**
+- *Requests:* Pending→Approved happens once and commits with the adjustment.
+- *Manual records need no token.* Each press compares the real state before and after, under the payroll lock:
+  - A double press of an edit or a reset finds the change already there: difference 0, no row.
+  - A double press of an add is refused as `duplicate`, because the checks now run under the lock.
+  - A real second edit carries only its own difference.
+  - After an uncertain COMMIT, trying again is safe for the same reason.
+- "Change N" is the highest N already used for that employee and day, plus 1, read under the lock. It only makes the text readable. An existing text never causes a skip.
+
+**Reopening a month, all kinds.** `payroll_carried()` (`includes/trait-payroll.php:541`) searches the five beginnings. New `matchCarried($adjustments, $month)`:
+- Exact text, closed month = M, adjustment month later than M → **removed**.
+- If any such row sits in a closed month → `carried_closed`, nothing changed.
+- Starts like ours but is not exact → left alone and counted in "Check".
+
+Corrections keep `match()` unchanged. Manual rows cannot be checked against a source, since Reset Day deletes it; the exact text is enough, because M is calculated again from scratch.
+
+### 13.4 Manual records, exact change
+
+1. `admin_time_save()` always reads the old row on an edit (`byId`; today only with achievements on). `$days` = old and new employee/day.
+2. `monthsIn()` empty → today's path, unchanged. Not known → `save`.
+3. `save()` and `reset()` get a last parameter `?callable $around = null`. After the checks pass, the write goes through it. Audit follows the result, so a failure entry is not rolled back with the save.
+4. Without HR's yes, `$around` answers `ask` and writes nothing. With it, the whole `save()` runs inside `guarded()`, and `$around` runs `before` → write → `carry` in one `WholeSave`.
+5. Reset Day on a closed month: break table checked **before** BEGIN (it can create a table), both DELETEs inside, break reminders cleared **after** COMMIT. `deleteDay()` turns a failed DELETE into 0 (`src/Attendance/Data/WordPressTimeLogStore.php:151`, `WordPressBreakStore.php:75`), so this path needs a variant that reports failure.
+6. Achievement updates stay after the save.
+
+### 13.5 Screens
+
+Same principles as the mockup: no amounts for anyone outside Payroll.
+
+- **Overtime and early leave, before** (My approvals card, Overtime and Leave pages, Hub): the §6 line, `The payroll of %1$s is closed. If you approve, any difference in pay goes to %2$s.` It sits directly above the buttons.
+- **After approving, if something was carried:** `Approved. The payroll of %1$s was closed, so the difference in pay was added to %2$s.`
+- **Employee's message:** today's text plus the §6 sentence, only if something was carried.
+- **Manual add, edit, Reset Day: ask before saving**, as the mockup shows and as answer 4 does for leave. A line on the form is not enough, because the date is chosen in the form.
+  - `%1$s, %2$s, %3$s %4$s: not saved yet.` (employee, day, event, time)
+  - `%1$s, %2$s: not reset yet. Its Sign In / Out records will be deleted.`
+  - `The payroll of %1$s is closed. Its payslip stays as it is; any difference in pay goes to %2$s.`
+  - Buttons: `Save it anyway` / `Reset it anyway` / `Cancel`
+  - What was typed waits 10 minutes, as `leave_limit_ask()` does (`includes/trait-leave-limits.php:197`). Asked again if the closed months changed.
+- **After saving, if something was carried:** `Saved. The payroll of %1$s was closed, so the difference in pay was added to %2$s.`
+- **Busy:** the §6 text, added to the overtime, early leave, time report and Hub messages.
+- **Reopened notice** (`templates/admin/payroll.php:69-70`):
+  - `The difference of %1$s was removed from %2$s: this month has it in its figures again.` `%1$s` lists the kinds, e.g. `1 leave and 1 overtime request`, `2 changes of Sign In / Out records`, `1 cancelled leave`.
+  - `Check %d item(s) of this month: the difference was not carried by the plugin, or somebody changed it by hand. If it was added to a later month, remove it there. The Audit Log says which.`
+- **Reopen confirmation** (`:171`): `What was carried from it to a later open month is taken back.`
+- **`carried_closed`:** `A difference of this month was carried to a later month that is closed. Nothing was changed: reopen the later month first, or the difference is paid or deducted twice.`
+
+### 13.6 Interactions
+
+- **Approved correction on the same day:** it carries under the same payroll lock, so the two never mix. Resetting the day also deletes the correction's rows; the reset carries the opposite difference, so the sum stays right. Reopening removes both.
+- **Offline presses:** a past day is recorded under the same lock, and a closed month becomes a correction (`includes/trait-offline-mode.php:365`). No change.
+- **Automatic attendance:** writes only today and yesterday (`src/Attendance/AutoAttendanceService.php:66-87`), so it can touch a past month only on the 1st, without the payroll lock. An open Sign In blocks closing ("needs review"), so the risk is small **[D]**. Out of this release.
+- **Manual record on a day covered by a leave:** the day stays leave, so lateness and absence do not change; overtime can. "No attendance all month" can also change if the leave is unpaid. The comparison covers all of these.
+
+### 13.7 Cancellation after closing (answer 3)
+
+- **Where:** in `leave_apply_cancellation()` (`includes/trait-leave.php:348`), only when Leave return is off: `before` → service → `carry('leave_cancel', $id)`. `LeaveReturnService` is not edited. With Leave return on, closed months are already kept.
+- **Lock:** `guarded()` over first to last day of the leave, around the transaction in `leave_cancel_decide()` (calls it at `:851`) and both in `leave_admin_decide()` (at `:896`). Approvals only.
+- **Examples** (day = 300): a paid leave day cancelled, employee did not come: −300. Came on time: 0. Unpaid leave cancelled, came on time: +300.
+- **Both directions on one leave:** the texts differ, so both rows are kept and both are removed on reopening. Today this cannot happen for the same closed month: a leave already started cannot be cancelled whole, and "back at work" must be today or later (`src/Leave/CancellationRules.php:34, 56`).
+- **Card:** the same warning line.
+
+### 13.8 Pre-3 vacation requests (answer 8)
+
+`legacy_vacation_admin_decide()` (`includes/trait-admin-requests.php:465`): approval only, checked under the payroll lock. New Hub outcome: `This request covers a closed payroll month, so it cannot be approved here. Reject it, then record the leave from Leaves.`
+
+## 14. Out of this release, same defect
+
+| Change | Where | Who it affects |
+|---|---|---|
+| One schedule day | `includes/trait-attendance.php:431` | One employee: can use the service |
+| Schedule grid, import | `trait-attendance.php:405, 507` | Many: a loop per employee is slow under the lock; needs its own design |
+| General leave days | `includes/trait-schedule-config.php:175, 188` | Everyone |
+| Shift change from a past day | `includes/trait-shift-history.php:258` | One employee, perhaps several closed months: can use the service |
+| Leave type paid % | `includes/trait-leave-admin.php:141` | Everyone with that type |
+
+For "everyone" changes, a warning or a refusal fits better than carrying.
+
+## 15. Tests, Golden, risks, build order
+
+**Extra tests**
+- *Unit:* all five texts and their matching; "change N"; two employees and two months in one edit.
+- *E2E:*
+  - overtime and early leave: each path in 13.2, worked and not worked
+  - add, edit, reset; moving a record to another day, month and employee
+  - double press, and a real second edit
+  - question, cancel, closed months changed meanwhile
+  - correction then reset; record on a leave day
+  - cancellation in three cases, with Leave return on and off
+  - pre-3 refusal
+  - reopening with all kinds together, then with the later month closed
+- *Fault injection:* each new path, in `tests/money_atomic_lab.php`. Same rule: the change and its adjustment both exist, or neither. Include a failed second DELETE.
+- *Rerun also:* overtime, time_report, attendance, auto_attendance, early_sign_in, offline_mode, hub_reports.
+
+**Golden** (`tests/golden/actions_records.php`)
+- Manual edits (`man_edit…`) gain one SELECT of the old row.
+- These actions also use yesterday's date. **On the 1st of a month yesterday is a past month**, so the lock and the closed-month read would appear. Record and compare on another day, or fix the date in the seed.
+- No Golden action was found for the overtime or early leave decision handlers.
+
+**Risks**
+- The overtime block changes shape (redirects leave the transaction). This is the largest edit to existing code; `tests/e2e_overtime.py` covers today's behaviour.
+- A manual edit across two employees and two closed months makes up to four pay calculations, three times each (preparation, before, after).
+- `overtime->payroll` and more `attendance->payroll` references are not allowed, so everything goes through `$this->services()` **[D: run check_modules]**.
+
+**Build order, each step testable alone**
+1. Texts and matching, service, store, wiring: unit tests only.
+2. Reopening for all kinds, and its strings: tested with inserted rows.
+3. Leave: four paths, HR question, screens, employee message.
+4. Cancellation and the pre-3 refusal.
+5. Early leave, then overtime: first the change of shape alone with the existing tests passing, then the carry.
+6. Manual records: `$around` with no behaviour change, then question and carry, then Reset Day.
+7. Fault injection, translations, full rerun, Golden.
+
+Step 2 must ship with or before steps 3-6: otherwise a reopened month would pay a difference twice.
+
+## 16. New question for the owner
+
+9. **HR changes a Sign In / Out in a closed month and the employee's next pay changes. Do we tell the employee?** Today a manual change sends no message. (a) Yes, without the amount. (b) No; they see the line in the next payslip. *Recommend (a): it can be a deduction, and answer 5 already does this for leave.* Text: `Your attendance of %1$s was changed. The payroll of %2$s was closed, so the difference is in your pay for %3$s.`
