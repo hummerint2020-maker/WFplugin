@@ -112,6 +112,8 @@ final class MemoryTimeLogStore implements TimeLogStore
     public $failAuto = false;
     /** @var bool the next update fails */
     public $failUpdate = false;
+    /** @var bool the DELETE is refused (3.31.235) */
+    public $failDelete = false;
 
     public function insertAuto(array $row): int
     {
@@ -259,9 +261,10 @@ final class MemoryTimeLogStore implements TimeLogStore
         return true;
     }
 
-    public function deleteDay(int $employeeId, string $day): int
+    public function deleteDay(int $employeeId, string $day): ?int
     {
         $this->calls[] = 'deleteDay';
+        if ($this->failDelete) return null;
         $n = count($this->rows);
         $this->rows = array_values(array_filter($this->rows, function ($r) use ($employeeId, $day) { return !((int) $r->employee_id === $employeeId && $r->work_date === $day); }));
         return $n - count($this->rows);

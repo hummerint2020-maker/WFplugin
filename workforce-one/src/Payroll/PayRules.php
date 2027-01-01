@@ -43,7 +43,7 @@ final class PayRules
         'busy' => 'Payroll is being closed or reopened by someone else. Try again in a moment.',
         'changed' => 'The month changed while it was being closed (an advance instalment was already taken by another month). Nothing was closed; open the month again and check it.',
         'reopen_save' => 'The month could not be reopened. Nothing was changed; try again.',
-        'carried_closed' => 'An attendance correction of this month was carried to a later month that is closed. Nothing was changed: reopen the later month first, or the difference is paid or deducted twice.',
+        'carried_closed' => 'A difference of this month was carried to a later month that is closed. Nothing was changed: reopen the later month first, or the difference is paid or deducted twice.',
         'unseen' => 'Look at the people listed below and tick the box, then close the month. Nothing was closed.',
         'seen_changed' => 'The list below changed since you opened the page. Nothing was closed; look at it again, then tick the box.',
         'self' => 'You cannot enter or remove your own salary, bonus or deduction. Ask an administrator, or somebody else who manages payroll.',

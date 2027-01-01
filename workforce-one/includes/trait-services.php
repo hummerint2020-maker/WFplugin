@@ -182,7 +182,7 @@ trait EWS_Services_Trait {
             },
             $this->approval_ports(),$this->substitute_ports(),$this->attendance_ports(),$this->letter_ports(),$this->leave_holiday_ports(),$this->leave_return_ports(),$this->schedule_change_ports(),$this->leave_limit_ports(),
             new \WorkforceOne\Platform\Data\WordPressWholeSave($db,function($uncertain,$entity,$id){$this->connection_lost_audit($uncertain,$entity,$id);}),
-            function($table){$this->table_gone_audit($table);});
+            function($table){$this->table_gone_audit($table);},$this->closed_month_ports());
     }
 
     /** A table that every site has is not in the database (3.31.231): named once a day, whatever was being done. */
@@ -241,6 +241,23 @@ trait EWS_Services_Trait {
                         (int)$facts['days'],$facts['type'],$facts['start'],$facts['end'],implode(', ',$facts['holidays']),$facts['after']),['entity_id'=>$leaveId]);
             }
             public function actorId(): int { return (int)get_current_user_id(); }
+        };
+    }
+
+    /** A change made after its payroll month was closed (3.31.235): what ClosedMonthCarry reaches in the plugin. */
+    private function closed_month_ports(): \WorkforceOne\Payroll\ClosedMonthPorts {
+        $call=function($fn,...$args){return $this->$fn(...$args);};
+        return new class($call) implements \WorkforceOne\Payroll\ClosedMonthPorts {
+            private $call;
+            public function __construct(callable $call){ $this->call=$call; }
+            public function thisMonth(): string { return (string)current_time('Y-m'); }
+            public function now(): string { return (string)current_time('mysql'); }
+            public function actorId(): int { return (int)get_current_user_id(); }
+            public function name(int $employeeId): string { return (string)($this->call)('people_name',$employeeId); }
+            public function closedMonths(string $from,string $to): ?array { return ($this->call)('payroll_closed_months',$from,$to); }
+            public function pay(int $employeeId,string $month) { return ($this->call)('cx_payroll_net',$employeeId,$month); }
+            public function schemaReady(): bool { return (bool)($this->call)('ews_schema_is_current'); }
+            public function lock(callable $fn,string $busy,int $wait) { return ($this->call)('ews_with_lock','payroll',$fn,$busy,$wait); }
         };
     }
 

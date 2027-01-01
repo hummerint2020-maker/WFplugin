@@ -394,3 +394,5 @@ Step 2 must ship with or before steps 3-6: otherwise a reopened month would pay 
 ## 16. New question for the owner
 
 9. **HR changes a Sign In / Out in a closed month and the employee's next pay changes. Do we tell the employee?** Today a manual change sends no message. (a) Yes, without the amount. (b) No; they see the line in the next payslip. *Recommend (a): it can be a deduction, and answer 5 already does this for leave.* Text: `Your attendance of %1$s was changed. The payroll of %2$s was closed, so the difference is in your pay for %3$s.`
+
+The owner (1 January 2027): **yes, without the amount**. The mockup is approved.

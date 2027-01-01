@@ -67,6 +67,32 @@ trait EWS_Overtime_Trait {
             return true;
         }
 
+    /** The day of an overtime or early leave request, as ClosedMonthCarry takes it (3.31.235). @return list<array{employee:int,from:string,to:string}> */
+    private function overtime_closed_days($r){
+            $day=(string)($r->overtime_date??$r->work_date);
+            return [['employee'=>(int)$r->employee_id,'from'=>$day,'to'=>$day]];
+        }
+
+    /**
+     * One decision saved whole (3.31.235): under the lock of closing a month when the day is before this month, in one transaction with the difference in pay.
+     * @param callable $work inside the transaction: true, or why not @param object|null $on WholeSave::connection() from before the first read @return true|mixed
+     */
+    private function overtime_decide_whole($r,$approve,callable $work,$on,$entity){
+            $save=$this->services()->wholeSave();
+            $run=function()use($save,$work,$on,$r,$entity){return $save->run(function()use($save,$work,$r,$entity){$save->about($entity,(int)$r->id);return $work();},null,$on);};
+            return $approve?$this->services()->closedMonths()->guarded($this->overtime_closed_days($r),$run):$run();
+        }
+
+    /** Approves with $set, and carries the difference when the month of the day is closed (3.31.235). Inside the transaction. @param callable $set returns true or why not @return true|string */
+    private function overtime_approve_carried($r,$kind,callable $set){
+            $closed=$this->services()->closedMonths();
+            $pay=$closed->before($this->overtime_closed_days($r));
+            if($pay===null)return 'save';
+            $ok=$set();
+            if($ok!==true)return $ok;
+            return $closed->carry($pay,$kind,(int)$r->id)?true:'save';
+        }
+
     private function overtime_notify($user_id,$title,$msg,$id){
             $this->notify((int)$user_id,'overtime',$title,$msg,['entity_id'=>$id]);
         }
@@ -79,6 +105,7 @@ trait EWS_Overtime_Trait {
                 ?sprintf(__('Your overtime request for %1$s (%2$s–%3$s, %4$s) has been approved.','workforce-one'),$req->overtime_date,$req->start_time,$req->end_time,OvertimeRules::durationText((int)$req->requested_minutes))
                 /* translators: 1: day, 2: start time, 3: end time */
                 :sprintf(__('Your overtime request for %1$s (%2$s–%3$s) has been rejected.','workforce-one'),$req->overtime_date,$req->start_time,$req->end_time);
+            if($approved)$msg.=$this->closed_month_told((int)$emp->id);
             $this->audit($approved?'overtime_approved':'overtime_rejected','overtime_request',$id,($approved?'Approved':'Rejected').' by '.wp_get_current_user()->display_name);
             if($emp->wp_user_id)$this->overtime_notify($emp->wp_user_id,$approved?__('Overtime Approved','workforce-one'):__('Overtime Rejected','workforce-one'),$msg,$id);
         }
@@ -162,6 +189,7 @@ trait EWS_Overtime_Trait {
             $id=absint($_POST['request_id']??0);$decision=sanitize_key($_POST['decision']??'');
             if(!$id||!in_array($decision,['approve','reject'],true))$this->overtime_redirect(['overtime_error'=>'invalid']);
             $this->ensure_overtime_schema();global $wpdb;
+            $on=$this->services()->wholeSave()->connection();   // what is read from here on is saved on this connection, or not at all (3.31.235)
             $req=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ews_overtime_requests WHERE id=%d LIMIT 1",$id));
             if(!$req)$this->overtime_redirect(['overtime_error'=>'not_found']);
             if($req->status!=='Pending')$this->overtime_redirect(['overtime_done'=>1]);
@@ -174,20 +202,19 @@ trait EWS_Overtime_Trait {
                 if(!$ar)$this->overtime_redirect(['overtime_error'=>'approval']);
                 if($this->approval_level_moved(Hub::isOpenApproval((string)$ar->status)?(int)$ar->id:0,$posted))$this->overtime_redirect(['overtime_error'=>'moved']);
                 if(!$this->approval_can_act((int)$ar->id))$this->overtime_redirect(['overtime_error'=>'access']);
-                $fail=function($code)use($wpdb){$wpdb->query('ROLLBACK');$this->overtime_redirect(['overtime_error'=>$code]);};
-                if($wpdb->query('START TRANSACTION')===false)$this->overtime_redirect(['overtime_error'=>'save']);
-                $acted=$this->approval_act((int)$ar->id,$decision,$this->approval_posted_note(),false,false,$posted);
-                if(is_wp_error($acted))$fail($this->approval_error_code($acted));
-                $fresh=$this->approval_find_request('overtime','overtime_request',$id);
-                if(!$fresh)$fail('approval');
-                if($fresh->status==='APPROVED'||$fresh->status==='REJECTED'){
-                    $ok=$this->overtime_set_status($id,$fresh->status==='APPROVED'?'Approved':'Rejected');
-                    if($ok!==true)$fail($ok);
-                }
-                if($wpdb->query('COMMIT')===false)$fail('save');
+                $fresh=null;$note=$this->approval_posted_note();
+                $saved=$this->overtime_decide_whole($req,$decision==='approve',function()use(&$fresh,$ar,$decision,$note,$posted,$id,$req){
+                    $acted=$this->approval_act((int)$ar->id,$decision,$note,false,false,$posted);
+                    if(is_wp_error($acted))return $this->approval_error_code($acted);
+                    $fresh=$this->approval_find_request('overtime','overtime_request',$id);
+                    if(!$fresh)return 'approval';
+                    if($fresh->status==='APPROVED')return $this->overtime_approve_carried($req,'overtime',function()use($id){return $this->overtime_set_status($id,'Approved');});
+                    return $fresh->status==='REJECTED'?$this->overtime_set_status($id,'Rejected'):true;
+                },$on,'overtime_request');
+                if($saved!==true)$this->overtime_redirect(['overtime_error'=>is_string($saved)?$saved:'save']);
                 if($fresh->status==='APPROVED'||$fresh->status==='REJECTED'){
                     $this->overtime_finalized($req,$emp,$fresh->status==='APPROVED');
-                    $this->overtime_redirect($fresh->status==='APPROVED'?['overtime_done'=>1]:['overtime_rejected'=>1]);
+                    $this->overtime_redirect($fresh->status==='APPROVED'?['overtime_done'=>1]+$this->closed_month_done_arg():['overtime_rejected'=>1]);
                 }
                 $next=$this->approval_current_step((int)$fresh->id);
                 if($next&&$next->approver_wp_user_id)$this->overtime_notify($next->approver_wp_user_id,__('Overtime Approval Required','workforce-one'),
@@ -200,10 +227,18 @@ trait EWS_Overtime_Trait {
             if(!$this->can('ews_manage_time'))$this->overtime_redirect(['overtime_error'=>'access']);
             if(!$this->approval_self_gate((int)($emp->wp_user_id??0),$this->approval_self_rule('overtime')==='allow','overtime #'.(int)$id))$this->overtime_redirect(['overtime_error'=>'self']);
             $approved=$decision==='approve';
-            $ok=$this->overtime_set_status($id,$approved?'Approved':'Rejected');
+            $ok=$this->overtime_decide_direct($req,$approved,$on);
             if($ok!==true)$this->overtime_redirect(['overtime_error'=>$ok]);
             $this->overtime_finalized($req,$emp,$approved);
-            $this->overtime_redirect($approved?['overtime_done'=>1]:['overtime_rejected'=>1]);
+            $this->overtime_redirect($approved?['overtime_done'=>1]+$this->closed_month_done_arg():['overtime_rejected'=>1]);
+        }
+
+    /** A decision without approval levels: one statement, as always; for a day before this month, one transaction with the difference in pay (3.31.235). @return true|string */
+    private function overtime_decide_direct($req,$approved,$on){
+            $id=(int)$req->id;
+            if(!$approved || substr((string)$req->overtime_date,0,7)>=current_time('Y-m'))return $this->overtime_set_status($id,$approved?'Approved':'Rejected');
+            $ok=$this->overtime_decide_whole($req,true,function()use($req,$id){return $this->overtime_approve_carried($req,'overtime',function()use($id){return $this->overtime_set_status($id,'Approved');});},$on,'overtime_request');
+            return $ok===true || is_string($ok)?$ok:'save';
         }
 
     /* ------------------------------------------------------------------ early leave */
@@ -236,6 +271,7 @@ trait EWS_Overtime_Trait {
                 ?sprintf(__('Your Early Leave request for %s has been approved.','workforce-one'),$r->work_date)
                 /* translators: %s: day */
                 :sprintf(__('Your Early Leave request for %s has been rejected.','workforce-one'),$r->work_date);
+            if($decision==='approve')$msg.=$this->closed_month_told((int)$r->employee_id);
             $this->notify((int)$emp->wp_user_id,'early_leave',$title,$msg,['entity_id'=>(int)$r->id,'push'=>$push]);
         }
 
@@ -277,6 +313,7 @@ trait EWS_Overtime_Trait {
             global $wpdb;$this->ensure_leave_schema();
             $id=absint($_POST['request_id']??0);$decision=sanitize_key($_POST['decision']??'');
             if(!in_array($decision,['approve','reject'],true))wp_die('Invalid decision.');
+            $on=$this->services()->wholeSave()->connection();   // as overtime_request_respond()
             $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ews_early_leave_requests WHERE id=%d AND status='Pending'",$id));
             // Not waiting any more (withdrawn or decided since the page was opened): say so. Then validate the schedule before
             // changing state, so a conflict never leaves it Approved. The schedule itself stays Office: Early Leave is an
@@ -284,12 +321,19 @@ trait EWS_Overtime_Trait {
             if(!$r || ($decision==='approve'&&!$this->early_leave_can_approve($r)))$this->leave_redirect(['early_error'=>$r?'approval_conflict':'decided']);
             $requester=$this->people_employee((int)$r->employee_id,true);
             if(!$this->approval_self_gate((int)($requester->wp_user_id??0),(bool)(int)$this->option('ews_early_leave_self'),'early_leave #'.(int)$id))wp_die(esc_html__('You cannot decide your own request. Another approver must.','workforce-one'),'',['response'=>403]);
-            $wpdb->query('START TRANSACTION');
-            $updated=$this->early_leave_set_status($id,$decision==='approve'?'Approved':'Rejected');
-            if($updated!==1){$wpdb->query('ROLLBACK');$this->leave_redirect(['early_error'=>$updated===false?'save':'decided']);}
-            if($wpdb->query('COMMIT')===false){$wpdb->query('ROLLBACK');$this->leave_redirect(['early_error'=>'save']);}
+            $saved=$this->early_leave_decide_whole($r,$decision,$on);
+            if($saved!==true)$this->leave_redirect(['early_error'=>$saved]);
             $this->early_leave_notify_employee($r,$decision);
-            $this->leave_redirect(['leave_done'=>1]);
+            $this->leave_redirect(['leave_done'=>1]+($decision==='approve'?$this->closed_month_done_arg():[]));
+        }
+
+    /** The decision on an early leave, in one transaction with the difference in pay when its month is closed (3.31.235). @return true|string true | save | decided | payroll_busy */
+    private function early_leave_decide_whole($r,$decision,$on){
+            $set=function($status)use($r){$n=$this->early_leave_set_status((int)$r->id,$status);return $n===1?true:($n===false?'save':'decided');};
+            $saved=$this->overtime_decide_whole($r,$decision==='approve',function()use($r,$decision,$set){
+                return $decision==='approve'?$this->overtime_approve_carried($r,'early_leave',function()use($set){return $set('Approved');}):$set('Rejected');
+            },$on,'early_leave');
+            return $saved===true || is_string($saved)?$saved:'save';
         }
 
     /* ------------------------------------------------------------------ wp-admin Requests Hub */
@@ -297,19 +341,25 @@ trait EWS_Overtime_Trait {
     /** Administrator decision on an overtime request. Returns a Hub outcome. */
     private function overtime_admin_decide($id,$decision){
             global $wpdb;
+            $on=$this->services()->wholeSave()->connection();   // as overtime_request_respond()
             $req=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ews_overtime_requests WHERE id=%d AND status='Pending' LIMIT 1",$id));
             if(!$req)return Hub::ERROR;
             $ar=$this->approval_find_request('overtime','overtime_request',$id);
             if($ar && Hub::isOpenApproval((string)$ar->status)){
                 // The decision and, when it is the last one, the request's status in one transaction (3.31.102).
-                if($wpdb->query('START TRANSACTION')===false)return Hub::ERROR;
-                $acted=$this->approval_act((int)$ar->id,$decision,'',false,true,$this->approval_posted_step());
-                if(is_wp_error($acted)){$wpdb->query('ROLLBACK');return Hub::fromEngineError($acted->get_error_code());}
-                $fresh=$this->approval_find_request('overtime','overtime_request',$id);
-                if(!$fresh){$wpdb->query('ROLLBACK');return Hub::ERROR;}
-                $outcome=Hub::workflowOutcome((string)$fresh->status);
-                if($outcome!==Hub::ADVANCED && $this->overtime_set_status($id,$outcome===Hub::APPROVED?'Approved':'Rejected')!==true){$wpdb->query('ROLLBACK');return Hub::ERROR;}
-                if($wpdb->query('COMMIT')===false){$wpdb->query('ROLLBACK');return Hub::ERROR;}
+                $outcome=Hub::ERROR;$fresh=null;
+                $saved=$this->overtime_decide_whole($req,$decision==='approve',function()use(&$outcome,&$fresh,$ar,$decision,$id,$req){
+                    $acted=$this->approval_act((int)$ar->id,$decision,'',false,true,$this->approval_posted_step());
+                    if(is_wp_error($acted))return Hub::fromEngineError($acted->get_error_code());
+                    $fresh=$this->approval_find_request('overtime','overtime_request',$id);
+                    if(!$fresh)return Hub::ERROR;
+                    $outcome=Hub::workflowOutcome((string)$fresh->status);
+                    if($outcome===Hub::ADVANCED)return true;
+                    $set=function()use($id,$outcome){return $this->overtime_set_status($id,$outcome===Hub::APPROVED?'Approved':'Rejected');};
+                    return ($outcome===Hub::APPROVED?$this->overtime_approve_carried($req,'overtime',$set):$set())===true?true:Hub::ERROR;
+                },$on,'overtime_request');
+                if($saved!==true)return in_array($saved,[Hub::MOVED,Hub::PAYROLL_BUSY],true)?$saved:Hub::ERROR;
+                if($outcome===Hub::APPROVED)$this->overtime_hub_told($req);
                 if($outcome!==Hub::ADVANCED)return $outcome;
                 $next=$this->approval_current_step((int)$fresh->id);
                 if($next&&$next->approver_wp_user_id){
@@ -323,18 +373,31 @@ trait EWS_Overtime_Trait {
             if($this->approval_level_moved_for('overtime','overtime_request',$id,$this->approval_posted_step()))return Hub::MOVED;   // the page showed another level (3.31.122)
             $requester=$this->people_employee((int)$req->employee_id,true);
             $this->approval_self_gate((int)($requester->wp_user_id??0),true,'overtime #'.(int)$id);   // administrators may; the Audit Log marks it
-            return $this->overtime_set_status($id,$decision==='approve'?'Approved':'Rejected')===true?Hub::outcome($decision):Hub::ERROR;
+            $ok=$this->overtime_decide_direct($req,$decision==='approve',$on);
+            if($ok===true && $decision==='approve')$this->overtime_hub_told($req);
+            return $ok===true?Hub::outcome($decision):($ok===Hub::PAYROLL_BUSY?Hub::PAYROLL_BUSY:Hub::ERROR);
+        }
+
+    /** A decision from the Hub is not told to the employee, except when it changes their next pay (3.31.235, owner). */
+    private function overtime_hub_told($req){
+            $told=$this->closed_month_told((int)$req->employee_id);
+            $emp=$told!==''?$this->people_employee((int)$req->employee_id):null;
+            if(!$emp || !$emp->wp_user_id)return;
+            /* translators: 1: day, 2: start time, 3: end time, 4: duration */
+            $this->overtime_notify($emp->wp_user_id,__('Overtime Approved','workforce-one'),sprintf(__('Your overtime request for %1$s (%2$s–%3$s, %4$s) has been approved.','workforce-one'),$req->overtime_date,$req->start_time,$req->end_time,OvertimeRules::durationText((int)$req->requested_minutes)).$told,(int)$req->id);
         }
 
     /** Administrator decision on an early leave request. Returns a Hub outcome. */
     private function early_leave_admin_decide($id,$decision){
             global $wpdb;
+            $on=$this->services()->wholeSave()->connection();   // as overtime_request_respond()
             $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ews_early_leave_requests WHERE id=%d AND status='Pending' LIMIT 1",$id));
             if(!$r)return Hub::ERROR;
             if($decision==='approve'&&!$this->early_leave_can_approve($r))return Hub::ERROR;
             $requester=$this->people_employee((int)$r->employee_id,true);
             $this->approval_self_gate((int)($requester->wp_user_id??0),true,'early_leave #'.(int)$id);
-            if($this->early_leave_set_status($id,$decision==='approve'?'Approved':'Rejected')!==1)return Hub::ERROR;
+            $saved=$this->early_leave_decide_whole($r,$decision,$on);
+            if($saved!==true)return $saved===Hub::PAYROLL_BUSY?$saved:Hub::ERROR;
             $this->early_leave_notify_employee($r,$decision,false);
             return Hub::outcome($decision);
         }
@@ -353,7 +416,7 @@ trait EWS_Overtime_Trait {
             if(trim((string)$r->reason)!=='')$facts[]=[__('Reason','workforce-one'),(string)$r->reason];
             return ['employee_id'=>(int)$r->employee_id,'tone'=>'overtime','kind'=>__('Overtime','workforce-one'),
                 'what'=>date_i18n('j M',strtotime((string)$r->overtime_date)).' · '.$span.' · '.$this->duration_label((int)$r->requested_minutes),'facts'=>$facts,'since'=>(string)$r->requested_at,
-                'action'=>'ews_overtime_request_respond','nonce'=>'ews_overtime_respond','fields'=>['request_id'=>(int)$id]]
+                'action'=>'ews_overtime_request_respond','nonce'=>'ews_overtime_respond','fields'=>['request_id'=>(int)$id],'closed_pay'=>$this->closed_month_line((string)$r->overtime_date,(string)$r->overtime_date)]
                 +($this->approvals_face?['face'=>['big'=>$this->duration_label((int)$r->requested_minutes),'line'=>date_i18n('D j M',strtotime((string)$r->overtime_date)).' · '.$span,'quote'=>trim((string)$r->reason)]]:[]);   // 3.31.203
         }
 
@@ -386,7 +449,7 @@ trait EWS_Overtime_Trait {
                 if(trim((string)$r->reason)!=='')$facts[]=[__('Reason','workforce-one'),(string)$r->reason];
                 $card=['employee_id'=>(int)$r->employee_id,'tone'=>'leave','kind'=>__('Early leave','workforce-one'),
                     'what'=>date_i18n('j M',strtotime((string)$r->work_date)).' · '.$this->duration_label((int)$r->leave_minutes),'facts'=>$facts,'since'=>(string)$r->requested_at,
-                    'action'=>'ews_early_leave_respond','nonce'=>'ews_early_leave_respond','fields'=>['request_id'=>(int)$r->id]]
+                    'action'=>'ews_early_leave_respond','nonce'=>'ews_early_leave_respond','fields'=>['request_id'=>(int)$r->id],'closed_pay'=>$this->closed_month_line((string)$r->work_date,(string)$r->work_date)]
                     +($this->approvals_face?['face'=>['icon'=>'logout','big'=>$this->duration_label((int)$r->leave_minutes),'line'=>date_i18n('D j M',strtotime((string)$r->work_date)),'quote'=>trim((string)$r->reason)]]:[]);   // 3.31.203
                 $out[]=['key'=>['early_leave','early_leave',(int)$r->id],'card'=>$card,'employee_id'=>(int)$r->employee_id,'tone'=>'leave','since'=>(string)$r->requested_at,'wait'=>true,'allow'=>$allow,'active'=>false,
                     'who'=>__('Anyone who can manage Sign In / Out','workforce-one'),'why'=>__('Early leave has no approval workflow, so it is decided as before','workforce-one')];

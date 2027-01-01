@@ -152,9 +152,58 @@ final class ManualRecordServiceTest extends TestCase
         $this->w->breaks->add(1, 7, self::DAY, 'Open');
         $this->w->breaks->add(2, 7, self::DAY, 'Completed');
         $this->w->breaks->add(3, 7, '2026-10-29', 'Completed');
-        $this->assertSame([2, 2], $this->svc()->reset(7, self::DAY));
+        $this->assertSame([2, 2, ''], $this->svc()->reset(7, self::DAY));
         $this->assertSame(['ensureBreakTable', 'clearBreakEvents 1', 'clearBreakEvents 2'], $this->w->log);
         $this->assertSame([['time_reset', 'time_log', 7, 'Reset attendance and break records for 2026-10-30 (time_logs=2, breaks=2)']], $this->w->audits);
         $this->assertCount(1, $this->w->breaks->rows);
+    }
+
+    /** A day of a closed payroll month (3.31.235): the caller decides around the write, and only after the checks passed. */
+    public function testTheWriteGoesThroughTheCallersTransactionAfterTheChecks(): void
+    {
+        $said = [];
+        $around = function (callable $write) use (&$said) {
+            $said[] = count($this->w->logs->rows);
+            $said[] = $write();
+            $said[] = count($this->w->logs->rows);
+            return true;
+        };
+        $save = function (string $at, callable $around) { return $this->svc()->save(0, 7, self::DAY, 'sign_in', self::DAY . $at, true, null, null, null, 'Sign In', 1, $around); };
+        $this->assertSame(['error' => null, 'id' => 100], $save(' 09:00:00', $around));
+        $this->assertSame([0, true, 1], $said);
+        $this->assertSame('duplicate', $save(' 09:30:00', $around)['error']);   // the checks refuse it: nothing is asked or opened
+        $this->assertCount(3, $said);
+        $this->assertCount(1, $this->w->audits);
+    }
+
+    public function testWhatTheCallerAnswersIsTheError(): void
+    {
+        $save = function (callable $around) { return $this->svc()->save(0, 7, self::DAY, 'sign_in', self::DAY . ' 09:00:00', true, null, null, null, 'Sign In', 1, $around)['error']; };
+        $this->assertSame('ask', $save(function () { return 'ask'; }));
+        $this->assertSame([], $this->w->audits);   // only a question: nothing was tried
+        $this->assertSame('save', $save(function () { return 'save'; }));
+        $this->assertSame('time_manual_add_failed', $this->w->audits[0][0]);
+    }
+
+    public function testAResetInTheCallersTransactionMakesTheTableFirstAndCancelsTheRemindersLast(): void
+    {
+        $this->w->logs->add(1, 7, self::DAY, 'sign_in', self::DAY . ' 09:00:00');
+        $this->w->breaks->add(1, 7, self::DAY, 'Open');
+        $this->assertSame([0, 0, 'ask'], $this->svc()->reset(7, self::DAY, '', function () { return 'ask'; }));
+        $this->assertCount(1, $this->w->logs->rows);
+        $this->w->log = [];
+        $r = $this->svc()->reset(7, self::DAY, '', function (callable $write) { $this->w->log[] = 'BEGIN'; $write(); $this->w->log[] = 'COMMIT'; return true; });
+        $this->assertSame([1, 1, ''], $r);
+        $this->assertSame(['ensureBreakTable', 'BEGIN', 'COMMIT', 'clearBreakEvents 1'], $this->w->log);
+    }
+
+    public function testAResetTheDatabaseRefusedIsNotSaidToBeDone(): void
+    {
+        $this->w->logs->add(1, 7, self::DAY, 'sign_in', self::DAY . ' 09:00:00');
+        $this->w->breaks->add(1, 7, self::DAY, 'Open');
+        $this->w->logs->failDelete = true;
+        $this->assertSame([0, 0, 'save'], $this->svc()->reset(7, self::DAY, '', function (callable $write) { return $write() ? true : 'save'; }));
+        $this->assertSame(['ensureBreakTable'], $this->w->log);
+        $this->assertSame('time_reset_failed', $this->w->audits[0][0]);
     }
 }

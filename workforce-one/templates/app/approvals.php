@@ -105,6 +105,7 @@ $num = static function ($n): string { return number_format_i18n((float) $n, floo
                 <?php if (!empty($it['link'])): ?><p class="wfo-apv-link"><a href="<?php echo esc_url($it['link']); ?>"><?php echo $can ? esc_html__('Open its page', 'workforce-one') : esc_html__('Decide it on its page', 'workforce-one'); ?></a></p><?php endif; ?>
             </details>
             <?php endif; ?>
+<?php if (!empty($it['closed_pay'])): $closed_note = $it['closed_pay']; include __DIR__ . '/closed-month-note.php'; endif; /* its payroll month is closed (3.31.235; no indent: nothing printed without it) */ ?>
             <?php if ($can): $dec = $it['decisions'] ?? ['yes' => ['approve', __('Approve', 'workforce-one')], 'no' => ['reject', __('Reject', 'workforce-one')]]; ?>
             <div class="wfo-apv-acts">
                 <?php if (!empty($dec['yes'])): ?><button type="submit" name="decision" value="<?php echo esc_attr($dec['yes'][0]); ?>" class="wfo-apv-btn is-ok"><?php echo esc_html($dec['yes'][1]); ?></button><?php endif; ?>

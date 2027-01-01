@@ -257,7 +257,7 @@ trait EWS_Payroll_Trait {
         $month=$this->payroll_month_param();
         $vars=['tab'=>$tab,'month'=>$month,'rules'=>$this->payroll_rules(),'page_url'=>admin_url('admin.php?page=ews31-payroll'),
             'grace'=>(int)$this->global_grace_period(),'notice'=>sanitize_key($_GET['payroll_saved']??''),'error'=>PayRules::message(sanitize_key($_GET['payroll_error']??'')),'detail'=>null,'instalment_months'=>[],'people'=>[],'salaries'=>[],
-            'moved'=>$this->advance_admin_notice(),'carried'=>['removed'=>absint($_GET['removed']??0),'check'=>absint($_GET['check']??0),'later'=>array_map(function($m){return gmdate('F Y',strtotime($m.'-01'));},CarriedDifference::months(sanitize_text_field(wp_unslash($_GET['later']??''))))]];
+            'moved'=>$this->advance_admin_notice(),'carried'=>['removed'=>absint($_GET['removed']??0),'check'=>absint($_GET['check']??0),'others'=>CarriedDifference::counts(sanitize_text_field(wp_unslash($_GET['kinds']??''))),'other'=>absint($_GET['other']??0),'later'=>array_map(function($m){return gmdate('F Y',strtotime($m.'-01'));},CarriedDifference::months(sanitize_text_field(wp_unslash($_GET['later']??''))))]];
         if($tab==='month'){
             $employee=absint($_GET['employee']??0);
             $reads=$this->services()->completeRead();
@@ -535,29 +535,35 @@ trait EWS_Payroll_Trait {
         if(!$month)$this->payroll_redirect(['month'=>$month,'payroll_error'=>'not_closed']);
         $r=$this->ews_with_lock('payroll',function()use($month,$on){return $this->payroll_reopen_locked($month,$on);},['error'=>'busy'],20);
         if(isset($r['error']))$this->payroll_redirect(['month'=>$month,'payroll_error'=>$r['error']]+(empty($r['later'])?[]:['later'=>implode(',',$r['later'])]));
-        $this->payroll_redirect(['month'=>$month,'payroll_saved'=>'reopened']+array_filter(['removed'=>$r['removed'],'check'=>$r['check'],'later'=>implode(',',$r['later'])]));
+        $this->payroll_redirect(['month'=>$month,'payroll_saved'=>'reopened']+array_filter(['removed'=>$r['removed'],'check'=>$r['check'],'kinds'=>$r['kinds'],'other'=>$r['other'],'later'=>implode(',',$r['later'])]));
     }
 
     /**
-     * What the corrections of a month carried to later ones (docs/tasks/money-atomic.md §11), inside a complete read.
-     * @return array{remove:list<object>,check:list<object>,left:list<object>,months:list<string>,closed:list<string>,notes:bool} CarriedDifference::match(), which of
-     *         those months are closed, and whether a correction has a note to clear
+     * What the corrections of a month carried to later ones (docs/tasks/money-atomic.md §11), and what was approved or changed after it was closed (3.31.235,
+     * docs/tasks/leave-closed-month.md), inside a complete read.
+     * @return array{remove:list<object>,check:list<object>,left:list<object>,others:array{remove:list<object>,left:list<object>,months:list<string>,kinds:array<string,int>},months:list<string>,closed:list<string>,notes:bool}
+     *         CarriedDifference::match() and, as others, matchCarried(); the months of both, which of them are closed, and whether a correction has a note to clear
      */
     private function payroll_carried($month){
         global $wpdb;
         $rows=(array)$wpdb->get_results($wpdb->prepare("SELECT id,employee_id,month,kind,reason FROM %i WHERE month>%s AND reason LIKE %s ORDER BY id",$this->payroll_tables()['adjustments'],$month,$wpdb->esc_like(CarriedDifference::BEGINS).'%'));
         $corrections=$this->cx_payroll_corrections($month);
         $m=CarriedDifference::match($rows,$corrections,$month);
+        $begins=CarriedDifference::OTHERS_BEGIN;
+        $args=array_map(function($b)use($wpdb){return $wpdb->esc_like($b).'%';},$begins);
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one "reason LIKE %s" per beginning; the values go to prepare()
+        $others=CarriedDifference::matchCarried((array)$wpdb->get_results($wpdb->prepare("SELECT id,employee_id,month,kind,reason FROM %i WHERE month>%s AND (".implode(' OR ',array_fill(0,count($begins),'reason LIKE %s')).") ORDER BY id",array_merge([$this->payroll_tables()['adjustments'],$month],$args))),$month);
+        $m['months']=array_values(array_unique(array_merge($m['months'],$others['months'])));sort($m['months']);
         $closed=$m['months']?array_values(array_intersect($m['months'],(array)$this->payroll_closed_months($m['months'][0].'-01',end($m['months']).'-01'))):[];
-        return $m+['closed'=>$closed,'notes'=>(bool)array_filter($corrections,function($c){return (string)$c->payroll_note!=='';})];
+        return $m+['others'=>$others,'closed'=>$closed,'notes'=>(bool)array_filter($corrections,function($c){return (string)$c->payroll_note!=='';})];
     }
 
     /**
      * Reopens a month under the payroll lock, in one transaction (3.31.116): the run, its payslips and its advance instalments change
-     * together or not at all. The month is then worked out from the corrected attendance again, so the difference its corrections carried to a later month is
-     * taken back with it; when that month is closed, nothing is reopened (3.31.231, owner).
+     * together or not at all. The month is then worked out from the corrected attendance again, so the difference its corrections, and what was approved after it was
+     * closed (3.31.235), carried to a later month is taken back with it; when that month is closed, nothing is reopened (3.31.231, owner).
      * @param object|null $on WholeSave::connection() from before the lock
-     * @return array{error:string,later?:list<string>}|array{run_id:int,removed:int,check:int,later:list<string>}
+     * @return array{error:string,later?:list<string>}|array{run_id:int,removed:int,check:int,kinds:string,other:int,later:list<string>}
      */
     private function payroll_reopen_locked($month,$on=null){
         global $wpdb;$t=$this->payroll_tables();$save=$this->services()->wholeSave();
@@ -580,15 +586,18 @@ trait EWS_Payroll_Trait {
             if($wpdb->delete($t['payslips'],['run_id'=>(int)$run->id],['%d'])===false)return 'reopen_save';
             // Its advance instalments are due again (3.31.109), also when advances are switched off since; one taken in part is one again with its rest (3.31.233).
             if(!$this->advance_release_run((int)$run->id,$join))return 'reopen_save';
-            foreach($carried['remove'] as $a)if($wpdb->delete($t['adjustments'],['id'=>(int)$a->id],['%d'])===false)return 'reopen_save';
+            foreach(array_merge($carried['remove'],$carried['others']['remove']) as $a)if($wpdb->delete($t['adjustments'],['id'=>(int)$a->id],['%d'])===false)return 'reopen_save';
             return !$carried['notes'] || $this->cx_payroll_released($month)?true:'reopen_save';
         },function()use($t,$run){return $this->payroll_row_gone($t['runs'],(int)$run->id);},$on);
         if($saved!==true)return ['error'=>$saved===$save::FAILED?'reopen_save':(string)$saved];
         $this->audit('payroll_reopened','payroll',(int)$run->id,$month);
-        foreach($carried['remove'] as $a)$this->audit('pay_adjustment_removed','employee',(int)$a->employee_id,$this->people_name((int)$a->employee_id).' '.$a->month.': '.$a->kind.' — '.$a->reason.' — '.$month.' was reopened');
+        foreach(array_merge($carried['remove'],$carried['others']['remove']) as $a)$this->audit('pay_adjustment_removed','employee',(int)$a->employee_id,$this->people_name((int)$a->employee_id).' '.$a->month.': '.$a->kind.' — '.$a->reason.' — '.$month.' was reopened');
         foreach($carried['check'] as $c)$this->audit('pay_adjustment_check','employee',(int)$c->employee_id,$c->employee_name.': correction #'.(int)$c->id.' for '.$c->work_date.'. '.$month.' has it in its figures again. If its difference was added by hand to a later month, remove it there.');
         foreach($carried['left'] as $a)$this->audit('pay_adjustment_check','employee',(int)$a->employee_id,$this->people_name((int)$a->employee_id).' '.$a->month.': '.$a->kind.' — '.$a->reason.' — was not taken back, as it is not what the plugin itself had carried. '.$month.' has the corrected day in its figures again: if this is the same difference, remove it.');
-        return ['run_id'=>(int)$run->id,'removed'=>count($carried['remove']),'check'=>count($carried['check'])+count($carried['left']),'later'=>$carried['months']];
+        foreach($carried['others']['left'] as $a)$this->audit('pay_adjustment_check','employee',(int)$a->employee_id,$this->people_name((int)$a->employee_id).' '.$a->month.': '.$a->kind.' — '.$a->reason.' — was not taken back, as its words are not the ones the plugin writes. '.$month.' has the change in its figures again: if this is the same difference, remove it.');
+        $kinds=[];
+        foreach($carried['others']['kinds'] as $k=>$n)$kinds[]=$k.'.'.$n;
+        return ['run_id'=>(int)$run->id,'removed'=>count($carried['remove']),'check'=>count($carried['check'])+count($carried['left']),'kinds'=>implode(',',$kinds),'other'=>count($carried['others']['left']),'later'=>$carried['months']];
     }
 
     /** My Pay: switched on by an administrator, for an employee with a salary or a payslip. */

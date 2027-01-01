@@ -196,7 +196,11 @@ trait EWS_Leave_Trait {
      * @param callable|null $kept @param object|null $on WholeSave::run() @param list<array<string,mixed>> $staged the files saved with it
      */
     private function leave_transaction(callable $fn,$codes=null,?callable $kept=null,?object $on=null,array $staged=[]){
-            $result=$this->leave_transaction_result($fn,$kept,$on);
+            $this->leave_transaction_ended($this->leave_transaction_result($fn,$kept,$on),$codes,$staged);
+        }
+
+    /** After leave_transaction_result(): nothing when it was saved, else back to the page with the reason. */
+    private function leave_transaction_ended($result,$codes=null,array $staged=[]){
             if($result===true)return;
             if($staged && $this->services()->wholeSave()->uncertain())$this->leave_files_keep($staged);   // it may be there after all, and it would need them
             $this->leave_limit_lost_audit();   // only after a leave was taken back because the connection changed (3.31.226)
@@ -272,6 +276,9 @@ trait EWS_Leave_Trait {
     private function leave_apply_final_approval($r,$emp,$bal,$reviewer_id,$now){
             if(!$r)return new WP_Error('leave_state','Leave request is not pending.');   // it could not be read back
             $this->substitutes_sync_at_shutdown();   // a manager's substitute follows the leave (3.31.107)
+            // A day whose payroll month is closed (3.31.235): the difference in pay goes to an open month, saved with the leave; leave_closed_guard() is around it.
+            $pay=$this->services()->closedMonths()->before($this->leave_closed_days($r));
+            if($pay===null)return new WP_Error('leave_payroll','The pay of a closed month could not be read.');
             global $wpdb;
             $t=$wpdb->prefix.'ews_leave_requests';
             if((string)$r->status==='Pending'){
@@ -301,7 +308,19 @@ trait EWS_Leave_Trait {
                 if($q===false)return new WP_Error('leave_schedule','Could not apply vacation schedule.');
             }
             $this->week_lock_record_request((int)$emp->id,$leave_dates,'leave','leave #'.(int)$r->id,$changes);   // applied as usual, recorded (3.31.121); from → to (3.31.175)
+            if(!$this->services()->closedMonths()->carry($pay,'leave',(int)$r->id))return new WP_Error('leave_payroll','The difference in pay could not be saved.');
             return true;
+        }
+
+    /** The days of a leave, as ClosedMonthCarry takes them (3.31.235). @return list<array{employee:int,from:string,to:string}> */
+    private function leave_closed_days($r){ return [['employee'=>(int)$r->employee_id,'from'=>(string)$r->start_date,'to'=>(string)$r->end_date]]; }
+
+    /**
+     * Around the transaction that may approve a leave (or its cancellation): the lock of closing a month, when the leave starts before this month. Every level takes
+     * it, as the last one is only known inside. @return mixed what $work returned, or payroll_busy | save when it did not run
+     */
+    private function leave_closed_guard($r,callable $work){
+            return $this->services()->closedMonths()->guarded($this->leave_closed_days($r),$work,$this->audit_channel!==''?5:20);   // WhatsApp answers inside the minute job
         }
 
     /** Reject: Pending -> Rejected and release the reserved days. */
@@ -346,7 +365,12 @@ trait EWS_Leave_Trait {
      * itself (LeaveReturnService, 3.31.164). @return true|string leave_error
      */
     private function leave_apply_cancellation($r,$emp,$bal,$now){
-            return $this->leave_return_result($this->services()->leaveReturns()->applyCancellation($r,$emp,$bal?:null,(string)$now,(bool)$this->leave_return_on()));
+            $on=(bool)$this->leave_return_on();
+            $closed=$this->services()->closedMonths();
+            $pay=$on?[]:$closed->before($this->leave_closed_days($r));   // with Leave return on, the days of a closed month stay leave; off, the difference goes to an open one (3.31.235)
+            if($pay===null)return 'save';
+            $result=$this->leave_return_result($this->services()->leaveReturns()->applyCancellation($r,$emp,$bal?:null,(string)$now,$on));
+            return $result===true && !$closed->carry($pay,'leave_cancel',(int)$r->id)?'save':$result;
         }
 
     /** The service's result, with the last cancellation's outcome and the return applied kept for the messages. @return true|string */
@@ -546,7 +570,8 @@ trait EWS_Leave_Trait {
             if($staged)$request_msg.=' '.sprintf(_n('%d file attached.','%d files attached.',count($staged),'workforce-one'),count($staged));
             if($this->leave_approval_active()){
                 $id=0; $approval=0; $ar=null;
-                $this->leave_transaction(function()use(&$id,&$approval,&$ar,$emp,$type,$start,$end,$days,$reason,$bal,$staged){
+                // A workflow may approve it at once: under the lock of closing a month when it starts in an earlier one (3.31.235).
+                $saved=$this->leave_closed_guard((object)['employee_id'=>(int)$emp->id,'start_date'=>$start,'end_date'=>$end],function()use(&$id,&$approval,&$ar,$emp,$type,$start,$end,$days,$reason,$bal,$staged,$on){return $this->leave_transaction_result(function()use(&$id,&$approval,&$ar,$emp,$type,$start,$end,$days,$reason,$bal,$staged){
                     $id=$this->leave_insert_request($emp,$type,$start,$end,$days,$reason,$bal);
                     if(!is_int($id))return $id;
                     if($staged && !$this->leave_files_insert($id,(int)$emp->id,$staged))return 'save';
@@ -559,14 +584,15 @@ trait EWS_Leave_Trait {
                         if(is_wp_error($final))return 'save';
                     }
                     return true;
-                },null,function()use(&$id){return $this->leave_is_kept($id);},$on,$staged);
+                },function()use(&$id){return $this->leave_is_kept($id);},$on);});
+                $this->leave_transaction_ended($saved,null,$staged);
                 $this->leave_files_keep($staged);
                 $this->audit('leave_request','leave_request',$id,$emp->name.' requested '.$days.' day(s) of '.$type->name.($staged?' · '.count($staged).' file(s)':''));
                 $this->substitute_leave_saved($emp,$id,$start,$end);
                 if($ar&&$ar->status==='APPROVED'){
                     if($emp->wp_user_id)$this->leave_notify($emp->wp_user_id,__('Vacation Approved','workforce-one'),
                         /* translators: 1: leave type, 2: first day, 3: last day */
-                        sprintf(__('Your %1$s request from %2$s to %3$s has been approved.','workforce-one'),$type->name,$start,$end),'vacation',$id);
+                        sprintf(__('Your %1$s request from %2$s to %3$s has been approved.','workforce-one'),$type->name,$start,$end).$this->closed_month_told((int)$emp->id),'vacation',$id);
                 }else{
                     $this->leave_notify_pending_approvers($approval,__('Vacation Request','workforce-one'),$request_msg,$id);
                 }
@@ -596,7 +622,7 @@ trait EWS_Leave_Trait {
             if(!$id||!in_array($decision,['approve','reject'],true))wp_die('Invalid decision.');
             $done=$this->leave_decide($id,$decision,$this->approval_posted_note(),$this->approval_posted_step());
             if($done['code']==='access')wp_die('Access denied');
-            $this->leave_redirect($done['code']==='done'?['leave_done'=>1]:($done['code']==='rejected'?['leave_rejected'=>1]:['leave_error'=>$done['code']]));
+            $this->leave_redirect($done['code']==='done'?['leave_done'=>1]+($done['outcome']==='APPROVED'?$this->closed_month_done_arg():[]):($done['code']==='rejected'?['leave_rejected'=>1]:['leave_error'=>$done['code']]));
         }
 
     /**
@@ -632,7 +658,7 @@ trait EWS_Leave_Trait {
 
             // Outcome: 'APPROVED', 'REJECTED' or (multi-level) still waiting for the next level.
             $outcome=$decision==='approve'?'APPROVED':'REJECTED';
-            $tx=$this->leave_transaction_result(function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted,$note){
+            $work=function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted,$note){
                 $this->services()->wholeSave()->about('leave_request',(int)$id);
                 if($ar){
                     // The reason typed with the decision (3.31.103), needed to reject when the workflow asks for one.
@@ -645,7 +671,9 @@ trait EWS_Leave_Trait {
                 if($outcome==='REJECTED'&&is_wp_error($this->leave_reject_approval($r,$bal,get_current_user_id(),$now)))return 'save';
                 if($outcome==='APPROVED'&&is_wp_error($this->leave_apply_final_approval($r,$emp,$bal,get_current_user_id(),$now)))return 'save';
                 return true;
-            },null,$on);
+            };
+            $save=function()use($work,$on){return $this->leave_transaction_result($work,null,$on);};
+            $tx=$decision==='approve'?$this->leave_closed_guard($r,$save):$save();
             if($tx!==true)return $stop($tx);
 
             $workflow=(bool)$ar;
@@ -655,6 +683,7 @@ trait EWS_Leave_Trait {
                     ?sprintf(__('Your %1$s request from %2$s to %3$s has been approved.','workforce-one'),$r->type_name,$r->start_date,$r->end_date)
                     /* translators: 1: leave type, 2: first day, 3: last day */
                     :sprintf(__('Your %1$s request from %2$s to %3$s has been rejected.','workforce-one'),$r->type_name,$r->start_date,$r->end_date);
+                if($outcome==='APPROVED')$msg.=$this->closed_month_told((int)$emp->id);
                 if($emp->wp_user_id){
                     $title=$outcome==='APPROVED'?__('Leave Approved','workforce-one'):__('Leave Rejected','workforce-one');
                     $this->leave_notify($emp->wp_user_id,$title,$msg,$workflow?'leave':'vacation',$id);
@@ -792,7 +821,7 @@ trait EWS_Leave_Trait {
             $decision=sanitize_key($_POST['decision']??'');
             $done=$this->leave_cancel_decide($id,$decision,$this->approval_posted_note(),$this->approval_posted_step(),isset($_POST['round'])?absint($_POST['round']):null);
             switch($done['code']){
-                case 'done': $this->leave_redirect(['leave_done'=>1]);
+                case 'done': $this->leave_redirect(['leave_done'=>1]+($done['outcome']==='APPROVED'?$this->closed_month_done_arg():[]));
                 case 'die_access': wp_die('Access denied');
                 case 'die_invalid': wp_die('Invalid cancellation.');
                 case 'die_employee': wp_die('Employee not found.');
@@ -833,7 +862,7 @@ trait EWS_Leave_Trait {
             $now=current_time('mysql');
 
             $outcome=$decision==='approve'?'APPROVED':'REJECTED';$this->leave_cancel_outcome='';
-            $tx=$this->leave_transaction_result(function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted,$note,$round){
+            $work=function()use(&$outcome,$ar,$decision,$id,$r,$emp,$bal,$now,$posted,$note,$round){
                 $this->services()->wholeSave()->about('leave_request',(int)$id);
                 // Leave return (3.31.161): the leave first, then its levels (the engine's lock order); a round changed meanwhile is "moved".
                 if($this->leave_return_on()){
@@ -851,7 +880,9 @@ trait EWS_Leave_Trait {
                 if($outcome==='APPROVED')return $this->leave_apply_cancellation($r,$emp,$bal,$now);
                 if($outcome==='REJECTED')return $this->leave_reject_cancellation($id);
                 return true;
-            },null,$on);
+            };
+            $save=function()use($work,$on){return $this->leave_transaction_result($work,null,$on);};
+            $tx=$decision==='approve' && !$this->leave_return_on()?$this->leave_closed_guard($r,$save):$save();
             if($tx!==true)return $stop($tx);
 
             if($outcome==='APPROVED'||$outcome==='REJECTED'){
@@ -865,6 +896,7 @@ trait EWS_Leave_Trait {
                 elseif($outcome==='APPROVED' && $this->leave_cancel_outcome==='ended')$msg=sprintf(/* translators: %s: leave type */__('Your %s leave had ended before the cancellation was decided, so nothing changed.','workforce-one'),$r->type_name);
                 if($outcome==='APPROVED' && !empty($this->leave_return_applied['closed_all']))$msg=sprintf(/* translators: %s: leave type */__('The days of your %s leave you asked to cancel are in a closed payroll month, so they stay leave.','workforce-one'),$r->type_name);
                 if($outcome==='APPROVED' && isset($this->leave_return_applied['from']) && $this->leave_return_applied['from']>$this->leave_return_applied['asked'])$msg.=' '.__('Days in a closed payroll month stay leave.','workforce-one');   // 3.31.161
+                if($outcome==='APPROVED')$msg.=$this->closed_month_told((int)$emp->id);
                 if($emp->wp_user_id)$this->leave_notify($emp->wp_user_id,$outcome==='APPROVED'?__('Leave Cancelled','workforce-one'):__('Leave Cancellation Rejected','workforce-one'),$msg,'vacation',$id);
             }else{
                 $pending=$this->approval_current_step((int)$ar->id);
@@ -903,7 +935,19 @@ trait EWS_Leave_Trait {
                 return $locked && (string)$locked->status==='Approved' && (string)$locked->cancellation_status==='Pending' && $this->leave_round_matches($id);
             };
             $commit=function($outcome)use($apply,$lock,$on,$id){
-                return $this->services()->wholeSave()->run(function()use($apply,$lock,$outcome,$id){$this->services()->wholeSave()->about('leave_request',(int)$id);return $lock() && $apply($outcome)===true;},null,$on)===true;
+                return $this->services()->wholeSave()->run(function()use($apply,$lock,$outcome,$id){$this->services()->wholeSave()->about('leave_request',(int)$id);return $lock() && $apply($outcome)===true;},null,$on);
+            };
+            // The lock of closing a month (3.31.235), as the app's decision.
+            $guard=function(callable $fn)use($cancel,$decision,$r){return $decision==='approve' && !($cancel && $this->leave_return_on())?$this->leave_closed_guard($r,$fn):$fn();};
+            $busy=\WorkforceOne\Payroll\ClosedMonthCarry::BUSY;
+            // Where the Hub does not tell the employee, it does when their next pay changes (owner).
+            $tell=function()use($cancel,$r,$emp,$id){
+                $told=$this->closed_month_told((int)$emp->id);
+                if($told!=='' && $emp->wp_user_id)$this->notify((int)$emp->wp_user_id,'leave',$cancel?__('Leave Cancelled','workforce-one'):__('Leave Approved','workforce-one'),($cancel
+                    /* translators: %s: leave type */
+                    ?sprintf(__('Your %s leave was cancelled and the previous schedule was restored.','workforce-one'),$r->type_name)
+                    /* translators: 1: leave type, 2: first day, 3: last day */
+                    :sprintf(__('Your %1$s request from %2$s to %3$s has been approved.','workforce-one'),$r->type_name,$r->start_date,$r->end_date)).$told,['entity_id'=>$id]);
             };
             $entity=$cancel?'leave_cancellation':'leave';
             $ar=$this->approval_find_request('vacation',$entity,$id);
@@ -911,7 +955,7 @@ trait EWS_Leave_Trait {
                 // The decision and, when it is the last one, the leave itself in one transaction (3.31.102):
                 // before, the balance could change while the leave stayed Pending, or the other way round.
                 $outcome=Hub::ERROR;$fresh=null;
-                $saved=$this->services()->wholeSave()->run(function()use(&$outcome,&$fresh,$apply,$lock,$ar,$decision,$entity,$id){
+                $saved=$guard(function()use(&$outcome,&$fresh,$apply,$lock,$ar,$decision,$entity,$id,$on){return $this->services()->wholeSave()->run(function()use(&$outcome,&$fresh,$apply,$lock,$ar,$decision,$entity,$id){
                     $this->services()->wholeSave()->about('leave_request',(int)$id);
                     if(!$lock())return Hub::MOVED;
                     $acted=$this->approval_act((int)$ar->id,$decision,'',false,true,$this->approval_posted_step());
@@ -920,14 +964,16 @@ trait EWS_Leave_Trait {
                     if(!$fresh)return Hub::ERROR;
                     $outcome=Hub::workflowOutcome((string)$fresh->status);
                     return $outcome===Hub::ADVANCED || $apply($outcome===Hub::APPROVED?'APPROVED':'REJECTED')===true?true:Hub::ERROR;
-                },null,$on);
+                },null,$on);});
+                if($saved===$busy)return Hub::PAYROLL_BUSY;
                 if($saved!==true)return $saved===WholeSave::FAILED?Hub::ERROR:$saved;
                 if($outcome!==Hub::ADVANCED){
                     if(!$cancel)$this->notify((int)$emp->wp_user_id,'leave',$outcome===Hub::APPROVED?__('Leave Approved','workforce-one'):__('Leave Rejected','workforce-one'),$outcome===Hub::APPROVED
                         /* translators: 1: leave type, 2: first day, 3: last day */
-                        ?sprintf(__('Your %1$s request from %2$s to %3$s has been approved.','workforce-one'),$r->type_name,$r->start_date,$r->end_date)
+                        ?sprintf(__('Your %1$s request from %2$s to %3$s has been approved.','workforce-one'),$r->type_name,$r->start_date,$r->end_date).$this->closed_month_told((int)$emp->id)
                         /* translators: 1: leave type, 2: first day, 3: last day */
                         :sprintf(__('Your %1$s request from %2$s to %3$s has been rejected.','workforce-one'),$r->type_name,$r->start_date,$r->end_date),['entity_id'=>$id]);
+                    else $tell();
                     return $outcome;
                 }
                 $next=$this->approval_current_step((int)$fresh->id);
@@ -943,7 +989,9 @@ trait EWS_Leave_Trait {
             }
             if($this->approval_level_moved_for('vacation',$entity,$id,$this->approval_posted_step()))return Hub::MOVED;   // the page showed another level (3.31.122)
             if(!$cancel)$this->approval_self_gate((int)($emp->wp_user_id??0),true,'vacation #'.(int)$id);   // administrators may; the Audit Log marks it
-            return $commit($decision==='approve'?'APPROVED':'REJECTED')?Hub::outcome($decision):Hub::ERROR;
+            $saved=$guard(function()use($commit,$decision){return $commit($decision==='approve'?'APPROVED':'REJECTED');});
+            if($saved===true)$tell();
+            return $saved===true?Hub::outcome($decision):($saved===$busy?Hub::PAYROLL_BUSY:Hub::ERROR);
         }
 
     /* ------------------------------------------------------------------ My approvals / My requests (3.31.103) */
@@ -965,7 +1013,7 @@ trait EWS_Leave_Trait {
      * What a WhatsApp approval prompt says about a leave request still waiting (W2, 3.31.179, owner Q6 and OQ11): who, the type, the
      * days and dates, and only whether a file is attached, the office minimum would not be met, or others in the department are away
      * (never the reason, the balance or the files themselves). Built from the My approvals card, so the facts are the same.
-     * @return array{employee_id:int,name:string,requester_user_id:int,type:string,days:float,range:string,files:int,away:int,om:bool}|null
+     * @return array{employee_id:int,name:string,requester_user_id:int,type:string,days:float,range:string,files:int,away:int,om:bool,closed_pay:string}|null
      */
     public function leave_prompt_facts($id){
             $r=$this->leave_request_row((int)$id,"AND r.status='Pending'");
@@ -978,7 +1026,7 @@ trait EWS_Leave_Trait {
             if($limit && $limit['away']!==null)$away=$limit['away'];
             return ['employee_id'=>(int)$r->employee_id,'name'=>$emp?(string)$emp->name:'','requester_user_id'=>$emp?(int)($emp->wp_user_id??0):0,'type'=>(string)$r->type_name,
                 'days'=>(float)$r->requested_days,'range'=>$this->leave_day_range($r->start_date,$r->end_date),
-                'files'=>(int)($this->leave_files_counts([(int)$id])[(int)$id]??0),'away'=>$away,'om'=>!empty($card['om'])]+($limit?['limit'=>$limit['over'],'closed'=>$limit['closed']]:[]);
+                'files'=>(int)($this->leave_files_counts([(int)$id])[(int)$id]??0),'away'=>$away,'om'=>!empty($card['om']),'closed_pay'=>(string)($card['closed_pay']??'')]+($limit?['limit'=>$limit['over'],'closed'=>$limit['closed']]:[]);
         }
 
     /**
@@ -1032,6 +1080,7 @@ trait EWS_Leave_Trait {
                 'om'=>!$cancel && $this->my_requests_leave_on()?$this->om_leave_impact((int)$r->employee_id,(string)$r->start_date,(string)$r->end_date):null]
                 // Leave attachments (3.31.174): the files, before Approve and Reject; nothing while off.
                 +(!$cancel && $this->leave_files_on()?['files'=>$this->leave_files_for_card($r)]:[])
+                +($cancel && $this->leave_return_on()?[]:['closed_pay'=>$this->closed_month_line((string)$r->start_date,(string)$r->end_date)])   // above the buttons (3.31.235); with Leave return on, $kept_until says it
                 +($cancel?[]:$this->leave_limit_card($r,$who))   // who is away on those days (3.31.226), read once for the whole page
                 +($this->approvals_face?['face'=>$this->leave_approval_face($r,$cancel,$days_txt,$back_days,$back_from,$kept_until,$round?$round['n']:0,$left,$away)]:[]);
         }

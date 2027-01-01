@@ -148,9 +148,10 @@ final class WordPressTimeLogStore implements TimeLogStore
         return $this->db->update($this->t, $row, ['id' => $id]) !== false;
     }
 
-    public function deleteDay(int $employeeId, string $day): int
+    public function deleteDay(int $employeeId, string $day): ?int
     {
-        return (int) $this->db->query($this->db->prepare("DELETE FROM {$this->t} WHERE employee_id=%d AND work_date=%s", $employeeId, $day));
+        $n = $this->db->query($this->db->prepare("DELETE FROM {$this->t} WHERE employee_id=%d AND work_date=%s", $employeeId, $day));
+        return $n === false ? null : (int) $n;
     }
 
     public function kindsBetween(int $employeeId, array $types, string $from, string $to): bool

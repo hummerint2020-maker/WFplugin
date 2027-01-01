@@ -20,28 +20,31 @@ trait EWS_Admin_Requests_Trait {
         $deferred=[];
         // $ar is the request's key [workflow, entity, id]: the approval requests are found together after the last row (3.31.112).
         // $stage: a correction's own stage (pending | pending_hr), posted with the decision like the level (3.31.122).
-        $add=function($type,$id,$employee_id,$title,$requested_at,$detail,$ar=null,$stage='')use(&$rows,&$deferred){
+        // $days: [first, last] of what it changes, for the line about a closed payroll month (3.31.235).
+        $closed=[];
+        $add=function($type,$id,$employee_id,$title,$requested_at,$detail,$ar=null,$stage='',array $days=[])use(&$rows,&$deferred,&$closed){
             $key=$type.':'.(int)$id;
             if(isset($rows[$key]))return;
             $rows[$key]=true;
+            if($days && ($line=$this->closed_month_line((string)$days[0],(string)$days[1]))!=='')$closed[$key]=$type==='legacy_vacation' && $this->closed_month_any((string)$days[0],(string)$days[1])?(string)Hub::hubNotice(Hub::CLOSED_MONTH):$line;
             $deferred[$key]=[$type,$id,$employee_id,$title,$requested_at,$detail,$ar,$stage];
         };
 
         $lt=$wpdb->prefix.'ews_leave_requests';$types=$wpdb->prefix.'ews_leave_types';
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT r.*,lt.name type_name FROM %i r LEFT JOIN %i lt ON lt.id=r.leave_type_id WHERE r.status='Pending' ORDER BY r.requested_at ASC",$lt,$types)) as $r){
-            $add('leave',$r->id,$r->employee_id,'Vacation / '.$r->type_name,$r->requested_at,Hub::details($r->start_date.' → '.$r->end_date,(float)$r->requested_days.' day(s)',(string)$r->reason),['vacation','leave',(int)$r->id]);
+            $add('leave',$r->id,$r->employee_id,'Vacation / '.$r->type_name,$r->requested_at,Hub::details($r->start_date.' → '.$r->end_date,(float)$r->requested_days.' day(s)',(string)$r->reason),['vacation','leave',(int)$r->id],'',[$r->start_date,$r->end_date]);
         }
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT r.*,lt.name type_name FROM %i r LEFT JOIN %i lt ON lt.id=r.leave_type_id WHERE r.status='Approved' AND r.cancellation_status='Pending' ORDER BY r.requested_at ASC",$lt,$types)) as $r){
-            $add('leave_cancellation',$r->id,$r->employee_id,'Vacation Cancellation / '.$r->type_name,$r->requested_at,$r->start_date.' → '.$r->end_date,['vacation','leave_cancellation',(int)$r->id]);
+            $add('leave_cancellation',$r->id,$r->employee_id,'Vacation Cancellation / '.$r->type_name,$r->requested_at,$r->start_date.' → '.$r->end_date,['vacation','leave_cancellation',(int)$r->id],'',$this->leave_return_on()?[]:[$r->start_date,$r->end_date]);
         }
         $ot=$wpdb->prefix.'ews_overtime_requests';
         if($this->admin_requests_table_exists($ot)){
             foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE status='Pending' ORDER BY requested_at ASC",$ot)) as $r){
-                $add('overtime',$r->id,$r->employee_id,'Overtime',$r->requested_at,Hub::details($r->overtime_date,substr($r->start_time,0,5).' → '.substr($r->end_time,0,5),Hub::duration((int)$r->requested_minutes),(string)$r->reason),['overtime','overtime_request',(int)$r->id]);
+                $add('overtime',$r->id,$r->employee_id,'Overtime',$r->requested_at,Hub::details($r->overtime_date,substr($r->start_time,0,5).' → '.substr($r->end_time,0,5),Hub::duration((int)$r->requested_minutes),(string)$r->reason),['overtime','overtime_request',(int)$r->id],'',[$r->overtime_date,$r->overtime_date]);
             }
         }
         foreach((array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_early_leave_requests WHERE status='Pending' ORDER BY requested_at ASC") as $r){
-            $add('early_leave',$r->id,$r->employee_id,'Early Leave',$r->requested_at,Hub::details($r->work_date,Hub::duration((int)$r->leave_minutes),(string)$r->reason));
+            $add('early_leave',$r->id,$r->employee_id,'Early Leave',$r->requested_at,Hub::details($r->work_date,Hub::duration((int)$r->leave_minutes),(string)$r->reason),null,'',[$r->work_date,$r->work_date]);
         }
         foreach($this->swap_pending_rows() as $r){
             // Waiting for the approvers: the column shows the current level, the one an administrator's decision takes (3.31.120).
@@ -50,7 +53,7 @@ trait EWS_Admin_Requests_Trait {
         $legacy=$wpdb->prefix.'ews_vacation_requests';
         if($this->admin_requests_table_exists($legacy)){
             foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE status='Pending' ORDER BY requested_at ASC",$legacy)) as $r){
-                $add('legacy_vacation',$r->id,$r->employee_id,'Legacy Vacation',$r->requested_at??'',Hub::details($r->start_date.' → '.$r->end_date,(float)$r->requested_days.' day(s)',(string)($r->reason??'')));
+                $add('legacy_vacation',$r->id,$r->employee_id,'Legacy Vacation',$r->requested_at??'',Hub::details($r->start_date.' → '.$r->end_date,(float)$r->requested_days.' day(s)',(string)($r->reason??'')),null,'',[$r->start_date,$r->end_date]);
             }
         }
         foreach($this->cx_hub_rows() as $r){
@@ -91,7 +94,7 @@ trait EWS_Admin_Requests_Trait {
                 'step'=>$step?(int)$step->id:0,'stage'=>(string)$stage,
                 'round'=>$type==='leave_cancellation'?$this->leave_round_token((int)$id):0,   // Leave return (3.31.161): the change this row shows
                 'nonce'=>wp_create_nonce('ews_admin_request_decision_'.$type.'_'.(int)$id),
-            ]+($type==='leave' && isset($files[(int)$id])?['files'=>$files[(int)$id]]:[]);
+            ]+(isset($closed[$key])?['closed'=>$closed[$key]]:[])+($type==='leave' && isset($files[(int)$id])?['files'=>$files[(int)$id]]:[]);
         }
         return Hub::sortOldestFirst(array_values($rows));
     }
@@ -108,7 +111,7 @@ trait EWS_Admin_Requests_Trait {
         if(!$this->hub_reports_enabled()){
             $this->print_template('admin/requests',[
                 'rows'=>$this->admin_request_rows(),
-                'notice'=>Hub::hubNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
+                'notice'=>($notice_key===Hub::APPROVED?$this->closed_month_done_text('approved'):'')?:Hub::hubNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
                 'post_url'=>admin_url('admin-post.php'),
             ]);
             return;
@@ -123,7 +126,7 @@ trait EWS_Admin_Requests_Trait {
         }
         $this->print_template('admin/requests',[
             'rows'=>$rows,
-            'notice'=>Hub::hubNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
+            'notice'=>($notice_key===Hub::APPROVED?$this->closed_month_done_text('approved'):'')?:Hub::hubNotice($notice_key),'notice_is_error'=>Hub::isErrorNotice($notice_key),
             'post_url'=>admin_url('admin-post.php'),'tabs'=>$tabs,
         ]);
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
@@ -454,7 +457,7 @@ trait EWS_Admin_Requests_Trait {
             case 'schedule_change':    $outcome=$this->sc_hub_decide($id,$decision);break;
             default:                   $outcome=$this->face_reset_decide($id,$decision,true);
         }
-        wp_safe_redirect(add_query_arg('request_notice',$outcome,admin_url('admin.php?page=ews31-requests')));
+        wp_safe_redirect(add_query_arg(['request_notice'=>$outcome]+($outcome===Hub::APPROVED?$this->closed_month_done_arg():[]),admin_url('admin.php?page=ews31-requests')));
         exit;
     }
 
@@ -471,7 +474,13 @@ trait EWS_Admin_Requests_Trait {
         $emp=$this->people_employee((int)$r->employee_id);
         $approve=$decision==='approve';
         $now=current_time('mysql');$uid=get_current_user_id();
-        $saved=$this->services()->wholeSave()->run(function()use($wpdb,$table,$approve,$uid,$now,$id,$emp,$r){
+        // One that covers a closed payroll month is recorded from Leaves, where the difference in pay is carried (3.31.235, owner).
+        $closed=$this->services()->closedMonths();$days=[['employee'=>(int)$r->employee_id,'from'=>(string)$r->start_date,'to'=>(string)$r->end_date]];
+        $work=function()use($wpdb,$table,$approve,$uid,$now,$id,$emp,$r,$on,$closed){
+        $months=$approve?$closed->monthsIn((string)$r->start_date,(string)$r->end_date):[];
+        if($months===null)return Hub::ERROR;
+        if($months)return Hub::CLOSED_MONTH;
+        return $this->services()->wholeSave()->run(function()use($wpdb,$table,$approve,$uid,$now,$id,$emp,$r){
             $this->services()->wholeSave()->about('vacation_request',(int)$id);
             $written=[];
             $ok=$wpdb->update($table,['status'=>$approve?'Approved':'Rejected','reviewed_by'=>$uid,'reviewed_at'=>$now],['id'=>$id,'status'=>'Pending'],['%s','%d','%s'],['%d','%s'])===1;
@@ -489,6 +498,9 @@ trait EWS_Admin_Requests_Trait {
             if($ok && $approve && $emp)$this->week_lock_record_request((int)$emp->id,$written,'leave','legacy vacation #'.(int)$id);   // week lock (3.31.121)
             return $ok;
         },null,$on);
+        };
+        $saved=$approve?$closed->guarded($days,$work):$work();
+        if($saved===Hub::CLOSED_MONTH || $saved===Hub::PAYROLL_BUSY)return $saved;
         if($saved!==true)return Hub::ERROR;
         if($emp && $emp->wp_user_id)$this->notify((int)$emp->wp_user_id,'vacation',$approve?__('Vacation Approved','workforce-one'):__('Vacation Rejected','workforce-one'),$approve?__('Your vacation request has been approved.','workforce-one'):__('Your vacation request has been rejected.','workforce-one'),['entity_id'=>$id,'push'=>false]);
         return Hub::outcome($decision);

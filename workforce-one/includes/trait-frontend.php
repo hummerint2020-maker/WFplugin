@@ -226,6 +226,9 @@ trait EWS_Frontend_Trait {
             if(isset($_GET['cx_sent'])||isset($_GET['cx_done'])||isset($_GET['cx_error']))return $this->cx_notice();
             if(sanitize_key($_GET['ews_view']??'')==='attendance' && (isset($_GET['sc_sent'])||isset($_GET['sc_error']))){$n=$this->sc_grid_notice();return $this->ux_modal($n['title'],$n['text'],$n['type']);}   // change requests to HR (3.31.169)
             foreach(['dw_error','dw_saved','dw_added','dw_moved','dw_adv','dw_paid','dw_change'] as $k)if(isset($_GET[$k]))return $this->dw_notice();
+            // A decision on a day of a closed payroll month (3.31.235): where the difference went, or that closing is going on.
+            if(($n=$this->closed_month_done_text('approved'))!=='')return $this->ux_modal(__('Request Updated','workforce-one'),$n,'success');
+            foreach(['leave_error','overtime_error','early_error'] as $k)if(sanitize_key($_GET[$k]??'')==='payroll_busy')return $this->ux_modal(__('Nothing Was Saved','workforce-one'),$this->closed_month_busy_text(),'warning');
             $map=[
 
                 'saved'=>['success',__('Saved Successfully','workforce-one'),__('Your changes have been saved.','workforce-one')],

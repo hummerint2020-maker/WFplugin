@@ -88,6 +88,7 @@ $reopen = isset($_GET['overtime_error']); // phpcs:ignore WordPress.Security.Non
                     <p class="wfo-rq-title"><?php echo esc_html($r->employee_name); ?><?php if ($level !== ''): ?> <span class="wfo-rq-state is-level"><?php echo esc_html($level); ?></span><?php endif; ?></p>
                     <p class="wfo-rq-meta"><?php echo esc_html($day((string) $r->overtime_date) . ' · ' . $span($r)); ?> · <strong><?php echo esc_html($r->duration); ?></strong></p>
                     <?php if ((string) $r->reason !== ''): ?><p class="wfo-rq-quote">“<?php echo esc_html($r->reason); ?>”</p><?php endif; ?>
+<?php if (!empty($r->closed_pay)): $closed_note = $r->closed_pay; include __DIR__ . '/closed-month-note.php'; endif; /* its payroll month is closed (3.31.235; no indent: nothing printed without it) */ ?>
                 </div>
                 <div class="wfo-rq-actions"><?php echo $decision((int) $r->id, 'reject', __('Reject', 'workforce-one'), 'is-no', 'close', (int) ($r->approval_step ?? 0)) . $decision((int) $r->id, 'approve', __('Approve', 'workforce-one'), 'is-yes', 'check', (int) ($r->approval_step ?? 0)); ?></div>
             </div>

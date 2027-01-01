@@ -34,6 +34,6 @@ interface BreakStore
     /** @return string[] the ids of the employee's break sessions of one work day */
     public function idsOn(int $employeeId, string $day): array;
 
-    /** Deletes every break session of the employee on the day; the number of rows. */
-    public function deleteDay(int $employeeId, string $day): int;
+    /** Deletes every break session of the employee on the day; the number of rows, null when the database refused (3.31.235). */
+    public function deleteDay(int $employeeId, string $day): ?int;
 }

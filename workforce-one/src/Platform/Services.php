@@ -43,6 +43,9 @@ use WorkforceOne\Approvals\SubstituteService;
 use WorkforceOne\Approvals\Data\WordPressWorkflowStore;
 use WorkforceOne\Approvals\Data\WorkflowStore;
 use WorkforceOne\Approvals\WorkflowService;
+use WorkforceOne\Payroll\ClosedMonthCarry;
+use WorkforceOne\Payroll\ClosedMonthPorts;
+use WorkforceOne\Payroll\Data\WordPressAdjustmentStore;
 use WorkforceOne\People\Data\DepartmentStore;
 use WorkforceOne\People\Data\OrgMoveStore;
 use WorkforceOne\People\Data\PeopleStore;
@@ -176,6 +179,8 @@ final class Services
     private $wholeSave;
     /** @var callable|null (string $table) a table that every site has is gone (3.31.231) */
     private $onTableGone;
+    /** @var ClosedMonthPorts|null */
+    private $closedMonthPorts;
     /** @var array<string,string> the plugin's table names (by short name), where the old code used them */
     private $tables;
     /** @var array<string,object> */
@@ -185,10 +190,11 @@ final class Services
     public function __construct(\wpdb $db, array $tables, AuditLog $audit, Clock $clock, PeoplePorts $peoplePorts, OnceClaim $claim, ScheduleNotifier $scheduleNotifier,
         Transaction $tx, Permissions $permissions, ApprovalPorts $approvalPorts, SubstitutePorts $substitutePorts, AttendancePorts $attendancePorts, ?LetterPorts $letterPorts = null,
         ?HolidayRefundPorts $holidayRefundPorts = null, ?LeaveReturnPorts $leaveReturnPorts = null, ?ScheduleChangePorts $scheduleChangePorts = null, ?LimitPorts $limitPorts = null,
-        ?WholeSave $wholeSave = null, ?callable $onTableGone = null)
+        ?WholeSave $wholeSave = null, ?callable $onTableGone = null, ?ClosedMonthPorts $closedMonthPorts = null)
     {
         $this->wholeSave = $wholeSave;
         $this->onTableGone = $onTableGone;
+        $this->closedMonthPorts = $closedMonthPorts;
         $this->limitPorts = $limitPorts;
         $this->scheduleChangePorts = $scheduleChangePorts;
         $this->leaveReturnPorts = $leaveReturnPorts;
@@ -504,6 +510,16 @@ final class Services
     public function leaveCarry(): CarryService
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new CarryService($this->leaveCarryStore(), new WordPressLeaveCarryQuery($this->db, (string) ($this->tables['employees'] ?? '')), $this->wholeSave(), $this->audit, $this->clock);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** A change made after its payroll month was closed: the difference in pay goes to a later month (3.31.235). One for the whole request: it knows whether its lock is held. */
+    public function closedMonths(): ClosedMonthCarry
+    {
+        if (!isset($this->made[__FUNCTION__])) {
+            if (!$this->closedMonthPorts) throw new \LogicException('Closed months: no ports were given');
+            $this->made[__FUNCTION__] = new ClosedMonthCarry(new WordPressAdjustmentStore($this->db), $this->closedMonthPorts, $this->audit);
+        }
         return $this->made[__FUNCTION__];
     }
 

@@ -130,6 +130,7 @@ trait EWS_WhatsApp_Approvals_Trait {
         if((int)$f['away'])$warn[]=sprintf(/* translators: %d: people */_n('%d other in the department away','%d others in the department away',(int)$f['away'],'workforce-one'),(int)$f['away']);
         /* translators: %s: what else to look at */
         if($warn)$line.=' '.sprintf(__('(%s: open the app to see.)','workforce-one'),implode(', ',$warn));
+        if(!empty($f['closed_pay']))$line.=' '.$f['closed_pay'];   // its payroll month is closed (3.31.235)
         /* translators: %s: day and time */
         $line.=' '.sprintf(__('Swipe-reply to this message: 1 to approve, or 2 and the reason to reject. Valid until %s.','workforce-one'),wp_date('j M H:i',(int)$until));
         $link=$this->whatsapp_settings()['include_link']?$this->app_view_url($this->my_approvals_enabled()?'approvals':'vacation'):'';
@@ -233,13 +234,14 @@ trait EWS_WhatsApp_Approvals_Trait {
             'expired'=>__('This approval message is no longer valid. Decide it in the app:','workforce-one').' '.$link,
             'access'=>__('You can no longer decide this one here. Open the app:','workforce-one').' '.$link,
             'note'=>__('A reason is needed to reject: swipe-reply to the request message again with 2 and the reason.','workforce-one'),
+            'busy'=>$this->closed_month_busy_text(),
             'failed'=>__('Not saved. Open the app to see why:','workforce-one').' '.$link,
             'cap'=>__('You reached today\'s limit for decisions from WhatsApp. Decide it in the app:','workforce-one').' '.$link,
             'hint'=>__('To decide a leave, swipe-reply to the request message itself and send 1 to approve, or 2 and the reason to reject.','workforce-one'),
             'off'=>__('Approving from WhatsApp is off. Open the app:','workforce-one').' '.$link,
             'app'=>__('Confirm your number again on My Profile, then decide in the app:','workforce-one').' '.$link,
         ];
-        $text=MessageText::compose(__('Leave approval','workforce-one'),'',$lines[$what]??$lines['failed'],'',MessageText::MAX);
+        $text=MessageText::compose(__('Leave approval','workforce-one'),'',($lines[$what]??$lines['failed']).($what==='approved'?$this->closed_month_said():''),'',MessageText::MAX);
         if($switched)restore_previous_locale();
         $this->whatsapp_queue_row((int)$uid,'reply','leave_approval',$text,$this->whatsapp_utc(time()+1800));
     }

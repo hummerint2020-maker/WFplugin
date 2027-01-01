@@ -194,10 +194,11 @@ trait EWS_Leave_Limits_Trait {
     /** The leave HR typed waits here while they are asked (the reason is private, so it is not in the address). */
     private function leave_limit_ask_key(){ return 'ews_leave_limit_ask_'.get_current_user_id(); }
 
-    private function leave_limit_ask($emp,$type,array $typed){
-        $c=$this->services()->leaveLimits()->concerns(LimitService::me($emp,$type),$typed['start'],$typed['end']);
-        if(!$c)$this->leave_admin_redirect(['leave_record_error'=>rawurlencode(__('The days changed while you were saving. Please try again.','workforce-one'))]);
-        set_transient($this->leave_limit_ask_key(),$typed+['ask'=>$c,'name'=>(string)$emp->name,'type_name'=>(string)$type->name],10*MINUTE_IN_SECONDS);
+    /** @param array{lines?:list<string>,seal?:string} $closed closed_month_question(): a closed payroll month is asked about here too (3.31.235), also with the limits off */
+    private function leave_limit_ask($emp,$type,array $typed,array $closed=[]){
+        $c=$this->leave_limits_on()?$this->services()->leaveLimits()->concerns(LimitService::me($emp,$type),$typed['start'],$typed['end']):null;
+        if(!$c && empty($closed['lines']))$this->leave_admin_redirect(['leave_record_error'=>rawurlencode(__('The days changed while you were saving. Please try again.','workforce-one'))]);
+        set_transient($this->leave_limit_ask_key(),$typed+['ask'=>$c?:['days'=>[],'seal'=>''],'closed'=>$closed+['lines'=>[],'seal'=>''],'name'=>(string)$emp->name,'type_name'=>(string)$type->name],10*MINUTE_IN_SECONDS);
         wp_safe_redirect(admin_url('admin.php?page=ews31-leaves&leave_limit_ask=1#ews-ll-ask'));
         exit;
     }
@@ -205,7 +206,7 @@ trait EWS_Leave_Limits_Trait {
     /** The question on the Leaves page, with what was typed. @return array<string,mixed>|null */
     private function leave_limit_ask_view(){
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows what this person typed themselves
-        if(!isset($_GET['leave_limit_ask']) || !$this->leave_limits_on())return null;
+        if(!isset($_GET['leave_limit_ask']))return null;
         $a=get_transient($this->leave_limit_ask_key());
         if(!is_array($a) || empty($a['ask']))return null;
         $lines=[];$names=$this->people_department_names();
@@ -214,7 +215,8 @@ trait EWS_Leave_Limits_Trait {
             if($d['closed']!=='')$lines[]=sprintf(/* translators: 1: a day, 2: the reason */__('%1$s: closed for leave (%2$s)','workforce-one'),$day,$d['closed']);
             foreach($d['over'] as $o)$lines[]=sprintf(/* translators: 1: a day, 2: people away with this leave, 3: the most allowed, 4: department or "Whole company" */__('%1$s: %2$d away, %3$d allowed (%4$s)','workforce-one'),$day,$o['count'],$o['places'],$o['department']?($names[$o['department']]??__('Department','workforce-one')):__('Whole company','workforce-one'));
         }
-        return ['lines'=>$lines,'seal'=>$a['ask']['seal']]+$a;
+        // 'over': a limit or closed days are in the question, and the Audit Log keeps the yes; a closed payroll month alone is not that.
+        return ['lines'=>array_merge($lines,$a['closed']['lines']),'seal'=>$a['ask']['seal'],'closed_seal'=>$a['closed']['seal'],'over'=>(bool)$lines]+$a;
     }
 
     /** After HR recorded a leave they were asked about: what they said yes to, as it was when it was saved. */

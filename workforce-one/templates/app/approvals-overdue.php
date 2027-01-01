@@ -109,6 +109,7 @@ $older_url = static function (int $n) use ($base_url): string { return add_query
             <?php if ($sig || $face['quote'] !== ''): ?><ul class="wfo-ao-sig"><?php foreach ($sig as [$s_icon, $s_text, $s_tone]): ?><li<?php echo $s_tone !== '' ? ' class="is-' . esc_attr($s_tone) . '"' : ''; ?>><?php echo Icons::svg($s_icon, 14, 2.2); ?><span><?php echo esc_html($s_text); ?></span></li><?php endforeach; ?><?php if ($face['quote'] !== ''): ?><li class="is-quote"><q dir="auto"><?php echo esc_html($face['quote']); ?></q></li><?php endif; ?></ul><?php endif; ?>
 <?php if (!empty($it['files'])): $lf = $it['files']; include __DIR__ . '/leave-files.php'; endif; ?>
             <?php if (!empty($it['admins_hint'])): ?><p class="wfo-apv-why"><?php echo Icons::svg('alert', 15, 2.2); ?><span><?php echo esc_html($it['admins_hint']['text']); ?><?php if ($it['admins_hint']['url'] !== ''): ?> <a href="<?php echo esc_url($it['admins_hint']['url']); ?>"><?php echo esc_html($it['admins_hint']['link']); ?></a><?php endif; ?></span></p><?php endif; ?>
+<?php if (!empty($it['closed_pay'])): $closed_note = $it['closed_pay']; include __DIR__ . '/closed-month-note.php'; endif; /* its payroll month is closed (3.31.235; no indent: nothing printed without it) */ ?>
             <div class="wfo-ao-foot">
                 <?php if (!$peer): ?>
                 <details class="wfo-ao-more">

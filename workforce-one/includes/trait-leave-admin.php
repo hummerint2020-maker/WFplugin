@@ -53,7 +53,7 @@ trait EWS_Leave_Admin_Trait {
             'file_rules'=>$this->leave_files_type_rules(),   // leave attachments (3.31.174): null while off
             'employees'=>$this->people_active_list(),
             'year'=>$year,'years'=>$years,'shown_year'=>$shown_year,'balances'=>$balance_rows,
-            'saved'=>isset($_GET['leave_admin_saved']),'recorded'=>isset($_GET['leave_recorded']),
+            'saved'=>isset($_GET['leave_admin_saved']),'recorded'=>isset($_GET['leave_recorded'])?($this->closed_month_done_text('saved')?:'Leave recorded successfully.'):'',
             'record_error'=>isset($_GET['leave_record_error'])?sanitize_text_field(wp_unslash($_GET['leave_record_error'])):'',
             'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),
             'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url(),'limits_tab'=>$this->leave_limits_tab_url(),'ask'=>$this->leave_limit_ask_view(),
@@ -99,13 +99,31 @@ trait EWS_Leave_Admin_Trait {
         $confirmed=$this->leave_limits_on()?sanitize_key($_POST['limit_yes']??''):null;
         $this->leave_limit_begin();
         // Under the employee's leave lock, as an employee's own request (3.31.91).
-        [$error,$id]=$this->ews_with_lock('leave_emp_'.$employee_id,function()use($emp,$type,$start,$end,$days,$reason,$bal,$now,$remaining,$confirmed,$on){return $this->leave_admin_record_locked($emp,$type,$start,$end,$days,$reason,$bal,$now,$remaining,$confirmed,$on);},['Another leave of this employee is being saved. Try again in a moment.',0]);
+        // Days of a closed payroll month (3.31.235): under the lock of closing one too, and asked first, like the limits.
+        $closed_yes=sanitize_text_field(wp_unslash($_POST['closed_yes']??''));
+        $pay_days=[['employee'=>$employee_id,'from'=>$start,'to'=>$end]];
+        $question=['lines'=>[],'seal'=>''];
+        [$error,$id]=$this->ews_with_lock('leave_emp_'.$employee_id,function()use($emp,$type,$start,$end,$days,$reason,$bal,$now,$remaining,$confirmed,$on,$closed_yes,$pay_days,&$question){
+            $r=$this->services()->closedMonths()->guarded($pay_days,function()use($emp,$type,$start,$end,$days,$reason,$bal,$now,$remaining,$confirmed,$on,$closed_yes,$pay_days,&$question){
+                $question=$this->closed_month_question($pay_days);
+                if($question===null)return ['Could not check whether the payroll of these days is closed. Nothing was recorded; please try again.',0];
+                if($question['seal']!=='' && $question['seal']!==$closed_yes)return ['closed_ask',0];
+                return $this->leave_admin_record_locked($emp,$type,$start,$end,$days,$reason,$bal,$now,$remaining,$confirmed,$on);
+            });
+            return is_array($r)?$r:[$r===\WorkforceOne\Payroll\ClosedMonthCarry::BUSY?$this->closed_month_busy_text():'Could not commit the leave record.',0];
+        },['Another leave of this employee is being saved. Try again in a moment.',0]);
         $this->leave_limit_lost_audit();
-        if($error==='limit_ask')$this->leave_limit_ask($emp,$type,['employee_id'=>$employee_id,'leave_type_id'=>$leave_type_id,'start'=>$start,'end'=>$end,'reason'=>$reason]);
+        if($error==='limit_ask'||$error==='closed_ask')$this->leave_limit_ask($emp,$type,['employee_id'=>$employee_id,'leave_type_id'=>$leave_type_id,'start'=>$start,'end'=>$end,'reason'=>$reason],(array)$question);
         if($error)$this->leave_admin_redirect(['leave_record_error'=>rawurlencode($error)]);
         if($confirmed!==null && $confirmed!=='')$this->leave_limit_recorded($id,$emp);
         $this->audit('admin_leave_record','leave_request',$id,$emp->name.OwnRecord::mark((int)$emp->wp_user_id,(int)get_current_user_id()).' / '.$type->name.' / '.$start.' to '.$end.' / '.$days.' working day(s) / direct Admin approval');
-        $this->leave_admin_redirect(['leave_recorded'=>1]);
+        if($closed_yes!=='')delete_transient($this->leave_limit_ask_key());
+        // The employee hears of it only when it changes their next pay (3.31.235, owner); otherwise, as before, they are not told.
+        $told=$this->closed_month_told($employee_id);
+        if($told!=='' && (int)($emp->wp_user_id??0))$this->notify((int)$emp->wp_user_id,'leave',__('Leave recorded','workforce-one'),
+            /* translators: 1: leave type, 2: first day, 3: last day */
+            sprintf(__('Your %1$s from %2$s to %3$s was recorded.','workforce-one'),$type->name,$start,$end).$told,['entity_id'=>$id]);
+        $this->leave_admin_redirect(['leave_recorded'=>1]+$this->closed_month_done_arg());
     }
 
     /** @return array{0:string,1:int} [error message ('' = saved), request id] */
