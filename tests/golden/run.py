@@ -337,6 +337,9 @@ try:
         if isinstance(ra, dict) and isinstance(rb, dict) and 'body' in ra and ra.get('body') != rb.get('body'):
             d = [l.rstrip()[:240] for l in difflib.unified_diff(ra['body'].splitlines(), rb['body'].splitlines(), n=0, lineterm='') if not l.startswith(('---', '+++', '@@'))]
             return 'page differs: ' + ' || '.join(d[:8])
+        if isinstance(a, list) and isinstance(b, list):   # rows: the first one that is not the same
+            i = next((i for i in range(max(len(a), len(b))) if a[i:i + 1] != b[i:i + 1]), 0)
+            return 'row %d of %d/%d: old %s | new %s' % (i, len(a), len(b), json.dumps(a[i:i + 1])[:500], json.dumps(b[i:i + 1])[:500])
         return (json.dumps(a)[:300], json.dumps(b)[:300])
     intended = EXPECTED.get('actions', {})
     for k in tb:

@@ -61,6 +61,7 @@ trait EWS_Time_Report_Trait {
     }
 
     private function time_report_error($code){
+        if($code==='payroll_busy')return $this->closed_month_busy_text();
         return $code==='own'?__('You cannot change your own attendance, or give yourself an automatic rule. Someone else who manages attendance has to do it.','workforce-one'):ManualRecordRules::errorMessage($code);
     }
 
@@ -158,7 +159,8 @@ trait EWS_Time_Report_Trait {
             'start'=>$start,'end'=>$end,'records'=>$records,'form'=>$form,'search'=>$search,'paged'=>$paged,'pages'=>$pages,'total'=>$total,
             'employees'=>$report->employees($form&&$form['employee_id']?(int)$form['employee_id']:0,$scope),
             'event_types'=>ManualRecordRules::EVENT_TYPES,
-            'saved'=>'saved'===sanitize_key(wp_unslash($_GET['time_notice']??'')),
+            'saved'=>'saved'===sanitize_key(wp_unslash($_GET['time_notice']??''))?($this->closed_month_done_text('saved')?:'Attendance record saved successfully.'):'',
+            'reset_closed'=>isset($_GET['time_reset'])?$this->closed_month_done_text('saved'):'','ask'=>$this->time_closed_ask_view(),
             'reset'=>isset($_GET['time_reset'])?[absint($_GET['time_reset']),absint($_GET['break_reset']??0)]:null,
             'error'=>$error!==''?$this->time_report_error($error):null,
             'page_url'=>admin_url('admin.php?page=ews31-time-report'),
@@ -181,13 +183,24 @@ trait EWS_Time_Report_Trait {
         $back=['start'=>$date_valid?$work_date:current_time('Y-m-d')];$back['end']=$back['start'];
         $num=function($key){$v=sanitize_text_field(wp_unslash($_POST[$key]??''));return ($v!==''&&is_numeric($v))?(float)$v:null;}; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- inside admin_time_save(), after check_admin_referer()
         $lat=$num('latitude');$lng=$num('longitude');$acc=$num('accuracy');
-        $was=$id && $this->achievement_best_on()?$this->services()->timeLogStore()->byId($id):null;   // the day it is moved from
+        $on=$this->services()->wholeSave()->connection();
+        $old=$id?$this->services()->timeLogStore()->byId($id):null;   // the day it is moved from
+        if($id && !$old)$this->time_report_redirect($back+['time_error'=>'not_found']);
+        $was=$old && $this->achievement_best_on()?$old:null;
+        $days=[];
+        if($old)$days[]=['employee'=>(int)$old->employee_id,'from'=>(string)$old->work_date,'to'=>(string)$old->work_date];
+        if($employee_id && $date_valid)$days[]=['employee'=>$employee_id,'from'=>$work_date,'to'=>$work_date];
         // The checks, the geofence and the write: ManualRecordService, in the order they always ran.
-        $r=$this->services()->manualRecords()->save($id,$employee_id,$work_date,$type,$event_at,$date_valid,$lat,$lng,$acc,$this->time_event_label($type),get_current_user_id());
-        if($r['error'])$this->time_report_redirect($back+['time_error'=>$r['error']]);
+        $r=$this->time_closed_guard($days,$on,function($around)use($id,$employee_id,$work_date,$type,$event_at,$date_valid,$lat,$lng,$acc){
+            $r=$this->services()->manualRecords()->save($id,$employee_id,$work_date,$type,$event_at,$date_valid,$lat,$lng,$acc,$this->time_event_label($type),get_current_user_id(),$around);
+            return [(string)$r['error'],$r];
+        },$old?['id'=>$id,'employee'=>(int)$old->employee_id,'day'=>(string)$old->work_date]:[]);
+        if($r[0]==='ask')$this->time_closed_ask($r[2],['kind'=>'save','time_id'=>$id,'employee_id'=>$employee_id,'work_date'=>$work_date,'event_type'=>$type,'event_at'=>str_replace(' ','T',substr((string)$event_at,0,16)),'latitude'=>$lat,'longitude'=>$lng,'accuracy'=>$acc],$back);
+        if($r[0]!=='')$this->time_report_redirect($back+['time_error'=>$r[0]]);
+        $this->time_closed_told($days);
         if($was)$this->achievement_best_forget((int)$was->employee_id,(string)$was->work_date);
         $this->achievement_day_corrected($employee_id,$work_date);
-        $this->time_report_redirect($back+['time_notice'=>'saved']);
+        $this->time_report_redirect($back+['time_notice'=>'saved']+$this->closed_month_done_arg());
     }
 
     public function admin_time_reset(){
@@ -197,9 +210,91 @@ trait EWS_Time_Report_Trait {
         $date=sanitize_text_field(wp_unslash($_POST['work_date']??''));
         if(!$employee_id||!$this->valid_date($date))$this->time_report_redirect(['time_error'=>'invalid']);
         if(($no=$this->time_report_refusal($employee_id))!=='')$this->time_report_redirect(['start'=>$date,'end'=>$date,'time_error'=>$no]);
-        [$deleted,$break_deleted]=$this->services()->manualRecords()->reset($employee_id,$date,$this->own_record_mark($employee_id));
+        $on=$this->services()->wholeSave()->connection();$days=[['employee'=>$employee_id,'from'=>$date,'to'=>$date]];
+        $r=$this->time_closed_guard($days,$on,function($around)use($employee_id,$date){
+            $r=$this->services()->manualRecords()->reset($employee_id,$date,$this->own_record_mark($employee_id),$around);
+            return [$r[2],$r];
+        });
+        if($r[0]==='ask')$this->time_closed_ask($r[2],['kind'=>'reset','employee_id'=>$employee_id,'work_date'=>$date],['start'=>$date,'end'=>$date]);
+        if($r[0]!=='')$this->time_report_redirect(['start'=>$date,'end'=>$date,'time_error'=>$r[0]]);
+        [$deleted,$break_deleted]=$r[1];
+        $this->time_closed_told($days);
         $this->achievement_best_forget($employee_id,$date);
-        $this->time_report_redirect(['start'=>$date,'end'=>$date,'time_reset'=>$deleted,'break_reset'=>$break_deleted]);
+        $this->time_report_redirect(['start'=>$date,'end'=>$date,'time_reset'=>$deleted,'break_reset'=>$break_deleted]+$this->closed_month_done_arg());
+    }
+
+    /* ------------------------------------------------------------------ a day of a closed payroll month (3.31.235, docs/tasks/leave-closed-month.md §13.4) */
+
+    /**
+     * Runs a manual change: as always for this month; for an earlier day under the lock of closing a month; and when its month is closed, asked first, then in
+     * one transaction with the difference in pay.
+     * @param list<array{employee:int,from:string,to:string}> $days @param object|null $on WholeSave::connection() from before the first read
+     * @param callable $change gets $around (or null), returns [error, result] @param array{id?:int,employee?:int,day?:string} $old the record as it was read, when one is edited
+     * @return array{0:string,1:mixed,2:array{lines:list<string>,seal:string}} error, result, what HR is asked when the error is 'ask'
+     */
+    private function time_closed_guard(array $days,$on,callable $change,array $old=[]){
+        $yes=sanitize_text_field(wp_unslash($_POST['closed_yes']??'')); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- called after check_admin_referer()
+        $closed=$this->services()->closedMonths();$q=['lines'=>[],'seal'=>''];
+        $r=$closed->guarded($days,function()use($closed,$days,$on,$change,$old,$yes,&$q){
+            $q=$this->closed_month_question($days);
+            if($q===null)return ['save',null];   // not known whether it is closed
+            if($q['seal']==='')return $change(null);
+            return $change(function(callable $write)use($closed,$days,$on,$old,$yes,$q){
+                if($yes!==$q['seal'])return 'ask';
+                $save=$this->services()->wholeSave();
+                return $save->run(function()use($save,$closed,$days,$old,$write){
+                    $save->about('time_log',(int)($old['id']??0));
+                    if($old){   // somebody moved it since it was read: the difference would be worked out for the wrong day
+                        $now=$this->services()->timeLogStore()->byId($old['id']);
+                        if(!$now || (int)$now->employee_id!==$old['employee'] || (string)$now->work_date!==$old['day'])return 'save';
+                    }
+                    $pay=$closed->before($days);
+                    return $pay!==null && $write() && $closed->carry($pay,'day')?true:'save';
+                },null,$on);
+            });
+        });
+        if(is_array($r) && $r[0]==='' && $yes!=='')delete_transient($this->time_closed_ask_key());
+        return is_array($r)?[$r[0],$r[1],(array)$q]:[(string)$r,null,(array)$q];
+    }
+
+    private function time_closed_ask_key(){ return 'ews_time_closed_ask_'.get_current_user_id(); }
+
+    /** Nothing was written: back to the report with the question; what was typed waits ten minutes. */
+    private function time_closed_ask(array $q,array $typed,array $back){
+        $emp=$this->people_employee((int)$typed['employee_id']);
+        set_transient($this->time_closed_ask_key(),$typed+['lines'=>$q['lines'],'seal'=>$q['seal'],'name'=>$emp?(string)$emp->name:''],10*MINUTE_IN_SECONDS);
+        wp_safe_redirect(add_query_arg($back+['time_ask'=>1],admin_url('admin.php?page=ews31-time-report')).'#ews-cm-ask');
+        exit;
+    }
+
+    /** The question for the page. @return array{title:string,lines:list<string>,button:string,fields:array<string,string>,reset:bool}|null */
+    private function time_closed_ask_view(){
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
+        $a=isset($_GET['time_ask'])?get_transient($this->time_closed_ask_key()):null;
+        if(!is_array($a) || empty($a['seal']))return null;
+        $reset=$a['kind']==='reset';$day=date_i18n('D j M Y',strtotime((string)$a['work_date']));
+        $fields=['employee_id'=>(string)$a['employee_id'],'work_date'=>(string)$a['work_date'],'closed_yes'=>(string)$a['seal']];
+        if(!$reset)foreach(['time_id','event_type','event_at','latitude','longitude','accuracy'] as $k)$fields[$k]=(string)$a[$k];
+        return ['reset'=>$reset,'lines'=>$a['lines'],'fields'=>$fields,
+            'title'=>$reset
+                /* translators: 1: employee, 2: day */
+                ?sprintf(__('%1$s, %2$s: not reset yet. Its Sign In / Out records will be deleted.','workforce-one'),$a['name'],$day)
+                /* translators: 1: employee, 2: day, 3: Sign In or Sign Out, 4: time */
+                :sprintf(__('%1$s, %2$s, %3$s %4$s: not saved yet.','workforce-one'),$a['name'],$day,$this->time_event_label($a['event_type']),substr((string)$a['event_at'],11,5)),
+            'button'=>$reset?__('Reset it anyway','workforce-one'):__('Save it anyway','workforce-one')];
+    }
+
+    /** The employee hears of a change HR made only when it changes their next pay, and never the amount (owner, 1 January 2027). @param list<array{employee:int,from:string,to:string}> $days */
+    private function time_closed_told(array $days){
+        $day=[];
+        foreach($days as $d)$day[$d['employee']]=$d['to'];
+        foreach($day as $eid=>$date){
+            $told=$this->closed_month_told($eid);
+            $uid=$told!==''?(int)$this->people_user_id($eid):0;
+            if($uid)$this->notify($uid,'correction',__('Attendance changed','workforce-one'),
+                /* translators: %s: day */
+                sprintf(__('Your attendance of %s was changed.','workforce-one'),date_i18n('D j M Y',strtotime($date))).$told,[]);
+        }
     }
 
     public function admin_time_csv(){

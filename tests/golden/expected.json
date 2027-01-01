@@ -1,20 +1,17 @@
 {
  "_about": "What this release changes on purpose (tests/golden/run.py; owner decision 2026-10-27): the pages (by their pages.json url and options) that may differ from the base, the exact text it adds to every page (everywhere), the action traces (by key, with the reason) whose SQL, return or rows may differ, and the hook / admin-post / shortcode / REST names it adds. Everything else must stay the same. Empty for a move-only release; emptied again by the next release.",
- "release": "3.31.234",
+ "release": "3.31.235",
  "pages": [],
  "actions": {
-  "leave_return:return_from_a_day": "3.31.234: the days that go back are carried from the old year's row, read under its lock, and the next year's after it",
-  "leave_return:return_all_of_it": "3.31.234: the days that go back are carried from the old year's row, read under its lock, and the next year's after it",
-  "leave_return:return_manager_edit_kept": "3.31.234: the days that go back are carried from the old year's row, read under its lock, and the next year's after it",
-  "leave_return:return_carry_top_up": "3.31.234: the days that go back are carried from the old year's row, read under its lock, and the next year's after it",
-  "leave_return:hr_no_reason": "3.31.234: a leave is read with its type's carry-over too",
-  "leave_return:hr_changed": "3.31.234: a leave is read with its type's carry-over too",
-  "leave_return:hr_records": "3.31.234: a leave is read with its type's carry-over too",
-  "leave_return:legacy_all_of_it": "3.31.234: a cancellation with Leave return off moves the carried days too (#124)",
-  "leave_return:legacy_from_a_day": "3.31.234: a cancellation with Leave return off moves the carried days too (#124)",
-  "leave_return:_rows:audit": "3.31.234: the line of a carried day says the numbers before and after, and a cancellation with Leave return off writes one"
+  "records:man_edit": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:man_edit_not_found": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:man_edit_other_employee": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:man_edit_archived_employee": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:man_edit_correction_row": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:man_fault_update": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:man_mgr_edit_other_departments_row": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:man_mgr_move_to_other_department": "3.31.235: the record is read first, as it may be on a day of a closed payroll month",
+  "records:_rows:audit": "3.31.235: a record that could not be saved says the database's own reason, which was lost (\"Database error\")"
  },
- "hooks_added": [
-  "admin_post_ews_leave_carry_check"
- ]
+ "hooks_added": []
 }

@@ -21,6 +21,7 @@ final class DecisionReply
         if ($code === 'moved') return ['state' => 'void', 'outcome' => 'moved', 'reply' => 'moved'];
         if (in_array($code, ['access', 'self', 'employee'], true)) return ['state' => 'void', 'outcome' => 'access', 'reply' => 'access'];
         if ($code === 'approval_note_required' || $code === 'note') return ['state' => 'open', 'outcome' => '', 'reply' => 'note'];
+        if ($code === 'payroll_busy') return ['state' => 'open', 'outcome' => '', 'reply' => 'busy'];   // a month is being closed (3.31.235): the same reply works in a moment
         if ($code === 'save') return ['state' => 'open', 'outcome' => '', 'reply' => 'failed'];
         return ['state' => 'void', 'outcome' => 'failed', 'reply' => 'failed'];
     }

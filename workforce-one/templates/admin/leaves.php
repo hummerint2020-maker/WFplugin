@@ -11,7 +11,7 @@
  * @var array<int,array{employee:string,type:string,entitlement:float,used:float,pending:float,remaining:float,own:float,carried:float,key:string}> $balances
  * @var array{form:?array<string,mixed>,error:string,notice:string,list:list<array<string,mixed>>,more:int}|null $carry  days carried from the year before (3.31.234); null: no type carries days, the page is as before
  * @var bool $saved
- * @var bool $recorded
+ * @var string $recorded  '' or what to say
  * @var string $record_error
  * @var string $post_url
  * @var string $page_url
@@ -78,12 +78,12 @@ $rules_fields = static function ($t) use ($num): string {
 <div style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:18px;max-width:1000px">
     <h2>Record Leave for Employee</h2>
     <p style="margin-top:0;color:#50575e">Create an approved leave record directly from Admin. The date can be in the past, today, or in the future. The employee schedule will be marked as <strong>Vacation</strong> for configured working days, and the normal leave balance rules will be applied: the days are charged to the balance of the year the leave falls in.</p>
-    <?php if ($recorded): ?><div class="notice notice-success inline"><p>Leave recorded successfully.</p></div><?php endif; ?>
+    <?php if ($recorded): ?><div class="notice notice-success inline"><p><?php echo esc_html($recorded); ?></p></div><?php endif; ?>
     <?php if ($record_error !== ''): ?><div class="notice notice-error inline"><p><?php echo esc_html($record_error); ?></p></div><?php endif; ?>
 <?php if (!empty($ask)): /* a day over the limit or closed (3.31.226): asked first, with what was typed */ ?>
     <div class="notice notice-warning inline" id="ews-ll-ask"><p><strong><?php echo esc_html(sprintf(/* translators: 1: employee, 2: leave type */ __('%1$s, %2$s: not recorded yet.', 'workforce-one'), $ask['name'], $ask['type_name'])); ?></strong></p><ul style="list-style:disc;margin-inline-start:20px"><?php foreach ($ask['lines'] as $line): ?><li><?php echo esc_html($line); ?></li><?php endforeach; ?></ul>
-        <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_admin_leave_record'); ?><input type="hidden" name="action" value="ews_admin_leave_record"><input type="hidden" name="limit_yes" value="<?php echo esc_attr($ask['seal']); ?>"><?php foreach (['employee_id' => $ask['employee_id'], 'leave_type_id' => $ask['leave_type_id'], 'start_date' => $ask['start'], 'end_date' => $ask['end']] as $k => $v): ?><input type="hidden" name="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr((string) $v); ?>"><?php endforeach; ?><textarea name="reason" hidden><?php echo esc_textarea($ask['reason']); ?></textarea>
-        <p><button class="button button-primary"><?php esc_html_e('Record it anyway', 'workforce-one'); ?></button> <a class="button" href="<?php echo esc_url($page_url); ?>"><?php esc_html_e('Cancel', 'workforce-one'); ?></a> <span style="color:#50575e"><?php esc_html_e('The Audit Log keeps that you recorded it over the limit.', 'workforce-one'); ?></span></p></form></div>
+        <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_admin_leave_record'); ?><input type="hidden" name="action" value="ews_admin_leave_record"><input type="hidden" name="limit_yes" value="<?php echo esc_attr($ask['seal']); ?>"><input type="hidden" name="closed_yes" value="<?php echo esc_attr($ask['closed_seal']); ?>"><?php foreach (['employee_id' => $ask['employee_id'], 'leave_type_id' => $ask['leave_type_id'], 'start_date' => $ask['start'], 'end_date' => $ask['end']] as $k => $v): ?><input type="hidden" name="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr((string) $v); ?>"><?php endforeach; ?><textarea name="reason" hidden><?php echo esc_textarea($ask['reason']); ?></textarea>
+        <p><button class="button button-primary"><?php esc_html_e('Record it anyway', 'workforce-one'); ?></button> <a class="button" href="<?php echo esc_url($page_url); ?>"><?php esc_html_e('Cancel', 'workforce-one'); ?></a><?php if ($ask['over']): ?> <span style="color:#50575e"><?php esc_html_e('The Audit Log keeps that you recorded it over the limit.', 'workforce-one'); ?></span><?php endif; ?></p></form></div>
 <?php endif; ?>
     <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_admin_leave_record'); ?><input type="hidden" name="action" value="ews_admin_leave_record">
         <div style="display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:16px;max-width:760px">

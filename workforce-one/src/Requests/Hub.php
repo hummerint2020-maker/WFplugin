@@ -26,6 +26,11 @@ final class Hub
     /** A schedule change not approved: a day changed since the request and the setting is "apply nothing" (3.31.169). */
     public const SC_CHANGED = 'sc_changed';
 
+    /** Payroll was being closed: nothing was changed, trying again helps (3.31.235). */
+    public const PAYROLL_BUSY = 'payroll_busy';
+    /** A vacation request from before version 3 that covers a closed payroll month: recorded from Leaves instead (3.31.235, owner). */
+    public const CLOSED_MONTH = 'closed_month';
+
     public static function isDecision(string $decision): bool
     {
         return $decision === 'approve' || $decision === 'reject';
@@ -115,6 +120,8 @@ final class Hub
             self::CHANGED => 'Nothing was changed: a schedule day of this swap changed since the request. You can reject it.',
             self::MOVED => 'This request moved to another level since you opened the page; nothing was changed.',
             self::SC_PARTIAL => 'Approved, but not every day was applied; My requests and the Audit Log say why for each day.',
+            self::PAYROLL_BUSY => 'Payroll is being closed or changed right now. Nothing was saved; try again in a moment.',
+            self::CLOSED_MONTH => 'This request covers a closed payroll month, so it cannot be approved here. Reject it, then record the leave from Leaves.',
             self::SC_CHANGED => 'Nothing was changed: a day of this schedule change changed since the request. You can reject it.',
         ];
         return $messages[$key] ?? null;
@@ -123,7 +130,7 @@ final class Hub
     /** The hub notice is shown as an error. */
     public static function isErrorNotice(string $key): bool
     {
-        return $key === self::ERROR || $key === self::CHANGED || $key === self::MOVED || $key === self::SC_CHANGED;
+        return $key === self::ERROR || $key === self::CHANGED || $key === self::MOVED || $key === self::SC_CHANGED || $key === self::PAYROLL_BUSY || $key === self::CLOSED_MONTH;
     }
 
     /** Notice shown after a Face Reset page decision, or null for an unknown key. */

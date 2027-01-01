@@ -49,6 +49,8 @@ trait EWS_Leave_View_Trait {
     private function leave_view_rounds($entity,array $rows){
         if($entity==='leave_cancellation')$this->leave_changes_prime(array_column($rows,'id'));
         if($entity==='leave_cancellation')foreach($rows as $r)$r->round=$this->leave_round_token((int)$r->id);
+        // Above the buttons: its payroll month is closed (3.31.235); with Leave return on, a cancellation keeps those days as leave.
+        if($entity!=='leave_cancellation' || !$this->leave_return_on())foreach($rows as $r)$r->closed_pay=$this->closed_month_line((string)$r->start_date,(string)$r->end_date);
         return $rows;
     }
 
@@ -86,7 +88,7 @@ trait EWS_Leave_View_Trait {
         $pending_early=null;
         if($this->can('ews_manage_time')){
             $pending_early=(array)$wpdb->get_results($wpdb->prepare("SELECT r.*,e.name employee_name FROM {$wpdb->prefix}ews_early_leave_requests r JOIN %i e ON e.id=r.employee_id WHERE r.status='Pending' ORDER BY r.requested_at ASC",$this->employees));
-            foreach($pending_early as $r)$r->duration=$this->duration_label($r->leave_minutes);
+            foreach($pending_early as $r){$r->duration=$this->duration_label($r->leave_minutes);$r->closed_pay=$this->closed_month_line((string)$r->work_date,(string)$r->work_date);}
         }
 
         wp_enqueue_script('workforce-one-leave');
@@ -233,7 +235,7 @@ trait EWS_Leave_View_Trait {
             $steps=$approvals['rows']?$this->approval_shown_steps(array_map(function($r){return ['overtime','overtime_request',(int)$r->id];},$approvals['rows'])):[];
             foreach($approvals['rows'] as $r)$r->approval_step=$steps[$this->approval_request_key('overtime','overtime_request',(int)$r->id)]??0;
         }
-        if($approvals)foreach($approvals['rows'] as $r)$r->duration=$this->duration_label($r->requested_minutes);
+        if($approvals)foreach($approvals['rows'] as $r){$r->duration=$this->duration_label($r->requested_minutes);$r->closed_pay=$this->closed_month_line((string)$r->overtime_date,(string)$r->overtime_date);}
         wp_enqueue_script('workforce-one-overtime');
         wp_enqueue_script('workforce-one-sheet');
         wp_enqueue_style('workforce-one-requests');

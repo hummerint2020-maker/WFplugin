@@ -31,6 +31,8 @@ final class Lab
     public $only_at = null;
     /** @var string[] settings that are saved together: one more table of the lab */
     public $options = [];
+    /** @var array<string,list<array>> the tables after the last scenario's run without a fault */
+    public $after = [];
     private $fresh; private $statics = []; private $fired = false; private $commits = 0;
     private $count = 0; private $at = 0; private $fault = ''; public $sql = []; private $committed = false; private $aside = false; public $starts = 0; public $opened = 0;
 
@@ -180,6 +182,7 @@ final class Lab
                 foreach ($this->refs as $k => $to) if (!($k === 'taken_run_id' && $back > 0) && !empty($r[$k]) && isset($order[$to])) $r[$k] = isset($order[$to][(int) $r[$k]]) ? $to . ' ' . $order[$to][(int) $r[$k]] : 'MISSING';
                 foreach (array_keys($r) as $k) if ($k === 'id' || preg_match('/_(id|at)$/', $k)) if (!isset($this->refs[$k])) $r[$k] = $r[$k] === null || $r[$k] === '0' ? $r[$k] : '#';
                 if (isset($r['note'])) $r['note'] = preg_replace('/#\d+/', '#', $r['note']);
+                if (isset($r['reason'])) $r['reason'] = preg_replace('/#\d+/', '#', $r['reason']);   // a carried difference names its request
                 if (isset($r['file_key'])) $r['file_key'] = 'key';
                 if (isset($r['data'])) $r['data'] = preg_replace(['/"(id|instalment_id)":\d+/', '/"instalment_ids":\[[^\]]*\]/'], ['"$1":0', '"instalment_ids":[]'], $r['data']);   // a payslip
                 if (isset($r['schedule_data'])) $r['schedule_data'] = $r['schedule_data'] === null ? null : 'json';
@@ -251,6 +254,7 @@ final class Lab
         $this->once($act, 0, '');   // what a first time leaves for good (an option it makes) is there from now on: the tries send the same statements as the run they are compared with
         $this->restore($before);
         $good = $this->once($act, 0, '');
+        $this->after = $this->rows();
         $r = ['name' => $name, 'statements' => $good['n'], 'answer' => substr($good['answer'], 0, 160), 'changed' => $good['print'] !== $printed, 'starts' => $this->starts, 'tries' => 0, 'bad' => [],
             'ddl' => array_values(array_filter($this->sql, function ($q) { return (bool) preg_match('/^\s*(CREATE|ALTER|DROP|TRUNCATE|LOCK TABLES)/i', $q); })), 'files' => $good['files'] === $files, 'rules' => $good['rules'], 'missing' => strpos($good['print'], '"MISSING"') !== false, 'commits' => $this->commits, 'wp' => $good['wp'] === $wp ? true : [$wp, $good['wp']]];
         $list = [];

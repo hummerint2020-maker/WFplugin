@@ -13,7 +13,9 @@
  * @var array<string,mixed>|null $form           add/edit form values (id 0 = new record)
  * @var array<int,object> $employees
  * @var array<string,string> $event_types
- * @var bool $saved
+ * @var string $saved              '' or what to say
+ * @var string $reset_closed       after a reset: where the difference in pay went, or ''
+ * @var array{title:string,lines:list<string>,button:string,fields:array<string,string>,reset:bool}|null $ask  a closed payroll month is asked about before saving (3.31.235)
  * @var array{0:int,1:int}|null $reset           deleted [records, breaks]
  * @var string|null $error
  * @var string $page_url
@@ -33,9 +35,14 @@ $thumb = static function (string $src, string $full) { return $src !== '' ? '<a 
 $integrity_style = ['verified' => 'color:#008a20;font-weight:600', 'suspicious' => 'color:#b32d2e;font-weight:600', 'unreliable' => 'color:#996800;font-weight:600'];
 ?>
 <div class="wrap"><h1>Sign In / Out Report</h1>
-<?php if ($reset): ?><div class="notice notice-success is-dismissible"><p><?php echo esc_html(sprintf('Attendance day reset successfully. Deleted %d attendance record(s) and %d break session(s).', $reset[0], $reset[1])); ?></p></div><?php endif; ?>
-<?php if ($saved): ?><div class="notice notice-success is-dismissible"><p>Attendance record saved successfully.</p></div><?php endif; ?>
+<?php if ($reset): ?><div class="notice notice-success is-dismissible"><p><?php echo esc_html(sprintf('Attendance day reset successfully. Deleted %d attendance record(s) and %d break session(s).', $reset[0], $reset[1]) . ($reset_closed !== '' ? ' ' . $reset_closed : '')); ?></p></div><?php endif; ?>
+<?php if ($saved): ?><div class="notice notice-success is-dismissible"><p><?php echo esc_html($saved); ?></p></div><?php endif; ?>
 <?php if ($error): ?><div class="notice notice-error is-dismissible"><p><?php echo esc_html($error); ?></p></div><?php endif; ?>
+<?php if ($ask): /* no indent and no line before it: nothing is printed without a question */ ?>
+<div class="notice notice-warning inline" id="ews-cm-ask"><p><strong><?php echo esc_html($ask['title']); ?></strong></p><ul style="list-style:disc;margin-inline-start:20px"><?php foreach ($ask['lines'] as $line): ?><li><?php echo esc_html($line); ?></li><?php endforeach; ?></ul>
+    <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field($ask['reset'] ? 'ews31_time_reset' : 'ews31_time_save'); ?><input type="hidden" name="action" value="<?php echo $ask['reset'] ? 'ews31_time_reset' : 'ews31_time_save'; ?>"><?php foreach ($ask['fields'] as $k => $v): ?><input type="hidden" name="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr($v); ?>"><?php endforeach; ?>
+    <p><button class="button button-primary"><?php echo esc_html($ask['button']); ?></button> <a class="button" href="<?php echo esc_url($range_url); ?>"><?php esc_html_e('Cancel', 'workforce-one'); ?></a></p></form></div>
+<?php endif; ?>
 
 <p><a class="button button-primary" href="<?php echo esc_url(add_query_arg('add_time', 1, $range_url)); ?>">+ Add Manual Record</a></p>
 

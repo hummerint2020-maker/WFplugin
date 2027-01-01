@@ -143,6 +143,7 @@ check('the manual record form lists only their department', sel and 'Sami Stay' 
 check('a record of another department does not open for editing', 'name="time_id" value="%d"' % theirs not in mgr.req(TR + rng + '&edit_time_id=%d' % theirs)[1]
       and 'name="time_id" value="%d"' % mine in mgr.req(TR + rng + '&edit_time_id=%d' % mine)[1])
 n_save = form_nonce(pg, 'ews31_time_save')
+php("foreach(['ews_payslips','ews_payroll_runs'] as $t)$wpdb->query(\"DELETE FROM {$p}$t\");")   # on the 1st this day is in the month closed above, which is asked about (3.31.235)
 _, qs, _ = mgr.post('ews31_time_save', _wpnonce=n_save, employee_id=I['other'], work_date=DAY, event_type='sign_out', event_at=DAY + 'T17:00', latitude='', longitude='', accuracy='')
 check('...adding a record for another department is refused', qs.get('time_error') == 'scope' and not q("SELECT id FROM {p}ews_time_logs WHERE employee_id=%d AND event_type='sign_out'" % I['other']), qs)
 _, qs, _ = mgr.post('ews31_time_save', _wpnonce=n_save, time_id=theirs, employee_id=I['stay'], work_date=DAY, event_type='sign_in', event_at=DAY + 'T08:00', latitude='', longitude='', accuracy='')

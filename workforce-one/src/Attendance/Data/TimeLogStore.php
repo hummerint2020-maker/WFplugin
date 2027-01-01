@@ -68,8 +68,8 @@ interface TimeLogStore
     /** Replaces the given columns of one row (as given, no formats). False only on a database error. @param array<string,mixed> $row */
     public function update(int $id, array $row): bool;
 
-    /** Deletes every row of the employee on the day; the number of rows. */
-    public function deleteDay(int $employeeId, string $day): int;
+    /** Deletes every row of the employee on the day; the number of rows, null when the database refused (3.31.235). */
+    public function deleteDay(int $employeeId, string $day): ?int;
 
     /** True when the employee has a row of one of these event types between the two times (any row, corrected ones too). @param string[] $types */
     public function kindsBetween(int $employeeId, array $types, string $from, string $to): bool;

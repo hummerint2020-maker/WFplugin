@@ -6,15 +6,15 @@ On: the switch makes its table; a manager opts in on My Profile (what was alread
 prompt (name, type, days, dates; never the reason) instead of the short line; a swipe-reply "1" approves level 1 as the manager
 (the level moves on, the audit says "from WhatsApp", the manager gets an in-app notice); "2 reason" rejects with the reason; a "1"
 without a swipe decides nothing; decided in the app first: the reply changes nothing; a leave longer than the limit, their own
-request: no prompt; quiet hours hold a prompt; STOP and the switch off close the open prompts.
+request: no prompt; quiet hours hold a prompt; a day of a closed payroll month is said in the prompt and the answer, and payroll busy leaves it open; STOP and the switch off close the open prompts.
 
 Usage: WP_CLI="wp --path=/path/to/wp" python3 tests/e2e_whatsapp_leave.py <state-dir>
 Needs tests/e2e_setup.php users (admin/admin, emp1/emp1pass) at http://127.0.0.1:8080. Wipes Workforce One test data.
 """
-import atexit, datetime, html, json, os, re, sys, urllib.parse, base64
+import atexit, datetime, html, json, os, re, subprocess, sys, urllib.parse, base64
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from e2e_support import Session, check, php, q, results, today, wp, HERE  # noqa: E402
+from e2e_support import Session, check, php, q, results, today, wp, HERE, WP  # noqa: E402
 
 wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))
 KEY = 'um_live_TEST' + 'k' * 30
@@ -292,6 +292,57 @@ features()
 # ------------------------------------------------------------------ the log
 pg = adm.req('/wp-admin/admin.php?page=ews31-whatsapp-log&kind=leave_approval&period=7')[1]
 check('the WhatsApp log: approval messages with what Mona replied', 'Leave approval' in pg and 'Reply: Approved; moved to the next level' in pg and 'Reply: Rejected' in pg, '')
+
+# ------------------------------------------------------------------ a day whose payroll month is closed (3.31.235): said in the prompt and in the answer, in the approver's language; payroll busy
+CALL = "wp_set_current_user(1);$o=new EWS_Manager_V31_1();$f=function($n,...$a)use($o){$m=new ReflectionMethod('EWS_Manager_V31_1',$n);$m->setAccessible(true);return $m->invokeArgs($o,$a);};"
+UNDO = ("@unlink(WPMU_PLUGIN_DIR.'/ews-wl-wait.php');if(file_exists(WP_LANG_DIR.'/ar.mo') && filesize(WP_LANG_DIR.'/ar.mo')<9)unlink(WP_LANG_DIR.'/ar.mo');delete_user_meta(%d,'locale');" % ids['wlmona']
+        + "foreach(['ews_payslips','ews_payroll_runs','ews_pay_adjustments','ews_pay_rates'] as $t)$wpdb->query(\"DELETE FROM {$p}$t\");$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='LEVEL_2' WHERE workflow_key='vacation'\");$wpdb->query(\"UPDATE {$p}ews_approval_workflow_steps SET active=1 WHERE step_order=2\");"
+        + "$wpdb->query(\"UPDATE {$p}ews_leave_types SET kind='planned',after_days=0 WHERE id=%d\");" % ids['type'])
+try:
+    last = today.replace(day=1) - datetime.timedelta(days=1)
+    gone, here = last.strftime('%B %Y'), today.strftime('%B %Y')
+    php(CALL + "$f('ensure_payroll_schema');foreach(['ews_payslips','ews_payroll_runs','ews_pay_adjustments','ews_pay_rates'] as $t)$wpdb->query(\"DELETE FROM {$p}$t\");"
+        "$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='LEVEL_1' WHERE workflow_key='vacation'\");$wpdb->query(\"UPDATE {$p}ews_approval_workflow_steps SET active=0 WHERE step_order=2\");$wpdb->query(\"UPDATE {$p}ews_leave_types SET kind='unplanned',after_days=%d WHERE id=%d\");"
+        "$wpdb->insert($p.'ews_pay_rates',['employee_id'=>%d,'effective_from'=>'2020-01-01','basic'=>9000,'allowances'=>'[]','note'=>'','created_by'=>1]);"
+        "$wpdb->replace($p.'ews_schedule',['employee_id'=>%d,'work_date'=>'%s','status'=>'Office']);" % (31, ids['type'], E, E, last))
+    page = adm.req('/wp-admin/admin.php?page=ews31-payroll&month=' + last.strftime('%Y-%m'))[1]
+    closing = next(x for x in re.findall(r'<form.*?</form>', page, re.S) if 'value="ews_payroll_close"' in x)
+    fields = {k: html.unescape(v) for k, v in re.findall(r'<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"', closing)}
+    seen = re.search(r'name="seen" value="([^"]+)"', closing)   # "I have looked at them"
+    adm.post(fields.pop('action'), **dict(fields, **({'seen': html.unescape(seen.group(1))} if seen else {})))
+    check('the month of yesterday\'s leave is closed', len(q("SELECT id FROM {p}ews_payroll_runs WHERE month='%s'" % last.strftime('%Y-%m'))) == 1, adm.last_location)
+    n = len(sent())
+    L7 = new_leave(last.isoformat())
+    tick()
+    texts = to('wlmona', n)
+    check('the prompt says that the month is closed, and where a difference goes', any('The payroll of %s is closed. If you approve, any difference in pay goes to %s.' % (gone, here) in t for t in texts), texts)
+    php("@mkdir(WPMU_PLUGIN_DIR);file_put_contents(WPMU_PLUGIN_DIR.'/ews-wl-wait.php','<?php add_filter(\\'query\\',function($q){return preg_replace(\\'/GET_LOCK\\\\(([^)]*), ?20\\\\)/\\',\\'GET_LOCK($1,1)\\',$q);});');")
+    held = subprocess.Popen(WP + ['eval', CALL + "$f('ews_with_lock','payroll',function(){fwrite(STDOUT,'HELD');sleep(60);},'busy',5);"], stdout=subprocess.PIPE, text=True, env=dict(os.environ))
+    try:
+        held.stdout.read(4)
+        n = len(sent())
+        inbound('in_c1', 'wlmona', '1', replyToMessageId=prompt_id(L7))
+        tick()
+    finally:
+        held.kill()
+        held.wait()
+    check('payroll is being closed at that moment: nothing decided, the prompt stays open, and the answer says to try again', token(L7) == ('open', '') and steps(L7)[1] == [(1, 'PENDING')]
+          and any('try again' in t for t in to('wlmona', n)), (token(L7), steps(L7), to('wlmona', n)))
+    n = len(sent())
+    inbound('in_c2', 'wlmona', '1', replyToMessageId=prompt_id(L7))
+    tick()
+    row = q("SELECT month,kind,amount FROM {p}ews_pay_adjustments")
+    texts = to('wlmona', n)
+    check('the same answer a moment later: approved, and the difference is in this month', token(L7) == ('used', 'approved') and len(row) == 1 and row[0]['month'] == today.strftime('%Y-%m') and row[0]['kind'] == 'bonus', (token(L7), row))
+    check('...said to her, without the amount', any('The payroll of %s was closed, so the difference in pay was added to %s.' % (gone, here) in t for t in texts) and not any(str(int(float(r['amount']))) in t for t in texts for r in row), texts)
+    php("if(!file_exists(WP_LANG_DIR.'/ar.mo')){wp_mkdir_p(WP_LANG_DIR);file_put_contents(WP_LANG_DIR.'/ar.mo','');}update_user_meta(%d,'locale','ar');" % ids['wlmona'])
+    n = len(sent())
+    L8 = new_leave((last - datetime.timedelta(days=1)).isoformat())
+    tick()
+    texts = to('wlmona', n)
+    check('an approver whose language is Arabic reads that line in Arabic too', len(texts) == 1 and 'The payroll of' not in texts[0] and 'مغلق' in texts[0], texts)
+finally:
+    php(UNDO)
 
 # ------------------------------------------------------------------ STOP and the switch close the open prompts
 inbound('in_stop', 'wlmona', 'STOP')

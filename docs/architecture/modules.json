@@ -1124,7 +1124,8 @@
       "label": "Payroll and My Pay",
       "traits": [
         "payroll",
-        "advances"
+        "advances",
+        "closed-month"
       ],
       "tables": [
         "pay_rates",
@@ -1149,7 +1150,18 @@
         "advances_can_pay",
         "payroll_closed_months",
         "advance_unpaid_for",
-        "payroll_payslip"
+        "payroll_payslip",
+        "closed_month_line",
+        "closed_month_question",
+        "closed_month_done_arg",
+        "closed_month_done_text",
+        "closed_month_told",
+        "closed_month_busy_text",
+        "closed_month_said",
+        "closed_month_any",
+        "closed_month_paid_in",
+        "closed_month_has_payslip",
+        "closed_month_by_hand"
       ]
     },
     "hr_letters": {

@@ -123,6 +123,7 @@ $early_messages = [
             <?php $om = $r->om ?? null; include __DIR__ . '/om-leave-note.php'; ?>
 <?php if (!empty($r->away)): $ll = $r->away; $ll_warned = !empty($r->om); include __DIR__ . '/leave-away.php'; endif; /* who is away on those days (3.31.226) */ ?>
 <?php if (!empty($r->files)): $lf = $r->files; include __DIR__ . '/leave-files.php'; endif; /* leave attachments (3.31.174) */ ?>
+<?php if (!empty($r->closed_pay)): $closed_note = $r->closed_pay; include __DIR__ . '/closed-month-note.php'; endif; /* its payroll month is closed (3.31.235; no indent: nothing printed without it) */ ?>
             <?php echo $decision_form('ews_vacation_request_respond', 'ews_vacation_respond', (int) $r->id, __('Approve', 'workforce-one'), (int) ($r->approval_step ?? 0)); ?>
         </div><span class="ews-vac-status ews-vac-pending"><?php echo Icons::svg('overtime', 14, 2.2); ?><?php esc_html_e('Pending', 'workforce-one'); ?></span></div>
     <?php endforeach; ?>
@@ -137,6 +138,7 @@ $early_messages = [
         <div class="ews-vac-row"><div class="wfo-req-main">
             <div class="ews-vac-date"><strong><?php echo esc_html($r->employee_name); ?></strong><span><?php echo esc_html($r->type_name . $level($r)); ?></span></div>
             <div class="ews-vac-meta"><?php echo esc_html($range((string) $r->start_date, (string) $r->end_date)); ?></div>
+<?php if (!empty($r->closed_pay)): $closed_note = $r->closed_pay; include __DIR__ . '/closed-month-note.php'; endif; /* its payroll month is closed (3.31.235; no indent: nothing printed without it) */ ?>
             <?php echo $decision_form('ews_leave_cancel_respond', 'ews_leave_cancel_respond', (int) $r->id, __('Approve Cancellation', 'workforce-one'), (int) ($r->approval_step ?? 0), (int) ($r->round ?? 0)); ?>
         </div><span class="ews-vac-status ews-vac-pending"><?php echo Icons::svg('overtime', 14, 2.2); ?><?php esc_html_e('Pending', 'workforce-one'); ?></span></div>
     <?php endforeach; ?>
@@ -166,6 +168,7 @@ $early_messages = [
         <div class="ews-vac-row"><div class="wfo-req-main">
             <div class="ews-vac-date"><strong><?php echo esc_html($r->employee_name); ?></strong><span><?php echo esc_html(date_i18n('d M Y', strtotime((string) $r->work_date))); ?></span></div>
             <div class="ews-vac-meta"><?php echo esc_html($r->duration . ($r->reason ? ' · ' . $r->reason : '')); ?></div>
+<?php if (!empty($r->closed_pay)): $closed_note = $r->closed_pay; include __DIR__ . '/closed-month-note.php'; endif; /* its payroll month is closed (3.31.235; no indent: nothing printed without it) */ ?>
             <?php echo $decision_form('ews_early_leave_respond', 'ews_early_leave_respond', (int) $r->id, __('Approve', 'workforce-one')); ?>
         </div></div>
     <?php endforeach; ?>

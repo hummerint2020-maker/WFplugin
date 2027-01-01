@@ -414,6 +414,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_payroll_reads.py "$S"
       - name: Reopening a month takes back what its corrections carried to a later one (removed, refused when that month is closed, by hand, refused reads)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_payroll_carry.py "$S"
+      - name: A change approved after its payroll month was closed (leave, cancellation, overtime, early leave, a day by hand; asked and told; reopened; busy)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_leave_closed_month.py "$S"
       - name: The net below zero, the list before closing, advances paid back another way (e2e)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_net_below_zero.py "$S"
       - name: Time zones (Cairo) and overnight shifts
@@ -499,6 +501,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_leave_atomic.py "$S"
       - name: Advances and payroll are saved whole or not at all (a fault at every statement of every way of saving money; over HTTP)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_money_atomic.py "$S"
+      - name: A change of a closed payroll month is saved with its difference in pay, or not at all
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
       - name: Arabic (RTL) pass
         run: |
           wp language core install ar --path="$WP"
@@ -601,6 +605,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_leave_atomic.py "$S"
       - name: Advances and payroll are saved whole or not at all
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_money_atomic.py "$S"
+      - name: A change of a closed payroll month is saved with its difference in pay, or not at all
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
 
   golden:
     name: Golden (old and new code, same pages and writes)
