@@ -3,7 +3,10 @@ if (!defined('ABSPATH')) exit;
 
 use WorkforceOne\Leave\AdminRecordRules;
 use WorkforceOne\Leave\Balance;
+use WorkforceOne\Leave\CarryRules;
+use WorkforceOne\Leave\TypeRules;
 use WorkforceOne\Platform\OwnRecord;
+use WorkforceOne\Support\Format;
 
 /**
  * wp-admin "Leaves" page: leave types, recording an approved leave for an employee, and annual
@@ -41,10 +44,12 @@ trait EWS_Leave_Admin_Trait {
         $balance_rows=[];
         foreach((array)$balances as $b){
             $balance_rows[]=['employee'=>$b->employee_name,'type'=>$b->type_name,'entitlement'=>(float)$b->entitlement,'used'=>(float)$b->used,'pending'=>(float)$b->pending,
-                'remaining'=>Balance::remaining((float)$b->entitlement,(float)$b->used,(float)$b->pending)];
+                'remaining'=>Balance::remaining((float)$b->entitlement,(float)$b->used,(float)$b->pending),
+                'own'=>CarryRules::own($b),'carried'=>(float)($b->carried??0),'key'=>(int)$b->employee_id.'-'.(int)$b->leave_type_id];
         }
+        $types=(array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types ORDER BY id ASC");
         $this->print_template('admin/leaves',[
-            'types'=>(array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types ORDER BY id ASC"),
+            'types'=>$types,'carry'=>$this->leave_carry_view($types,$balance_rows,$shown_year,$year),
             'file_rules'=>$this->leave_files_type_rules(),   // leave attachments (3.31.174): null while off
             'employees'=>$this->people_active_list(),
             'year'=>$year,'years'=>$years,'shown_year'=>$shown_year,'balances'=>$balance_rows,
@@ -109,7 +114,7 @@ trait EWS_Leave_Admin_Trait {
         $save=$this->services()->wholeSave();   // all of it or nothing, also when the connection is lost (3.31.227)
         $done=$save->run(function()use(&$error,&$id,$emp,$type,$start,$end,$days,$reason,$bal,$now,$remaining,$confirmed){
             $id=$this->leave_insert_request($emp,$type,$start,$end,$days,$reason,$bal,$confirmed);
-            if(!is_int($id)){$error=$id==='limit_ask'?'limit_ask':($id==='overlap'||$id==='balance'?AdminRecordRules::message($id,max(0,$remaining)):'Could not create the leave record.');$id=0;return false;}
+            if(!is_int($id)){$error=$id==='limit_ask'?'limit_ask':($id==='overlap'||$id==='balance'||$id==='carry_used'?AdminRecordRules::message($id,max(0,$remaining)):'Could not create the leave record.');$id=0;return false;}
             // Direct Admin recording is an immediate approval through the normal final-approval path.
             $final=$this->leave_apply_final_approval($this->leave_request_row($id),$emp,$bal,get_current_user_id(),$now);
             if(is_wp_error($final))$error=$final->get_error_message();
@@ -151,13 +156,118 @@ trait EWS_Leave_Admin_Trait {
         $y=absint($_POST['leave_year']??$this->leave_year());
         if(!in_array($y,AdminRecordRules::balanceYears($this->leave_year()),true))wp_die('Invalid leave year.');
         if(!$this->leave_active_employee($eid))wp_die('Employee not found.');
-        if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}ews_leave_types WHERE id=%d",$tid)))wp_die('Leave Type not found.');
+        $type=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ews_leave_types WHERE id=%d",$tid));
+        if(!$type)wp_die('Leave Type not found.');
         $table=$wpdb->prefix.'ews_leave_balances';
         $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d",$table,$eid,$tid,$y));
+        if(CarryRules::on(TypeRules::config($type)) || ($r && (float)($r->carried??0)>0) || isset($_POST['carry_for']) || (float)wp_unslash($_POST['carried']??0)>0)$this->leave_carry_save($eid,$type,$y,$ent);   // the year's days and the carried ones, apart (3.31.234)
         if($r)$wpdb->update($table,['entitlement'=>$ent,'updated_at'=>current_time('mysql')],['id'=>$r->id],['%f','%s'],['%d']);
         else $wpdb->insert($table,['employee_id'=>$eid,'leave_type_id'=>$tid,'leave_year'=>$y,'entitlement'=>$ent],['%d','%d','%d','%f']);
         $this->audit('leave_balance_update','leave_balance',$r?$r->id:$wpdb->insert_id,'Annual entitlement set to '.$ent.' for '.$y);
         $this->leave_admin_redirect(['leave_admin_saved'=>1,'balance_year'=>$y]);
+    }
+
+    /* ------------------------------------------------------------------ days carried from the year before (3.31.234, docs/tasks/leave-carry.md) */
+
+    /** Saves a balance that has, or should have, carried days. Always redirects. */
+    private function leave_carry_save($eid,$type,$year,$own){
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- admin_leave_balance_save() checked it
+        $typed=isset($_POST['carried'])?sanitize_text_field(wp_unslash($_POST['carried'])):null;
+        $key=$eid.'-'.(int)$type->id;
+        // The form was filled for another employee, type or year: its numbers are not this one's.
+        if(isset($_POST['carry_for']) && sanitize_text_field(wp_unslash($_POST['carry_for']))!==$key.'-'.$year)$this->leave_admin_redirect(['balance_for'=>$key,'balance_year'=>$year,'carry_error'=>'carry_other']);
+        $number=function($k){return isset($_POST['carry_for'],$_POST[$k]) && is_numeric($_POST[$k])?(float)$_POST[$k]:null;};
+        $seen=$number('carry_rule');$shown=$number('carry_had');   // what the page said the rule gives, and the carried days it showed
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+        $on=$this->services()->wholeSave()->connection();
+        $emp=$this->people_employee($eid);
+        $code=$this->ews_with_lock('leave_emp_'.$eid,function()use($eid,$type,$year,$own,$typed,$seen,$shown,$emp,$on){
+            return $this->services()->leaveCarry()->setByHr($eid,$type,$year,(float)$own,$typed,$seen,$shown,($emp?$emp->name:'#'.$eid).' / '.$type->name,$on);
+        },'busy');
+        if($code==='')$this->leave_admin_redirect(['leave_admin_saved'=>1,'balance_saved'=>$key,'balance_year'=>$year]);
+        $this->leave_admin_redirect(['balance_for'=>$key,'balance_year'=>$year,'balance_own'=>$own,'carry_error'=>$code]+($typed!==null && $code!=='carry_ask'?['balance_carried'=>rawurlencode($typed)]:[]));
+    }
+
+    /** One of the messages of the balance form. */
+    private function leave_carry_message($code,$name,$type,$year){
+        if($code==='carry_ask')
+            /* translators: 1: employee, 2: a year */
+            return sprintf(__('%1$s has days carried from %2$d. Check both numbers, then save. Nothing was saved yet.','workforce-one'),$name,$year-1);
+        if($code==='carry_max')
+            /* translators: %s: number of days */
+            return sprintf(__('No more than %s days are carried for this leave type.','workforce-one'),Format::number(TypeRules::config($type)['carry_max']));
+        if($code==='carry_other')
+            /* translators: 1: employee, 2: leave type, 3: year */
+            return sprintf(__('The form was filled for another balance. These are the numbers of %1$s, %2$s %3$d. Check them, then save. Nothing was saved yet.','workforce-one'),$name,$type->name,$year);
+        if($code==='carry_none')return __('This leave type does not carry days over.','workforce-one');
+        return $this->leave_admin_return_error($code==='busy'?'busy':'save');
+    }
+
+    /**
+     * The carried days of the Leaves page: the form's two numbers, and the balances whose carried days do not match what is left of the year before. Null, and
+     * nothing read, while no type carries days and no shown balance has any: the page is then as it was.
+     * @return array{form:?array<string,mixed>,error:string,notice:string,list:list<array<string,mixed>>,more:int}|null
+     */
+    private function leave_carry_view(array $types,array $rows,$shown,$current){
+        $on=isset($_GET['carry_error']);   // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view: nothing was saved, and it says why
+        foreach($types as $t)if(CarryRules::on(TypeRules::config($t)))$on=true;
+        foreach($rows as $b)if($b['carried']>0)$on=true;
+        if(!$on)return null;
+        $carry=$this->services()->leaveCarry();
+        $view=['form'=>null,'error'=>'','notice'=>'','list'=>[],'more'=>0];
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view, as admin_leaves()
+        $saved=isset($_GET['balance_saved'])?sanitize_text_field(wp_unslash($_GET['balance_saved'])):'';
+        $for=isset($_GET['balance_for'])?sanitize_text_field(wp_unslash($_GET['balance_for'])):$saved;
+        if(preg_match('/^(\d+)-(\d+)$/',$for,$m)){
+            $emp=$this->leave_active_employee((int)$m[1]);$type=null;
+            foreach($types as $t)if((int)$t->id===(int)$m[2])$type=$t;
+            $look=$emp && $type?$carry->look((int)$emp->id,$type,(int)$shown):null;
+            if($look && $saved!=='' && $look['row'])
+                /* translators: 1: employee, 2: leave type, 3: year, 4: days of the year, 5: carried days, 6: total, 7: days left */
+                $view['notice']=sprintf(__('%1$s, %2$s %3$d: %4$s + %5$s carried = %6$s, %7$s left.','workforce-one'),$emp->name,$type->name,$shown,Format::number($look['own']),Format::number($look['carried']),Format::number((float)$look['row']->entitlement),
+                    Format::number(Balance::remaining((float)$look['row']->entitlement,(float)$look['row']->used,(float)$look['row']->pending)));
+            elseif($look && $saved===''){
+                $own=isset($_GET['balance_own'])?max(0,(float)$_GET['balance_own']):$look['own'];
+                $carried=isset($_GET['balance_carried'])?max(0,(float)$_GET['balance_carried']):$look['carried'];
+                $view['form']=['employee_id'=>(int)$emp->id,'type_id'=>(int)$type->id,'year'=>(int)$shown,'own'=>Format::number((float)$own),'carried'=>Format::number((float)$carried),'rule'=>$look['rule'],'had'=>$look['row']?$look['carried']:null,
+                    /* translators: 1: a year, 2: days left in it, 3: days the rule carries */
+                    'hint'=>$look['rule']===null?'':sprintf(__('%1$d has %2$s left; the type\'s rule gives %3$s.','workforce-one'),$shown-1,Format::number((float)$look['left']),Format::number($look['rule']))];
+                if(isset($_GET['carry_error']))$view['error']=$this->leave_carry_message(sanitize_key($_GET['carry_error']),$emp->name,$type,(int)$shown);
+            }
+        }
+        if(isset($_GET['carry_done'])){
+            $n=absint($_GET['carry_done']);
+            /* translators: %d: number of balances */
+            $view['notice']=sprintf(_n('%d balance checked.','%d balances checked.',$n,'workforce-one'),$n);
+            if(absint($_GET['carry_left']??0))$view['error']=__('Some balances could not be saved. Try them again.','workforce-one');
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        if($shown>=$current){
+            $list=$carry->differences($types,(int)$shown);
+            $view['list']=array_slice($list,0,200);$view['more']=count($list)-count($view['list']);
+        }
+        return $view;
+    }
+
+    /** HR's answer for the balances ticked under "Carried days to check": the rule's number, or keep them. Each is a save of its own. */
+    public function admin_leave_carry_check(){
+        if(!$this->can('ews_manage_settings'))wp_die('Access denied');
+        check_admin_referer('ews_leave_carry_check');
+        $this->ensure_leave_schema();
+        $do=sanitize_key($_POST['do']??'');
+        if(!in_array($do,['rule','keep'],true))wp_die('Invalid choice.');
+        $ids=array_slice(array_unique(array_filter(array_map('absint',(array)($_POST['balance']??[])))),0,200);
+        $carry=$this->services()->leaveCarry();$done=0;$names=[];
+        foreach($ids as $id){
+            $b=$carry->balance($id);
+            if(!$b)continue;
+            $emp=$this->people_employee((int)$b->employee_id);
+            if(!isset($names[(int)$b->leave_type_id])){$t=$this->services()->leaveCarryStore()->type((int)$b->leave_type_id);$names[(int)$b->leave_type_id]=is_object($t)?(string)$t->name:'#'.(int)$b->leave_type_id;}
+            $who=($emp?$emp->name:'#'.(int)$b->employee_id).' / '.$names[(int)$b->leave_type_id];
+            $on=$this->services()->wholeSave()->connection();
+            if($this->ews_with_lock('leave_emp_'.(int)$b->employee_id,function()use($carry,$b,$do,$who,$on){return $carry->settle($b,$do==='rule',$who,$on);},'busy')==='')$done++;
+        }
+        $this->leave_admin_redirect(['balance_year'=>absint($_POST['balance_year']??0),'carry_done'=>$done,'carry_left'=>count($ids)-$done]);
     }
 
     /* ------------------------------------------------------------------ Leave return (3.31.161, docs/tasks/leave-return.md §4.4, §4.6) */

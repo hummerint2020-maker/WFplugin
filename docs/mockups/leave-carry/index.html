@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carried leave days: the mockup</title>
+<link rel="stylesheet" href="../_kit/wp-admin-ltr.css"><style>body{background:#f0f0f1;padding:20px;min-width:0}.note{max-width:1000px;color:#50575e}</style></head>
+<body class="wp-core-ui"><div class="wrap"><h1>Leave Management</h1>
+<p class="note">docs/tasks/leave-carry.md. Shown only when a leave type carries what is left at year end; otherwise the page is as it was. "Edit" was pressed for Mona. Karim and Youssef have more carried than last year has left:
+"Set by the rule" would leave Youssef below zero, so the page says so before anybody decides.</p>
+<div id="ews-leave-balance" style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:18px;max-width:1000px"><h2>Assign Annual Balance</h2>
+            <form method="post" action="#">
+                <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <label>Employee<br><select name="employee_id" required><option value="">Select</option>
+            <option value="13" >Karim Samy</option><option value="12"  selected='selected'>Mona Adel</option><option value="14" >Sara Hany</option><option value="15" >Youssef Nabil</option>        </select></label>
+        <label>Leave Type<br><select name="leave_type_id" required><option value="">Select</option>
+            <option value="1"  selected='selected'>Annual Leave</option>        </select></label>
+        <label>Year<br><select name="leave_year">
+            <option value="2025" >2025</option><option value="2026" >2026</option><option value="2027"  selected='selected'>2027</option>        </select></label>
+        <label>Days of the year (without carried days)<br><input type="number" min="0" step="0.01" name="entitlement" required value="21"></label>
+        <label>Carried from the year before<br><input type="number" min="0" step="0.01" name="carried" value="5"><br><span class="description">2026 has 5 left; the type&#039;s rule gives 5.</span></label>
+        </div>
+        <p style="margin:14px 0 0"><button class="button button-primary">Save Balance</button> <a class="button" href="#">Cancel</a></p>
+    </form>
+</div>
+<div id="ews-leave-carry" style="background:#fff;border:1px solid #dcdcde;border-inline-start:4px solid #dba617;padding:20px;margin-top:18px;max-width:1000px">
+    <h2>Carried days to check (2)</h2>
+    <p style="margin-top:0;color:#50575e">These balances do not match what is left of 2026. Nothing changes until you choose.</p>
+    <form method="post" action="#">
+        <table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" aria-label="Select all"></td><th>Employee</th><th>Leave Type</th><th>Left in 2026</th><th>Carried now</th><th>By the rule</th><th>Left after the change</th></tr></thead><tbody>
+                    <tr><th scope="row" class="check-column"><input type="checkbox" name="balance[]" value="70" aria-label="Karim Samy, Annual Leave"></th><td>Karim Samy</td><td>Annual Leave</td><td>7</td><td>10</td><td><strong>7</strong></td>
+                <td>27</td></tr>
+                    <tr><th scope="row" class="check-column"><input type="checkbox" name="balance[]" value="74" aria-label="Youssef Nabil, Annual Leave"></th><td>Youssef Nabil</td><td>Annual Leave</td><td>6</td><td>10</td><td><strong>6</strong></td>
+                <td style="color:#b32d2e;font-weight:600">-2</td></tr>
+                </tbody></table>
+                <p style="margin:14px 0 0"><button class="button button-primary" name="do" value="rule">Set by the rule</button> <button class="button" name="do" value="keep">Keep as they are</button></p>
+    </form>
+</div>
+
+<div style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:18px;max-width:1000px">
+    <h2 style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">Balances 2027        <span style="font-size:13px;font-weight:400">
+                    <a href="#">2025</a>                    <a href="#">2026</a>                    <strong>2027</strong>                </span>
+    </h2>
+            <table class="widefat striped"><thead><tr><th>Employee</th><th>Leave Type</th><th>Days of the year</th><th>Carried from 2026</th><th>Total</th><th>Used</th><th>Pending</th><th>Remaining</th><td></td></tr></thead><tbody>
+                    <tr><td>Karim Samy</td><td>Annual Leave</td><td>21</td><td>10</td><td>31</td><td>1</td><td>0</td>
+                <td>30</td><td><a href="#" aria-label="Edit Karim Samy, Annual Leave">Edit</a></td></tr>
+                    <tr><td>Mona Adel</td><td>Annual Leave</td><td>21</td><td>5</td><td>26</td><td>2</td><td>0</td>
+                <td>24</td><td><a href="#" aria-label="Edit Mona Adel, Annual Leave">Edit</a></td></tr>
+                    <tr><td>Sara Hany</td><td>Annual Leave</td><td>21</td><td>0</td><td>21</td><td>0</td><td>0</td>
+                <td>21</td><td><a href="#" aria-label="Edit Sara Hany, Annual Leave">Edit</a></td></tr>
+                    <tr><td>Youssef Nabil</td><td>Annual Leave</td><td>21</td><td>10</td><td>31</td><td>29</td><td>0</td>
+                <td>2</td><td><a href="#" aria-label="Edit Youssef Nabil, Annual Leave">Edit</a></td></tr>
+                </tbody></table>
+</div>
+</div></body></html>

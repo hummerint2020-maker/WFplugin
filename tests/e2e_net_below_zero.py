@@ -411,6 +411,6 @@ check('advances off: refused', direct(adm, ea, left='400.00').get('adv_error') =
 # ------------------------------------------------------------------ the update, from the version before
 php("$wpdb->query(\"DROP TABLE {$p}ews_advance_repayments\");update_option('ews_schema_version','3.31.225',false);")
 adm.req(PAY)
-check('the table is made by the update', len(q("SHOW TABLES LIKE '{p}ews_advance_repayments'")) == 1 and php("echo get_option('ews_schema_version');") == '3.31.233')
+check('the table is made by the update', len(q("SHOW TABLES LIKE '{p}ews_advance_repayments'")) == 1 and php("$f=new ReflectionMethod('EWS_Manager_V31_1','ews_schema_target');$f->setAccessible(true);echo get_option('ews_schema_version')===$f->invoke(new EWS_Manager_V31_1())?'same':'not';") == 'same')
 print(f'{sum(results)} / {len(results)}')
 sys.exit(0 if all(results) else 1)

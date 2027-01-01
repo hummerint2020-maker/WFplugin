@@ -131,30 +131,10 @@ final class WordPressLeaveReturnStore implements LeaveReturnStore
         return $this->db->query($this->db->prepare("UPDATE {$p}ews_leave_balances SET used=GREATEST(0,used-%f),updated_at=%s WHERE id=%d", $days, $at, $balanceId));
     }
 
-    public function balanceFor(int $employeeId, int $typeId, int $year): ?object
-    {
-        $bt = $this->db->prefix . 'ews_leave_balances';
-        $r = $this->db->get_row($this->db->prepare("SELECT * FROM {$bt} WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d LIMIT 1", $employeeId, $typeId, $year));
-        return is_object($r) ? $r : null;
-    }
-
-    public function balanceById(int $id): ?object
-    {
-        $bt = $this->db->prefix . 'ews_leave_balances';
-        $r = $this->db->get_row($this->db->prepare("SELECT * FROM {$bt} WHERE id=%d", $id));
-        return is_object($r) ? $r : null;
-    }
-
     public function balancesOf(int $employeeId, int $year): array
     {
         $p = $this->db->prefix;
         return (array) $this->db->get_results($this->db->prepare("SELECT t.name,b.entitlement,b.used,b.pending FROM {$p}ews_leave_balances b JOIN {$p}ews_leave_types t ON t.id=b.leave_type_id AND t.active=1 WHERE b.employee_id=%d AND b.leave_year=%d ORDER BY t.name", $employeeId, $year));
-    }
-
-    public function addCarried(int $id, $add, string $at)
-    {
-        $bt = $this->db->prefix . 'ews_leave_balances';
-        return $this->db->query($this->db->prepare("UPDATE {$bt} SET carried=carried+%f,entitlement=entitlement+%f,updated_at=%s WHERE id=%d", $add, $add, $at, $id));
     }
 
     public function cancelWhole(int $id, int $by, string $at)

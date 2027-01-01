@@ -1,10 +1,13 @@
 <?php
 namespace WorkforceOne\Tests\Fakes;
 
+use WorkforceOne\Leave\CarryRules;
+use WorkforceOne\Leave\Data\LeaveCarryQuery;
+use WorkforceOne\Leave\Data\LeaveCarryStore;
 use WorkforceOne\Leave\Data\LeaveReturnStore;
 
-/** LeaveReturnStore in memory (3.31.164), for LeaveReturnService's unit tests. $fail names a write that returns false. */
-final class MemoryLeaveReturnStore implements LeaveReturnStore
+/** LeaveReturnStore in memory (3.31.164), for LeaveReturnService's unit tests, and the balances' LeaveCarryStore (3.31.234). $fail names a write that returns false. */
+final class MemoryLeaveReturnStore implements LeaveReturnStore, LeaveCarryStore, LeaveCarryQuery
 {
     /** @var array<int,object> leave rows with their type's columns */
     public $leaves = [];
@@ -62,15 +65,56 @@ final class MemoryLeaveReturnStore implements LeaveReturnStore
     public function snapshot(int $id): ?object { return $this->snaps[$id] ?? null; }
     public function snapshotId(int $id): ?string { return isset($this->snaps[$id]) ? (string) $id : null; }
     public function lowerUsed($balanceId, $days, string $at) { if ($this->w('lowerUsed')) return false; $b = $this->balances[(int) $balanceId] ?? null; if (!$b) return 0; $b->used = max(0.0, $b->used - (float) $days); return 1; }
-    public function balanceFor(int $employeeId, int $typeId, int $year): ?object
+    public function balancesOf(int $employeeId, int $year): array { return []; }
+
+    /** @var array<int,object> leave types, for LeaveCarryStore */
+    public $types = [];
+    /** @var string[] the rows locked, in order: "2026", "2027" */
+    public $locked = [];
+    public function balanceById(int $id): ?object { return isset($this->balances[$id]) ? clone $this->balances[$id] : null; }
+    public function type(int $id) { return $this->types[$id] ?? null; }
+    public function find(int $employeeId, int $typeId, int $year)
     {
+        if ($this->fail === 'read') return false;
         foreach ($this->balances as $b) if ((int) $b->employee_id === $employeeId && (int) $b->leave_type_id === $typeId && (int) $b->leave_year === $year) return clone $b;
         return null;
     }
-    public function balancesOf(int $employeeId, int $year): array { return []; }
-
-    public function balanceById(int $id): ?object { return isset($this->balances[$id]) ? clone $this->balances[$id] : null; }
-    public function addCarried(int $id, $add, string $at) { if ($this->w('addCarried')) return false; $this->balances[$id]->carried += $add; $this->balances[$id]->entitlement += $add; return 1; }
+    public function before(int $employeeId, int $typeId, int $year)
+    {
+        for ($y = $year - 1; $y > $year - 10; $y--) if ($r = $this->find($employeeId, $typeId, $y)) return $r;
+        return $this->fail === 'read' ? false : null;
+    }
+    public function byId(int $id) { return $this->balanceById($id); }
+    public function lock(int $id) { $r = $this->fail === 'lock' ? false : $this->balanceById($id); if ($r) $this->locked[] = (string) $r->leave_year; return $r; }
+    public function lockYear(int $employeeId, int $typeId, int $year) { $this->locked[] = (string) $year; return $this->find($employeeId, $typeId, $year); }
+    public function insert(int $employeeId, int $typeId, int $year, float $entitlement, float $carried, array $choice): bool
+    {
+        if ($this->w('insert')) return false;
+        if ($this->find($employeeId, $typeId, $year)) return true;
+        $id = $this->balances ? max(array_keys($this->balances)) + 1 : 1;
+        $this->balances[$id] = (object) ['id' => (string) $id, 'employee_id' => (string) $employeeId, 'leave_type_id' => (string) $typeId, 'leave_year' => (string) $year, 'entitlement' => $entitlement, 'used' => 0.0, 'pending' => 0.0, 'carried' => $carried, 'carry_cap' => $choice['cap'], 'carry_extra' => $choice['extra']];
+        return true;
+    }
+    public function write(int $id, float $entitlement, float $carried, ?array $choice, string $at): bool
+    {
+        if ($this->w('write')) return false;
+        foreach (['entitlement' => $entitlement, 'carried' => $carried] + ($choice === null ? [] : ['carry_cap' => $choice['cap'], 'carry_extra' => $choice['extra']]) as $k => $v) $this->balances[$id]->$k = $v;
+        return true;
+    }
+    public function moveCarried(int $id, float $days, string $at): bool { if ($this->w('moveCarried')) return false; $this->balances[$id]->carried += $days; $this->balances[$id]->entitlement += $days; return true; }
+    public function keep(int $id, array $choice, string $at): bool { if ($this->w('keep')) return false; $this->balances[$id]->carry_cap = $choice['cap']; $this->balances[$id]->carry_extra = $choice['extra']; return true; }
+    public function pairs(array $typeIds, int $year): array
+    {
+        $out = [];
+        foreach ($this->balances as $b) {
+            if ((int) $b->leave_year !== $year || !in_array((int) $b->leave_type_id, $typeIds, true) || CarryRules::chosen($b)) continue;
+            if (!$p = $this->find((int) $b->employee_id, (int) $b->leave_type_id, $year - 1)) continue;
+            $r = clone $b;
+            foreach (['employee_name' => 'E' . $b->employee_id, 'type_name' => 'T' . $b->leave_type_id, 'prev_entitlement' => $p->entitlement, 'prev_used' => $p->used, 'prev_pending' => $p->pending] as $k => $v) $r->$k = $v;
+            $out[] = $r;
+        }
+        return $out;
+    }
     private function cas(int $id, array $set, ?string $was = 'Pending')
     {
         $l = $this->leaves[$id] ?? null;

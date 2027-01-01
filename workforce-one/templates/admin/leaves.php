@@ -8,7 +8,8 @@
  * @var int $year                     current leave year
  * @var int[] $years                  years a balance can be set for
  * @var int $shown_year               year of the balances table
- * @var array<int,array{employee:string,type:string,entitlement:float,used:float,pending:float,remaining:float}> $balances
+ * @var array<int,array{employee:string,type:string,entitlement:float,used:float,pending:float,remaining:float,own:float,carried:float,key:string}> $balances
+ * @var array{form:?array<string,mixed>,error:string,notice:string,list:list<array<string,mixed>>,more:int}|null $carry  days carried from the year before (3.31.234); null: no type carries days, the page is as before
  * @var bool $saved
  * @var bool $recorded
  * @var string $record_error
@@ -100,6 +101,7 @@ $rules_fields = static function ($t) use ($num): string {
     </form>
 </div>
 
+<?php if ($carry === null): ?>
 <div style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:18px;max-width:1000px"><h2>Assign Annual Balance</h2>
     <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_leave_balance_save'); ?><input type="hidden" name="action" value="ews_leave_balance_save">
         <label>Employee <select name="employee_id" required><option value="">Select</option>
@@ -114,6 +116,45 @@ $rules_fields = static function ($t) use ($num): string {
         <label>Entitlement <input type="number" min="0" step="0.5" name="entitlement" required></label> <button class="button button-primary">Save Balance</button>
     </form>
 </div>
+<?php else: /* the year's own days and the carried ones, each by itself (3.31.234) */ $cf = $carry['form']; ?>
+<div id="ews-leave-balance" style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:18px;max-width:1000px"><h2>Assign Annual Balance</h2>
+    <?php if ($carry['notice'] !== ''): ?><div class="notice notice-success inline"><p><?php echo esc_html($carry['notice']); ?></p></div><?php endif; ?>
+    <?php if ($carry['error'] !== ''): ?><div class="notice notice-warning inline"><p><?php echo esc_html($carry['error']); ?></p></div><?php endif; ?>
+    <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_leave_balance_save'); ?><input type="hidden" name="action" value="ews_leave_balance_save">
+        <?php if ($cf): ?><input type="hidden" name="carry_for" value="<?php echo esc_attr($cf['employee_id'] . '-' . $cf['type_id'] . '-' . $cf['year']); ?>"><?php foreach (['carry_rule' => $cf['rule'], 'carry_had' => $cf['had']] as $k => $v): if ($v !== null): ?><input type="hidden" name="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr((string) $v); ?>"><?php endif; endforeach; ?><?php endif; ?>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <label>Employee<br><select name="employee_id" required><option value="">Select</option>
+            <?php foreach ($employees as $e): ?><option value="<?php echo (int) $e->id; ?>" <?php selected($cf['employee_id'] ?? 0, (int) $e->id); ?>><?php echo esc_html($e->name); ?></option><?php endforeach; ?>
+        </select></label>
+        <label>Leave Type<br><select name="leave_type_id" required><option value="">Select</option>
+            <?php foreach ($types as $t): ?><option value="<?php echo (int) $t->id; ?>" <?php selected($cf['type_id'] ?? 0, (int) $t->id); ?>><?php echo esc_html($t->name); ?></option><?php endforeach; ?>
+        </select></label>
+        <label>Year<br><select name="leave_year">
+            <?php foreach ($years as $y): ?><option value="<?php echo (int) $y; ?>" <?php selected($y, $cf['year'] ?? $year); ?>><?php echo (int) $y; ?></option><?php endforeach; ?>
+        </select></label>
+        <label><?php esc_html_e('Days of the year (without carried days)', 'workforce-one'); ?><br><input type="number" min="0" step="0.01" name="entitlement" required value="<?php echo esc_attr($cf['own'] ?? ''); ?>"></label>
+        <label><?php esc_html_e('Carried from the year before', 'workforce-one'); ?><br><input type="number" min="0" step="0.01" name="carried" value="<?php echo esc_attr($cf['carried'] ?? ''); ?>"><?php if (!empty($cf['hint'])): ?><br><span class="description"><?php echo esc_html($cf['hint']); ?></span><?php endif; ?></label>
+        </div>
+        <p style="margin:14px 0 0"><button class="button button-primary">Save Balance</button><?php if ($cf): ?> <a class="button" href="<?php echo esc_url(add_query_arg('balance_year', $cf['year'], $page_url)); ?>"><?php esc_html_e('Cancel', 'workforce-one'); ?></a><?php endif; ?></p>
+    </form>
+</div>
+<?php if ($carry['list']): ?>
+<div id="ews-leave-carry" style="background:#fff;border:1px solid #dcdcde;border-inline-start:4px solid #dba617;padding:20px;margin-top:18px;max-width:1000px">
+    <h2><?php esc_html_e('Carried days to check', 'workforce-one'); ?> (<?php echo (int) (count($carry['list']) + $carry['more']); ?>)</h2>
+    <p style="margin-top:0;color:#50575e"><?php echo esc_html(sprintf(/* translators: %d: a year */ __('These balances do not match what is left of %d. Nothing changes until you choose.', 'workforce-one'), $shown_year - 1)); ?></p>
+    <form method="post" action="<?php echo esc_url($post_url); ?>"><?php wp_nonce_field('ews_leave_carry_check'); ?><input type="hidden" name="action" value="ews_leave_carry_check"><input type="hidden" name="balance_year" value="<?php echo (int) $shown_year; ?>">
+        <table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" aria-label="<?php esc_attr_e('Select all', 'workforce-one'); ?>"></td><th>Employee</th><th>Leave Type</th><th><?php echo esc_html(sprintf(/* translators: %d: a year */ __('Left in %d', 'workforce-one'), $shown_year - 1)); ?></th><th><?php esc_html_e('Carried now', 'workforce-one'); ?></th><th><?php esc_html_e('By the rule', 'workforce-one'); ?></th><th><?php esc_html_e('Left after the change', 'workforce-one'); ?></th></tr></thead><tbody>
+        <?php foreach ($carry['list'] as $c): ?>
+            <tr><th scope="row" class="check-column"><input type="checkbox" name="balance[]" value="<?php echo (int) $c['id']; ?>" aria-label="<?php echo esc_attr($c['employee'] . ', ' . $c['type']); ?>"></th><td><?php echo esc_html($c['employee']); ?></td><td><?php echo esc_html($c['type']); ?></td><td><?php echo esc_html($num($c['left'])); ?></td><td><?php echo esc_html($num($c['carried'])); ?></td><td><strong><?php echo esc_html($num($c['rule'])); ?></strong></td>
+                <td<?php echo $c['after'] < 0 ? ' style="color:#b32d2e;font-weight:600"' : ''; ?>><?php echo esc_html($num($c['after'])); ?></td></tr>
+        <?php endforeach; ?>
+        </tbody></table>
+        <?php if ($carry['more']): ?><p class="description"><?php echo esc_html(sprintf(/* translators: %d: number of balances */ _n('%d more is shown after these.', '%d more are shown after these.', $carry['more'], 'workforce-one'), $carry['more'])); ?></p><?php endif; ?>
+        <p style="margin:14px 0 0"><button class="button button-primary" name="do" value="rule"><?php esc_html_e('Set by the rule', 'workforce-one'); ?></button> <button class="button" name="do" value="keep"><?php esc_html_e('Keep as they are', 'workforce-one'); ?></button></p>
+    </form>
+</div>
+<?php endif; ?>
+<?php endif; ?>
 
 <div style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:18px;max-width:1000px">
     <h2 style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">Balances <?php echo (int) $shown_year; ?>
@@ -125,6 +166,13 @@ $rules_fields = static function ($t) use ($num): string {
     </h2>
     <?php if (!$balances): ?>
         <p style="color:#646970">No balances for <?php echo (int) $shown_year; ?> yet. A balance is created from the leave type's annual entitlement the first time an employee uses it.</p>
+    <?php elseif ($carry !== null): ?>
+        <table class="widefat striped"><thead><tr><th>Employee</th><th>Leave Type</th><th><?php esc_html_e('Days of the year', 'workforce-one'); ?></th><th><?php echo esc_html(sprintf(/* translators: %d: a year */ __('Carried from %d', 'workforce-one'), $shown_year - 1)); ?></th><th><?php esc_html_e('Total', 'workforce-one'); ?></th><th>Used</th><th>Pending</th><th>Remaining</th><td></td></tr></thead><tbody>
+        <?php foreach ($balances as $b): ?>
+            <tr><td><?php echo esc_html($b['employee']); ?></td><td><?php echo esc_html($b['type']); ?></td><td><?php echo esc_html($num($b['own'])); ?></td><td><?php echo esc_html($num($b['carried'])); ?></td><td><?php echo esc_html($num($b['entitlement'])); ?></td><td><?php echo esc_html($num($b['used'])); ?></td><td><?php echo esc_html($num($b['pending'])); ?></td>
+                <td<?php echo $b['remaining'] < 0 ? ' style="color:#b32d2e;font-weight:600"' : ''; ?>><?php echo esc_html($num($b['remaining'])); ?></td><td><a href="<?php echo esc_url(add_query_arg(['balance_for' => $b['key'], 'balance_year' => $shown_year], $page_url) . '#ews-leave-balance'); ?>" aria-label="<?php echo esc_attr(sprintf(/* translators: 1: employee, 2: leave type */ __('Edit %1$s, %2$s', 'workforce-one'), $b['employee'], $b['type'])); ?>"><?php esc_html_e('Edit', 'workforce-one'); ?></a></td></tr>
+        <?php endforeach; ?>
+        </tbody></table>
     <?php else: ?>
         <table class="widefat striped"><thead><tr><th>Employee</th><th>Leave Type</th><th>Entitlement</th><th>Used</th><th>Pending</th><th>Remaining</th></tr></thead><tbody>
         <?php foreach ($balances as $b): ?>

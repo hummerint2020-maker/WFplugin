@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.31.234
+### Days carried into the next leave year follow the year they came from (#124; R47 of #129; docs/tasks/leave-carry.md)
+Only for a leave type that carries what is left at year end. Always on for those; every other type works as before.
+- **The carried days move with the old year.** Days taken from last year after the new one was opened leave the new one too, so they are not spent twice. Days that come back (a
+  refusal, a withdrawal, a cancellation, a return, a holiday given back) are carried, within the type's limit. Until now only a return and a holiday did this.
+- **Days already used in the new year:** a new request for last year's days, or HR's record of one, is refused when a leave of the new year uses them. The message says why.
+- **HR's page keeps two numbers apart:** the days of the year, and the days carried into it. Until now HR's total replaced both, and the year after started from the wrong number. When
+  a balance has, or should have, carried days and the form was sent without them, nothing is saved and the page asks.
+- **Look at this after updating:** wp-admin → Leaves → Types and balances. "Carried days to check" lists the balances that do not match what is left of last year. The update changes
+  none of them: choose "Set by the rule" or "Keep as they are".
+- **Look also at the balances you edited by hand this year:** where 26 (21 + 5) was once written as 21, the page shows 16 + 5. The list cannot show those, as the carried 5 are right:
+  open Edit and correct the days of the year.
+- **Carried days HR writes itself:** fewer than the rule gives are the most that may be carried; more are on top of it.
+
+### Internal
+- `src/Leave/CarryService.php`, `CarryRules.php`, `Data/LeaveCarryStore.php`, `Data/LeaveCarryQuery.php`; `LeaveReturnService` takes the carry service and its store loses the three
+  balance methods. New columns `ews_leave_balances.carry_cap` and `carry_extra`.
+
 ## 3.31.233
 ### The net is never below zero without somebody having seen it (#122; #126 R7 and R23; owner, 2026-12-31; docs/tasks/net-below-zero.md)
 Always on.

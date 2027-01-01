@@ -2,6 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 use WorkforceOne\Leave\Balance;
+use WorkforceOne\Leave\CarryRules;
 use WorkforceOne\Leave\LimitService;
 use WorkforceOne\Platform\WholeSave;
 use WorkforceOne\Leave\TypeRules;
@@ -44,25 +45,22 @@ trait EWS_Leave_Trait {
     /**
      * The balance row for this year, created on first use: the year's own days (the previous year's,
      * without what had been carried into it, or the type's annual entitlement), plus what the type
-     * carries over from what was left last year (3.31.99; by default nothing, as before).
+     * carries over from what was left last year (3.31.99; by default nothing, as before), read under
+     * last year's lock (3.31.234, src/Leave/CarryService.php).
      */
     private function ensure_leave_balance($employee_id,$type_id,$year=null,$entitlement=null){
             global $wpdb; $this->ensure_leave_schema(); $year=$year?:$this->leave_year();
             $bt=$wpdb->prefix.'ews_leave_balances'; $tt=$wpdb->prefix.'ews_leave_types';
             $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d LIMIT 1",$bt,$employee_id,$type_id,$year));
             if($r)return $r;
-            $carried=0.0;
             if($entitlement===null){
                 $type=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$tt,(int)$type_id));
+                if($type && CarryRules::on(TypeRules::config($type)))return $this->services()->leaveCarry()->make((int)$employee_id,$type,(int)$year);
                 $entitlement=(float)($type->annual_entitlement??0);
                 $prev=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year<%d ORDER BY leave_year DESC LIMIT 1",$bt,$employee_id,$type_id,$year));
-                if($prev){
-                    $entitlement=max(0.0,(float)$prev->entitlement-(float)($prev->carried??0));
-                    // Only what was left of the year just before is carried.
-                    if((int)$prev->leave_year===(int)$year-1)$carried=TypeRules::carried(TypeRules::config($type),(float)$prev->entitlement,(float)$prev->used,(float)$prev->pending);
-                }
+                if($prev)$entitlement=max(0.0,(float)$prev->entitlement-(float)($prev->carried??0));
             }
-            $wpdb->insert($bt,['employee_id'=>$employee_id,'leave_type_id'=>$type_id,'leave_year'=>$year,'entitlement'=>$entitlement+$carried,'used'=>0,'pending'=>0,'carried'=>$carried],['%d','%d','%d','%f','%f','%f','%f']);
+            $wpdb->insert($bt,['employee_id'=>$employee_id,'leave_type_id'=>$type_id,'leave_year'=>$year,'entitlement'=>$entitlement,'used'=>0,'pending'=>0,'carried'=>0],['%d','%d','%d','%f','%f','%f','%f']);
             return $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$bt,(int)$wpdb->insert_id));
         }
 
@@ -163,7 +161,7 @@ trait EWS_Leave_Trait {
     private function leave_request_row($id,$extra_where=''){
             global $wpdb;
             // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; the SQL is fixed text and prepare() fragments built in this function
-            return $wpdb->get_row($wpdb->prepare("SELECT r.*,lt.name type_name,lt.deduct_balance FROM {$wpdb->prefix}ews_leave_requests r JOIN {$wpdb->prefix}ews_leave_types lt ON lt.id=r.leave_type_id WHERE r.id=%d {$extra_where} LIMIT 1",$id));
+            return $wpdb->get_row($wpdb->prepare("SELECT r.*,lt.name type_name,lt.deduct_balance,lt.carry_mode,lt.carry_max FROM {$wpdb->prefix}ews_leave_requests r JOIN {$wpdb->prefix}ews_leave_types lt ON lt.id=r.leave_type_id WHERE r.id=%d {$extra_where} LIMIT 1",$id));
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         }
 
@@ -261,10 +259,11 @@ trait EWS_Leave_Trait {
             if($limits && ($stop=$this->services()->leaveLimits()->checkInserted($id,LimitService::me($emp,$type),(string)$start,(string)$end,$limits,$this->leave_limit_connection,$confirmed))!=='')return $stop;
             if((int)$type->deduct_balance){
                 // With the limits on, only while the leave is there: a connection lost on the way took it along.
-                if($limits!==null)return $this->services()->leaveLimits()->reserve($id,(int)$emp->id,(int)$bal->id,(float)$days)?:$id;
+                if($limits!==null)return $this->services()->leaveLimits()->reserve($id,(int)$emp->id,(int)$bal->id,(float)$days)?:($this->leave_carry_moved($type,$bal,-(float)$days,$id,true)?:$id);
                 $q=$wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}ews_leave_balances SET pending=pending+%f,updated_at=%s WHERE id=%d AND entitlement-used-pending>=%f",$days,current_time('mysql'),$bal->id,(float)$days-0.0001));
                 if($q===false)return 'save';
                 if($q!==1)return 'balance';
+                if($stop=$this->leave_carry_moved($type,$bal,-(float)$days,$id,true))return $stop;
             }
             return $id;
         }
@@ -313,9 +312,17 @@ trait EWS_Leave_Trait {
             if($ok!==1)return new WP_Error('leave_state','Leave request was already handled.');
             if((int)$r->deduct_balance){
                 $q=$wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}ews_leave_balances SET pending=GREATEST(0,pending-%f),updated_at=%s WHERE id=%d",$r->requested_days,$now,$bal->id));
-                if($q===false)return new WP_Error('leave_balance','Could not update leave balance.');
+                if($q===false || $this->leave_carry_moved($r,$bal,(float)$r->requested_days,(int)$r->id)!=='')return new WP_Error('leave_balance','Could not update leave balance.');
             }
             return true;
+        }
+
+    /**
+     * Days taken from a year's balance (< 0) or back to it (> 0): the days carried into the next year follow (3.31.234, docs/tasks/leave-carry.md), in the
+     * same transaction. $type: the leave type, or a leave read with it. @return string '' or why not: save, carry_used ($refuse: they are used there already)
+     */
+    private function leave_carry_moved($type,$bal,$days,$leave_id,$refuse=false){
+            return $this->services()->leaveCarry()->moved($type,(int)$bal->id,(float)$days,'leave #'.(int)$leave_id,(bool)$refuse)['code'];
         }
 
     /**
@@ -437,7 +444,7 @@ trait EWS_Leave_Trait {
 
     /** Next year's carried days follow a late return. @return float|false the days added */
     private function leave_carry_top_up($r,$bal,$back,$now){
-            return $this->services()->leaveReturns()->carryTopUp($r,$bal?:null,$back,(string)$now);
+            return $this->services()->leaveReturns()->carryTopUp($r,$bal?:null,$back);
         }
 
 
@@ -513,6 +520,7 @@ trait EWS_Leave_Trait {
             if(!$error)$error=$this->leave_limit_refusal($emp,$type,$start,$end);   // a full or closed day (3.31.226)
             // A manager's substitute while away (3.31.107), picked in the same form.
             if(!$error)$error=$this->substitute_leave_check($emp,$start,$end);
+            if(!$facts['has_balance'])$error='save';   // the year's balance could not be made: not a balance that is too low
             if(!$this->services()->wholeSave()->same($on))$error='save';   // the connection was lost on the way: what was read may not be true
             if($error)$this->leave_redirect(['leave_error'=>$error]);
             // Leave attachments (3.31.174): the type's rule, then each file checked and put in the private folder. Nothing while off.
@@ -1186,6 +1194,7 @@ trait EWS_Leave_Trait {
                 $ok=$wpdb->update($wpdb->prefix.'ews_leave_requests',['status'=>'Cancelled','cancelled_by'=>get_current_user_id(),'cancelled_at'=>$now],['id'=>(int)$r->id,'status'=>'Pending'],['%s','%d','%s'],['%d','%s']);
                 if($ok!==1)return 'done';
                 if((int)$r->deduct_balance && $bal && $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}ews_leave_balances SET pending=GREATEST(0,pending-%f),updated_at=%s WHERE id=%d",$r->requested_days,$now,$bal->id))===false)return 'save';
+                if((int)$r->deduct_balance && $bal && $this->leave_carry_moved($r,$bal,(float)$r->requested_days,(int)$r->id)!=='')return 'save';
                 return $this->approval_close('vacation','leave',(int)$r->id)?true:'save';
             },null,$on);
             if($done!==true)return $done;
