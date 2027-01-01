@@ -296,13 +296,13 @@ check('the WhatsApp log: approval messages with what Mona replied', 'Leave appro
 # ------------------------------------------------------------------ a day whose payroll month is closed (3.31.235): said in the prompt and in the answer, in the approver's language; payroll busy
 CALL = "wp_set_current_user(1);$o=new EWS_Manager_V31_1();$f=function($n,...$a)use($o){$m=new ReflectionMethod('EWS_Manager_V31_1',$n);$m->setAccessible(true);return $m->invokeArgs($o,$a);};"
 UNDO = ("@unlink(WPMU_PLUGIN_DIR.'/ews-wl-wait.php');if(file_exists(WP_LANG_DIR.'/ar.mo') && filesize(WP_LANG_DIR.'/ar.mo')<9)unlink(WP_LANG_DIR.'/ar.mo');delete_user_meta(%d,'locale');" % ids['wlmona']
-        + "foreach(['ews_payslips','ews_payroll_runs','ews_pay_adjustments','ews_pay_rates'] as $t)$wpdb->query(\"DELETE FROM {$p}$t\");$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='LEVEL_2' WHERE workflow_key='vacation'\");"
+        + "foreach(['ews_payslips','ews_payroll_runs','ews_pay_adjustments','ews_pay_rates'] as $t)$wpdb->query(\"DELETE FROM {$p}$t\");$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='LEVEL_2' WHERE workflow_key='vacation'\");$wpdb->query(\"UPDATE {$p}ews_approval_workflow_steps SET active=1 WHERE step_order=2\");"
         + "$wpdb->query(\"UPDATE {$p}ews_leave_types SET kind='planned',after_days=0 WHERE id=%d\");" % ids['type'])
 try:
     last = today.replace(day=1) - datetime.timedelta(days=1)
     gone, here = last.strftime('%B %Y'), today.strftime('%B %Y')
     php(CALL + "$f('ensure_payroll_schema');foreach(['ews_payslips','ews_payroll_runs','ews_pay_adjustments','ews_pay_rates'] as $t)$wpdb->query(\"DELETE FROM {$p}$t\");"
-        "$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='LEVEL_1' WHERE workflow_key='vacation'\");$wpdb->query(\"UPDATE {$p}ews_leave_types SET kind='unplanned',after_days=%d WHERE id=%d\");"
+        "$wpdb->query(\"UPDATE {$p}ews_approval_workflows SET approval_mode='LEVEL_1' WHERE workflow_key='vacation'\");$wpdb->query(\"UPDATE {$p}ews_approval_workflow_steps SET active=0 WHERE step_order=2\");$wpdb->query(\"UPDATE {$p}ews_leave_types SET kind='unplanned',after_days=%d WHERE id=%d\");"
         "$wpdb->insert($p.'ews_pay_rates',['employee_id'=>%d,'effective_from'=>'2020-01-01','basic'=>9000,'allowances'=>'[]','note'=>'','created_by'=>1]);"
         "$wpdb->replace($p.'ews_schedule',['employee_id'=>%d,'work_date'=>'%s','status'=>'Office']);" % (31, ids['type'], E, E, last))
     page = adm.req('/wp-admin/admin.php?page=ews31-payroll&month=' + last.strftime('%Y-%m'))[1]

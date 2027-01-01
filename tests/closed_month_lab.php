@@ -26,7 +26,7 @@ $fatal = true;
 register_shutdown_function(function () use (&$fatal) { if ($fatal) echo "LAB STOPPED\n"; });
 try {
     foreach (['ews_payroll_day_divisor', 'ews_payroll_day_base', 'ews_payroll_absence_days', 'ews_payroll_max_deduction_days', 'ews_payroll_late_mode', 'ews_feature_breaks', 'ews_feature_substitutes', 'ews_feature_whatsapp', 'ews_feature_leave_return', 'ews_feature_leave_limits', 'ews_shifts', 'ews_feature_advances'] as $x) delete_option($x);
-    update_option('ews_feature_overtime', 1); update_option('ews_payroll_overtime_rate', 1.5, false); update_option('ews_working_days', [0, 1, 2, 3, 4], false);
+    delete_option('ews_feature_overtime'); update_option('ews_feature_overtime', 1); update_option('ews_payroll_overtime_rate', 1.5, false); update_option('ews_working_days', [0, 1, 2, 3, 4], false);
     update_option('ews_working_hours', ['start' => '08:00', 'normal_until' => '10:00', 'end' => '16:00'], false);
     foreach (array_merge($TABLES, ['notifications', 'pay_rates', 'approval_workflow_steps', 'attendance_corrections', 'company_calendar']) as $t) $wpdb->query("DELETE FROM {$p}ews_$t");
     $wpdb->query("UPDATE {$p}ews_approval_workflows SET approval_mode='NONE',active=0");

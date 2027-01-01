@@ -182,6 +182,7 @@ final class Lab
                 foreach ($this->refs as $k => $to) if (!($k === 'taken_run_id' && $back > 0) && !empty($r[$k]) && isset($order[$to])) $r[$k] = isset($order[$to][(int) $r[$k]]) ? $to . ' ' . $order[$to][(int) $r[$k]] : 'MISSING';
                 foreach (array_keys($r) as $k) if ($k === 'id' || preg_match('/_(id|at)$/', $k)) if (!isset($this->refs[$k])) $r[$k] = $r[$k] === null || $r[$k] === '0' ? $r[$k] : '#';
                 if (isset($r['note'])) $r['note'] = preg_replace('/#\d+/', '#', $r['note']);
+                if (isset($r['reason'])) $r['reason'] = preg_replace('/#\d+/', '#', $r['reason']);   // a carried difference names its request
                 if (isset($r['file_key'])) $r['file_key'] = 'key';
                 if (isset($r['data'])) $r['data'] = preg_replace(['/"(id|instalment_id)":\d+/', '/"instalment_ids":\[[^\]]*\]/'], ['"$1":0', '"instalment_ids":[]'], $r['data']);   // a payslip
                 if (isset($r['schedule_data'])) $r['schedule_data'] = $r['schedule_data'] === null ? null : 'json';

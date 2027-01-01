@@ -410,3 +410,15 @@ Where the code differs from the design:
 - From the Hub, and when HR records a leave, the employee hears nothing today. They are now told when, and only when, their next pay changes.
 - The Hub shows the refusal of a pre-3 request on its row, before anybody presses Approve.
 - Faults are in a lab of their own, `tests/closed_month_lab.php`; the screens in `tests/e2e_leave_closed_month.py`.
+
+## 18. The review (read-only, of the release diff)
+
+No way found to lose, double or half-save a difference, and no hole in permissions or privacy. Fixed:
+- **A leave only shortened** was told as cancelled when decided from the Hub: the words are now one function, used by the app and the Hub.
+- **The closed-month line of the WhatsApp prompt** was written before the language was switched to the approver's, and its "could not be checked… open the page again" is not for a message. It is written after the switch, and left out when the month could not be read (the decision itself then refuses).
+- **Somebody who left** and has no pay in the month the difference goes to: whoever saves the change is told to settle it by hand, and so does the Audit Log; the employee is not told of a pay they will not get. The same when they have a payslip of the closed month but their pay of it cannot be worked out again (archived since, with no last working day): until now the difference was dropped without a word.
+- **A question kept from before the update** (10 minutes) stopped the Leaves page with an error on PHP 8.
+- **The closed months are read once under the lock**, never again inside the transaction, as reading them can make a missing table.
+- Tests: the lab's break was never there; "said once" is now looked for in the page; added: WhatsApp (prompt, busy, answer, Arabic), a manager who is not an administrator, a month with no attendance, a leave paid in part, a record moved to an open and to another closed month, somebody who left.
+
+Not changed: a closed month with **no payslip** for the person (their salary was entered after it was closed). The difference is still carried, as approved corrections have always done. Changing it changes corrections too, so it is a question for the owner.
