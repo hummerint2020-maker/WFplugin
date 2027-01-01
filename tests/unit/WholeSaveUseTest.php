@@ -91,7 +91,7 @@ final class WholeSaveUseTest extends TestCase
                 $this->assertMatchesRegularExpression('/save->about\(|\$this->agree\(/', substr($part, 0, 460), $f . ' save ' . $i);
             }
         }
-        $this->assertSame(9, $n);
+        $this->assertSame(10, $n);
         // A store writes only from inside one: no service calls a write of a store outside it, but the leave's own (hold, use, give back), which run in the leave's save.
         $code = (string) file_get_contents($root . 'src/Platform/Services.php');
         foreach (['DayOffRequestService', 'DayOffSettleService', 'SubstituteDayService'] as $c) $this->assertMatchesRegularExpression('/new ' . $c . '\([^;]*\$this->wholeSave\(\)/', $code);

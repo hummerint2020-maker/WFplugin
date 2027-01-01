@@ -233,6 +233,7 @@ final class DayOffRequestService
         $no = $this->stillPossible($r);
         if ($no !== '') return $this->told($on, $no);
         if (!$this->site->workflowReady()) return $this->told($on, 'approval');
+        if (!$this->site->markUsed()) return WholeSave::FAILED;   // as ask()
         $done = '';
         $error = $this->site->withEmployeeLock($employeeId, function () use ($r, $id, $employeeId, $now, $on, &$done) {
             $no = $this->stillPossible($r);
@@ -308,6 +309,7 @@ final class DayOffRequestService
         if ($this->site->levelMoved(self::waits((string) $ar->status) ? (int) $ar->id : 0, $posted)) return 'moved';
         if (!$this->site->canAct((int) $ar->id, $override)) return 'access';
         if ($decision === 'reject') return $this->decideLocked($r, (int) $ar->id, $decision, $note, $posted, $override, $on);
+        if (!$this->site->markUsed()) return WholeSave::FAILED;   // approved without it, nothing would open Sign In for it
         // Approved under the lock a leave request is saved under, so a leave asked for at the same moment is seen.
         return (string) $this->site->withEmployeeLock((int) $r->employee_id, function () use ($r, $ar, $decision, $note, $posted, $override, $on) {
             $no = $this->stillPossible($r);
@@ -441,6 +443,7 @@ final class DayOffRequestService
         foreach ($by as $date => $rows) {
             $on = $this->save->connection();   // facts that could not be read would say that nobody works here any more
             $facts = $this->site->dayFacts(array_map(static function ($r) { return (int) $r->employee_id; }, $rows), $date);
+            if (!$this->save->same($on)) return $n;   // and what was lost is remembered for the other dates too: the next hour
             foreach ($rows as $r) {
                 $f = $facts[(int) $r->employee_id] ?? null;
                 $why = '';

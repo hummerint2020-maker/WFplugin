@@ -30,7 +30,17 @@ trait EWS_Day_Off_Leave_Trait {
         $this->ensure_leave_schema();
         $this->dow_leave_type=null;
         $name=__('Substitute day','workforce-one');
-        $r=$this->services()->systemLeaveTypes()->ensure(SubstituteDayService::TYPE_KEY,$name,$name.' ('.__('Work on a day off','workforce-one').')');
+        $other=$name.' ('.__('Work on a day off','workforce-one').')';
+        // One type, also when two people switch it on together or the connection is lost: a day is taken through the first one only.
+        $save=$this->services()->wholeSave();$on=$save->connection();$r=['ok'=>false,'id'=>0,'name'=>''];
+        $done=$this->ews_with_lock('dow_leave_type',function()use($save,$on,$name,$other,&$r){
+            return $save->run(function()use($save,$name,$other,&$r){
+                $save->about('leave_type',0);
+                $r=$this->services()->systemLeaveTypes()->ensure(SubstituteDayService::TYPE_KEY,$name,$other);
+                return $r['ok']?true:'save';
+            },function(){$t=$this->services()->systemLeaveTypes()->find(SubstituteDayService::TYPE_KEY);return $t && (int)$t->active;},$on);
+        },'busy');
+        if($done!==true)return false;
         if($r['id'])$this->audit('leave_type_update','leave_type',$r['id'],$r['name'].' · made by Work on a day off');
         return $r['ok'];
     }

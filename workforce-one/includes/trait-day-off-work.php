@@ -238,7 +238,10 @@ trait EWS_Day_Off_Work_Trait {
         if(!is_array($all))$all=[];
         if(array_key_exists('day_off_work',$all))return true;
         $all['day_off_work']=$value;
-        return update_option($option,$all,false);
+        if(update_option($option,$all,false))return true;
+        wp_cache_delete($option,'options');wp_cache_delete('notoptions','options');   // refused, or there already (somebody else's first request): what the database says
+        $all=get_option($option,[]);
+        return is_array($all) && array_key_exists('day_off_work',$all);
     }
 
     /**
@@ -248,16 +251,19 @@ trait EWS_Day_Off_Work_Trait {
     private function dow_mark_used(){
         $this->day_off_forget();
         if($this->dow_used())return true;
-        global $wpdb;
-        $there=function()use($wpdb){
-            $r=$wpdb->get_row($wpdb->prepare("SELECT option_value,autoload FROM {$wpdb->options} WHERE option_name=%s",'ews_day_off_work_ever'));
-            return $r && (string)$r->option_value==='1' && !in_array((string)$r->autoload,['no','off','auto-off'],true) && $this->dow_used();
+        global $wpdb;$name='ews_day_off_work_ever';
+        $there=function()use($wpdb,$name){
+            $r=$wpdb->get_row($wpdb->prepare("SELECT option_value,autoload FROM {$wpdb->options} WHERE option_name=%s",$name));
+            return $r && (string)$r->option_value==='1' && !in_array((string)$r->autoload,['no','off','auto-off'],true);
         };
-        update_option('ews_day_off_work_ever',1,true);
-        if($there())return true;
-        delete_option('ews_day_off_work_ever');   // there, but not loaded with the options (a copied site): made again
-        add_option('ews_day_off_work_ever',1,'',true);
-        return $there();
+        update_option($name,1,true);
+        // There, but not loaded with the options (a copied site). Never deleted: somebody else's first request may be there already.
+        if(!$there() && ($wpdb->update($wpdb->options,['option_value'=>'1','autoload'=>'yes'],['option_name'=>$name])===false || !$there()))return false;
+        if($this->dow_used())return true;
+        // Saved by somebody else a moment ago: what this request has loaded is older.
+        $all=wp_load_alloptions();$all[$name]='1';
+        wp_cache_set('alloptions',$all,'options');wp_cache_delete($name,'options');
+        return $this->dow_used();
     }
 
     /* ------------------------------------------------------------------ words */
@@ -470,7 +476,9 @@ trait EWS_Day_Off_Work_Trait {
         if($this->dow_enabled())$requests->closeStale();else $requests->closeAll();   // what the switch could not close
         $settle=$this->services()->dayOffSettle();
         $settle->settleDue();
-        $settle->settleAgain();
+        $again=get_option('ews_day_off_again',[]);$today=current_time('Y-m-d');   // how far today's second look came
+        if(!is_array($again) || ($again['day']??'')!==$today)$again=['day'=>$today,'after'=>0,'done'=>0];
+        if(empty($again['done'])){$after=$settle->settleAgain((int)$again['after']);update_option('ews_day_off_again',['day'=>$today,'after'=>$after,'done'=>$after?0:1],false);}
         $days=$this->services()->substituteDays();
         $days->expireDue();
         $days->remindDue();

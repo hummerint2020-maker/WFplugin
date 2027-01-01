@@ -65,26 +65,25 @@ final class DayOffSettleService
         return false;
     }
 
-    /** Days worked up to this long ago are looked at again. */
-    private const AGAIN_DAYS = 45;
+    /** Days worked up to this long ago are looked at again, this many at a time. */
+    private const AGAIN_DAYS = 45, AGAIN_ROWS = 300;
 
     /**
-     * Once a day for each of them: a day whose times were changed while nothing could be written (or the request ended there) agrees with them
-     * again. One that agrees already is only read. @return int looked at
+     * The job, once a day for each of them: a day whose times were changed while nothing could be written (or the request ended there) agrees with
+     * them again. One that agrees already is only read. @param int $after the last one looked at today @return int the last one looked at now, 0 when there are no more
      */
-    public function settleAgain(): int
+    public function settleAgain(int $after): int
     {
-        $n = 0;
         $on = $this->save->connection();
         $today = $this->site->today();
-        $hour = (int) substr($this->site->time(), 0, 2);
-        $rows = (array) $this->store->approvedBetween(null, DayOffRules::addDays($today, -self::AGAIN_DAYS), DayOffRules::addDays($today, -1));
-        if (!$this->save->same($on)) return 0;
-        foreach ($rows as $r) {
-            if ($r->settled_at === null || (string) $r->reward !== DayOffRules::DAY || (int) $r->id % 24 !== $hour) continue;
-            if ($this->settleOrWait((int) $r->id)) $n++;
+        $rows = $this->store->approvedBetween(null, DayOffRules::addDays($today, -self::AGAIN_DAYS), DayOffRules::addDays($today, -1));
+        if ($rows === null || !$this->save->same($on)) return $after;   // the next hour
+        $rows = array_values(array_filter($rows, static function ($r) use ($after) { return (int) $r->id > $after && $r->settled_at !== null; }));
+        foreach (array_slice($rows, 0, self::AGAIN_ROWS) as $r) {
+            $this->settleOrWait((int) $r->id);
+            $after = (int) $r->id;
         }
-        return $n;
+        return count($rows) > self::AGAIN_ROWS ? $after : 0;
     }
 
     /** The job: the days that are over and nobody settled (nobody came, or no Sign Out). @return int settled */
@@ -176,6 +175,7 @@ final class DayOffSettleService
             return true;
         }
         if ($state === SubstituteDayStore::REMOVED) return true;
+        if ((int) $d->worked_minutes === $minutes) return true;   // these minutes were dealt with: HR may have said to leave the day as it is
         if ($promised) {
             if ((string) $d->to_check === 'hours') return true;
             if ($this->days->change((int) $d->id, [$state], ['worked_minutes' => $minutes, 'to_check' => 'hours', 'updated_at' => $now]) === false) return false;

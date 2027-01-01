@@ -25,7 +25,7 @@
   }
  ],
  "actions": {
-  "features:_rows:options": "3.31.237: the two settings of Work on a day off are in the list of settings, both unset"
+  "features:_rows:options": "3.31.237: the settings of Work on a day off are in the list of settings, all unset"
  },
  "hooks_added": [
   "admin_post_ews_day_off_answer",

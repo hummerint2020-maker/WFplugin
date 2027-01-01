@@ -41,6 +41,7 @@ final class DayOffServicesTest extends TestCase
     public $used = 0;
     public $locks = 0;
     public $commitFails = false;
+    public $loseFactsOf = '';
     public $unmarked = false;          // "a request was made once" could not be saved
     public $lost = '';                 // save()
     public $same = true;
@@ -96,7 +97,7 @@ final class DayOffServicesTest extends TestCase
             public function today(): string { return substr($this->t->now, 0, 10); }
             public function time(): string { return substr($this->t->now, 11, 5); }
             public function person(int $e): ?object { return (object) ['id' => $e, 'wp_user_id' => $e * 10]; }
-            public function dayFacts(array $ids, string $date): array { $o = []; foreach ($ids as $i) $o[$i] = ($this->t->facts[$i] ?? []) + ['attendance' => true, 'from' => '', 'until' => '', 'working_day' => false, 'holiday' => false, 'rest_type' => false, 'leave' => '', 'overtime' => false, 'night_until' => '']; return array_filter($o, static function ($f) { return empty($f['gone']); }); }
+            public function dayFacts(array $ids, string $date): array { if ($date === $this->t->loseFactsOf) $this->t->same = false; $o = []; foreach ($ids as $i) $o[$i] = ($this->t->facts[$i] ?? []) + ['attendance' => true, 'from' => '', 'until' => '', 'working_day' => false, 'holiday' => false, 'rest_type' => false, 'leave' => '', 'overtime' => false, 'night_until' => '']; return array_filter($o, static function ($f) { return empty($f['gone']); }); }
             public function typeAllowed(string $type): bool { return $type === 'Office'; }
             public function inScope(int $e): bool { return $e !== 9; }
             public function withEmployeeLock(int $e, callable $fn, $busy) { $this->t->locks++; return $fn(); }
@@ -266,23 +267,80 @@ final class DayOffServicesTest extends TestCase
         $this->assertSame('save', $this->subs()->extend(5, '2027-02-01', 'x', $on));
     }
 
-    /** Times changed while nothing could be written: the job finds the day again, once a day, and writes only when it differs. */
+    /** Times changed while nothing could be written: the job finds the day again, and writes only when it differs. */
     public function test_the_job_looks_at_the_last_weeks_again(): void
     {
         $id = $this->approved();
         $this->worked('2027-01-08', '09:00:00', '15:00:00');
         $this->came['7|2027-01-08'] = ['in' => '2027-01-08 09:00:00', 'out' => '2027-01-08 10:00:00'];
-        $this->now = sprintf('2027-01-10 %02d:05:00', ($id + 1) % 24);
-        $this->assertSame(0, $this->settle()->settleAgain());
-        $this->now = sprintf('2027-01-10 %02d:05:00', $id % 24);
-        $this->assertSame(1, $this->settle()->settleAgain());
+        $this->now = '2027-01-10 04:05:00';
+        $this->assertSame(0, $this->settle()->settleAgain($id), 'after it: looked at already');
+        $this->assertSame('day', $this->req->rows[$id]->outcome);
+        $this->same = false;
+        $this->assertSame(0, $this->settle()->settleAgain(0), 'no more: the next day');
         $this->assertSame(['short', 'removed'], [$this->req->rows[$id]->outcome, $this->days->rows[1]->state]);
         $stamp = $this->req->rows[$id]->updated_at;
-        $this->now = sprintf('2027-01-11 %02d:05:00', $id % 24);
-        $this->assertSame(1, $this->settle()->settleAgain());
+        $this->now = '2027-01-11 04:05:00';
+        $this->settle()->settleAgain(0);
         $this->assertSame($stamp, $this->req->rows[$id]->updated_at);
-        $this->now = sprintf('2027-03-10 %02d:05:00', $id % 24);
-        $this->assertSame(0, $this->settle()->settleAgain());
+        $this->came['7|2027-01-08']['out'] = '2027-01-08 15:00:00';
+        $this->now = '2027-03-10 04:05:00';
+        $this->settle()->settleAgain(0);
+        $this->assertSame('short', $this->req->rows[$id]->outcome, 'too long ago');
+    }
+
+    public function test_the_second_look_is_300_days_at_a_time(): void
+    {
+        for ($i = 1; $i <= 301; $i++) $this->req->insert(['employee_id' => $i, 'work_date' => '2027-01-08', 'start_time' => '09:00', 'end_time' => '15:00', 'reward' => 'money', 'min_minutes' => 0, 'expire_days' => 0, 'status' => 'approved', 'source' => 'employee', 'requested_by' => 1, 'decision_note' => '', 'open_key' => "$i|x"]);
+        foreach ($this->req->rows as $r) { $r->settled_at = 'x'; $r->outcome = 'no_show'; $r->worked_minutes = 0; }
+        $this->now = '2027-01-10 04:05:00';
+        $this->assertSame(300, $this->settle()->settleAgain(0));
+        $this->assertSame(0, $this->settle()->settleAgain(300));
+    }
+
+    /** HR left a day as it is: the job does not ask again, nor take it back when its leave ends. */
+    public function test_what_hr_accepted_stays(): void
+    {
+        $id = $this->approved();
+        $this->worked('2027-01-08', '09:00:00', '15:00:00');
+        $s = $this->subs();
+        $s->holdForLeave(1, 7, ['2027-01-20']);
+        $this->worked('2027-01-08', '09:00:00', '10:00:00');
+        $this->assertSame(['held', 'hours'], [$this->days->rows[1]->state, $this->days->rows[1]->to_check]);
+        $this->assertSame('', $s->checked(1));
+        $told = $this->told;
+        $this->now = '2027-01-10 04:05:00';
+        $this->settle()->settleAgain(0);
+        $this->assertSame('', $this->days->rows[1]->to_check);
+        $s->giveBack(1);
+        $this->settle()->settleAgain(0);
+        $this->assertSame(['free', $told], [$this->days->rows[1]->state, $this->told]);
+        $this->assertSame('', $s->extend(1, '2027-04-01', 'They came twice'));
+        $this->settle()->settleAgain(0);
+        $this->assertSame('free', $this->days->rows[1]->state);
+        $this->worked('2027-01-08', '09:00:00', '09:30:00');
+        $this->assertSame(['removed', 'short'], [$this->days->rows[1]->state, $this->req->rows[$id]->outcome], 'the times changed once more');
+    }
+
+    /** What one date could not read (the working days) is remembered for the next one: nothing more is closed in that hour. */
+    public function test_the_job_stops_when_a_date_could_not_be_read(): void
+    {
+        $this->approved('2027-01-08');
+        $this->approved('2027-01-09');
+        $this->loseFactsOf = '2027-01-08';
+        $this->facts[7] = ['working_day' => true];
+        $this->assertSame(0, $this->requests()->closeStale());
+        $this->assertSame(['approved', 'approved'], array_column($this->req->rows, 'status'));
+        $this->loseFactsOf = '';
+        $this->assertSame(2, $this->requests()->closeStale());
+    }
+
+    public function test_not_approved_before_the_site_knows_that_it_is_used(): void
+    {
+        $id = $this->ask()['id'];
+        $this->unmarked = true;
+        $this->assertSame('save', $this->requests()->decide($id, 'approve', '', null, false));
+        $this->assertSame('rejected', $this->requests()->decide($id, 'reject', 'x', null, false));
     }
 
     /* ---- deciding */

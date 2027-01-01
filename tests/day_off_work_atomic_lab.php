@@ -47,7 +47,7 @@ $RULES = function (mysqli $db) use ($p, $wpdb) {
         $r = $requests[$d['request_id']] ?? null;
         $of[$d['request_id']] = ($of[$d['request_id']] ?? 0) + 1;
         if (!$r) $bad[] = 'a substitute day of no request';
-        elseif (($r['outcome'] === 'day') !== ($d['state'] !== 'removed') && $d['to_check'] !== 'hours' && !(int) $d['changed_by']) $bad[] = "a request that came to '{$r['outcome']}' with a day that is {$d['state']}";
+        elseif (($r['outcome'] === 'day') !== ($d['state'] !== 'removed') && $d['to_check'] !== 'hours' && !(int) $d['changed_by'] && $d['worked_minutes'] !== $r['worked_minutes']) $bad[] = "a request that came to '{$r['outcome']}' with a day that is {$d['state']}";
         $l = $d['leave_request_id'] ? ($leaves[$d['leave_request_id']] ?? null) : null;
         $now = $l ? $l['status'] : '';
         if (!(['held' => $now === 'Pending', 'used' => $now === 'Approved'][$d['state']] ?? $now === '')) $bad[] = "a day that is {$d['state']} with a leave that is " . ($now ?: 'not there');
@@ -126,6 +126,20 @@ try {
     $cancel = function ($who) use ($post) { return function ($id) use ($post, $who) { return $post('day_off_cancel', 'ews_day_off_cancel_' . $id, ['request_id' => $id], $who); }; };
     $approved = function () use ($waiting, $decide, $quiet) { $id = $waiting(); $quiet($decide('m1', 'approve')($id)); return $id; };
 
+    /* ------------------------------------------------------------------ the leave type */
+    $L->tables[] = $p . 'ews_leave_types';
+    $L->rules = null;
+    $L->notSaved = '/^false$/';
+    $types = $L->rows();
+    $L->base = $types;
+    $L->scenario('the leave type is made, once', function () use ($wpdb, $p) { $wpdb->query("DELETE FROM {$p}ews_leave_types WHERE system_key='substitute_day'"); }, $just(function () use ($L) { return $L->call('substitute_leave_type_make'); }), true);
+    $L->restore($types);
+    array_pop($L->tables);
+    unset($types[$p . 'ews_leave_types']);
+    $L->base = $types;
+    $L->rules = $RULES;
+    $L->notSaved = $FORM;
+
     /* ------------------------------------------------------------------ the request */
     $L->scenario('the employee asks', null, $just($ask), true);
     $L->scenario('a manager asks', null, $just($askPeople), true);
@@ -185,6 +199,9 @@ try {
     $L->scenario('corrected again: it comes back', function () use ($earned, $came, $settle) { $earned(); $came('09:00', '11:00'); $settle()(); $came('09:00', '14:00'); }, $settle, true);
     $L->notSaved = '/^0$/';
     $job = function ($service, $fn, ...$a) use ($L) { return function () use ($L, $service, $fn, $a) { return function () use ($L, $service, $fn, $a) { return $L->call('services')->$service()->$fn(...$a); }; }; };
+    $L->notSaved = '/^1$/';   // still to look at, the next hour
+    $L->scenario('the job: a correction that never reached the day', function () use ($earned, $came) { $earned(); $came('09:00', '11:00'); }, function () use ($L) { return function () use ($L) { return $L->call('services')->dayOffSettle()->settleAgain(1); }; }, true);
+    $L->notSaved = '/^0$/';
     $L->scenario('the job: a day nobody settled', $worked, $job('dayOffSettle', 'settleDue'), true);
 
     /* ------------------------------------------------------------------ what the system closes */
@@ -201,6 +218,7 @@ try {
     $change = function ($what) use ($post, $D) { return function ($id) use ($post, $what, $D) { return $post('substitute_day_change', 'ews_substitute_day_change_' . $id, ['id' => $id, 'what' => $what, 'until' => $D(90), 'reason' => 'because'], 'admin'); }; };
     $L->scenario('HR gives more time', $earned, $change('extend'), true);
     $L->scenario('HR takes one off', $earned, $change('remove'), true);
+    $L->scenario('HR leaves a day of too few hours as it is', $set(['to_check' => 'hours']), $change('checked'), true);
     $L->scenario('HR looked at it', $set(['to_check' => 'late']), $change('checked'), true);
 
     /* ------------------------------------------------------------------ a leave from them */

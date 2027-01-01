@@ -163,6 +163,7 @@ final class Options
         'ews_feature_office_days' => ['group' => 'features', 'label' => 'Office days report', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_feature_day_off_work' => ['group' => 'features', 'label' => 'Work on a day off', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_day_off_work' => ['group' => 'features', 'label' => 'Work on a day off: what the day earns, the fewest hours, the days to take it, public holidays, the manager may ask', 'kind' => 'grouped', 'default' => [], 'builtin' => 'a substitute day after 4 hours, taken within 60 days; public holidays and the manager\'s ask on', 'page' => 'ews31-features'],
+        'ews_day_off_again' => ['group' => 'features', 'label' => 'Work on a day off: how far today\'s second look at the worked days came', 'kind' => 'grouped', 'default' => [], 'internal' => true],
         'ews_day_off_work_ever' => ['group' => 'features', 'label' => 'Work on a day off: it was asked for once (its days keep working while the feature is off)', 'kind' => 'bool', 'default' => false, 'internal' => true],
         'ews_feature_leave_limits' => ['group' => 'features', 'label' => 'Leave limits and closed days', 'kind' => 'bool', 'default' => false, 'page' => 'ews31-features'],
         'ews_office_days_made' => ['group' => 'features', 'label' => 'Office days report: the roles have its permissions (1), its saved results have their tables (2)', 'kind' => 'int', 'default' => 0, 'internal' => true],
