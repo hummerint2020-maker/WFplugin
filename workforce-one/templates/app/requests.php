@@ -33,7 +33,7 @@ $shown = $filter !== '' && isset($labels[$filter]) ? array_values(array_filter($
         <div class="wfo-lr-bals-h"><?php echo \WorkforceOne\Ui\Icons::svg($leave_bals ? 'leave' : 'time', 16, 2); // phpcs:ignore WordPress.Security.EscapeOutput -- static markup ?><b id="wfo-lr-bals-h"><?php esc_html_e('Your balance', 'workforce-one'); ?></b><?php if ($leave_bals): ?><small><?php esc_html_e('This year · after requests waiting', 'workforce-one'); ?></small><?php endif; ?></div>
         <div class="wfo-lr-bals-row">
         <?php foreach ($leave_bals as $i => $t): ?>
-            <div class="wfo-lr-bal tone-<?php echo (int) ($i % 4); ?>"><span dir="auto"><?php echo esc_html($t['name']); ?></span><?php if ($t['deducts'] && $t['available'] !== ''): ?><b><?php echo esc_html($t['available']); ?></b><small><?php echo esc_html(sprintf(/* translators: %s: days a year */ __('of %s days', 'workforce-one'), $t['of'] ?? '')); ?></small><?php else: ?><b>—</b><small><?php esc_html_e('No balance deduction', 'workforce-one'); ?></small><?php endif; ?></div>
+            <div class="wfo-lr-bal tone-<?php echo (int) ($i % 4); ?>"><span dir="auto"><?php echo esc_html($t['name']); ?></span><?php if ($t['deducts'] && $t['available'] !== ''): ?><b><?php echo esc_html($t['available']); ?></b><small><?php echo esc_html($t['of_text'] ?? sprintf(/* translators: %s: days a year */ __('of %s days', 'workforce-one'), $t['of'] ?? '')); ?></small><?php else: ?><b>—</b><small><?php esc_html_e('No balance deduction', 'workforce-one'); ?></small><?php endif; ?></div>
         <?php endforeach; ?>
 <?php if ($cx_balance): /* no indent: nothing printed while it is off (golden) */ ?>
             <div class="wfo-lr-bal is-cx<?php echo $cx_balance['after'] !== '' ? ' is-' . esc_attr($cx_balance['after']) : ''; ?>"><span><?php esc_html_e('Attendance corrections', 'workforce-one'); ?></span><b><?php echo esc_html($num($cx_balance['left'])); ?></b><small><?php
@@ -45,6 +45,7 @@ $shown = $filter !== '' && isset($labels[$filter]) ? array_values(array_filter($
         </div>
     </section>
     <?php endif; ?>
+<?php if (!empty($dow_days)): include __DIR__ . '/day-off-days.php'; endif; /* substitute days (3.31.237; no indent: nothing printed without them) */ ?>
     <?php if (!empty($new['kinds'])): ?><div class="wfo-apv-bar"><span class="wfo-apv-bar-gap"></span><button type="button" class="wfo-apv-btn is-new" data-wfo-sheet="wfo-new-sheet">+ <?php esc_html_e('New request', 'workforce-one'); ?></button></div><?php endif; ?>
     <?php if ($items || ($leave && $leave['kind'] !== '')): ?>
     <nav class="wfo-apv-filters" aria-label="<?php esc_attr_e('Show', 'workforce-one'); ?>">
@@ -63,7 +64,7 @@ $shown = $filter !== '' && isset($labels[$filter]) ? array_values(array_filter($
                 <div class="wfo-apv-t"><b><?php echo esc_html($it['title']); ?></b><small><?php echo esc_html(implode(' · ', array_filter([$it['sub'], date_i18n('D j M, H:i', strtotime((string) $it['when']))]))); ?></small></div>
                 <span class="wfo-apv-state is-<?php echo esc_attr($it['state']); ?>"><?php echo esc_html((($it['state_label'] ?? '') !== '' ? $it['state_label'] : $labels[$it['state']]) . ($it['state'] === 'waiting' && $p && $p['level'] ? ' · ' . sprintf(/* translators: 1: level, 2: number of levels */ __('level %1$s of %2$s', 'workforce-one'), $num($p['level']), $num($p['levels'])) : '')); ?></span>
             </div>
-            <?php if (($it['note'] ?? '') !== ''): ?><p class="wfo-apv-why"><?php echo esc_html($it['note']); ?></p><?php endif; ?>
+            <?php if (($it['note'] ?? '') !== ''): ?><p class="wfo-apv-why<?php echo !empty($it['dow_good']) ? ' is-good' : ''; ?>"><?php echo esc_html($it['note']); ?></p><?php endif; ?>
 <?php if (!empty($it['files'])): $lf = $it['files']; include __DIR__ . '/leave-files.php'; endif; /* leave attachments (3.31.174) */ ?>
 <?php if (!empty($it['sc_days'])): $sc_days = $it['sc_days']; $sc_class = 'is-mini'; $sc_change = false; include __DIR__ . '/sc-days.php'; endif; /* a schedule change's days not applied (3.31.169; no indent: nothing printed without it) */ ?>
             <?php if ($p && $p['steps']): ?>

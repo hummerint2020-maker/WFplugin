@@ -18,7 +18,7 @@ use WorkforceOne\Ui\Icons;
 $kinds = $new['kinds'] ?? [];
 if (!$kinds) return;
 $groups = ['time' => __('Time off and hours', 'workforce-one'), 'attendance' => __('Attendance and schedule', 'workforce-one'), 'money' => __('Money and documents', 'workforce-one')];
-$icons = ['leave' => 'leave', 'early' => 'logout', 'overtime' => 'overtime', 'correction' => 'history', 'swap' => 'calendar', 'face' => 'user', 'advance' => 'cash', 'letter' => 'file'];
+$icons = ['leave' => 'leave', 'early' => 'logout', 'overtime' => 'overtime', 'correction' => 'history', 'swap' => 'calendar', 'face' => 'user', 'advance' => 'cash', 'letter' => 'file', 'dayoff' => 'dayplus'];
 $back = '<input type="hidden" name="ews_return" value="requests">';
 $x = '<button type="button" class="wfo-sheet-x" data-wfo-sheet-close aria-label="' . esc_attr__('Close', 'workforce-one') . '">' . Icons::svg('close', 20, 2) . '</button>';
 $head = static function (string $id, string $title) use ($x): string {
@@ -170,3 +170,4 @@ $head = static function (string $id, string $title) use ($x): string {
     </form>
 </dialog>
 <?php endif; ?>
+<?php if (isset($kinds['dayoff'])): $dow = $new['dayoff']; include __DIR__ . '/day-off-form.php'; endif; /* work on a day off (3.31.237) */ ?>

@@ -37,8 +37,10 @@ trait EWS_Leave_Trait {
     /** What is left of each balance this year, read only: no row is made (3.31.224). @return list<array{name:string,left:float}> */
     private function leave_balances_left($employee_id){
         $out=[];
-        foreach($this->services()->leaveReturnStore()->balancesOf((int)$employee_id,$this->leave_year()) as $b)
+        $sub=$this->substitute_in_balances([(int)$employee_id]);   // 3.31.237
+        foreach($this->services()->leaveReturnStore()->balancesOf((int)$employee_id,$this->leave_year()) as $b)if(!$sub || (int)$b->leave_type_id!==$sub['type'])
             $out[]=['name'=>(string)$b->name,'left'=>Balance::available((float)$b->entitlement,(float)$b->used,(float)$b->pending)];
+        if($sub && isset($sub['free'][(int)$employee_id]))$out[]=['name'=>$sub['name'],'left'=>(float)$sub['free'][(int)$employee_id]['free']];
         return $out;
     }
 
@@ -232,7 +234,7 @@ trait EWS_Leave_Trait {
      * The most people away and closed days (3.31.226): the rules are locked first and the days checked after the insert, with this leave in; $confirmed:
      * null for the employee's own request, else what HR already said yes to (LimitService::checkInserted()). Nothing of it while off.
      * @param string|null $confirmed
-     * @return int|string request id, or an error code: save | overlap | balance | limit_full_Ymd | limit_closed_Ymd | limit_ask
+     * @return int|string request id, or an error code: save | overlap | balance | limit_full_Ymd | limit_closed_Ymd | limit_ask | sub_none
      */
     private function leave_insert_request($emp,$type,$start,$end,$days,$reason,$bal,$confirmed=null){
             global $wpdb;
@@ -253,6 +255,7 @@ trait EWS_Leave_Trait {
             $id=(int)$wpdb->insert_id;
             $this->services()->wholeSave()->about('leave_request',(int)$id);
             $kept=$this->leave_insert_checked($id,$emp,$type,$start,$end,$days,$bal,$limits,$confirmed);
+            if(is_int($kept) && ($stop=$this->substitute_days_hold($id,$emp,$type,$start,$end,(array)$skip))!=='')$kept=$stop;   // a leave of substitute days keeps them (3.31.237)
             return $limits===null?$kept:$this->leave_limit_settled($id,$emp,$kept);
         }
 
@@ -289,6 +292,7 @@ trait EWS_Leave_Trait {
                 $q=$wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}ews_leave_balances SET pending=GREATEST(0,pending-%f),used=used+%f,updated_at=%s WHERE id=%d",$r->requested_days,$r->requested_days,$now,$bal->id));
                 if($q===false)return new WP_Error('leave_balance','Could not update leave balance.');
             }
+            if(!$this->substitute_days_use($r))return new WP_Error('leave_balance','Could not take the substitute days.');   // 3.31.237
             $snap=$wpdb->prefix.'ews_leave_schedule_snapshots';
             // A leave counted without the company holidays (3.31.162) gets no leave day on the ones it skipped; an older one as before.
             $leave_dates=WorkingDays::dates($r->start_date,$r->end_date,$this->working_days(),!empty($r->holidays_skipped)?explode(',',(string)$r->holidays_skipped):[]);
@@ -333,6 +337,7 @@ trait EWS_Leave_Trait {
                 $q=$wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}ews_leave_balances SET pending=GREATEST(0,pending-%f),updated_at=%s WHERE id=%d",$r->requested_days,$now,$bal->id));
                 if($q===false || $this->leave_carry_moved($r,$bal,(float)$r->requested_days,(int)$r->id)!=='')return new WP_Error('leave_balance','Could not update leave balance.');
             }
+            if(!$this->substitute_days_back($r))return new WP_Error('leave_balance','Could not give the substitute days back.');   // 3.31.237
             return true;
         }
 
@@ -590,6 +595,7 @@ trait EWS_Leave_Trait {
                 $this->audit('leave_request','leave_request',$id,$emp->name.' requested '.$days.' day(s) of '.$type->name.($staged?' · '.count($staged).' file(s)':''));
                 $this->substitute_leave_saved($emp,$id,$start,$end);
                 if($ar&&$ar->status==='APPROVED'){
+                    $this->day_off_leave_approved($emp->id,$start,$end);   // 3.31.237
                     if($emp->wp_user_id)$this->leave_notify($emp->wp_user_id,__('Vacation Approved','workforce-one'),
                         /* translators: 1: leave type, 2: first day, 3: last day */
                         sprintf(__('Your %1$s request from %2$s to %3$s has been approved.','workforce-one'),$type->name,$start,$end).$this->closed_month_told((int)$emp->id),'vacation',$id);
@@ -675,6 +681,7 @@ trait EWS_Leave_Trait {
             $save=function()use($work,$on){return $this->leave_transaction_result($work,null,$on);};
             $tx=$decision==='approve'?$this->leave_closed_guard($r,$save):$save();
             if($tx!==true)return $stop($tx);
+            if($outcome==='APPROVED')$this->day_off_leave_approved($r->employee_id,$r->start_date,$r->end_date);   // 3.31.237
 
             $workflow=(bool)$ar;
             if($outcome==='APPROVED'||$outcome==='REJECTED'){
@@ -1247,6 +1254,7 @@ trait EWS_Leave_Trait {
                 if($ok!==1)return 'done';
                 if((int)$r->deduct_balance && $bal && $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}ews_leave_balances SET pending=GREATEST(0,pending-%f),updated_at=%s WHERE id=%d",$r->requested_days,$now,$bal->id))===false)return 'save';
                 if((int)$r->deduct_balance && $bal && $this->leave_carry_moved($r,$bal,(float)$r->requested_days,(int)$r->id)!=='')return 'save';
+                if(!$this->substitute_days_back($r))return 'save';   // 3.31.237
                 return $this->approval_close('vacation','leave',(int)$r->id)?true:'save';
             },null,$on);
             if($done!==true)return $done;

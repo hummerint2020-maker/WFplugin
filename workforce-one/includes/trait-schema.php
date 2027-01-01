@@ -174,7 +174,8 @@ trait EWS_Schema_Trait {
             // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
             $type_cols=(array)$wpdb->get_col("SHOW COLUMNS FROM {$types}",0);
             // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            foreach(['kind'=>"VARCHAR(20) NOT NULL DEFAULT 'planned'",'after_days'=>"SMALLINT UNSIGNED NOT NULL DEFAULT 0",'carry_mode'=>"VARCHAR(10) NOT NULL DEFAULT 'none'",'carry_max'=>"DECIMAL(8,2) NOT NULL DEFAULT 0"] as $col=>$def){
+            foreach(['kind'=>"VARCHAR(20) NOT NULL DEFAULT 'planned'",'after_days'=>"SMALLINT UNSIGNED NOT NULL DEFAULT 0",'carry_mode'=>"VARCHAR(10) NOT NULL DEFAULT 'none'",'carry_max'=>"DECIMAL(8,2) NOT NULL DEFAULT 0",
+                'system_key'=>"VARCHAR(40) NULL"] as $col=>$def){
                 // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
                 if(!in_array($col,$type_cols,true))$wpdb->query("ALTER TABLE {$types} ADD COLUMN `{$col}` {$def}");
                 // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -384,7 +385,8 @@ private function ensure_break_schema(){
         /** @var string[] errors a step kept itself, because its later queries clear $wpdb->last_error */
         private $ews_step_errors=[];
 
-        private function ews_schema_target(){ return '3.31.236'; }   // 3.31.236: a daily workers' payout can be cancelled: ews_dw_payouts.cancel_slot and its key, ews_dw_lines.rate, ews_dw_advances.from_payout
+        private function ews_schema_target(){ return '3.31.237'; }   // 3.31.237: Work on a day off: ews_day_off_requests, ews_substitute_days, ews_leave_types.system_key; the Work on a Day Off workflow row
+        // 3.31.236: a daily workers' payout can be cancelled: ews_dw_payouts.cancel_slot and its key, ews_dw_lines.rate, ews_dw_advances.from_payout
         // 3.31.234: days carried into the next leave year: ews_leave_balances.carry_cap, carry_extra
         // 3.31.233: an advance paid back outside payroll: ews_advance_repayments
         // 3.31.225: Sign In before the shift: ews_shift_versions.sign_in_early_minutes
@@ -442,6 +444,7 @@ private function ensure_break_schema(){
             if($there===null)return null;   // not read: nobody knows
             $all=\WorkforceOne\Support\SchemaCheck::MONEY;
             if(get_option('ews_journey_made'))$all=array_merge($all,\WorkforceOne\Support\SchemaCheck::MONEY_MADE);
+            if(get_option('ews_day_off_work_ever'))$all=array_merge($all,\WorkforceOne\Support\SchemaCheck::MONEY_DAY_OFF);
             $note=(array)get_option('ews_tables_remade',[]);$before=array_map('strval',(array)($note['lost']??[]));
             $gone=array_values(array_diff($all,$there));
             $lost=array_values(array_unique(array_merge($before,$gone)));
@@ -507,7 +510,7 @@ private function ensure_break_schema(){
                 'ensure_push_schema','ensure_recognition_schema','ensure_payroll_schema','ensure_api_idempotency_schema','ensure_api_auth_schema',
                 'ews_v321_ensure_locations_table','ews_v321_ensure_employee_map','ensure_branches_schema','ensure_corrections_schema','ensure_dw_schema',
                 'ensure_evidence_schema','ensure_org_moves_schema','ensure_substitutes_schema','ensure_shift_history_schema','ensure_advances_schema',
-                'ensure_hr_letters_schema','ensure_schedule_change_schema'] as $m){
+                'ensure_hr_letters_schema','ensure_schedule_change_schema','ensure_day_off_work_schema'] as $m){
                 $step($m,$m==='ensure_notifications_schema'?function(){$this->ensure_notifications_schema(true);}:function()use($m){$this->$m();});
             }
             if(get_option('ews_feature_tasks',null)===null)update_option('ews_feature_tasks',false,false);

@@ -53,10 +53,12 @@ trait EWS_Employee_Profile_Trait {
 
         $this->ensure_leave_schema();
         $year=(int)current_time('Y');
-        $balances=[];
-        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT t.name,b.entitlement,b.used,b.pending FROM {$wpdb->prefix}ews_leave_balances b JOIN {$wpdb->prefix}ews_leave_types t ON t.id=b.leave_type_id AND t.active=1 WHERE b.employee_id=%d AND b.leave_year=%d ORDER BY t.name ASC",$employee_id,$year)) as $b){
+        $balances=[];$sub=$this->substitute_in_balances([(int)$employee_id]);   // earned days, not a yearly balance (3.31.237)
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT b.leave_type_id,t.name,b.entitlement,b.used,b.pending FROM {$wpdb->prefix}ews_leave_balances b JOIN {$wpdb->prefix}ews_leave_types t ON t.id=b.leave_type_id AND t.active=1 WHERE b.employee_id=%d AND b.leave_year=%d ORDER BY t.name ASC",$employee_id,$year)) as $b){
+            if($sub && (int)$b->leave_type_id===$sub['type'])continue;
             $balances[]=['name'=>$b->name,'used'=>(float)$b->used,'pending'=>(float)$b->pending,'available'=>Balance::available((float)$b->entitlement,(float)$b->used,(float)$b->pending)];
         }
+        if($sub && isset($sub['free'][(int)$employee_id]))$balances[]=['name'=>$sub['name'],'used'=>0.0,'pending'=>0.0,'available'=>(float)$sub['free'][(int)$employee_id]['free']];
 
         $presence=null;
         if($this->presence_verification_enabled() && $this->can('ews_manage_attendance')){

@@ -109,6 +109,7 @@ trait EWS_My_Approvals_Trait {
             case 'salary_advance': return $this->advance_approval_card((int)$entity_id,$light);
             case 'hr_letter': return $this->hr_letter_approval_card((int)$entity_id,$light);
             case 'schedule_change': return $this->sc_approval_card((int)$entity_id,$light);   // 3.31.169
+            case 'day_off_request': return $this->dow_approval_card((int)$entity_id,$light);   // 3.31.237
         }
         return null;
     }
@@ -155,6 +156,14 @@ trait EWS_My_Approvals_Trait {
             $hours=\WorkforceOne\Approvals\WorkingHours::between((string)$r->created_at,$now,$days,$s['day_start'],$s['day_end']);
             $out[]=$card+['id'=>0,'workflow'=>'shift_swap','entity_type'=>'schedule_swap','entity_id'=>(int)$r->id,
                 'name'=>(string)$emp->name,'title'=>trim((string)($emp->job_title??'')),'picture'=>$this->employee_picture_url($emp),
+                'path'=>['id'=>0,'level'=>0,'levels'=>0,'hours'=>$hours,'overdue'=>false,'moved_from'=>'','note'=>'','steps'=>[]],
+                'admins'=>false,'note_required'=>false,'for'=>'','with'=>''];
+        }
+        // Work on a day off asked of this person by a manager (3.31.237): the same, their answer is not a level.
+        foreach($me?$this->dow_asked_cards((int)$me->id):[] as [$r,$emp,$card]){
+            $hours=\WorkforceOne\Approvals\WorkingHours::between((string)$r->requested_at,$now,$days,$s['day_start'],$s['day_end']);
+            $out[]=$card+['id'=>0,'workflow'=>'day_off_work','entity_type'=>'day_off_request','entity_id'=>(int)$r->id,
+                'name'=>(string)$emp->name,'title'=>trim((string)($emp->job_title??'')),'picture'=>(int)$emp->id?$this->employee_picture_url($emp):'',
                 'path'=>['id'=>0,'level'=>0,'levels'=>0,'hours'=>$hours,'overdue'=>false,'moved_from'=>'','note'=>'','steps'=>[]],
                 'admins'=>false,'note_required'=>false,'for'=>'','with'=>''];
         }
@@ -257,7 +266,7 @@ trait EWS_My_Approvals_Trait {
 
     /** The kinds the inbox can be narrowed to. */
     private function my_approvals_kinds(){
-        return ['leave'=>__('Leave','workforce-one'),'overtime'=>__('Overtime','workforce-one'),'correction'=>__('Corrections','workforce-one'),'swap'=>__('Swaps','workforce-one'),'face'=>__('Face reset','workforce-one'),'advance'=>__('Advances','workforce-one'),'letter'=>__('HR letters','workforce-one'),'schedule'=>__('Schedule changes','workforce-one')];
+        return ['leave'=>__('Leave','workforce-one'),'overtime'=>__('Overtime','workforce-one'),'correction'=>__('Corrections','workforce-one'),'swap'=>__('Swaps','workforce-one'),'face'=>__('Face reset','workforce-one'),'advance'=>__('Advances','workforce-one'),'letter'=>__('HR letters','workforce-one'),'schedule'=>__('Schedule changes','workforce-one'),'dayoff'=>__('Work on a day off','workforce-one')];
     }
 
     /** App → My approvals. */
@@ -274,6 +283,7 @@ trait EWS_My_Approvals_Trait {
         wp_enqueue_script('workforce-one-approvals');
         $this->leave_files_assets();   // leave attachments (3.31.174): the files on leave cards, only while on
         $this->leave_limits_assets();   // who is away on a leave's days (3.31.226), only while on
+        $dow=$this->dow_team_panel();
         $subs=$this->substitute_app_data($this->current_employee());
         if(!empty($subs['can_set'])){wp_enqueue_style('workforce-one-requests');wp_enqueue_script('workforce-one-sheet');}
         if($first){
@@ -286,12 +296,14 @@ trait EWS_My_Approvals_Trait {
             return $this->render_template('app/approvals-overdue',['subs'=>$subs,'items'=>$shown,'all'=>count($items),'counts'=>$counts,'week'=>$this->last_decisions_week(),'kind'=>$kind,'kinds'=>array_intersect_key($kinds,$present),
                 'base_url'=>$this->my_approvals_clean_url('approvals'),'post_url'=>admin_url('admin-post.php'),'notice'=>$this->my_approvals_notice(),'bulk_max'=>20,
                 'focus'=>isset($_GET['apv_swap'])?'apv-swap-'.absint($_GET['apv_swap']):'', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
+                'dow'=>$dow,   // ask the team to work on a day off (3.31.237)
                 'last'=>$last]);
         }
         return $this->render_template('app/approvals',['subs'=>$subs,
             'items'=>$shown,'all'=>count($items),'overdue'=>count(array_filter($items,function($it){return $it['path']['overdue'];})),'week'=>$week,
             'kind'=>$kind,'kinds'=>array_intersect_key($kinds,$present),'base_url'=>$this->my_approvals_clean_url('approvals'),'post_url'=>admin_url('admin-post.php'),
             'notice'=>$this->my_approvals_notice(),'bulk_max'=>20,'focus'=>isset($_GET['apv_swap'])?'apv-swap-'.absint($_GET['apv_swap']):'', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
+                'dow'=>$dow,   // ask the team to work on a day off (3.31.237)
         ]);
     }
 
@@ -338,7 +350,7 @@ trait EWS_My_Approvals_Trait {
         if(!$rows)return [];
         $hub=['leave'=>'leave','leave_cancellation'=>'leave_cancellation','overtime_request'=>'overtime','early_leave'=>'early_leave','schedule_swap'=>'shift_swap','attendance_correction'=>'correction','hr_letter'=>'hr_letter'];
         $flows=['leave'=>'vacation','leave_cancellation'=>'vacation','overtime_request'=>'overtime','schedule_swap'=>'shift_swap','attendance_correction'=>'attendance_correction','hr_letter'=>'hr_letter',
-            'salary_advance'=>'salary_advance','schedule_change'=>'schedule_change','face_reset_request'=>'face_reset'];
+            'salary_advance'=>'salary_advance','schedule_change'=>'schedule_change','day_off_request'=>'day_off_work','face_reset_request'=>'face_reset'];
         $ids=[];foreach($rows as $r)$ids[$r['type']][]=(int)$r['id'];
         $data=[];$faces=null;
         foreach($ids as $type=>$list){
@@ -384,7 +396,7 @@ trait EWS_My_Approvals_Trait {
     private function last_decision_kind($type){
         return ['leave'=>__('Leave','workforce-one'),'leave_cancellation'=>__('Leave cancellation','workforce-one'),'overtime_request'=>__('Overtime','workforce-one'),'early_leave'=>__('Early leave','workforce-one'),
             'schedule_swap'=>__('Shift swap','workforce-one'),'attendance_correction'=>__('Attendance correction','workforce-one'),'hr_letter'=>__('HR letter','workforce-one'),'salary_advance'=>__('Salary advance','workforce-one'),
-            'schedule_change'=>__('Schedule change','workforce-one'),'face_reset_request'=>__('Face reset','workforce-one')][$type]??__('Request','workforce-one');
+            'schedule_change'=>__('Schedule change','workforce-one'),'day_off_request'=>__('Work on a day off','workforce-one'),'face_reset_request'=>__('Face reset','workforce-one')][$type]??__('Request','workforce-one');
     }
 
     /** What a decided request was: its type, its dates or amount and its status now. @return array{tone:string,icon:string,kind:string,line:string,status:string} */
@@ -410,6 +422,7 @@ trait EWS_My_Approvals_Trait {
             case 'hr_letter': $tone='letter';$icon='file';$line=((string)$d->type_key==='other'?__('Other','workforce-one').': '.(string)$d->other_text:(string)$d->type_label).' · '.((string)$d->language==='ar'?__('Arabic','workforce-one'):__('English','workforce-one'));break;
             case 'salary_advance': $tone='advance';$icon='cash';$line=$this->advance_money($d->amount).' · '.sprintf(/* translators: %d: months */_n('Over %d month','Over %d months',(int)$d->instalments,'workforce-one'),(int)$d->instalments);break;
             case 'schedule_change': $tone='schedule';$icon='calendar';$line=$days($d->days).' · '.$this->approvals_face_range($d->first_date,$d->last_date);break;
+            case 'day_off_request': $tone='dayoff';$icon='dayplus';if($status==='closed')$status='withdrawn';$line=$this->dow_day($d->work_date).' · '.$this->dow_times($d);break;
             case 'face_reset_request': $tone='face';$icon='camera';$line=__('Register the face again','workforce-one');break;
         }
         return ['tone'=>$tone,'icon'=>$icon,'kind'=>$kind,'line'=>$line,'status'=>$status];
@@ -432,6 +445,7 @@ trait EWS_My_Approvals_Trait {
         if(isset($_GET['hl_done']))return ['type'=>'success','text'=>__('The letter request was decided.','workforce-one')];
         if(isset($_GET['hl_error']))return ['type'=>'error','text'=>$this->hr_letter_error_text(sanitize_key($_GET['hl_error']))];
         if(isset($_GET['scd_done'])||isset($_GET['scd_error']))return $this->sc_approvals_notice();   // schedule changes (3.31.169)
+        if($dow=$this->dow_approvals_notice())return $dow;   // work on a day off (3.31.237)
         if(isset($_GET['leave_rejected']))return ['type'=>'success','text'=>__('The leave request was rejected, and the employee was told.','workforce-one')];
         if(isset($_GET['swap_done'])){
             $done=['accepted'=>__('You accepted: both schedules are updated.','workforce-one'),'awaiting'=>__('You accepted. It now goes to the approver.','workforce-one'),
@@ -467,7 +481,7 @@ trait EWS_My_Approvals_Trait {
 
     /** A view's address without this page's own filters and results, for "All" and the filter chips. */
     private function my_approvals_clean_url($view){
-        return remove_query_arg(['apv_kind','apv_swap','apv_older','apv_page','apv_bulk','apv_asked','req_state','req_done','req_error','lf_done','lf_error','req_kind','req_page','req_older','leave_rejected','swap_done','swap_error','hl_sent','hl_error','hl_done','scd_done','scd_error'],$this->app_view_url($view));
+        return remove_query_arg(['apv_kind','apv_swap','apv_older','apv_page','apv_bulk','apv_asked','req_state','req_done','req_error','lf_done','lf_error','req_kind','req_page','req_older','leave_rejected','swap_done','swap_error','hl_sent','hl_error','hl_done','scd_done','scd_error','dow_sent','dow_error','dow_done','dow_people_sent'],$this->app_view_url($view));
     }
 
     /** App → My requests. */
@@ -494,7 +508,7 @@ trait EWS_My_Approvals_Trait {
             $more_pages=count($items)>$per*$page;
             $items=array_slice($items,$per*($page-1),$per);
         }else{
-        $items=$emp?array_merge($this->leave_my_requests((int)$emp->id),$this->overtime_my_requests((int)$emp->id),$this->early_leave_my_requests((int)$emp->id),$this->cx_my_requests((int)$emp->id),$this->swap_my_requests((int)$emp->id),$this->advance_my_requests((int)$emp->id),$this->hr_letter_my_requests((int)$emp->id),$this->sc_my_requests((int)$emp->id)):[];
+        $items=$emp?array_merge($this->leave_my_requests((int)$emp->id),$this->overtime_my_requests((int)$emp->id),$this->early_leave_my_requests((int)$emp->id),$this->cx_my_requests((int)$emp->id),$this->swap_my_requests((int)$emp->id),$this->advance_my_requests((int)$emp->id),$this->hr_letter_my_requests((int)$emp->id),$this->sc_my_requests((int)$emp->id),$this->dow_my_requests((int)$emp->id)):[];
         usort($items,function($a,$b){return strcmp((string)$b['when'],(string)$a['when']);});
         $items=array_slice($items,0,40);
         }
@@ -508,20 +522,22 @@ trait EWS_My_Approvals_Trait {
         elseif(isset($_GET['swap_error']))$notice=['type'=>'error','text'=>$this->swap_notice_text('error',sanitize_key($_GET['swap_error']))];
         elseif(isset($_GET['req_done']))$notice=['type'=>'success','text'=>sanitize_key($_GET['req_done'])==='face'?__('Face reset asked. Your current face is used until it is approved.','workforce-one'):__('Withdrawn. Nobody needs to decide it any more.','workforce-one')];
         elseif(isset($_GET['req_error']))$notice=['type'=>'error','text'=>sanitize_key($_GET['req_error'])==='face'?__('The face reset could not be asked. Register your face first on the Sign In page.','workforce-one'):(sanitize_key($_GET['req_error'])==='done'?__('It was already decided, so it can no longer be withdrawn.','workforce-one'):__('It could not be withdrawn. Try again.','workforce-one'))];
+        elseif($dow=$this->dow_requests_notice())$notice=$dow;   // work on a day off (3.31.237)
         elseif($this->leave_files_on() && ($lfn=$this->leave_files_notice()))$notice=$lfn;   // leave attachments (3.31.174): a file added or removed
         $new=$this->my_requests_new($emp);
         $this->leave_files_assets();   // leave attachments (3.31.174): the files field and tiles, only while on
         $this->leave_limits_assets();   // the chosen days (3.31.226), only while on
         $base=$this->my_approvals_clean_url('requests');
+        $dow_days=$emp && $page===1?$this->dow_days_card((int)$emp->id):null;   // the substitute days (3.31.237)
         $leave=$lr && $emp?['balances'=>array_values((array)($new['types']??[])),'kind'=>$kind,'page'=>$page,'more'=>$more_pages,
             'all_url'=>$base,'leave_url'=>add_query_arg('req_kind','leave',$base),'shown'=>$this->leave_page_shown()]:null;
         if($wf){
             wp_enqueue_script('workforce-one-requests-waiting');
             return $this->render_template('app/requests-waiting',['wf'=>$wf,'post_url'=>admin_url('admin-post.php'),'notice'=>$notice,'filter'=>sanitize_key($_GET['req_state']??''),'base_url'=>$base,
-                'new'=>$new,'open_new'=>!empty($_GET['new']),'leave'=>$leave,'cx_balance'=>$new['cx_balance']??null,'today'=>current_time('Y-m-d')]);
+                'new'=>$new,'open_new'=>!empty($_GET['new']),'leave'=>$leave,'cx_balance'=>$new['cx_balance']??null,'today'=>current_time('Y-m-d'),'dow_days'=>$dow_days]);
         }
         return $this->render_template('app/requests',['items'=>$items,'post_url'=>admin_url('admin-post.php'),'notice'=>$notice,'filter'=>sanitize_key($_GET['req_state']??''),'base_url'=>$kind?add_query_arg('req_kind','leave',$base):$base, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only
-            'new'=>$new,'open_new'=>!empty($_GET['new']),'leave'=>$leave,
+            'new'=>$new,'open_new'=>!empty($_GET['new']),'leave'=>$leave,'dow_days'=>$dow_days,
             'cx_balance'=>$kind===''?($new['cx_balance']??null):null]);   // not in the Leave filter // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
@@ -552,11 +568,11 @@ trait EWS_My_Approvals_Trait {
     private function requests_waiting_items($id,$kind,$older,$page){
         $today=current_time('Y-m-d');$all=$kind!=='' || $older;$per=$kind!==''?20:WaitingFirst::PER_PAGE;$n=$all?$per*$page+1:0;
         $o=$older?$n:0;   // "Show older" reads as far as its page from every type; the Leave filter from leave and early leave only
-        $lim=['leave'=>max(40,$n),'early'=>max(60,$n),'overtime'=>max(60,$o),'correction'=>max(60,$o),'swap'=>max(60,$o),'advance'=>max(20,$o),'letter'=>max(20,$o),'schedule'=>max(40,$o)];
+        $lim=['leave'=>max(40,$n),'early'=>max(60,$n),'overtime'=>max(60,$o),'correction'=>max(60,$o),'swap'=>max(60,$o),'advance'=>max(20,$o),'letter'=>max(20,$o),'schedule'=>max(40,$o),'dayoff'=>max(40,$o)];
         $this->requests_waiting=true;
         $lists=['leave'=>$this->leave_my_requests($id,$lim['leave']),'early'=>$this->early_leave_my_requests($id,$lim['early'])];
         if($kind==='' || $page===1)$lists+=['overtime'=>$this->overtime_my_requests($id,$lim['overtime']),'correction'=>$this->cx_my_requests($id,$lim['correction']),'swap'=>$this->swap_my_requests($id,$lim['swap']),
-            'advance'=>$this->advance_my_requests($id,$lim['advance']),'letter'=>$this->hr_letter_my_requests($id,$lim['letter']),'schedule'=>$this->sc_my_requests($id,$lim['schedule'])];
+            'advance'=>$this->advance_my_requests($id,$lim['advance']),'letter'=>$this->hr_letter_my_requests($id,$lim['letter']),'schedule'=>$this->sc_my_requests($id,$lim['schedule']),'dayoff'=>$this->dow_my_requests($id,$lim['dayoff'])];
         $this->requests_waiting=false;
         $full=false;
         foreach($lists as $k=>$l)$full=$full || count($l)>=$lim[$k];
@@ -572,7 +588,7 @@ trait EWS_My_Approvals_Trait {
         $cut=array_slice($pool,$per*($page-1),$per);
         if($page>1){   // what the first page showed on top is not shown again
             $shown=[];
-            foreach(['leave'=>40,'early'=>60,'overtime'=>60,'correction'=>60,'swap'=>60,'advance'=>20,'letter'=>20,'schedule'=>40] as $k=>$l)
+            foreach(['leave'=>40,'early'=>60,'overtime'=>60,'correction'=>60,'swap'=>60,'advance'=>20,'letter'=>20,'schedule'=>40,'dayoff'=>40] as $k=>$l)
                 foreach(array_slice($lists[$k]??[],0,$older || in_array($k,['leave','early'],true)?max($l,$per+1):$l) as $it)if($it['state']==='waiting' || WaitingFirst::isReady($it,$today))$shown[$it['key']]=true;
             $cut=array_values(array_filter($cut,function($it)use($shown){return !isset($shown[$it['key']]);}));
         }
@@ -617,6 +633,8 @@ trait EWS_My_Approvals_Trait {
             $kinds['early']=['group'=>'time','label'=>__('Early leave','workforce-one'),'line'=>sprintf(/* translators: %s: hours */__('%s h left this month','workforce-one'),\WorkforceOne\Support\Format::hours($early['remaining'])),'sheet'=>'wfo-new-early'];$data['early']=$early;
         }
         if($this->overtime_enabled()){$kinds['overtime']=['group'=>'time','label'=>__('Overtime','workforce-one'),'line'=>__('Before or after work','workforce-one'),'sheet'=>'wfo-ot-sheet'];wp_enqueue_script('workforce-one-overtime');}
+        $dow=$this->dow_form($emp);   // 3.31.237
+        if($dow){$kinds['dayoff']=['group'=>'time','label'=>__('Work on a day off','workforce-one'),'line'=>$this->dow_kind_line(),'sheet'=>'wfo-new-dayoff'];$data['dayoff']=$dow;}
         $cx=$this->cx_new_request_sheet($emp);
         if($cx['html']!==''){
             $kinds['correction']=['group'=>'attendance','label'=>__('Attendance correction','workforce-one'),'line'=>$cx['limit']>0?sprintf(/* translators: %d: requests left */_n('%d left this month','%d left this month',max(0,$cx['limit']-$cx['used']),'workforce-one'),max(0,$cx['limit']-$cx['used'])):__('A missing or wrong Sign In or Out','workforce-one'),'sheet'=>'wfo-cx-sheet'];
@@ -657,6 +675,7 @@ trait EWS_My_Approvals_Trait {
             case 'letter': $r=$this->hr_letter_withdraw($id,(int)$emp->id);break;
             case 'schedule': $r=$this->sc_withdraw($id,(int)$emp->id);break;   // 3.31.169
             case 'swap': $r=$this->swap_withdraw($id,(int)$emp->id);break;
+            case 'dayoff': $r=$this->dow_withdraw($id,(int)$emp->id);break;   // 3.31.237
             default: $r='access';
         }
         wp_safe_redirect(add_query_arg($r===true?['req_done'=>$kind]:['req_error'=>$r],$back));exit;

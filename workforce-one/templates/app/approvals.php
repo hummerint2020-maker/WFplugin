@@ -31,6 +31,7 @@ $num = static function ($n): string { return number_format_i18n((float) $n, floo
 <div class="wfo-apv" data-apv data-bulk-max="<?php echo (int) $bulk_max; ?>" data-done-url="<?php echo esc_url(add_query_arg('apv_bulk', '__N__', $base_url)); ?>">
     <?php if ($notice): ?><div class="wfo-apv-toast is-<?php echo esc_attr($notice['type']); ?>" role="status"><?php echo esc_html($notice['text']); ?></div><?php endif; ?>
     <?php include __DIR__ . '/substitutes-bar.php'; ?>
+<?php if (!empty($dow)): include __DIR__ . '/day-off-team.php'; endif; /* ask the team to work on a day off (3.31.237; no indent: nothing printed without it) */ ?>
 
     <div class="wfo-apv-kpis">
         <div class="wfo-apv-kpi"><b><?php echo esc_html($num($all)); ?></b><span><?php esc_html_e('Waiting for you', 'workforce-one'); ?></span></div>
@@ -70,7 +71,10 @@ $num = static function ($n): string { return number_format_i18n((float) $n, floo
             </div>
             <p class="wfo-apv-what"><?php echo esc_html($it['what']); ?></p>
             <?php if ($peer): /* a swap asked of the person (3.31.124): their answer, not an approval level */ ?>
+<?php if (!empty($it['trade'])): ?>
             <div class="wfo-si-trade"><?php foreach ($it['trade'] as $i => [$who, $day]): ?><?php if ($i): ?><span class="wfo-si-arrow" aria-hidden="true"><?php echo \WorkforceOne\Ui\Icons::svg('swap', 18, 2); // phpcs:ignore WordPress.Security.EscapeOutput -- static markup ?></span><?php endif; ?><div><small><?php echo esc_html($who); ?></small><b><?php echo esc_html($day); ?></b></div><?php endforeach; ?></div>
+<?php endif; ?>
+<?php if (!empty($it['dow_facts'])): include __DIR__ . '/day-off-facts.php'; endif; /* work on a day off (3.31.237; no indent: nothing printed without it) */ ?>
             <div class="wfo-apv-meta"><span class="wfo-apv-pill is-brand"><?php esc_html_e('Your answer', 'workforce-one'); ?></span><span class="wfo-apv-pill"><?php echo esc_html(sprintf(/* translators: %s: time, e.g. "2 hours" */ __('%s ago', 'workforce-one'), human_time_diff((int) strtotime((string) $it['since']), (int) current_time('timestamp')))); ?></span></div>
             <?php if (($it['hint'] ?? '') !== ''): ?><p class="wfo-si-note<?php echo !empty($it['stale']) ? ' is-warn' : ''; ?>"><?php echo esc_html($it['hint']); ?></p><?php endif; ?>
             <?php else: ?>
@@ -84,6 +88,7 @@ $num = static function ($n): string { return number_format_i18n((float) $n, floo
                 <?php foreach ((array) ($it['pills'] ?? []) as [$pill, $pill_class]): /* HR letters (HL3): "Shows the salary" */ ?><span class="wfo-apv-pill <?php echo esc_attr($pill_class); ?>"><?php echo esc_html($pill); ?></span><?php endforeach; ?>
                 <?php if (!empty($it['legacy'])): /* decided outside an approval workflow (QA 6) */ ?><span class="wfo-apv-pill is-legacy"><?php esc_html_e('No approval workflow', 'workforce-one'); ?></span><?php endif; ?>
             </div>
+<?php if (!empty($it['dow_facts'])): include __DIR__ . '/day-off-facts.php'; endif; /* work on a day off (3.31.237) */ ?>
 <?php if (!empty($it['files'])): $lf = $it['files']; include __DIR__ . '/leave-files.php'; endif; /* leave attachments (3.31.174): before Approve and Reject; nothing printed without it */ ?>
 <?php if (!empty($it['om'])): $om = $it['om']; include __DIR__ . '/om-leave-note.php'; endif; /* the office minimum warning on a leave (3.31.158; no indent: nothing printed without it) */ ?>
 <?php if (!empty($it['away'])): $ll = $it['away']; $ll_warned = !empty($it['om']); include __DIR__ . '/leave-away.php'; endif; /* who is away on a leave's days (3.31.226; no indent: nothing printed without it) */ ?>

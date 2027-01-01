@@ -37,6 +37,7 @@ final class Timesheet
             $t = &$out[$id];
             if ((int) $d['net_minutes'] > 0) $t['worked_days']++;
             foreach (['net_minutes', 'expected_minutes', 'ot_approved', 'ot_actual', 'ot_extra', 'late_minutes', 'early_minutes'] as $k) $t[$k] += (int) ($d[$k] ?? 0);
+            if (!empty($d['day_off_minutes'])) $t['day_off_minutes'] = ($t['day_off_minutes'] ?? 0) + (int) $d['day_off_minutes'];   // it earned a substitute day (3.31.237): not in the balance too
             if ($d['bucket'] === 'Absent') $t['absent']++;
             elseif ($d['bucket'] === 'Holiday') $t['holidays']++;
             elseif ($d['bucket'] === 'Business Trip') $t['trips']++;
@@ -59,7 +60,8 @@ final class Timesheet
         foreach ($out as $id => $t) {
             ksort($t['leave']);
             $out[$id]['leave_breakdown'] = implode('; ', array_map(static function ($type, $n) { return $type . ' ' . $n; }, array_keys($t['leave']), $t['leave']));
-            $out[$id]['balance_minutes'] = $t['net_minutes'] - $t['expected_minutes'];
+            $out[$id]['balance_minutes'] = $t['net_minutes'] - ($t['day_off_minutes'] ?? 0) - $t['expected_minutes'];
+            unset($out[$id]['day_off_minutes']);
         }
         uasort($out, static function ($a, $b) { return strcasecmp($a['employee'], $b['employee']); });
         return $out;

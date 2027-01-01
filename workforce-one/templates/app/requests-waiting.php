@@ -24,7 +24,7 @@ use WorkforceOne\Ui\Icons;
 // phpcs:disable WordPress.Security.EscapeOutput -- Icons::svg() is static markup; $head and $body print escaped text
 $num = static function ($n): string { return number_format_i18n((float) $n); };
 $labels = ['waiting' => __('Waiting', 'workforce-one'), 'approved' => __('Approved', 'workforce-one'), 'rejected' => __('Rejected', 'workforce-one'), 'withdrawn' => __('Withdrawn', 'workforce-one'), 'cancelled' => __('Cancelled', 'workforce-one'), 'expired' => __('Expired', 'workforce-one')];
-$icons = ['leave' => 'leave', 'early' => 'logout', 'overtime' => 'overtime', 'correction' => 'clock', 'swap' => 'swap', 'advance' => 'cash', 'letter' => 'file', 'schedule' => 'calendar'];
+$icons = ['leave' => 'leave', 'early' => 'logout', 'overtime' => 'overtime', 'correction' => 'clock', 'swap' => 'swap', 'advance' => 'cash', 'letter' => 'file', 'schedule' => 'calendar', 'dayoff' => 'dayplus'];
 $rw_keep = true;
 $filter = isset($labels[$filter]) ? $filter : '';
 $pct = static function ($left, $of): int { return (float) $of > 0 ? (int) round(min(100, max(0, (float) $left / (float) $of * 100))) : 0; };
@@ -38,7 +38,7 @@ $since = static function (string $at) use ($today, $num): string {
 $bals = [];
 foreach ($leave ? (array) $leave['balances'] : [] as $t) {
     $has = $t['deducts'] && $t['available'] !== '';
-    $bals[] = [$t['name'], $has ? $t['available'] : '—', $has ? sprintf(/* translators: %s: days a year */ __('of %s days', 'workforce-one'), $t['of'] ?? '') : __('No balance deduction', 'workforce-one'), $has ? $pct($t['available'], $t['of'] ?? 0) : 0, ''];
+    $bals[] = [$t['name'], $has ? $t['available'] : '—', $has ? $t['of_text'] ?? sprintf(/* translators: %s: days a year */ __('of %s days', 'workforce-one'), $t['of'] ?? '') : __('No balance deduction', 'workforce-one'), $has ? $pct($t['available'], $t['of'] ?? 0) : 0, ''];
 }
 if ($cx_balance) $bals[] = [__('Corrections', 'workforce-one'), $num($cx_balance['left']), $cx_balance['after'] === 'hr' ? __('None left this month · the next ones go to HR', 'workforce-one') : ($cx_balance['after'] === 'refuse' ? __('None left this month', 'workforce-one') : sprintf(/* translators: %s: corrections a month */ __('of %s this month', 'workforce-one'), $num($cx_balance['limit']))), $pct($cx_balance['left'], $cx_balance['limit']), $cx_balance['after'] !== '' ? ' is-' . $cx_balance['after'] : ''];
 /** A request's icon and its two lines: words only, it is printed inside a <summary>. */
@@ -82,6 +82,7 @@ $page_url = static function (int $n) use ($here, $filter): string { return add_q
     </section>
     <?php endif; ?>
     <div class="wfo-rw-main">
+<?php if (!empty($dow_days)): include __DIR__ . '/day-off-days.php'; endif; /* substitute days (3.31.237; no indent: nothing printed without them) */ ?>
     <?php if (!$wf['any']): ?>
         <div class="wfo-rw-box wfo-rw-empty"><span class="wfo-rw-ico" aria-hidden="true"><?php echo Icons::svg('file', 24, 2); ?></span><strong><?php esc_html_e('You have no requests yet.', 'workforce-one'); ?></strong><p><?php esc_html_e('Leave, overtime, early leave, corrections and swaps you ask for show here, with who decides them.', 'workforce-one'); ?></p></div>
     <?php else: ?>

@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) exit;
  */
 final class WordPressDecisionQuery implements DecisionQuery
 {
-    private const KINDS = [1 => 'leave', 2 => 'leave_cancellation', 3 => 'overtime_request', 4 => 'early_leave', 5 => 'attendance_correction', 6 => 'schedule_swap', 7 => 'schedule_change'];
+    private const KINDS = [1 => 'leave', 2 => 'leave_cancellation', 3 => 'overtime_request', 4 => 'early_leave', 5 => 'attendance_correction', 6 => 'schedule_swap', 7 => 'schedule_change', 8 => 'day_off_request'];
     private const WORDS = [1 => 'approved', 2 => 'rejected', 3 => 'accepted', 4 => 'declined'];
 
     /** @var \wpdb */
@@ -103,6 +103,8 @@ final class WordPressDecisionQuery implements DecisionQuery
         }
         $add('ews_schedule_swaps', 6, $word, 'r.decided_at', "r.decided_by={$u} AND r.status IN ('Approved','Rejected') AND " . $free('schedule_swap'));
         $add('ews_schedule_change_requests', 7, "IF(r.status='rejected',2,1)", 'r.decided_at', "r.decided_by={$u} AND r.requested_by<>{$u} AND r.source<>'hr' AND r.status IN ('approved','rejected') AND " . $free('schedule_change'), '1');
+        // The manager's own asking is no decision of theirs (3.31.237): a request they asked for is left out.
+        $add('ews_day_off_requests', 8, "IF(r.status='rejected',2,1)", 'r.decided_at', "r.decided_by={$u} AND r.requested_by<>{$u} AND r.status IN ('approved','rejected') AND " . $free('day_off_work'), '1');
         if (!$parts) return [];
         $out = [];
         foreach ((array) $this->db->get_results(implode(' UNION ALL ', $parts)) as $r) {
@@ -114,7 +116,7 @@ final class WordPressDecisionQuery implements DecisionQuery
 
     public function rows(string $type, array $ids): array
     {
-        $table = ['salary_advance' => 'ews_salary_advances', 'schedule_change' => 'ews_schedule_change_requests'][$type] ?? '';
+        $table = ['salary_advance' => 'ews_salary_advances', 'schedule_change' => 'ews_schedule_change_requests', 'day_off_request' => 'ews_day_off_requests'][$type] ?? '';
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
         if ($table === '' || !$ids || !$this->exists($table)) return [];
         $out = [];

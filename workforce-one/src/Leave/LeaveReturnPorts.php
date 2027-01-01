@@ -30,6 +30,9 @@ interface LeaveReturnPorts
     /** A manager's substitute ends when the leave now ends. */
     public function followLeaveEnd(int $leaveId, string $start, string $end): bool;
 
+    /** The substitute days of the leave from this day on (null: all of them) go back (3.31.237); true when it has none. */
+    public function substituteDaysBack(object $leave, ?string $from): bool;
+
     /** A final (locked) week changed by this. @param string[] $days */
     public function weekLockRecord(int $employeeId, array $days, string $source, string $ref): void;
 

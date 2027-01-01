@@ -1,0 +1,80 @@
+/* Work on a day off (3.31.237, docs/tasks/work-on-day-off.md): the sheets, My requests, My approvals and the Time page; enqueued only where something of it
+   shows. Logical properties only, so app-day-off-rtl.css is the same file. */
+.wfo-app .wfo-apv-item.tone-dayoff,.wfo-app .wfo-new-type.tone-dayoff{--tc:var(--wfo-warn,#B4540A)}
+
+/* the sheet: day, place, what it earns */
+.wfo-dow-days{display:flex;flex-wrap:wrap;gap:8px}
+.wfo-app .wfo-dow-days[hidden],.wfo-app .wfo-dow-person[hidden],.wfo-app .wfo-sheet .wfo-rq-field input[hidden]{display:none}
+.wfo-dow-days+input{margin-top:8px}
+.wfo-dow-day:focus-visible{outline:2px solid var(--wfo-pri,#5B3FD9);outline-offset:2px}
+.wfo-app .wfo-sheet .wfo-rq-total.is-bad{background:var(--wfo-bad-soft,#FDE7E7);color:var(--wfo-bad,#8A1F1F)}
+.wfo-dow-day{flex:1 1 44%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:58px;padding:8px 12px;border:1px solid var(--wfo-line,#E3E6F2);border-radius:14px;background:var(--wfo-surface,#fff);color:var(--wfo-ink,#141A33);font:inherit;text-align:start;cursor:pointer}
+.wfo-dow-day b{font-size:13.5px;font-weight:600}
+.wfo-dow-day small{font-size:11.5px;color:var(--wfo-muted,#5F6685);line-height:1.35}
+.wfo-dow-day[aria-pressed=true]{border:2px solid var(--wfo-pri,#5B3FD9);background:var(--wfo-pri-soft,#EBE8FA)}
+.wfo-dow-day.is-other{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;color:var(--wfo-pri-dark,#4B34B2);border-style:dashed}
+.wfo-dow-seg{display:flex;gap:8px}
+.wfo-app .wfo-sheet .wfo-rq-field .wfo-dow-seg label{flex:1;display:block;margin:0;position:relative}
+.wfo-app .wfo-sheet .wfo-rq-field .wfo-dow-seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.wfo-dow-seg span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;border:1px solid var(--wfo-line,#E3E6F2);border-radius:14px;background:var(--wfo-surface,#fff);color:var(--wfo-ink,#141A33);font-size:14px;font-weight:400;text-align:center}
+.wfo-dow-seg input:checked+span{border:2px solid var(--wfo-pri,#5B3FD9);background:var(--wfo-pri-soft,#EBE8FA);font-weight:600;color:var(--wfo-pri-dark,#4B34B2)}
+.wfo-dow-seg input:focus-visible+span{outline:2px solid var(--wfo-pri,#5B3FD9);outline-offset:2px}
+.wfo-dow-reward{display:flex;align-items:flex-start;gap:10px;margin:4px 0 14px;padding:12px;border-radius:14px;background:var(--wfo-ok-soft,#E6F7EF);color:var(--wfo-ok,#0B5234)}
+.wfo-dow-reward.is-money{background:var(--wfo-warn-soft,#FFF4DB);color:var(--wfo-warn,#6B4300)}
+.wfo-dow-ric{flex:0 0 auto;display:flex}
+.wfo-dow-reward b{display:block;font-size:14px}
+.wfo-dow-reward small{display:block;margin-top:2px;font-size:12.5px;line-height:1.6}
+.wfo-dow-info{display:flex;align-items:flex-start;gap:8px;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--wfo-surface-2,#F3F4FA);color:var(--wfo-ink-2,#3B4466);font-size:13px;line-height:1.6}
+.wfo-dow-info .wfo-icon{flex:0 0 auto;margin-top:2px;color:var(--wfo-pri,#5B3FD9)}
+
+/* cards */
+.wfo-dow-one{display:flex;margin-top:10px}
+.wfo-dow-got{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--wfo-ok-soft,#E6F7EF);color:var(--wfo-ok,#0B5234);font-size:13px;line-height:1.6}
+.wfo-dow-got .wfo-icon{flex:0 0 auto;margin-top:2px}
+.wfo-dow-facts{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:0}
+.wfo-dow-facts>div{display:flex;gap:10px;font-size:13.5px;line-height:1.6}
+.wfo-dow-facts dt{flex:0 0 52px;color:var(--wfo-muted,#5F6685)}
+.wfo-dow-facts dd{flex:1;margin:0;color:var(--wfo-ink,#141A33)}
+.wfo-dow-quiet{margin:10px 0 0;font-size:12.5px;color:var(--wfo-muted,#5F6685);line-height:1.6}
+.wfo-app .wfo-dow-askbtn{display:flex;width:100%;gap:8px;min-height:46px}
+.wfo-dow-people{display:flex;flex-direction:column;gap:6px}
+.wfo-app .wfo-sheet .wfo-rq-field .wfo-dow-person{display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px;border:1px solid var(--wfo-line,#E3E6F2);border-radius:14px;font-weight:400}
+.wfo-app .wfo-sheet .wfo-rq-field .wfo-dow-person input{width:20px;height:20px;flex:0 0 auto;margin:0}
+.wfo-dow-person.is-off{opacity:.6}
+.wfo-dow-av{width:34px;height:34px;flex:0 0 auto;border-radius:50%;background:var(--wfo-pri-soft,#EBE8FA);color:var(--wfo-pri-dark,#4B34B2);font-size:12px;font-weight:700;line-height:34px;text-align:center}
+.wfo-dow-pt{flex:1}
+.wfo-dow-pt b{display:block;font-size:14px;color:var(--wfo-ink,#141A33)}
+.wfo-dow-pt small{display:block;font-size:12px;color:var(--wfo-muted,#5F6685)}
+
+.wfo-app .wfo-sheet input[data-dow-find]{margin-bottom:8px}
+.wfo-dow-people{max-height:320px;overflow:auto}
+.wfo-dow-team{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.wfo-dow-up>summary{cursor:pointer;font-size:14.5px;font-weight:600;color:var(--wfo-ink,#141A33)}
+.wfo-dow-up .wfo-dow-list li{align-items:flex-start}
+.wfo-dow-up .wfo-apv-withdraw{margin-top:8px}
+.wfo-apv-item .wfo-apv-why.is-good{background:var(--wfo-ok-soft,#E6F7EF);color:var(--wfo-ok,#0B5234)}
+
+/* the day itself */
+.wfo-app .wfo-clock-chip.is-dayoff{background:var(--wfo-warn-soft,#FFF4DB);color:var(--wfo-warn,#6B4300)}
+.wfo-app .wfo-dow-today{display:block;padding:16px;border-radius:20px;background:var(--wfo-surface,#fff)}
+.wfo-dow-today .wfo-icon{color:var(--wfo-ok,#0B7A4B)}
+.wfo-dow-today h3{margin:4px 0 2px;font-size:15px;color:var(--wfo-ink,#141A33)}
+.wfo-dow-today p{margin:0;font-size:13px;line-height:1.7;color:var(--wfo-ink-2,#3B4466)}
+
+/* the balance */
+.wfo-dow-card{padding:16px;border-radius:20px;background:var(--wfo-surface,#fff);box-shadow:0 1px 3px rgba(20,26,51,.08)}
+.wfo-dow-card{margin:0 0 12px}
+.wfo-dow-card h3{margin:0;font-size:17px;color:var(--wfo-ink,#141A33)}
+.wfo-dow-card h3 em{display:inline-block;min-width:24px;padding:2px 8px;border-radius:99px;background:var(--wfo-ok-soft,#E6F7EF);color:var(--wfo-ok,#0B5234);font-size:13px;font-style:normal;text-align:center}
+.wfo-dow-card>p{margin:4px 0 10px;font-size:13px;line-height:1.7;color:var(--wfo-muted,#5F6685)}
+.wfo-dow-list{list-style:none;margin:0 0 14px;padding:0}
+.wfo-dow-list li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--wfo-line,#ECEEF6)}
+.wfo-dow-list li>div{flex:1}
+.wfo-dow-list b{display:block;font-size:13.5px;color:var(--wfo-ink,#141A33)}
+.wfo-dow-list small{display:block;font-size:12px;color:var(--wfo-muted,#5F6685)}
+.wfo-dow-list em{flex:0 0 auto;max-width:132px;padding:4px 10px;border-radius:12px;background:var(--wfo-surface-2,#F3F4FA);color:var(--wfo-ink-2,#3B4466);font-size:12px;font-style:normal;font-weight:600;line-height:1.5;text-align:center}
+.wfo-dow-list .is-free em{background:var(--wfo-ok-soft,#E6F7EF);color:var(--wfo-ok,#0B5234)}
+.wfo-dow-list .is-held em{background:var(--wfo-warn-soft,#FFF4DB);color:var(--wfo-warn,#6B4300)}
+.wfo-dow-dot{flex:0 0 auto;display:flex;padding:8px;border-radius:12px;background:var(--wfo-surface-2,#F3F4FA);color:var(--wfo-muted,#5F6685)}
+.wfo-dow-list .is-free .wfo-dow-dot{background:var(--wfo-ok-soft,#E6F7EF);color:var(--wfo-ok,#0B7A4B)}
+.wfo-dow-list .is-held .wfo-dow-dot{background:var(--wfo-warn-soft,#FFF4DB);color:var(--wfo-warn,#8A4F00)}

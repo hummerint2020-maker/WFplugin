@@ -276,7 +276,7 @@ trait EWS_Leave_Limits_Trait {
         $page=admin_url('admin.php?page=ews31-leaves');
         return ['ok'=>$l['ok'],'limits'=>$rows['limit'],'closed'=>$rows['closed'],'form'=>$form,'choices'=>$c,'heads'=>$l['heads'],'post_url'=>admin_url('admin-post.php'),'page_url'=>$page,'tab_url'=>add_query_arg('tab','limits',$page),
             'saved'=>isset($_GET['ll_saved'])?sanitize_key($_GET['ll_saved']):'','error'=>$error!==''?$this->leave_limit_error($error):'',
-            'return_tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url()];
+            'return_tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'sub_tab'=>$this->substitute_tab_url(),'files_tab'=>$this->leave_files_tab_url()];
         // phpcs:enable
     }
 

@@ -32,6 +32,7 @@
  * @var string      $counts_from         signed in before the shift's start: when their time starts to count, else '' (3.31.225)
  * @var string      $picture             photo / avatar URL, '' = initials
  * @var string      $initials
+ * @var array{hours:array<string,mixed>,title:string,text:string}|null $day_off  approved work on a day off (3.31.237), null on any other day
  * @var string      $corrections_html    My recent days + the correction sheet (3.31.74), '' when corrections are off
  *
  * Templates only display prepared values; they do not call back into the plugin.
@@ -82,6 +83,9 @@ $pips = ['out' => 'clock', 'in' => 'check', 'break' => 'overtime', 'done' => 'lo
                         <strong class="wfo-clock-name"><?php echo esc_html($emp->name); ?></strong>
                         <span class="wfo-clock-meta"><?php echo esc_html($emp->domain_name); ?></span>
                         <span class="wfo-clock-chip is-<?php echo esc_attr($st_tone); ?>"><?php echo Icons::svg($st_icon, 14, 2); ?><?php echo esc_html($sch->status); ?></span>
+<?php if($day_off): /* approved work on a day off (3.31.237; no indent: nothing printed without it) */ ?>
+                        <span class="wfo-clock-chip is-dayoff"><?php echo Icons::svg('dayplus', 14, 2); ?><?php esc_html_e('Day off · approved work','workforce-one'); ?></span>
+<?php endif; ?>
                     </div>
                     <div class="wfo-clock-time">
                         <?php if($clock_state==='out'): ?>
@@ -102,6 +106,8 @@ $pips = ['out' => 'clock', 'in' => 'check', 'break' => 'overtime', 'done' => 'lo
                         <strong><?php esc_html_e('Sign In is available now.','workforce-one'); ?></strong> <?php if(!empty($signin_bounds['overtime']) && $signin_bounds['overtime'][0]>current_time('timestamp')) printf(/* translators: 1: start time, 2: end time */esc_html__('You have approved overtime from %1$s to %2$s, and your time counts from then.','workforce-one'),esc_html(date_i18n('g:i A',$signin_bounds['overtime'][0])),esc_html(date_i18n('g:i A',$signin_bounds['overtime'][1])));
                         elseif(!empty($signin_bounds['overtime'])) printf(/* translators: 1: start time, 2: end time */esc_html__('You have approved overtime from %1$s to %2$s. It counts from the moment you sign in.','workforce-one'),esc_html(date_i18n('g:i A',$signin_bounds['overtime'][0])),esc_html(date_i18n('g:i A',$signin_bounds['overtime'][1])));
                         else printf(/* translators: %s: start time */esc_html__('Your working hours start at %s, and your time counts from then.','workforce-one'),esc_html(date_i18n('g:i A',$signin_bounds['start']))); ?>
+                    <?php elseif($sign_in_open && $day_off): ?>
+                        <strong><?php esc_html_e('Sign In is open for you today.','workforce-one'); ?></strong> <?php printf(/* translators: 1: start time, 2: end time */esc_html__('Your time counts from %1$s to %2$s. There is no lateness on a day off.','workforce-one'),esc_html($hours_start_label),esc_html($hours_end_label)); ?>
                     <?php elseif($sign_in_open): ?>
                         <strong><?php esc_html_e('Sign In is available now.','workforce-one'); ?></strong> <?php printf(/* translators: 1: start time, 2: end time, 3: sign-in cutoff time */esc_html__('Allowed window: %1$s – %2$s, with Sign In cutoff at %3$s.','workforce-one'),esc_html($hours_start_label),esc_html($hours['end']),esc_html($signin_bounds['cutoff']?date_i18n('g:i A',$signin_bounds['cutoff']):$hours_end_label)); ?>
                     <?php else: ?>
@@ -118,6 +124,9 @@ $pips = ['out' => 'clock', 'in' => 'check', 'break' => 'overtime', 'done' => 'lo
                 <form method="post" action="<?php echo esc_url(admin_url("admin-post.php")); ?>"<?php echo $primary==='sign_out'?'':' hidden'; ?>><?php wp_nonce_field('ews_time_event_sign_out'); ?><input type="hidden" name="action" value="ews31_time_event"><input type="hidden" name="event_type" value="sign_out"><input type="hidden" name="latitude" class="ews-lat"><input type="hidden" name="longitude" class="ews-lng"><input type="hidden" name="accuracy" class="ews-accuracy"><input type="hidden" name="location_timestamp" class="ews-location-timestamp"><button class="ews-time-btn out" <?php disabled(!$signed_in||isset($ev['sign_out'])); ?>><?php echo Icons::svg('logout', 22, 2.2); ?><span><?php esc_html_e('Sign Out','workforce-one'); ?></span></button></form>
                 </div>
             </section>
+<?php if($day_off): /* approved work on a day off (3.31.237; no indent: nothing printed without it) */ ?>
+            <div class="wfo-panel wfo-dow-today"><?php echo Icons::svg('dayplus', 22, 2); ?><h3><?php echo esc_html($day_off['title']); ?></h3><p><?php echo esc_html($day_off['text']); ?></p></div>
+<?php endif; ?>
 
             <ul class="wfo-clock-checks" aria-label="<?php esc_attr_e('Before you sign in','workforce-one'); ?>">
                 <li class="<?php echo $requires_location ? 'is-info' : 'is-ok'; ?>"><span class="wfo-check-icon"><?php echo Icons::svg('pin', 18); ?></span><span><strong><?php esc_html_e('Location','workforce-one'); ?></strong><small><?php echo esc_html($requires_location ? ($branch_today ? sprintf($branch_today['planned'] ? /* translators: %s: branch */ __('At %s, planned for today','workforce-one') : /* translators: %s: branch */ __('At %s, your branch','workforce-one'), $branch_today['name']) : __('Needed for this schedule','workforce-one')) : __('Not needed today','workforce-one')); ?></small></span></li>

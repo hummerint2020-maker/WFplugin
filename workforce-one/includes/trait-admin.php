@@ -56,6 +56,10 @@ trait EWS_Admin_Trait {
             wp_enqueue_style('workforce-one-admin-employee-details', $this->plugin_url('assets/css/admin-employee-details.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-employee-details', 'rtl', 'replace');
         }
+        if(substr((string)$hook_suffix,-strlen('ews31-leaves'))==='ews31-leaves' && sanitize_key($_GET['tab']??'')==='substitute'){   // Substitute days (3.31.237) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- picks a stylesheet
+            wp_enqueue_style('workforce-one-admin-day-off', $this->plugin_url('assets/css/admin-day-off.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
+            wp_style_add_data('workforce-one-admin-day-off', 'rtl', 'replace');
+        }
         if(substr((string)$hook_suffix,-strlen('ews31-hr-letters'))==='ews31-hr-letters'){   // HR letters (HL3)
             wp_enqueue_style('workforce-one-admin-hr-letters', $this->plugin_url('assets/css/admin-hr-letters.css'), ['workforce-one-ui'], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-hr-letters', 'rtl', 'replace');

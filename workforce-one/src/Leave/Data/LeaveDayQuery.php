@@ -34,4 +34,7 @@ interface LeaveDayQuery
      * @param list<int> $employeeIds @return array<int,string> employee id => Y-m-d
      */
     public function approvedUntil(array $employeeIds, string $day): array;
+
+    /** Who of these has a leave on a day => approved, or pending when it only waits (Work on a day off, 3.31.237). @param int[] $employeeIds @return array<int,string> */
+    public function statesOn(array $employeeIds, string $day): array;
 }

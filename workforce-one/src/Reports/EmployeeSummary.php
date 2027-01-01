@@ -98,6 +98,7 @@ final class EmployeeSummary
         $t['missing_sign_out'] += !empty($d['missing_sign_out']) ? 1 : 0;
         $t['other_branch'] += !empty($d['other_branch']) ? 1 : 0;   // 3.31.72
         $t['net_minutes'] += (int) $d['net_minutes'];
+        if (!empty($d['day_off_minutes'])) $t['day_off_minutes'] = ($t['day_off_minutes'] ?? 0) + (int) $d['day_off_minutes'];   // it earned a substitute day (3.31.237): not in the balance too
         $t['expected_minutes'] += (int) $d['expected_minutes'];
         if (in_array($bucket, ['Present', 'Late'], true) && preg_match('/^(\d{1,2}):(\d{2})$/', (string) ($d['sign_in'] ?? ''), $m)) {
             $t['first_in_total'] += (int) $m[1] * 60 + (int) $m[2];
@@ -113,8 +114,8 @@ final class EmployeeSummary
         $t['punctuality_rate'] = $attended ? (int) round($t['present'] / $attended * 100) : 0;
         $avg = $t['first_in_days'] ? (int) round($t['first_in_total'] / $t['first_in_days']) : null;
         $t['avg_first_in'] = $avg === null ? '' : sprintf('%02d:%02d', intdiv($avg, 60), $avg % 60);
-        $t['balance_minutes'] = $t['net_minutes'] - $t['expected_minutes'];
-        unset($t['first_in_total'], $t['first_in_days']);
+        $t['balance_minutes'] = $t['net_minutes'] - ($t['day_off_minutes'] ?? 0) - $t['expected_minutes'];
+        unset($t['first_in_total'], $t['first_in_days'], $t['day_off_minutes']);
         return $t;
     }
 }

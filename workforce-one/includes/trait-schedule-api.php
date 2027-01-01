@@ -33,12 +33,14 @@ trait EWS_Schedule_Api_Trait {
         $rows=[];
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT work_date,status FROM %i WHERE employee_id=%d AND work_date BETWEEN %s AND %s",$this->schedule,$eid,$period['from'],$period['to'])) as $r)$rows[(string)$r->work_date]=(string)$r->status;
         $leave=$this->company_leave_dates($period['from'],$period['to']);
+        $off=$this->day_off_requests_between([$eid],$period['from'],$period['to'])[$eid]??[];   // approved work on a day off (3.31.237): that day's plan
+        foreach($off as $d=>$o){$rows[$d]=(string)$o->schedule_type;unset($leave[$d]);}
         $requires=[];$hours=[];
         foreach($dates as $d){
             $status=$rows[$d]??'';
             if($status===''||isset($leave[$d]))continue;
             if(!array_key_exists($status,$requires))$requires[$status]=(bool)$this->schedule_type_requires_sign_in($status);
-            if($requires[$status])$hours[$d]=$this->working_hours($eid,$d);
+            if($requires[$status])$hours[$d]=isset($off[$d])?$this->day_off_hours($eid,$d):$this->working_hours($eid,$d);
         }
         $days=ScheduleDays::build($dates,$rows,$leave,$requires,$hours,$this->branch_days($eid,$dates),$this->working_days(),wp_timezone(),$this->api_status_labels());
         return $this->api_ok(['from'=>$period['from'],'to'=>$period['to'],'timezone'=>wp_timezone_string(),'today'=>current_time('Y-m-d'),'days'=>$days]);

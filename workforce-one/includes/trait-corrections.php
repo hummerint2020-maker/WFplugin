@@ -152,7 +152,7 @@ trait EWS_Corrections_Trait {
     /** A leave, a holiday or a day off for this employee (3.31.115); a leave whatever overtime that day (3.31.117, CorrectionRules::noWork). */
     private function cx_no_work_day($emp,$date){
         $leave=isset($this->schedule_leave_dates((int)$emp->id,$date,$date)[$date]);
-        $overtime=(bool)$this->overtime_approved_dates((int)$emp->id,$date,$date);
+        $overtime=$this->overtime_approved_dates((int)$emp->id,$date,$date) || $this->day_off_request_on((int)$emp->id,$date,true);   // or approved work on a day off (3.31.237)
         $working=$this->is_working_day($date);
         // The report is read only when it decides (a working day with no leave and no overtime).
         $result='';
@@ -567,6 +567,7 @@ trait EWS_Corrections_Trait {
             /* translators: 1: day, 2: the change */
             sprintf(__('Your correction for %1$s was approved: %2$s.','workforce-one'),$this->cx_day_label((string)$c->work_date),$this->cx_change_text($c)),['entity_id'=>$id,'url'=>add_query_arg('ews_view','corrections',$this->app_home_url())]);
         $this->achievement_day_corrected((int)$c->employee_id,(string)$c->work_date);
+        $this->day_off_settle((int)$c->employee_id,(string)$c->work_date);   // work on a day off (3.31.237)
     }
 
     /* ------------------------------------------------------------------ payroll */
@@ -796,7 +797,7 @@ trait EWS_Corrections_Trait {
         $from=gmdate('Y-m-d',strtotime($today.' -'.(int)$s['deadline_days'].' days'));
         $reqs=[];
         foreach($this->services()->correctionStore()->recentFor((int)$emp->id,$from,$today) as $r)$reqs[$r->work_date]=$r;
-        $overtime=$this->overtime_approved_dates((int)$emp->id,$from,$today);
+        $overtime=$this->overtime_approved_dates((int)$emp->id,$from,$today)+($this->day_off_requests_between([(int)$emp->id],$from,$today)[(int)$emp->id]??[]);   // and approved work on a day off (3.31.237)
         $leave=$this->schedule_leave_dates((int)$emp->id,$from,$today);
         $started=$this->cx_started($emp);
         $out=[];
