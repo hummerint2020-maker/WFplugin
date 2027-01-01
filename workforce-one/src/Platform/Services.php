@@ -99,6 +99,9 @@ use WorkforceOne\Leave\Data\LeaveHolidayStore;
 use WorkforceOne\Leave\Data\WordPressLeaveHolidayStore;
 use WorkforceOne\Leave\HolidayRefundPorts;
 use WorkforceOne\Platform\Data\CompleteRead;
+use WorkforceOne\DailyWorkers\Data\WordPressPayoutStore;
+use WorkforceOne\DailyWorkers\PayoutPorts;
+use WorkforceOne\DailyWorkers\PayoutService;
 use WorkforceOne\Platform\Data\WordPressWholeSave;
 use WorkforceOne\Messages\Data\CatalogFiles;
 use WorkforceOne\Messages\Data\MessageOverrideStore;
@@ -181,6 +184,8 @@ final class Services
     private $onTableGone;
     /** @var ClosedMonthPorts|null */
     private $closedMonthPorts;
+    /** @var PayoutPorts|null */
+    private $payoutPorts;
     /** @var array<string,string> the plugin's table names (by short name), where the old code used them */
     private $tables;
     /** @var array<string,object> */
@@ -190,11 +195,12 @@ final class Services
     public function __construct(\wpdb $db, array $tables, AuditLog $audit, Clock $clock, PeoplePorts $peoplePorts, OnceClaim $claim, ScheduleNotifier $scheduleNotifier,
         Transaction $tx, Permissions $permissions, ApprovalPorts $approvalPorts, SubstitutePorts $substitutePorts, AttendancePorts $attendancePorts, ?LetterPorts $letterPorts = null,
         ?HolidayRefundPorts $holidayRefundPorts = null, ?LeaveReturnPorts $leaveReturnPorts = null, ?ScheduleChangePorts $scheduleChangePorts = null, ?LimitPorts $limitPorts = null,
-        ?WholeSave $wholeSave = null, ?callable $onTableGone = null, ?ClosedMonthPorts $closedMonthPorts = null)
+        ?WholeSave $wholeSave = null, ?callable $onTableGone = null, ?ClosedMonthPorts $closedMonthPorts = null, ?PayoutPorts $payoutPorts = null)
     {
         $this->wholeSave = $wholeSave;
         $this->onTableGone = $onTableGone;
         $this->closedMonthPorts = $closedMonthPorts;
+        $this->payoutPorts = $payoutPorts;
         $this->limitPorts = $limitPorts;
         $this->scheduleChangePorts = $scheduleChangePorts;
         $this->leaveReturnPorts = $leaveReturnPorts;
@@ -225,6 +231,22 @@ final class Services
     public function completeRead(): CompleteRead
     {
         return new CompleteRead($this->db, array_merge(SchemaCheck::MONEY, SchemaCheck::MONEY_MADE), $this->onTableGone);
+    }
+
+    /** As completeRead(), for the daily workers' money (3.31.236). */
+    public function completeDailyRead(): CompleteRead
+    {
+        return new CompleteRead($this->db, SchemaCheck::DAILY, $this->onTableGone);
+    }
+
+    /** Paying the daily workers of a site, and taking a payout back (3.31.236). */
+    public function dailyPayouts(): PayoutService
+    {
+        if (!isset($this->made[__FUNCTION__])) {
+            if (!$this->payoutPorts) throw new \LogicException('Daily payouts: no ports were given');
+            $this->made[__FUNCTION__] = new PayoutService(new WordPressPayoutStore($this->db), $this->wholeSave(), $this->payoutPorts, $this->audit);
+        }
+        return $this->made[__FUNCTION__];
     }
 
     public function peopleStore(): PeopleStore

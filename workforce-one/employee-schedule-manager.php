@@ -350,7 +350,7 @@ class EWS_Manager_V31_1 {
             add_action('ews_week_lock_tick',[$this,'week_lock_tick']);   // Week lock: tell employees at the cutoff (3.31.121)
             // Daily workers (3.31.76); a worker's own sign-in has no WordPress account (nopriv).
             foreach(['dw_sheet_save'=>'dw_sheet','dw_worker_add'=>'dw_worker_add','dw_move_save'=>'dw_move','dw_change_save'=>'dw_change','dw_change_decide'=>'dw_change_decide','dw_advance_save'=>'dw_advance',
-                'dw_paid_save'=>'dw_paid','dw_payout_pdf'=>'dw_payout_pdf','dw_file'=>'dw_file','dw_admin_worker_save'=>'dw_admin_worker','dw_worker_delete'=>'dw_worker_delete','dw_settings_save'=>'dw_settings','dw_export'=>'dw_export','dw_admin_day_save'=>'dw_admin_day'] as $m=>$a)add_action('admin_post_ews_'.$a,[$this,$m]);
+                'dw_paid_save'=>'dw_paid','dw_payout_cancel'=>'dw_payout_cancel','dw_payout_photo'=>'dw_payout_photo','dw_payout_pdf'=>'dw_payout_pdf','dw_file'=>'dw_file','dw_admin_worker_save'=>'dw_admin_worker','dw_worker_delete'=>'dw_worker_delete','dw_settings_save'=>'dw_settings','dw_export'=>'dw_export','dw_admin_day_save'=>'dw_admin_day'] as $m=>$a)add_action('admin_post_ews_'.$a,[$this,$m]);
             foreach(['dw_worker_login'=>'dw_worker_login','dw_worker_logout'=>'dw_worker_logout','dw_self_signin'=>'dw_self'] as $m=>$a){add_action('admin_post_ews_'.$a,[$this,$m]);add_action('admin_post_nopriv_ews_'.$a,[$this,$m]);}
 
 

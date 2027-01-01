@@ -45,3 +45,9 @@
 .ews-dw-sites select[multiple]{min-width:150px}
 .ews-dw-decide input[type=text]{width:180px}
 @media (max-width:960px){.ews-dw-grid,.ews-dw-two{grid-template-columns:1fr}.ews-dw-kpis{grid-template-columns:1fr 1fr}.ews-dw-kpi.is-hero{grid-column:span 2}}
+/* Maximum rates and rest days (3.31.236). */
+.ews-dw-trades{max-width:520px}
+.ews-dw-trades input[type=text]{width:100%}
+.ews-dw-weekday{display:inline-block;margin-inline-end:14px}
+.ews-dw-over{max-width:460px;margin:8px 0 0;padding:8px 12px;border:1px solid #dcdcde;border-inline-start:4px solid #dba617;background:#fff}
+.ews-dw-paid-note{margin:0 0 6px;max-width:300px;color:#8a4f00}

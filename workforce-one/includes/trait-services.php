@@ -182,14 +182,14 @@ trait EWS_Services_Trait {
             },
             $this->approval_ports(),$this->substitute_ports(),$this->attendance_ports(),$this->letter_ports(),$this->leave_holiday_ports(),$this->leave_return_ports(),$this->schedule_change_ports(),$this->leave_limit_ports(),
             new \WorkforceOne\Platform\Data\WordPressWholeSave($db,function($uncertain,$entity,$id){$this->connection_lost_audit($uncertain,$entity,$id);}),
-            function($table){$this->table_gone_audit($table);},$this->closed_month_ports());
+            function($table){$this->table_gone_audit($table);},$this->closed_month_ports(),$this->daily_payout_ports());
     }
 
     /** A table that every site has is not in the database (3.31.231): named once a day, whatever was being done. */
     private function table_gone_audit($table){
         if(get_transient('ews_table_gone')===$table)return;
         set_transient('ews_table_gone',$table,DAY_IN_SECONDS);
-        $this->audit('table_gone','settings',0,'The table '.$table.' is missing from the database, with everything that was in it. Until it is restored from a backup, nothing that needs it is saved: closing or reopening a month, its export, an advance, a correction of a closed month. With no backup, or on a site that never had it: deleting the option ews_schema_version makes it again, empty.');
+        $this->audit('table_gone','settings',0,'The table '.$table.' is missing from the database, with everything that was in it. Until it is restored from a backup, nothing that needs it is saved: closing or reopening a month, its export, an advance, a correction of a closed month, a daily workers\' payout. With no backup, or on a site that never had it: deleting the option ews_schema_version makes it again, empty.');
     }
 
     /**
@@ -207,7 +207,7 @@ trait EWS_Services_Trait {
         }
         if(get_transient('ews_connection_lost'))return;
         set_transient('ews_connection_lost',1,DAY_IN_SECONDS);
-        $this->audit('connection_lost','settings',0,'Something was not saved (leave, an advance or payroll): the database connection was lost while it was being saved, and nothing of it was kept.'.$ask);
+        $this->audit('connection_lost','settings',0,'Something was not saved (leave, an advance, payroll or daily workers): the database connection was lost while it was being saved, and nothing of it was kept.'.$ask);
     }
 
     /**
@@ -260,6 +260,21 @@ trait EWS_Services_Trait {
             public function hasPayslip(int $employeeId,string $month): ?bool { return ($this->call)('closed_month_has_payslip',$employeeId,$month); }
             public function schemaReady(): bool { return (bool)($this->call)('ews_schema_is_current'); }
             public function lock(callable $fn,string $busy,int $wait) { return ($this->call)('ews_with_lock','payroll',$fn,$busy,$wait); }
+        };
+    }
+
+    /** Daily workers' payouts (3.31.236): what PayoutService reaches in the plugin. */
+    private function daily_payout_ports(): \WorkforceOne\DailyWorkers\PayoutPorts {
+        $call=function($fn,...$args){return $this->$fn(...$args);};
+        return new class($call) implements \WorkforceOne\DailyWorkers\PayoutPorts {
+            private $call;
+            public function __construct(callable $call){ $this->call=$call; }
+            public function now(): string { return (string)current_time('mysql'); }
+            public function today(): string { return (string)current_time('Y-m-d'); }
+            public function actorId(): int { return (int)get_current_user_id(); }
+            public function schemaReady(): bool { return (bool)($this->call)('ews_schema_is_current'); }
+            public function complete(callable $read) { $r=($this->call)('services')->completeDailyRead(); $v=$r->run($read); return $r->failed()?null:$v; }
+            public function lock(callable $fn,array $busy) { return ($this->call)('ews_with_lock','dw_money',$fn,$busy); }
         };
     }
 
