@@ -68,8 +68,6 @@ $check($d->change($y, ['free'], ['state' => 'held', 'leave_request_id' => 40, 'l
 $check($ids($d->lockOfLeave(40)) === [$y] && $d->lockOfLeave(41) === [], 'lockOfLeave()');
 $check($d->free([5, 6, 7], '2027-01-02') === [5 => ['free' => 1, 'first' => '2027-03-01']] && $d->free([], '2027-01-02') === [], 'free(): not the held one, not one past its last day');
 $check($d->free([6], '2026-12-31') === [6 => ['free' => 1, 'first' => '2026-12-31']] && $d->overdue('2026-12-31', 10) === [] && $ids($d->overdue('2027-01-01', 10)) === [$z], 'its last day is still good; the day after, it is overdue');
-$zz = $earn(6, 97, '2027-06-01');
-$check($d->expire($zz, '2027-01-01', '2027-01-01 01:00:00') === 0 && $d->find($zz)->state === 'free', 'expire(): not a day HR gave more time meanwhile');
 $check($ids($d->toRemind('2027-02-20', '2027-03-06', 10)) === [$x] && $d->change($x, ['free'], ['reminded_at' => '2027-02-20 10:00:00']) === 1 && $d->toRemind('2027-02-20', '2027-03-06', 10) === [], 'toRemind(): once');
 $d->change($y, ['held'], ['state' => 'used', 'to_check' => 'hours']);
 $t = $d->totals('2027-02-20', '2027-03-06', null);
@@ -79,3 +77,5 @@ $check($p['total'] === 3 && count($p['rows']) === 2 && (int) $p['rows'][0]->id =
 $check($ids($d->page(null, 'check', '2027-02-20', '2027-03-06', 10, 0)['rows']) === [$y] && $ids($d->page([5], 'ending', '2027-02-20', '2027-03-06', 10, 0)['rows']) === [$x] && $d->page([], '', '2027-02-20', '2027-03-06', 10, 0)['total'] === 0, '...by state, by people, and nobody');
 $check((int) $db->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}ews_day_off_requests WHERE reason='جرد المخزن'") === 0, 'the stores followed the prefix of their connection: the site\'s tables are untouched');
 echo "work on a day off stores: all passed\n";
+$zz = $earn(6, 97, '2027-06-01');
+$check($d->expire($zz, '2027-01-01', '2027-01-01 01:00:00') === 0 && $d->find($zz)->state === 'free' && $d->expire($zz, '2027-06-02', '2027-06-02 01:00:00') === 1 && $d->find($zz)->state === 'expired', 'expire(): not a day HR gave more time meanwhile');
