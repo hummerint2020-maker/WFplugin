@@ -131,7 +131,9 @@
         "emps",
         "employee_attendance_enabled",
         "approval_set_relationship",
-        "people_id_by_user"
+        "people_id_by_user",
+        "department_scope_allows_employee",
+        "department_scoped_employees"
       ],
       "layered": [
         {
@@ -383,7 +385,12 @@
         "ramadan_current",
         "ramadan_state",
         "ramadan_boundary",
-        "ramadan_notices"
+        "ramadan_notices",
+        "is_working_day",
+        "sc_note_text",
+        "schedule_type_attendance_rule",
+        "schedule_type_names",
+        "swap_status_word"
       ],
       "layered": [
         {
@@ -531,7 +538,9 @@
         "offline_mode_app_config",
         "offline_mode_gone",
         "offline_mode_feature_view",
-        "offline_mode_requirements_changed"
+        "offline_mode_requirements_changed",
+        "attendance_lock",
+        "attendance_unlock"
       ],
       "layered": [
         {
@@ -715,9 +724,22 @@
         "leave_limits_features_save",
         "leave_limits_assets",
         "leave_limits_field",
-        "leave_limits_tab_url"
+        "leave_limits_tab_url",
+        "leave_files_tab_url",
+        "leave_holidays_on"
       ],
       "layered": [
+        {
+          "slice": "system_types",
+          "tables": [
+            "leave_types"
+          ],
+          "store": "workforce-one/src/Leave/Data/WordPressSystemLeaveTypeStore.php",
+          "services": [],
+          "reads": [],
+          "moved": [],
+          "traits_clean": []
+        },
         {
           "slice": "holidays",
           "tables": [
@@ -879,8 +901,99 @@
         "approved_overtime_on",
         "overtime_approved_dates",
         "overtime_legacy_approvals",
-        "early_leave_legacy_approvals"
+        "early_leave_legacy_approvals",
+        "overtime_live_on"
       ]
+    },
+    "day_off_work": {
+      "label": "Work on a day off: the request, what the day earns, and the substitute days (3.31.237)",
+      "traits": [
+        "day-off-work",
+        "day-off-views",
+        "day-off-leave",
+        "day-off-admin"
+      ],
+      "tables": [
+        "day_off_requests",
+        "substitute_days"
+      ],
+      "api": [
+        "day_off_forget",
+        "day_off_hours",
+        "day_off_leave_approved",
+        "day_off_listed",
+        "day_off_mine",
+        "day_off_open_now",
+        "day_off_request_on",
+        "day_off_requests_between",
+        "day_off_schedule",
+        "day_off_settle",
+        "day_off_takes_overtime",
+        "day_off_time_page",
+        "day_off_window",
+        "dow_approval_card",
+        "dow_approvals_notice",
+        "dow_asked_cards",
+        "dow_day",
+        "dow_days_card",
+        "dow_enabled",
+        "dow_features_save",
+        "dow_features_validate",
+        "dow_features_view",
+        "dow_form",
+        "dow_hub_decide",
+        "dow_hub_details",
+        "dow_hub_rows",
+        "dow_kind_line",
+        "dow_my_requests",
+        "dow_open_counts",
+        "dow_requests_notice",
+        "dow_settings",
+        "dow_team_panel",
+        "dow_times",
+        "dow_used",
+        "dow_withdraw",
+        "is_substitute_type",
+        "substitute_days_back",
+        "substitute_days_hold",
+        "substitute_days_use",
+        "substitute_days_view",
+        "substitute_form_type",
+        "substitute_in_balances",
+        "substitute_none_text",
+        "substitute_tab_url"
+      ],
+      "layered": [
+        {
+          "slice": "day_off",
+          "namespace": [
+            "DayOffWork"
+          ],
+          "tables": [
+            "day_off_requests",
+            "substitute_days"
+          ],
+          "store": [
+            "workforce-one/src/DayOffWork/Data/WordPressDayOffRequestStore.php",
+            "workforce-one/src/DayOffWork/Data/WordPressSubstituteDayStore.php"
+          ],
+          "services": [
+            "workforce-one/src/DayOffWork/DayOffRequestService.php",
+            "workforce-one/src/DayOffWork/DayOffSettleService.php",
+            "workforce-one/src/DayOffWork/SubstituteDayService.php",
+            "workforce-one/src/DayOffWork/DayOffRules.php",
+            "workforce-one/src/DayOffWork/DayOffSettings.php"
+          ],
+          "reads": [],
+          "moved": [],
+          "traits_clean": [
+            "day-off-views",
+            "day-off-leave",
+            "day-off-admin"
+          ]
+        }
+      ],
+      "exports": []
     },
     "approvals": {
       "label": "Approvals: workflows and the Requests Hub",
@@ -947,7 +1060,8 @@
         "approval_inbox_away",
         "hub_reports_enabled",
         "approval_close_open",
-        "approval_on_path"
+        "approval_on_path",
+        "approval_user_name"
       ],
       "layered": [
         {

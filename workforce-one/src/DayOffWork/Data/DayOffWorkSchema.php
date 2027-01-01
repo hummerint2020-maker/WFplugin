@@ -53,6 +53,12 @@ final class DayOffWorkSchema
         ) {$collate};";
     }
 
+    public static function there(\wpdb $db): bool
+    {
+        foreach (['ews_day_off_requests', 'ews_substitute_days'] as $t) if ($db->get_var($db->prepare('SHOW TABLES LIKE %s', $db->esc_like($db->prefix . $t))) !== $db->prefix . $t) return false;
+        return true;
+    }
+
     public static function daysSql(string $table, string $collate): string
     {
         return "CREATE TABLE {$table} (

@@ -31,9 +31,7 @@ trait EWS_Day_Off_Admin_Trait {
         $apv=isset($post['my_approvals_present'])?!empty($post['my_approvals_enabled']):$this->my_approvals_enabled();
         if($on && !$was && !$apv)$this->features_redirect(['features_error'=>'dow_my_approvals']);
         if($on){
-            global $wpdb;
-            $missing=function()use($wpdb){foreach(['ews_day_off_requests','ews_substitute_days'] as $t)if($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($wpdb->prefix.$t)))!==$wpdb->prefix.$t)return true;return false;};
-            if(!$was && $missing()){$this->services()->dayOffWorkSchema();if($missing())$this->features_redirect(['features_error'=>'dow_table']);}
+            if(!$was && !$this->services()->dayOffWorkReady())$this->features_redirect(['features_error'=>'dow_table']);
             if($s['reward']===DayOffRules::DAY && !$this->substitute_leave_type_make())$this->features_redirect(['features_error'=>'dow_table']);
         }
         return [$on,$s];

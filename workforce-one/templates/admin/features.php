@@ -454,8 +454,8 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </ul><p><?php esc_html_e('Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times, request reasons and notes, amounts and overtime hours, leave types. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
 </fieldset></div>
 
-<?php $lfv = $leave_files; /* leave attachments (3.31.174, docs/tasks/leave-attachments.md) */ ?>
-<?php $mark('day_off_work'); $dow = $day_off_work; /* work on a day off (3.31.237, docs/tasks/work-on-day-off.md) */ ?><div class="wfo-feature-section" id="ews-day-off-work"><div class="wfo-feature-head">
+<?php $lfv = $leave_files; /* leave attachments (3.31.174, docs/tasks/leave-attachments.md) */ $dow = $day_off_work; /* work on a day off (3.31.237, docs/tasks/work-on-day-off.md) */ ?>
+<?php $mark('day_off_work'); ?><div class="wfo-feature-section" id="ews-day-off-work"><div class="wfo-feature-head">
     <div><div class="wfo-feature-title"><?php esc_html_e('Work on a day off', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('An employee asks to work on a day off or a public holiday, or the manager asks and the employee agrees. Once approved, Sign In opens for that person on that day only. The day earns money or a whole substitute day, as you choose. Off by default.', 'workforce-one'); ?> <a href="<?php echo esc_url($dow['workflow_url']); ?>"><?php esc_html_e('Who approves', 'workforce-one'); ?></a><?php if ($dow['days_url'] !== ''): ?> · <a href="<?php echo esc_url($dow['days_url']); ?>"><?php esc_html_e('Substitute days', 'workforce-one'); ?></a><?php endif; ?></div></div>
     <input type="hidden" name="day_off_work_present" value="1"><?php $switch('day_off_work_enabled', $dow['on']); ?>
 </div>

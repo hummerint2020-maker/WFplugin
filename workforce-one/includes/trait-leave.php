@@ -927,6 +927,13 @@ trait EWS_Leave_Trait {
      * Returns a Hub outcome: approved, rejected, advanced or error.
      */
     private function leave_admin_decide($id,$cancel,$decision){
+            $out=$this->leave_admin_apply($id,$cancel,$decision);
+            if(!$cancel && $out===Hub::APPROVED && ($r=$this->leave_request_row($id)))$this->day_off_leave_approved($r->employee_id,$r->start_date,$r->end_date);   // 3.31.237
+            return $out;
+        }
+
+    /** The body of leave_admin_decide(). */
+    private function leave_admin_apply($id,$cancel,$decision){
             $on=$this->services()->wholeSave()->connection();   // as leave_decide()
             $this->ensure_leave_schema();
             $r=$this->leave_request_row($id,$cancel?"AND r.status='Approved' AND r.cancellation_status='Pending'":"AND r.status='Pending'");

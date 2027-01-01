@@ -392,8 +392,9 @@ trait EWS_Day_Off_Work_Trait {
         if((string)$r->status!==DayOffRules::APPROVED)$res=$this->services()->dayOffRequests()->withdraw($id,$my,(int)get_current_user_id());
         else{
             $locked=$this->attendance_lock((int)$r->employee_id);
+            if(!$locked)$this->dow_go($view,['dow_error'=>'busy']);   // a Sign In of theirs is being recorded: the two never pass each other
             try{ $res=$this->services()->dayOffRequests()->cancel($id,$own?'employee':'manager',$this->approval_posted_note()); }
-            finally{ if($locked)$this->attendance_unlock((int)$r->employee_id); }
+            finally{ $this->attendance_unlock((int)$r->employee_id); }
         }
         $this->day_off_forget();
         $this->dow_go($view,$res===''?['dow_done'=>'cancelled']:['dow_error'=>$res]);

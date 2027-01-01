@@ -106,6 +106,8 @@ use WorkforceOne\Leave\Data\WordPressLeaveFileStore;
 use WorkforceOne\Leave\Data\WordPressLeaveDayQuery;
 use WorkforceOne\Leave\Data\LeaveHolidayStore;
 use WorkforceOne\Leave\Data\WordPressLeaveHolidayStore;
+use WorkforceOne\Leave\Data\SystemLeaveTypeStore;
+use WorkforceOne\Leave\Data\WordPressSystemLeaveTypeStore;
 use WorkforceOne\Leave\HolidayRefundPorts;
 use WorkforceOne\Platform\Data\CompleteRead;
 use WorkforceOne\DailyWorkers\Data\WordPressPayoutStore;
@@ -474,6 +476,13 @@ final class Services
         return $this->made[__FUNCTION__];
     }
 
+    /** The leave types a feature makes (3.31.237). */
+    public function systemLeaveTypes(): SystemLeaveTypeStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressSystemLeaveTypeStore($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
     /** The edited texts of System messages (3.31.166), one option. */
     public function messageStore(): MessageOverrideStore
     {
@@ -735,6 +744,14 @@ final class Services
     public function dayOffWorkSchema(): void
     {
         DayOffWorkSchema::create($this->db);
+    }
+
+    /** Both tables are there; what is missing is made. */
+    public function dayOffWorkReady(): bool
+    {
+        if (DayOffWorkSchema::there($this->db)) return true;
+        DayOffWorkSchema::create($this->db);
+        return DayOffWorkSchema::there($this->db);
     }
 
     public function dayOffRequestStore(): DayOffRequestStore

@@ -21,28 +21,18 @@ trait EWS_Day_Off_Leave_Trait {
     /** The leave type substitute days are taken through, or null. */
     private function substitute_leave_type(){
         if(!$this->dow_used() && !$this->dow_enabled())return null;
-        if($this->dow_leave_type===null){
-            global $wpdb;
-            $this->dow_leave_type=$wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE system_key=%s ORDER BY id LIMIT 1',$wpdb->prefix.'ews_leave_types',SubstituteDayService::TYPE_KEY))?:false;
-        }
+        if($this->dow_leave_type===null)$this->dow_leave_type=$this->services()->systemLeaveTypes()->find(SubstituteDayService::TYPE_KEY)?:false;
         return $this->dow_leave_type?:null;
     }
 
     /** Made when the company chooses a substitute day, once; what an administrator renamed stays. @return bool */
     private function substitute_leave_type_make(){
         $this->ensure_leave_schema();
-        $this->dow_leave_type=null;global $wpdb;$t=$wpdb->prefix.'ews_leave_types';
-        $row=$wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE system_key=%s ORDER BY id LIMIT 1',$t,SubstituteDayService::TYPE_KEY));
-        if($wpdb->last_error!=='')return false;
-        if($row){
-            if((int)$row->active)return true;
-            return $wpdb->update($t,['active'=>1],['id'=>(int)$row->id],['%d'],['%d'])!==false;
-        }
+        $this->dow_leave_type=null;
         $name=__('Substitute day','workforce-one');
-        if($wpdb->get_var($wpdb->prepare('SELECT id FROM %i WHERE name=%s LIMIT 1',$t,$name)))$name.=' ('.__('Work on a day off','workforce-one').')';   // the company has a type of that name already: theirs is left alone
-        $ok=$wpdb->insert($t,['name'=>$name,'annual_entitlement'=>0,'deduct_balance'=>0,'active'=>1,'paid_percent'=>100,'kind'=>'planned','after_days'=>0,'carry_mode'=>'none','carry_max'=>0,'system_key'=>SubstituteDayService::TYPE_KEY],['%s','%f','%d','%d','%d','%s','%d','%s','%f','%s']);
-        if($ok)$this->audit('leave_type_update','leave_type',(int)$wpdb->insert_id,$name.' · made by Work on a day off');
-        return (bool)$ok;
+        $r=$this->services()->systemLeaveTypes()->ensure(SubstituteDayService::TYPE_KEY,$name,$name.' ('.__('Work on a day off','workforce-one').')');
+        if($r['id'])$this->audit('leave_type_update','leave_type',$r['id'],$r['name'].' · made by Work on a day off');
+        return $r['ok'];
     }
 
     /** Whether a leave (a row with leave_type_id) is taken from substitute days. */

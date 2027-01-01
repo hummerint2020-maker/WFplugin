@@ -71,8 +71,8 @@ final class DayOffRequestService
         $date = (string) $in['date'];
         if (!DayOffRules::isDate($date)) return 'date';
         $facts = $this->site->dayFacts([$employeeId], $date)[$employeeId] ?? [];
-        return DayOffRules::refusal($facts + $in + ['today' => $this->site->today(), 'now' => $this->site->time(), 'holidays' => (bool) $c['holidays'],
-            'live' => (bool) $this->store->liveBetween([$employeeId], $date, $date), 'type' => $this->site->typeAllowed((string) $in['type']),
+        return DayOffRules::refusal(['type' => $this->site->typeAllowed((string) $in['type'])] + $facts + $in + ['today' => $this->site->today(), 'now' => $this->site->time(), 'holidays' => (bool) $c['holidays'],
+            'live' => (bool) $this->store->liveBetween([$employeeId], $date, $date),
             'reward' => $c['reward'], 'min_minutes' => DayOffSettings::minMinutes($c)]);
     }
 
