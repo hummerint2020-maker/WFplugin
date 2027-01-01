@@ -1132,7 +1132,8 @@
         "payroll_runs",
         "payslips",
         "salary_advances",
-        "advance_instalments"
+        "advance_instalments",
+        "advance_repayments"
       ],
       "api": [
         "advances_enabled",
@@ -1147,7 +1148,8 @@
         "advance_money",
         "advances_can_pay",
         "payroll_closed_months",
-        "advance_unpaid_for"
+        "advance_unpaid_for",
+        "payroll_payslip"
       ]
     },
     "hr_letters": {

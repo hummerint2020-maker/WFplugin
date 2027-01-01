@@ -29,7 +29,7 @@ trait EWS_Advances_Trait {
     /** @return array{advances:string,instalments:string} */
     private function advances_tables(){
         global $wpdb;
-        return ['advances'=>$wpdb->prefix.'ews_salary_advances','instalments'=>$wpdb->prefix.'ews_advance_instalments'];
+        return ['advances'=>$wpdb->prefix.'ews_salary_advances','instalments'=>$wpdb->prefix.'ews_advance_instalments','repayments'=>$wpdb->prefix.'ews_advance_repayments'];
     }
 
     private function ensure_advances_schema(){
@@ -67,6 +67,25 @@ trait EWS_Advances_Trait {
             KEY advance (advance_id),
             KEY taken_run (taken_run_id)
         ) {$c};");
+        // Paid back outside payroll (3.31.233): what was handed over, when, how and who wrote it down. Its instalments have Advances::OUTSIDE + its id in taken_run_id.
+        dbDelta("CREATE TABLE {$t['repayments']} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            advance_id BIGINT UNSIGNED NOT NULL,
+            employee_id BIGINT UNSIGNED NOT NULL,
+            amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+            paid_on DATE NOT NULL,
+            method VARCHAR(20) NOT NULL DEFAULT '',
+            note VARCHAR(190) NOT NULL DEFAULT '',
+            recorded_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL,
+            once_key CHAR(36) NOT NULL,
+            undone_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            undone_at DATETIME NULL,
+            PRIMARY KEY  (id),
+            UNIQUE KEY once_key (once_key),
+            KEY advance (advance_id),
+            KEY employee (employee_id)
+        ) {$c};");
     }
 
     private function advance_currency(){ return (string)$this->option('ews_payroll_currency')?:'EGP'; }
@@ -92,7 +111,9 @@ trait EWS_Advances_Trait {
 
     /**
      * An employee's advances with where each one is, newest first.
-     * @return list<array<string,mixed>> each: row fields + state (waiting|approved|paying|done|rejected|withdrawn), left, taken, count, due (instalments not taken)
+     * An instalment that a month took in part is two rows with the same number (3.31.233): it is counted once, and as taken only when nothing of it is open.
+     * @return list<array<string,mixed>> each: row fields + state (waiting|approved|paying|done|rejected|withdrawn), left, taken (by payslips), count, part (taken by
+     *         payslips of instalments still open), repaid (paid back another way), schedule (one entry per number), due (instalments not taken; `rest` = of a part)
      */
     private function advance_rows($employee_id,$limit=20){
         if(!$this->advances_enabled())return [];
@@ -100,11 +121,19 @@ trait EWS_Advances_Trait {
         $out=[];
         foreach((array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d ORDER BY id DESC LIMIT %d",$t['advances'],(int)$employee_id,(int)$limit)) as $a){
             $ins=(array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE advance_id=%d ORDER BY month,seq",$t['instalments'],(int)$a->id));
-            $taken=0;$left=0.0;$due=[];
-            foreach($ins as $i){if((int)$i->taken_run_id>0){$taken++;}else{$left+=(float)$i->amount;$due[]=$i;}}
+            $taken=0;$left=$part=$repaid=0.0;$due=$paid=$schedule=[];
+            foreach($ins as $i){
+                $n=(int)$i->seq;$slip=Advances::byPayslip((int)$i->taken_run_id);
+                if((int)$i->taken_run_id===0){$left+=(float)$i->amount;$due[]=$i;$schedule[$n]=$i;}else $schedule+=[$n=>$i];
+                if($slip)$paid[$n]=($paid[$n]??0)+(float)$i->amount;elseif((int)$i->taken_run_id>0)$repaid+=(float)$i->amount;
+            }
+            $open=[];foreach($due as $i)$open[(int)$i->seq]=true;
+            foreach($due as $i)$i->rest=isset($paid[(int)$i->seq]) || count(array_filter($ins,function($x)use($i){return (int)$x->seq===(int)$i->seq;}))>1;
+            foreach($paid as $n=>$sum)if(isset($open[$n]))$part+=$sum;else $taken++;
+            ksort($schedule);
             $state=['Pending'=>'waiting','Approved'=>'approved','Rejected'=>'rejected','Cancelled'=>'withdrawn'][$a->status]??($a->status==='Paid'?($due?'paying':'done'):'withdrawn');
             $out[]=['id'=>(int)$a->id,'amount'=>(float)$a->amount,'instalments'=>(int)$a->instalments,'reason'=>(string)$a->reason,'status'=>(string)$a->status,'requested_at'=>(string)$a->requested_at,
-                'paid_on'=>(string)$a->paid_on,'decided_at'=>(string)($a->decided_at??''),'state'=>$state,'left'=>round($left,2),'taken'=>$taken,'count'=>count($ins),'schedule'=>$ins,'due'=>$due];
+                'paid_on'=>(string)$a->paid_on,'decided_at'=>(string)($a->decided_at??''),'state'=>$state,'left'=>round($left,2),'taken'=>$taken,'count'=>count($schedule),'part'=>round($part,2),'repaid'=>round($repaid,2),'schedule'=>array_values($schedule),'due'=>$due];
         }
         return $out;
     }
@@ -313,7 +342,7 @@ trait EWS_Advances_Trait {
         $out=[];
         foreach($this->advance_rows((int)$employee_id,(int)$limit) as $r){
             $state=['waiting'=>'waiting','approved'=>'approved','paying'=>'approved','done'=>'approved','rejected'=>'rejected','withdrawn'=>'withdrawn'][$r['state']];
-            $sub=$r['state']==='approved'?__('Approved · waits to be paid','workforce-one'):($r['state']==='paying'?sprintf(/* translators: 1: date, 2: amount left, 3: instalments taken, 4: instalments */__('Paid on %1$s · %2$s left · %3$d of %4$d instalments','workforce-one'),date_i18n('j M',strtotime($r['paid_on'])),$this->advance_money($r['left']),$r['taken'],$r['count'])
+            $sub=$r['state']==='approved'?__('Approved · waits to be paid','workforce-one'):($r['state']==='paying'?sprintf(/* translators: 1: date, 2: amount left, 3: instalments taken, 4: instalments */__('Paid on %1$s · %2$s left · %3$d of %4$d instalments','workforce-one'),date_i18n('j M',strtotime($r['paid_on'])),$this->advance_money($r['left']),$r['taken'],$r['count']).($r['repaid']>0?' · '.sprintf(/* translators: %s: amount */__('%s paid back another way','workforce-one'),$this->advance_money($r['repaid'])):'')
                 :($r['state']==='done'?__('Paid back','workforce-one'):sprintf(/* translators: %d: months */_n('Over %d month','Over %d months',$r['instalments'],'workforce-one'),$r['instalments'])));
             $out[]=['key'=>'advance-'.$r['id'],'tone'=>'advance','title'=>__('Salary advance','workforce-one').' · '.$this->advance_money($r['amount']),'sub'=>$sub,'state'=>$state,'when'=>$r['requested_at'],
                 'approval'=>['salary_advance','salary_advance',$r['id']],'withdraw'=>$r['state']==='waiting'?'advance':'','id'=>$r['id'],
@@ -332,7 +361,8 @@ trait EWS_Advances_Trait {
      * The instalments that come off a month's pay, per employee, as Payroll deductions: every instalment
      * of this month or before that no closed month has taken yet (one that fell in a month already
      * closed, or whose employee had no payslip then, comes off the next month computed, never lost).
-     * An employee who left with their last working day in this month: the rest too, in one line.
+     * An employee who left with their last working day in this month: the rest too, in one line. `parts` is what each line is made of, in the order it is taken: the pay
+     * may not cover all of it (3.31.233, Advances::cover()).
      * @param object[] $emps @return array<int,list<array<string,mixed>>>
      */
     private function advance_payroll_lines($month,array $emps){
@@ -342,53 +372,87 @@ trait EWS_Advances_Trait {
         $ids=array_map(function($e){return (int)$e->id;},$emps);$ph=implode(',',array_fill(0,count($ids),'%d'));
         $leaving=[];foreach($emps as $e)if(!(int)$e->active && !empty($e->last_working_day) && substr((string)$e->last_working_day,0,7)===$month)$leaving[(int)$e->id]=true;
         // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
-        $rows=(array)$wpdb->get_results($wpdb->prepare("SELECT i.*,a.instalments total FROM {$t['instalments']} i JOIN {$t['advances']} a ON a.id=i.advance_id WHERE a.status='Paid' AND i.taken_run_id=0 AND i.employee_id IN ($ph) AND (i.month<=%s OR i.month>%s) ORDER BY i.month,i.seq",array_merge($ids,[$month,$month])));
+        $rows=(array)$wpdb->get_results($wpdb->prepare("SELECT i.*,a.instalments total FROM {$t['instalments']} i JOIN {$t['advances']} a ON a.id=i.advance_id WHERE a.status='Paid' AND i.taken_run_id=0 AND i.employee_id IN ($ph) AND (i.month<=%s OR i.month>%s) ORDER BY i.month,i.seq,i.advance_id,i.id",array_merge($ids,[$month,$month])));
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-        $out=[];$rest=[];$rest_ids=[];
+        $out=[];$rest=[];
         foreach($rows as $r){
             $eid=(int)$r->employee_id;
             $this->advance_line_months[(int)$r->id]=(string)$r->month;
             if((string)$r->month<=$month){
                 $late=(string)$r->month<$month;
-                $out[$eid][]=['id'=>0,'kind'=>'deduction','amount'=>(float)$r->amount,'instalment_id'=>(int)$r->id,
+                $out[$eid][]=['id'=>0,'kind'=>'deduction','amount'=>(float)$r->amount,'parts'=>[['id'=>(int)$r->id,'amount'=>(float)$r->amount]],
                     'reason'=>$late
                         ?sprintf(/* translators: 1: instalment, 2: instalments, 3: the month it was due */__('Advance instalment (%1$d of %2$d), due %3$s','workforce-one'),(int)$r->seq,(int)$r->total,(string)$r->month)
                         :sprintf(/* translators: 1: instalment, 2: instalments */__('Advance instalment (%1$d of %2$d)','workforce-one'),(int)$r->seq,(int)$r->total)];
             }elseif(isset($leaving[$eid])){
-                $rest[$eid]=($rest[$eid]??0)+(float)$r->amount;$rest_ids[$eid][]=(int)$r->id;
+                $rest[$eid][]=['id'=>(int)$r->id,'amount'=>(float)$r->amount];
             }
         }
-        foreach($rest as $eid=>$sum)$out[$eid][]=['id'=>0,'kind'=>'deduction','amount'=>round($sum,2),'instalment_ids'=>$rest_ids[$eid],'reason'=>__('Advance: the rest (last month)','workforce-one')];
+        foreach($rest as $eid=>$parts)$out[$eid][]=['id'=>0,'kind'=>'deduction','amount'=>round(array_sum(array_column($parts,'amount')),2),'parts'=>$parts,'rest'=>true,'reason'=>__('Advance: the rest (last month)','workforce-one')];
         return $out;
     }
 
     /**
-     * A closed month takes the instalments that are on its payslips (the ids the lines carry). Inside the
+     * A closed month takes the instalments that are on its payslips (the ids the lines carry); one that the pay covered in part is split (3.31.233). Inside the
      * close transaction. @param array<int,array{employee:object,pay:array<string,mixed>}> $people
      * @return true|string|false true when every one was taken by this run, 'changed' when another month took one meanwhile, false on a database error
      */
     private function advance_mark_taken($run_id,array $people){
         global $wpdb;$t=$this->advances_tables();
-        $take=[];
+        $take=$parts=[];
         foreach($people as $x)foreach((array)($x['pay']['manual']['items']??[]) as $line){
+            if(!empty($line['part']))$parts[(int)$line['part']['id']]=$line['part'];
             if(!empty($line['instalment_id']))$take[]=(int)$line['instalment_id'];
             foreach((array)($line['instalment_ids']??[]) as $iid)$take[]=(int)$iid;
         }
-        $take=array_values(array_unique(array_filter($take)));
-        if(!$take)return true;
+        $take=array_values(array_diff(array_unique(array_filter($take)),array_keys($parts)));
+        $whole=$take?$this->advance_take($take,(int)$run_id):true;
+        if($whole!==true)return $whole;
+        foreach($parts as $part){$r=$this->advance_take_part($part,(int)$run_id);if($r!==true)return $r;}
+        return true;
+    }
+
+    /** Whole instalments are taken by a closed month, or by a payment (Advances::OUTSIDE + its id). Inside a transaction. @param list<int> $take @return true|string|false as advance_mark_taken() */
+    private function advance_take(array $take,$by){
+        global $wpdb;$t=$this->advances_tables();
         $ph=implode(',',array_fill(0,count($take),'%d'));
         // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names are the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
-        $n=$wpdb->query($wpdb->prepare("UPDATE {$t['instalments']} SET taken_run_id=%d WHERE taken_run_id=0 AND id IN ($ph)",array_merge([(int)$run_id],$take)));
+        $n=$wpdb->query($wpdb->prepare("UPDATE {$t['instalments']} SET taken_run_id=%d WHERE taken_run_id=0 AND id IN ($ph)",array_merge([(int)$by],$take)));
         // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         if($n===false)return false;
-        // Every instalment on the payslips must be taken by this run; fewer means another month took one meanwhile (3.31.116).
+        // Every one of them must be taken by this one; fewer means another month took one meanwhile (3.31.116).
         return (int)$n===count($take)?true:'changed';
     }
 
-    /** Reopening a month gives its instalments back. @return int|false rows changed (any number), false on a database error */
-    private function advance_release_run($run_id){
-        global $wpdb;$t=$this->advances_tables();
-        return $wpdb->query($wpdb->prepare("UPDATE %i SET taken_run_id=0 WHERE taken_run_id=%d",$t['instalments'],(int)$run_id));
+    /**
+     * A part of an instalment (3.31.233): its row becomes the part, and the rest of it a row of its own, open, with the same number and month. So every row is wholly
+     * taken or wholly open. The amount is in the WHERE: nobody else has split it meanwhile. Inside a transaction.
+     * @param array{id:int,taken:float,of:float} $part @return true|string|false as advance_mark_taken()
+     */
+    private function advance_take_part(array $part,$by){
+        global $wpdb;$t=$this->advances_tables()['instalments'];$id=(int)$part['id'];
+        $n=$wpdb->query($wpdb->prepare("UPDATE %i SET amount=%f,taken_run_id=%d WHERE id=%d AND taken_run_id=0 AND amount=%f",$t,(float)$part['taken'],(int)$by,$id,(float)$part['of']));
+        if($n===false)return false;
+        if((int)$n!==1)return 'changed';
+        $n=$wpdb->query($wpdb->prepare("INSERT INTO %i (advance_id,employee_id,month,seq,amount,moved,taken_run_id) SELECT advance_id,employee_id,month,seq,%f,0,0 FROM %i WHERE id=%d",$t,round((float)$part['of']-(float)$part['taken'],2),$t,$id));
+        return $n===false?false:((int)$n===1?true:'changed');
+    }
+
+    /** What has to become one instalment again when what a month (or a payment) took is given back: Advances::rejoin(). Read before the transaction, under the payroll lock. @return list<array<string,mixed>> */
+    private function advance_rejoin_for($by){
+        global $wpdb;$t=$this->advances_tables()['instalments'];
+        return Advances::rejoin((array)$wpdb->get_results($wpdb->prepare("SELECT i.* FROM %i i JOIN (SELECT DISTINCT advance_id FROM %i WHERE taken_run_id=%d) x ON x.advance_id=i.advance_id",$t,$t,(int)$by)),(int)$by);
+    }
+
+    /** Reopening a month gives its instalments back, and joins the ones it had taken in part with the rest of them. @param list<array<string,mixed>> $join advance_rejoin_for() @return bool false on a database error, or when one changed meanwhile */
+    private function advance_release_run($run_id,array $join=[]){
+        global $wpdb;$t=$this->advances_tables()['instalments'];
+        if($wpdb->query($wpdb->prepare("UPDATE %i SET taken_run_id=0 WHERE taken_run_id=%d",$t,(int)$run_id))===false)return false;
+        foreach($join as $j){
+            if($wpdb->query($wpdb->prepare("UPDATE %i SET amount=%f,moved=%d WHERE id=%d AND taken_run_id=0 AND amount=%f",$t,(float)$j['amount'],(int)$j['moved'],(int)$j['keep']->id,(float)$j['keep']->amount))!==1)return false;
+            foreach($j['drop'] as $d)if($wpdb->query($wpdb->prepare("DELETE FROM %i WHERE id=%d AND taken_run_id=0 AND amount=%f",$t,(int)$d->id,(float)$d->amount))!==1)return false;
+        }
+        return true;
     }
 
     /** Approved and not paid yet (3.31.224): it can no longer be paid once they are archived. */
@@ -421,11 +485,22 @@ trait EWS_Advances_Trait {
             $st=null;foreach($by_emp[$eid] as $r)if($r['id']===(int)$a->id)$st=$r;
             if(!$st)continue;
             $st['name']=$this->people_name((int)$a->employee_id);
-            $who=$this->people_employee((int)$a->employee_id);$st['gone']=!$who || !(int)$who->active;$st['method']=(string)$a->paid_method;$st['note']=(string)$a->paid_note;
+            $who=$this->people_employee((int)$a->employee_id);$st['gone']=!$who || !(int)$who->active;
+            $st['last_month']=$st['gone'] && $who && !empty($who->last_working_day)?substr((string)$who->last_working_day,0,7):'';
+            $st['own']=$this->advance_own($who);$st['once']=wp_generate_uuid4();$st['method']=(string)$a->paid_method;$st['note']=(string)$a->paid_note;
             $list[]=$st;
         }
+        // Whoever left and whose last month is closed: no payslip will take what is left (3.31.233).
+        $last=array_filter(array_map(function($r){return $r['state']==='paying'?$r['last_month']:'';},$list));
+        $closed=$last?$this->payroll_closed_months(min($last).'-01',max($last).'-01'):[];
+        foreach($list as $i=>$r)$list[$i]['no_payslip']=$r['last_month']!=='' && in_array($r['last_month'],(array)$closed,true);
+        $repaid=$this->advances_enabled()?(array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i ORDER BY id DESC LIMIT 50",$t['repayments'])):[];
+        foreach($repaid as $r){
+            $r->name=$this->people_name((int)$r->employee_id);$r->by=(string)(get_userdata((int)$r->recorded_by)->display_name??'');$r->undone=$r->undone_at?(string)(get_userdata((int)$r->undone_by)->display_name??''):'';
+            $r->can_undo=!$r->undone_at && current_user_can('manage_options') && !$this->advance_own($this->people_employee((int)$r->employee_id));
+        }
         $notice=$this->advance_admin_notice();
-        $this->print_template('admin/advances',['on'=>$this->advances_enabled(),'rows'=>$list,'notice'=>$notice,'post_url'=>admin_url('admin-post.php'),'today'=>current_time('Y-m-d'),
+        $this->print_template('admin/advances',['repaid'=>$repaid,'on'=>$this->advances_enabled(),'rows'=>$list,'notice'=>$notice,'post_url'=>admin_url('admin-post.php'),'today'=>current_time('Y-m-d'),
             'money'=>function($v){return $this->advance_money($v);},'features_url'=>admin_url('admin.php?page=ews31-features#ews-advances'),'settings'=>$this->advance_settings()]);
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
@@ -435,9 +510,12 @@ trait EWS_Advances_Trait {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only: which notice to show; nothing is saved
         $done=sanitize_key($_GET['adv_done']??'');$err=sanitize_key($_GET['adv_error']??'');
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
-        if($done!=='')return ['type'=>'success','text'=>['paid'=>__('Recorded as paid. The instalments start next month.','workforce-one'),'moved'=>__('The instalment moved to after the last one.','workforce-one')][$done]??__('Saved.','workforce-one')];
+        if($done!=='')return ['type'=>'success','text'=>['paid'=>__('Recorded as paid. The instalments start next month.','workforce-one'),'moved'=>__('The instalment moved to after the last one.','workforce-one'),
+            'repaid'=>__('Recorded. It will not come off the pay.','workforce-one'),'undone'=>__('Undone. The amount is owed again.','workforce-one')][$done]??__('Saved.','workforce-one')];
         if($err!=='')return ['type'=>'error','text'=>['date'=>__('Pick the day it was paid.','workforce-one'),'closed'=>__('That instalment was already taken in a closed month.','workforce-one'),
-            'self'=>__('You cannot pay or move your own advance. Someone else must.','workforce-one'),'inactive'=>__('This employee has left, so the advance cannot be paid.','workforce-one'),
+            'self'=>__('You cannot pay, move or record your own advance. Someone else must.','workforce-one'),'inactive'=>__('This employee has left, so the advance cannot be paid.','workforce-one'),
+            'repaid_already'=>__('That instalment was already paid back.','workforce-one'),'left_changed'=>__('What is left changed since you opened the page. Nothing was recorded; look at it again.','workforce-one'),
+            'repaid_more'=>__('That is more than is left.','workforce-one'),'repaid_amount'=>__('Enter an amount of at least 0.01.','workforce-one'),'repaid_date'=>__('Pick a day from the day the advance was paid until today.','workforce-one'),
             'moves'=>__('This advance was already moved the most times allowed.','workforce-one'),'busy'=>__('A payroll month is being closed or reopened. Try again in a moment.','workforce-one')][$err]??$this->advance_error_text($err)];
         return null;
     }
@@ -458,9 +536,8 @@ trait EWS_Advances_Trait {
             $a=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND status='Approved'",$t['advances'],$id));
             if(!$a)return [null,'access'];
             // Not for oneself, and not for someone who has left: no payslip would take the instalments.
-            $me=$this->current_employee();
-            if($me && (int)$me->id===(int)$a->employee_id)return [$a,'self'];
             $borrower=$this->people_employee((int)$a->employee_id);
+            if($this->advance_own($borrower))return [$a,'self'];
             return [$a,!$borrower || !(int)$borrower->active?'inactive':''];
         },$stop);
         if($why!=='')$stop($why);
@@ -499,9 +576,8 @@ trait EWS_Advances_Trait {
             $i=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$t['instalments'],$iid));
             $max=(int)$this->advance_settings()['max_moves'];
             if(!$i)return [null,'access',$max];
-            $me=$this->current_employee();
-            if($me && (int)$me->id===(int)$i->employee_id)return [$i,'self',$max];
-            if((int)$i->taken_run_id>0)return [$i,'closed',$max];
+            if($this->advance_own($this->people_employee((int)$i->employee_id)))return [$i,'self',$max];
+            if((int)$i->taken_run_id>0)return [$i,Advances::byPayslip((int)$i->taken_run_id)?'closed':'repaid_already',$max];
             if($from!=='' && $from!==(string)$i->month)return [$i,'moved',$max];
             return [$i,$max>0 && (int)$wpdb->get_var($wpdb->prepare("SELECT SUM(moved) FROM %i WHERE advance_id=%d",$t['instalments'],(int)$i->advance_id))>=$max?'moves':'',$max];
         },$stop);
@@ -515,7 +591,7 @@ trait EWS_Advances_Trait {
             $now=null;$moves=0;
             foreach($all as $r){$moves+=(int)$r->moved;if((int)$r->id===$iid)$now=$r;}
             if($reads->failed() || !$now)return ['','save'];
-            if((int)$now->taken_run_id>0)return ['','closed'];
+            if((int)$now->taken_run_id>0)return ['',Advances::byPayslip((int)$now->taken_run_id)?'closed':'repaid_already'];
             if((string)$now->month!==(string)$i->month)return ['','moved'];   // the same button pressed twice: the first press moved it
             if($max>0 && $moves>=$max)return ['','moves'];
             $to=Advances::after(array_map(function($r){return (string)$r->month;},$all));
@@ -531,5 +607,115 @@ trait EWS_Advances_Trait {
         if($error!=='')$stop($error);
         $this->audit('advance_instalment_moved','salary_advance',(int)$i->advance_id,'instalment '.(int)$i->seq.': '.$i->month.' → '.$to);
         wp_safe_redirect(add_query_arg('adv_done','moved',$back));exit;
+    }
+
+    /** Whether this employee is the person signed in: also an archived record of theirs, or a second one. */
+    private function advance_own($employee){
+        return $employee && (int)$employee->wp_user_id>0 && (int)$employee->wp_user_id===(int)get_current_user_id();
+    }
+
+    /**
+     * admin-post ews_advance_repaid: money of an advance came back outside payroll (3.31.233, docs/tasks/net-below-zero.md §13). Its instalments are not open any more, so
+     * no payslip takes them. Under the payroll lock: a month being closed takes them, or this does, never both.
+     */
+    public function advance_repaid(){
+        $id=absint($_POST['advance_id']??0);
+        check_admin_referer('ews_advance_repaid_'.$id);
+        $save=$this->services()->wholeSave();$on=$save->connection();
+        $back=admin_url('admin.php?page=ews31-advances');
+        $stop=function($code)use($back,$on){wp_safe_redirect(add_query_arg('adv_error',$this->save_answer($on,$code),$back));exit;};
+        if(!$this->advances_enabled() || !$this->advances_can_pay())$stop('access');
+        $amount=trim(sanitize_text_field(wp_unslash($_POST['amount']??'')));$amount=is_numeric($amount) && abs((float)$amount)<=Advances::MOST?round((float)$amount,2):0.0;
+        $left=trim(sanitize_text_field(wp_unslash($_POST['left']??'')));
+        $day=sanitize_text_field(wp_unslash($_POST['paid_on']??''));
+        $method=isset($_POST['paid_method']) && 'transfer'===$_POST['paid_method']?'transfer':'cash';
+        $once=sanitize_text_field(wp_unslash($_POST['once']??''));
+        if(!wp_is_uuid($once))$stop('left_changed');
+        $f=['amount'=>$amount,'left'=>is_numeric($left)?round((float)$left,2):-1.0,'paid_on'=>$day,'method'=>$method,'note'=>mb_substr(sanitize_text_field(wp_unslash($_POST['paid_note']??'')),0,190),'once_key'=>$once];
+        [$error,$a,$open]=$this->ews_with_lock('payroll',function()use($id,$f,$save,$on){return $this->advance_repaid_locked($id,$f,$save,$on);},['busy',null,false],20);
+        if($error==='again'){wp_safe_redirect(add_query_arg('adv_done','repaid',$back));exit;}   // pressed twice: the first press recorded it
+        if($error!=='')$stop($error);
+        $this->audit('advance_repaid','salary_advance',$id,'Paid back another way ('.$method.') on '.$day.($open?'; something is still open':'; nothing is left'));
+        $uid=(int)$this->people_user_id((int)$a->employee_id);
+        if($uid)$this->notify($uid,'system',__('A payment towards your salary advance was recorded','workforce-one'),
+            __('My requests shows what is left.','workforce-one'),['entity'=>'approval']);
+        wp_safe_redirect(add_query_arg('adv_done','repaid',$back));exit;
+    }
+
+    /** @param array<string,mixed> $f @return array{0:string,1:?object,2:bool} '' or an error code ('again' = this form was already recorded), the advance, whether something is still open */
+    private function advance_repaid_locked($id,array $f,$save,$on){
+        global $wpdb;$t=$this->advances_tables();
+        $reads=$this->services()->completeRead();
+        [$a,$own,$same,$rows,$closed]=$reads->run(function()use($wpdb,$t,$id,$f){
+            $a=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND status='Paid'",$t['advances'],$id));
+            if(!$a)return [null,false,null,[],[]];
+            $rows=(array)$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE advance_id=%d AND taken_run_id=0 ORDER BY month,seq,id",$t['instalments'],$id));
+            return [$a,$this->advance_own($this->people_employee((int)$a->employee_id)),
+                $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE once_key=%s",$t['repayments'],$f['once_key'])),$rows,
+                $rows?$this->payroll_closed_months($rows[0]->month.'-01',end($rows)->month.'-01'):[]];
+        });
+        $no=function($code)use($a,$on){return [$this->save_answer($on,$code),$a,false];};
+        if($reads->failed() || $closed===null)return ['save',null,false];
+        if(!$a)return $no('access');
+        if($own)return $no('self');
+        if($same)return $no((int)$same->advance_id===$id && !$same->undone_at && (float)$same->amount===$f['amount'] && (string)$same->paid_on===$f['paid_on'] && (string)$same->method===$f['method']?'again':'left_changed');
+        $left=round(array_sum(array_map(function($r){return (float)$r->amount;},$rows)),2);
+        if(abs($left-$f['left'])>=0.005)return $no('left_changed');
+        if($f['amount']<0.01)return $no('repaid_amount');
+        $take=Advances::repay($f['amount'],$rows,$closed);
+        if($take===null)return $no('repaid_more');
+        $d=\DateTimeImmutable::createFromFormat('!Y-m-d',$f['paid_on']);
+        if(!$d || $d->format('Y-m-d')!==$f['paid_on'] || $f['paid_on']>current_time('Y-m-d') || $f['paid_on']<(string)$a->paid_on)return $no('repaid_date');
+        $uid=(int)get_current_user_id();
+        $row=['advance_id'=>$id,'employee_id'=>(int)$a->employee_id,'amount'=>$f['amount'],'paid_on'=>$f['paid_on'],'method'=>$f['method'],'note'=>$f['note'],'recorded_by'=>$uid,'created_at'=>current_time('mysql'),'once_key'=>$f['once_key']];
+        $saved=$save->run(function()use($wpdb,$t,$save,$id,$row,$take){
+            $save->about('salary_advance',$id);
+            if(!$wpdb->insert($t['repayments'],$row,['%d','%d','%f','%s','%s','%s','%d','%s','%s']))return 'save';
+            $by=Advances::OUTSIDE+(int)$wpdb->insert_id;
+            $r=$take['whole']?$this->advance_take($take['whole'],$by):true;
+            if($r===true && $take['part'])$r=$this->advance_take_part($take['part'],$by);
+            return $r===true?true:($r==='changed'?'left_changed':'save');
+        },function()use($wpdb,$t,$f,$uid){
+            return $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE once_key=%s AND recorded_by=%d FOR UPDATE",$t['repayments'],$f['once_key'],$uid));
+        },$on);
+        return [$saved===true?'':(string)$saved,$a,$left-$f['amount']>=0.005];
+    }
+
+    /** admin-post ews_advance_repaid_undo: a payment recorded by mistake is taken back, by an administrator only (owner). Its line stays, crossed out; what it had covered is open again. */
+    public function advance_repaid_undo(){
+        $id=absint($_POST['repayment_id']??0);
+        check_admin_referer('ews_advance_repaid_undo_'.$id);
+        $save=$this->services()->wholeSave();$on=$save->connection();
+        $back=admin_url('admin.php?page=ews31-advances');
+        $stop=function($code)use($back,$on){wp_safe_redirect(add_query_arg('adv_error',$this->save_answer($on,$code),$back));exit;};
+        if(!$this->advances_enabled() || !current_user_can('manage_options'))$stop('access');
+        [$error,$r]=$this->ews_with_lock('payroll',function()use($id,$save,$on){
+            global $wpdb;$t=$this->advances_tables();$by=Advances::OUTSIDE+$id;
+            $reads=$this->services()->completeRead();
+            [$r,$own,$join]=$reads->run(function()use($wpdb,$t,$id,$by){
+                $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$t['repayments'],$id));
+                return $r?[$r,$this->advance_own($this->people_employee((int)$r->employee_id)),$this->advance_rejoin_for($by)]:[null,false,[]];
+            });
+            if($reads->failed())return ['save',null];
+            if(!$r)return ['access',null];
+            if($own)return ['self',$r];
+            if($r->undone_at)return ['again',$r];
+            $uid=(int)get_current_user_id();
+            $saved=$save->run(function()use($wpdb,$t,$save,$id,$by,$join,$r,$uid){
+                $save->about('salary_advance',(int)$r->advance_id);
+                if($wpdb->query($wpdb->prepare("UPDATE %i SET undone_by=%d,undone_at=%s WHERE id=%d AND undone_at IS NULL",$t['repayments'],$uid,current_time('mysql'),$id))!==1)return 'save';
+                return $this->advance_release_run($by,$join)?true:'save';
+            },function()use($wpdb,$t,$id){
+                return $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d AND undone_at IS NOT NULL FOR UPDATE",$t['repayments'],$id));
+            },$on);
+            return [$saved===true?'':(string)$saved,$r];
+        },['busy',null],20);
+        if($error==='again'){wp_safe_redirect(add_query_arg('adv_done','undone',$back));exit;}
+        if($error!=='')$stop($error);
+        $this->audit('advance_repaid_undone','salary_advance',(int)$r->advance_id,'The payment of '.$r->paid_on.' was undone; its amount is open again');
+        $uid=(int)$this->people_user_id((int)$r->employee_id);
+        if($uid)$this->notify($uid,'system',__('A payment towards your salary advance was taken back','workforce-one'),
+            __('It had been recorded by mistake. My requests shows what is left.','workforce-one'),['entity'=>'approval']);
+        wp_safe_redirect(add_query_arg('adv_done','undone',$back));exit;
     }
 }

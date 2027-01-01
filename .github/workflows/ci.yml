@@ -414,6 +414,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_payroll_reads.py "$S"
       - name: Reopening a month takes back what its corrections carried to a later one (removed, refused when that month is closed, by hand, refused reads)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_payroll_carry.py "$S"
+      - name: The net below zero, the list before closing, advances paid back another way (e2e)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_net_below_zero.py "$S"
       - name: Time zones (Cairo) and overnight shifts
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_timezone.py "$S"
       - name: Re-seed after behaviour tests

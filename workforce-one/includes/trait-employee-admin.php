@@ -151,7 +151,7 @@ trait EWS_Employee_Admin_Trait {
             'notice'=>EmployeeRules::noticeMessage(sanitize_key($_GET['employee_notice']??'')),
             'error'=>$error!==''?EmployeeRules::errorMessage($error):null,
             // Made inactive with a salary advance still open (3.31.109, owner decision 3): the rest comes off the last pay.
-            'advance_left'=>isset($_GET['advance_left'])&&(float)$_GET['advance_left']>0?sprintf(/* translators: %s: amount */__('This employee still owes %s of a salary advance. The rest is taken off their last pay.','workforce-one'),$this->advance_money((float)$_GET['advance_left'])):'',
+            'advance_left'=>isset($_GET['advance_left'])&&(float)$_GET['advance_left']>0?sprintf(/* translators: %s: amount */__('This employee still owes %s of a salary advance. The rest is taken off their last pay, as far as it covers it.','workforce-one'),$this->advance_money((float)$_GET['advance_left'])):'',
             'post_url'=>admin_url('admin-post.php'),
             // Job titles (3.31.97) while the organization chart is on: the field, whether it is required, the titles in use.
             'org'=>$this->org_enabled(),'title_required'=>$this->org_title_required(),

@@ -28,6 +28,8 @@ if (!defined('ABSPATH')) exit;
  *   (0 = no cap); unpaid leave is always deducted in full.
  * - Bonuses and deductions added by hand (with a reason) are added or taken off as they are; the
  *   cap does not apply to them.
+ * - Nobody saw them at work the whole month (NoAttendance, 3.31.233): the salary, less what was already deducted from it, is not paid.
+ * - A salary advance comes last (Advances::cover(), 3.31.233): it takes what is left of the pay, never more.
  * - A day without a Sign Out counts as worked and is listed for review.
  * Every day's amount is rounded to 2 decimals; totals are sums of the rounded amounts.
  */
@@ -40,10 +42,12 @@ final class PayCalculator
      *        with 'approved_early' (minutes) and, on leave days, 'leave_paid' (0–100) and 'leave_type'
      * @param int $dayMinutes minutes of the employee's working day
      * @param string $month 'Y-m'
-     * @param array<int,array{id?:int,kind:string,amount:float,reason:string}> $adjustments bonuses and deductions added by hand
+     * @param array<int,array<string,mixed>> $adjustments bonuses and deductions added by hand (id, kind, amount, reason); and salary advance instalments, with
+     *        'parts' (the id and the amount of each)
+     * @param array{today?:string} $context today: the month is zero when nobody was present; without it that rule is not used (a month closed before the rule)
      * @return array<string,mixed>
      */
-    public static function month(array $rate, array $rules, array $days, int $dayMinutes, string $month, array $adjustments = []): array
+    public static function month(array $rate, array $rules, array $days, int $dayMinutes, string $month, array $adjustments = [], array $context = []): array
     {
         $basic = round((float) $rate['basic'], 2);
         $allowances = array_values(array_filter((array) $rate['allowances'], static function ($a) { return is_array($a) && (float) ($a['amount'] ?? 0) > 0; }));
@@ -142,14 +146,33 @@ final class PayCalculator
         $out['deductions'] = round(($out['cap'] ?? $attendance) + $out['leave']['amount'], 2);
         $out['bonuses'] = ['items' => [], 'amount' => 0.0];
         $out['manual'] = ['items' => [], 'amount' => 0.0];
+        $advances = [];
         foreach ($adjustments as $a) {
+            if (!empty($a['parts'])) { $advances[] = $a; continue; }
             $key = $a['kind'] === 'bonus' ? 'bonuses' : 'manual';
             $amount = round(max(0, (float) $a['amount']), 2);
-            $out[$key]['items'][] = ['id' => (int) ($a['id'] ?? 0), 'reason' => (string) $a['reason'], 'amount' => $amount] + (isset($a['instalment_id']) ? ['instalment_id' => (int) $a['instalment_id']] : []) + (isset($a['instalment_ids']) ? ['instalment_ids' => array_map('intval', (array) $a['instalment_ids'])] : []);
+            $out[$key]['items'][] = ['id' => (int) ($a['id'] ?? 0), 'reason' => (string) $a['reason'], 'amount' => $amount];
             $out[$key]['amount'] = round($out[$key]['amount'] + $amount, 2);
         }
-        $out['total_deductions'] = round($out['deductions'] + $out['manual']['amount'], 2);
-        $out['net'] = round($out['earned'] + $out['overtime']['amount'] + $out['bonuses']['amount'] - $out['total_deductions'], 2);
+        // The key is there from 3.31.233 on: a payslip without it was closed before the rule, and a correction of its month does not use it.
+        $salary = round($out['earned'] - $out['deductions'], 2);
+        // Absence, lateness and unpaid leave take the salary at most (owner): one day at work never leaves somebody owing more than no day at all.
+        $out['over_salary'] = isset($context['today']) && $salary < 0 ? -$salary : null;
+        if ($out['over_salary'] !== null) $salary = 0.0;
+        $out['no_attendance'] = isset($context['today']) && $out['earned'] > 0 && NoAttendance::applies($days, $from, $to, (string) $context['today'], (float) $rules['absence_days']) ? ['amount' => $salary] : null;
+        $none = $out['no_attendance']['amount'] ?? 0.0;
+        $out['before_advance'] = round($salary - $none + $out['overtime']['amount'] + $out['bonuses']['amount'] - $out['manual']['amount'], 2);
+        $out['advance'] = null;
+        if ($advances) {
+            $c = Advances::cover($out['before_advance'], $advances);
+            $out['advance'] = ['due' => $c['due'], 'taken' => $c['taken'], 'left' => $c['left'], 'open' => $c['open']];
+            foreach ($c['lines'] as $l) {
+                $out['manual']['items'][] = ['id' => 0, 'reason' => $l['reason'], 'amount' => $l['amount']] + ($l['rest'] ? ['instalment_ids' => $l['ids']] : ['instalment_id' => $l['ids'][0]]) + ($l['part'] ? ['part' => $l['part']] : []) + (isset($l['of']) ? ['of' => $l['of']] : []);
+            }
+            $out['manual']['amount'] = round($out['manual']['amount'] + $c['taken'], 2);
+        }
+        $out['total_deductions'] = round($out['deductions'] - ($out['over_salary'] ?? 0.0) + $none + $out['manual']['amount'], 2);
+        $out['net'] = round($out['before_advance'] - ($out['advance']['taken'] ?? 0.0), 2);
         return $out;
     }
 

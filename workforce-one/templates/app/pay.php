@@ -25,6 +25,7 @@ use WorkforceOne\Ui\Icons;
 // phpcs:disable WordPress.Security.EscapeOutput -- Icons::svg() is static markup; $line() and $days_list() escape their output.
 
 $money = static function ($v) { return PayRules::money((float) $v); };
+$signed = static function ($v) use ($money) { return (float) $v < 0 ? '−' . $money(-(float) $v) : $money($v); };
 $day = static function ($d) { return date_i18n('D j M', strtotime($d)); };
 $chev = '<span class="ews-pay-chev" aria-hidden="true">' . Icons::svg('chevron', 14, 2.2) . '</span>';
 /* translators: %d: number of days */
@@ -50,7 +51,7 @@ $days_list = static function (array $rows) {
 <?php else: $p = $slip; ?>
     <section class="ews-pay-hero">
         <p class="k"><?php echo $final ? esc_html__('Net pay · before tax and insurance', 'workforce-one') : esc_html(sprintf(/* translators: %s: month name */ __('Expected net · if the rest of %s goes as scheduled', 'workforce-one'), date_i18n('F', strtotime($month . '-01')))); ?></p>
-        <p class="v"><span><?php echo esc_html($currency); ?></span> <?php echo esc_html($money($p['net'])); ?></p>
+        <p class="v"><span><?php echo esc_html($currency); ?></span> <?php echo esc_html($signed($p['net'])); ?></p>
         <?php if ($final): ?><span class="ews-pay-pill final"><?php echo Icons::svg('check', 14, 2.4); ?><?php /* translators: %s: date the month was closed */ printf(esc_html__('Final · closed %s', 'workforce-one'), esc_html(date_i18n('j M', strtotime($closed_at)))); ?></span>
         <?php else: ?><span class="ews-pay-pill est"><?php echo Icons::svg('clock', 14, 2.2); ?><?php esc_html_e('Estimate · changes until HR closes the month', 'workforce-one'); ?></span><?php endif; ?>
     </section>
@@ -81,7 +82,7 @@ $days_list = static function (array $rows) {
     </div>
 
     <?php
-    $has_deductions = $p['absence']['days'] || $p['late']['days'] || $p['early']['days'] || $p['leave']['types'] || !empty($p['manual']['items']);
+    $has_deductions = $p['absence']['days'] || $p['late']['days'] || $p['early']['days'] || $p['leave']['types'] || !empty($p['manual']['items']) || !empty($p['no_attendance']);
     ?>
     <div class="ews-pay-card"><h3><?php esc_html_e('Deductions', 'workforce-one'); ?></h3>
         <?php if (!$has_deductions): ?><div class="ews-pay-ln"><div><?php esc_html_e('None this month', 'workforce-one'); ?></div><div class="ews-pay-amt">—</div></div><?php endif; ?>
@@ -101,11 +102,18 @@ $days_list = static function (array $rows) {
             <details><summary><?php echo $line(esc_html($type) . ' ' . $chev, sprintf(/* translators: 1: "3 days", 2: percent paid */ __('%1$s, %2$s%% paid', 'workforce-one'), $days_n((int) $t['days']), (string) $t['paid']), '− ' . $money($t['amount']), 'minus'); ?></summary>
             <?php echo $days_list(array_map(static function ($d) use ($day) { return [$day($d), '']; }, $t['dates'])); ?></details>
         <?php endforeach; ?>
-        <?php foreach ($p['manual']['items'] ?? [] as $a): echo $line(esc_html__('Deduction', 'workforce-one'), $a['reason'], '− ' . $money($a['amount']), 'minus'); endforeach; ?>
+        <?php foreach ($p['manual']['items'] ?? [] as $a): echo $line(esc_html__('Deduction', 'workforce-one'), $a['reason'] . (isset($a['of']) ? ' · ' . sprintf(/* translators: 1: the part that was taken, 2: the whole amount */ __('%1$s of %2$s', 'workforce-one'), $money($a['amount']), $money($a['of'])) : ''), '− ' . $money($a['amount']), 'minus'); endforeach; ?>
+        <?php if (!empty($p['no_attendance'])): $x = (float) $p['no_attendance']['amount']; echo $line(esc_html__('No attendance this month', 'workforce-one'), __('The salary for this month is zero', 'workforce-one'), $x > 0 ? '− ' . $money($x) : '—', 'minus'); endif; ?>
+        <?php if (!empty($p['over_salary'])): echo $line(esc_html__('Not deducted', 'workforce-one'), __('Absence, lateness and unpaid leave take the salary at most', 'workforce-one'), '+ ' . $money($p['over_salary']), 'plus'); endif; ?>
         <?php if ($p['cap'] !== null): echo $line(esc_html(sprintf(/* translators: %s: number of days */ __('Limited to %s day(s)\' pay', 'workforce-one'), (string) $rules['max_deduction_days'])), sprintf(/* translators: %s: amount */ __('attendance deductions before the limit: %s', 'workforce-one'), $money($p['deductions_before_cap'])), '+ ' . $money(round($p['deductions_before_cap'] - $p['cap'], 2)), 'plus'); endif; ?>
     </div>
 
-    <div class="ews-pay-card ews-pay-net"><div class="ews-pay-ln total"><div><?php esc_html_e('Net pay', 'workforce-one'); ?></div><div class="ews-pay-amt"><?php echo esc_html($currency . ' ' . $money($p['net'])); ?></div></div></div>
+    <?php if (!empty($p['advance']['open'])): ?><div class="ews-pay-note" data-advance-open><?php echo esc_html(sprintf($final
+        /* translators: %s: amount */
+        ? __('%s of your salary advance was not covered by this pay. It stayed open when the month was closed.', 'workforce-one')
+        /* translators: %s: amount */
+        : __('%s of your salary advance is not covered by this pay so far. It would stay open.', 'workforce-one'), $money($p['advance']['left']))); ?></div><?php endif; ?>
+    <div class="ews-pay-card ews-pay-net"><div class="ews-pay-ln total"><div><?php esc_html_e('Net pay', 'workforce-one'); ?></div><div class="ews-pay-amt"><?php echo esc_html($currency . ' ' . $signed($p['net'])); ?></div></div></div>
     <?php if ($pdf_url !== ''): ?><a class="ews-pay-pdf" href="<?php echo esc_url($pdf_url); ?>"><?php echo Icons::svg('download', 18, 2.2); ?><?php esc_html_e('Download payslip (PDF)', 'workforce-one'); ?></a>
     <?php elseif (!$final): ?><p class="ews-pay-foot ews-pay-center"><?php esc_html_e('The payslip PDF is ready when HR closes the month.', 'workforce-one'); ?></p><?php endif; ?>
     <p class="ews-pay-foot"><?php printf(/* translators: 1: "basic" or "(basic + allowances)", 2: days in the divisor, 3: amount */ esc_html__('A day\'s pay = %1$s ÷ %2$d = %3$s. Amounts are before income tax and social insurance. A question about this month? Contact HR.', 'workforce-one'), esc_html(($rules['day_base'] ?? 'gross') === 'basic' ? __('basic', 'workforce-one') : __('(basic + allowances)', 'workforce-one')), (int) ($rules['day_divisor'] ?? 30), esc_html($money($p['day_value']))); ?></p>

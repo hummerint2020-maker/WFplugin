@@ -19,7 +19,7 @@ final class SchemaCheck
         'ews_early_leave_requests', 'ews_face_profiles', 'ews_push_subscriptions', 'ews_pay_rates', 'ews_payroll_runs',
         'ews_payslips', 'ews_pay_adjustments', 'ews_attendance_corrections', 'ews_employee_branches', 'ews_signin_attempts',
         'ews_hr_letters', 'ews_schedule_change_requests', 'ews_schedule_change_days',
-        'ews_company_calendar', 'ews_leave_schedule_snapshots', 'ews_employee_shift_periods', 'ews_shift_versions', 'ews_salary_advances', 'ews_advance_instalments',
+        'ews_company_calendar', 'ews_leave_schedule_snapshots', 'ews_employee_shift_periods', 'ews_shift_versions', 'ews_salary_advances', 'ews_advance_instalments', 'ews_advance_repayments',
     ];
 
     /**

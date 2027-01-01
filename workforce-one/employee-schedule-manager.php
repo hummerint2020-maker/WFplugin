@@ -329,6 +329,8 @@ class EWS_Manager_V31_1 {
             add_action('admin_post_ews_advance_respond',[$this,'advance_respond']);
             add_action('admin_post_ews_advance_paid',[$this,'advance_paid']);
             add_action('admin_post_ews_advance_move',[$this,'advance_move']);
+            add_action('admin_post_ews_advance_repaid',[$this,'advance_repaid']);   // 3.31.233: paid back outside payroll
+            add_action('admin_post_ews_advance_repaid_undo',[$this,'advance_repaid_undo']);
             // HR letters (HL3, includes/trait-hr-letters.php): the request, a level's decision, the file; HR's actions on wp-admin → HR letters.
             add_action('admin_post_ews_hr_letter_request',[$this,'hr_letter_request']);
             add_action('admin_post_ews_schedule_change_request',[$this,'schedule_change_request']);   // 3.31.169

@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e2e_support import HERE, Session, break_writes, check, ids, php, q, results, wp  # noqa: E402
 from atomic_front import run_lab  # noqa: E402
 
-run_lab('money_atomic_lab.php', 28, 1250, twice=('ask, the first one ever',))
+run_lab('money_atomic_lab.php', 37, 1600, twice=('ask, the first one ever',))
 
 # ------------------------------------------------------------------ over HTTP
 wp('eval-file', os.path.join(HERE, 'e2e_setup.php'))
@@ -226,7 +226,7 @@ check('the advance could not be read: not "decided"', qs.get('adv_error') == 'sa
 
 emp_page = PAY + '&month=%s&employee=%d' % (MONTH, E)
 adm.post('ews_payroll_adjust_save', **{**form(adm, emp_page, 'ews_payroll_adjust_save'), 'kind': 'bonus', 'amount': 5, 'reason': 'x'})
-for name, page, action, text in (('a bonus', emp_page, 'ews_payroll_adjust_delete', 'SELECT a.*,e.name FROM'), ('a salary', PAY + '&tab=salaries', 'ews_payroll_rate_delete', 'SELECT r.employee_id,r.effective_from,e.name FROM')):
+for name, page, action, text in (('a bonus', emp_page, 'ews_payroll_adjust_delete', 'SELECT a.*,e.name,e.wp_user_id FROM'), ('a salary', PAY + '&tab=salaries', 'ews_payroll_rate_delete', 'SELECT r.employee_id,r.effective_from,e.name,e.wp_user_id FROM')):
     before, f = world(), form(adm, page, action)
     refused(text)
     qs = adm.post(action, **f)[1]

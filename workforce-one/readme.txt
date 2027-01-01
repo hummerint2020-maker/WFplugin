@@ -43,6 +43,13 @@ In CHANGELOG.md, in the plugin folder.
 * Leave days carried into the next year follow the year they came from: days taken from last year after the new one started leave the new year's balance too, and days that come back are carried again, within the type's limit. Only for leave types that carry days.
 * The Leaves page keeps the days of the year and the carried days apart, so editing a balance no longer loses the carried days. It lists the balances whose carried days do not match last year, for you to correct or keep. The update changes no balance.
 
+= 3.31.233 =
+* An instalment of a salary advance never brings the net pay below zero: it takes what the pay covers, and the rest stays open in the employee's name. Until now somebody who left with an advance could have a payslip of thousands below zero, and the advance counted as paid back.
+* Before a month is closed, the page lists the people whose net is below zero, whose advance the pay did not cover, or whom nobody saw at work all month, and somebody ticks that they have looked at them.
+* Somebody absent for the whole month, with no Sign In, no paid leave and no mission, is not paid the rest of the salary. Absence, lateness and unpaid leave never take more than the salary. Check the list the first time you close a month.
+* Nobody enters or removes their own salary, bonus or deduction, except an administrator, and then the Audit Log marks it.
+* Advances: "Paid back another way" records cash or a transfer that did not come off the pay; an administrator can undo it.
+
 = 3.31.232 =
 * Nobody changes their own attendance any more: a manager, a supervisor or HR can no longer add, edit or reset their own day in the Sign In / Out Report, give themselves an automatic attendance rule, correct their own attendance directly, or record an approved leave for themselves. Somebody else has to do it. A WordPress administrator still can, and the Audit Log marks it as their own.
 * Auto Attendance is limited to the person's department, as the Sign In / Out Report is: its rules, its employees and the bulk Sign Out. Somebody with this permission and no department no longer sees or signs out anyone there; add them to a department, or let a WordPress administrator do it.

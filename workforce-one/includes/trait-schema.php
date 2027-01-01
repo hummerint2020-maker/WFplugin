@@ -385,6 +385,8 @@ private function ensure_break_schema(){
         private $ews_step_errors=[];
 
         private function ews_schema_target(){ return '3.31.234'; }   // 3.31.234: days carried into the next leave year: ews_leave_balances.carry_cap, carry_extra
+        // 3.31.233: an advance paid back outside payroll: ews_advance_repayments
+        // 3.31.225: Sign In before the shift: ews_shift_versions.sign_in_early_minutes
         // 3.31.216: Achievements by year: ews_employee_achievements.period and its key
         // 3.31.169: Schedule change requests: ews_schedule_change_requests, ews_schedule_change_days; the Schedule Change workflow row
         // 3.31.166: System messages: the new capability ews_manage_messages reaches the roles (no table change)
