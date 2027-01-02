@@ -10,6 +10,7 @@
   "admin_post_ews_poll_reopen",
   "admin_post_ews_poll_restore",
   "ews_polls_notify",
-  "ews_polls_tick"
+  "ews_polls_tick",
+  "init"
  ]
 }

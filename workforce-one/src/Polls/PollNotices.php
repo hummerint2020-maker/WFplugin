@@ -38,6 +38,7 @@ final class PollNotices
     /** Writes down who is told of each poll that is open now and was not announced. @return bool false: one of them could not be saved, and nothing of it is kept */
     public function fill(): bool
     {
+        $on = $this->save->connection();   // before the first read: the clock, a setting
         $polls = $this->store->toTell($this->ports->now());
         if ($polls === null) return false;
         $all = true;
@@ -50,7 +51,8 @@ final class PollNotices
                 $people = $this->ports->audience((int) $poll->audience_department_id);
                 $this->store->sure();
                 return $this->store->addPeople($id, $people, $now) && $this->store->markTold($id, $now) ? true : WholeSave::FAILED;
-            }, function () use ($id) { return $this->store->wasTold($id); });
+            }, function () use ($id) { return $this->store->wasTold($id); }, $on);
+            if ($done !== true) $on = $this->save->connection();   // the next poll begins anew
             if ($done !== true) $all = false;
         }
         return $all;
@@ -59,6 +61,7 @@ final class PollNotices
     /** One batch of one poll ($only: this one). @return int|null people looked at, 0 = nobody is due; null: the database failed and nothing of it is kept */
     public function tell(int $only = 0): ?int
     {
+        $on = $this->save->connection();
         $id = $only ?: $this->store->nextPoll('wait', $this->ports->now(), array_keys($this->failed));
         if (!$id) return $id;
         $seen = 0;
@@ -87,7 +90,7 @@ final class PollNotices
                 if (!$this->store->markPerson((int) $r->id, $set + ['updated_at' => $now])) return WholeSave::FAILED;
             }
             return true;
-        });
+        }, null, $on);
         if ($done !== true) {
             $this->ports->dropped();
             $this->failed[$id] = true;
@@ -100,6 +103,7 @@ final class PollNotices
     /** One batch of pushes to phones. Marked before they are sent: if this stops on the way nobody knows, and they are not sent twice. @return int|null as tell() */
     public function push(): ?int
     {
+        $on = $this->save->connection();
         $now = $this->ports->now();
         $this->store->giveUpSending($now);
         $id = $this->store->nextPoll('push', $now, array_keys($this->failed));
@@ -122,7 +126,7 @@ final class PollNotices
                 if ($ok) $send[(int) $r->user_id] = $r;
             }
             return true;
-        });
+        }, null, $on);
         if ($done !== true) {
             $this->failed[$id] = true;
             return null;
