@@ -3,7 +3,7 @@ Tags: attendance, schedule, employees, hr, payroll
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.31.236
+Stable tag: 3.31.237
 License: Proprietary (commercial, see LICENSE.txt)
 
 Workforce management for schedules, attendance, leave, requests, reports and payroll, with an employee app.
@@ -38,6 +38,11 @@ PHP 7.4 or newer. Push notifications need HTTPS and the PHP cURL and OpenSSL ext
 In CHANGELOG.md, in the plugin folder.
 
 == Changelog ==
+
+= 3.31.237 =
+* New, off by default (Feature Configuration → Requests & approvals → Work on a day off): an employee asks to work on a day off or a public holiday, or the manager asks and the employee agrees. Once approved, Sign In opens for that person on that day only.
+* The company chooses what the day earns: money, at the day-off rate of Payroll, or a whole substitute day. A substitute day needs a minimum of hours (4 to start with), can be taken for 60 days to start with through an ordinary leave request, and is never paid in money when it expires; HR can give it more time.
+* While it is on, overtime on a day off is asked for only there, so a day is never counted twice. While it is off, nothing changes.
 
 = 3.31.236 =
 * Daily workers: before a period is paid, the payout says what is missing from it (a day without a sheet, a worker without a mark, a change still waiting), by name, and asks before locking it. The printed sheet says it too.

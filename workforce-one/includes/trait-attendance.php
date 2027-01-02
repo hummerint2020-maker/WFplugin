@@ -121,6 +121,7 @@ trait EWS_Attendance_Trait {
 
     /** Sign In of the coming shift is open already, before its start (3.31.225): a night shift still open from yesterday no longer holds the page. */
     private function opened_early($eid,$at=null){
+            if($this->day_off_open_now($eid,$at))return true;   // approved work on a day off (3.31.237): yesterday's forgotten Sign Out does not keep them out
             $b=$this->sign_in_window_bounds((int)$eid,$at);$now=$at===null?current_time('timestamp'):(int)$at;
             if($b['opens']>=$b['start'] || $now<$b['opens'] || $now>=$b['start'])return false;
             // Only when they have something to sign in to: on a day off yesterday's Sign Out stays there until the start, as before.
@@ -140,7 +141,7 @@ trait EWS_Attendance_Trait {
     private function attendance_site_at($local,$unix){
             $local=(int)$local;$unix=(int)$unix;
             return array_merge($this->attendance_site(),[
-                'schedule'=>function($eid)use($local){return $this->today_schedule_for_employee($eid,$local);},
+                'schedule'=>function($eid)use($local){$this->day_off_forget();return $this->today_schedule_for_employee($eid,$local);},
                 'events'=>function($eid)use($local){return $this->today_events($eid,$local);},
                 'attendanceDay'=>function($eid)use($local){return $this->attendance_day($eid,$local);},
                 'windowOpen'=>function($eid)use($local){return $this->sign_in_window_open($eid,$local);},
@@ -148,7 +149,7 @@ trait EWS_Attendance_Trait {
                 'localTime'=>function()use($local){return $local;},
                 'localMysql'=>function()use($local){return gmdate('Y-m-d H:i:s',$local);},
                 'unixTime'=>function()use($unix){return $unix;},
-                'evaluateAchievements'=>function($eid,$day){$this->achievement_day_corrected($eid,$day);},   // the days after it may be closed already (3.31.216)
+                'evaluateAchievements'=>function($eid,$day){$this->achievement_day_corrected($eid,$day);$this->day_off_settle($eid,$day);},   // the days after it may be closed already (3.31.216)
             ]);
         }
 
@@ -157,10 +158,10 @@ trait EWS_Attendance_Trait {
             return [
                 'employee'=>function(){return $this->current_employee();},
                 'attendanceEnabled'=>function($eid){return $this->employee_attendance_enabled($eid);},
-                'schedule'=>function($eid){return $this->today_schedule_for_employee($eid);},
+                'schedule'=>function($eid){$this->day_off_forget();return $this->today_schedule_for_employee($eid);},   // read again under the lock (3.31.237)
                 'events'=>function($eid){return $this->today_events($eid);},
                 'attendanceDay'=>function($eid){return $this->attendance_day($eid);},
-                'generalLeave'=>function($day){return (bool)$this->company_leave_dates($day,$day);},
+                'generalLeave'=>function($day){return (bool)$this->company_leave_dates($day,$day) && !$this->day_off_mine($day);},   // but for the one approved to work on it (3.31.237)
                 'requiresSignIn'=>function($status){return $this->schedule_type_requires_sign_in($status);},
                 'requiresLocation'=>function($status){return $this->schedule_type_requires_location($status);},
                 'faceRequired'=>function(){return $this->face_signin_enabled();},
@@ -174,7 +175,7 @@ trait EWS_Attendance_Trait {
                 'localTime'=>function(){return current_time('timestamp');},
                 'localMysql'=>function(){return current_time('mysql');},
                 'unixTime'=>function(){return time();},
-                'evaluateAchievements'=>function($eid,$day){$this->achievement_evaluate_attendance($eid,$day);},
+                'evaluateAchievements'=>function($eid,$day){$this->achievement_evaluate_attendance($eid,$day);$this->day_off_settle($eid,$day);},
                 'audit'=>function($action,$entity,$id,$details){$this->audit($action,$entity,$id,$details);},
                 'currentUserId'=>function(){return get_current_user_id();},
                 'clientIp'=>function(){return isset($_SERVER['REMOTE_ADDR'])?sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])):'';},

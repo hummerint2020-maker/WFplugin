@@ -126,6 +126,8 @@ jobs:
         run: wp eval-file tests/e2e_attendance_store.php --path="$WP"
       - name: Schedule change requests storage contract
         run: wp eval-file tests/e2e_schedule_change_store.php --path="$WP"
+      - name: Work on a day off storage contract
+        run: wp eval-file tests/e2e_day_off_work_store.php --path="$WP"
       - name: Start PHP server
         run: |
           php -S 127.0.0.1:8080 -t "$WP" tests/router.php > "$S/server.log" 2>&1 &
@@ -334,6 +336,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_week_lock.py "$S"
       - name: Schedule change requests e2e
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_schedule_change.py "$S"
+      - name: Work on a day off (off asks nothing, which days, the whole journey, the manager asks, substitute days as leave, money in Payroll, a closed month, offline, races, injected faults, the upgrade)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_day_off_work.py "$S"
       - name: Approval level guard (a decision applies only to the level shown, every type)
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_level_guard.py "$S"
       - name: wp-admin menu in sections (8 sections, tabs, old links, permissions, features off, Arabic)
@@ -479,6 +483,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" node tests/leave_limit_browser.js
       - name: Daily workers' payouts in a browser (the yes, the cancel sheet, the maximum under a rate, Arabic, a small phone, wp-admin)
         run: WP_CLI="wp --path=$WP" node tests/daily_payouts_browser.js
+      - name: Work on a day off in a browser (the request sheet, the manager's people, the answer, calling off, a substitute day, Arabic and dark on a small phone, no JavaScript, HR)
+        run: WP_CLI="wp --path=$WP" S="$S" node tests/day_off_work_browser.js
       - name: Login page in a browser (an empty form comes back to the app; the sign-in helpers, off by default)
         run: WP_CLI="wp --path=$WP" node tests/login_assist_browser.js
       - name: Skeleton loading in a browser (off changes nothing; a slow page shows the next screen's outline, a phone, reduced motion)
@@ -509,6 +515,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
       - name: The daily workers' money is saved whole or not at all
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_workers_atomic.py "$S"
+      - name: Work on a day off is saved whole or not at all (a fault at every statement of every way of saving a request, its approval, the substitute day and its leave)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_day_off_work_atomic.py "$S"
       - name: Arabic (RTL) pass
         run: |
           wp language core install ar --path="$WP"
@@ -615,6 +623,8 @@ jobs:
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_closed_month_atomic.py "$S"
       - name: The daily workers' money is saved whole or not at all
         run: WP_CLI="wp --path=$WP" python3 tests/e2e_daily_workers_atomic.py "$S"
+      - name: Work on a day off is saved whole or not at all (a fault at every statement of every way of saving a request, its approval, the substitute day and its leave)
+        run: WP_CLI="wp --path=$WP" python3 tests/e2e_day_off_work_atomic.py "$S"
 
   golden:
     name: Golden (old and new code, same pages and writes)

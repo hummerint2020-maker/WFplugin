@@ -18,6 +18,7 @@ final class AdminRecordRules
     public const BALANCE = 'balance';
     /** The days were carried to the next year, and a leave there uses them (3.31.234). */
     public const CARRY_USED = 'carry_used';
+    public const SUB_NONE = 'sub_none';   // not enough substitute days (3.31.237)
 
     /**
      * @param array{start_valid: bool, end_valid: bool, start: string, end: string, employee_found?: bool,
@@ -40,6 +41,7 @@ final class AdminRecordRules
     public static function message(string $code, float $remaining = 0): string
     {
         switch ($code) {
+            case self::SUB_NONE: return 'The employee has no substitute days that cover these dates: one is needed for each working day, and each has a last day. See Leaves → Substitute days.';
             case self::DATES: return 'Please select a valid employee and date range.';
             case self::CROSS_YEAR: return 'A single leave record cannot cross calendar years. Record each year separately so leave balances remain accurate.';
             case self::EMPLOYEE: return 'Employee not found.';

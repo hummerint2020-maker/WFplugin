@@ -48,6 +48,8 @@ final class HolidayRefundServiceTest extends TestCase
             public function balance(object $leave): ?object { return (object) ['id' => 1, 'leave_year' => 2026]; }
             public function restoreDay(object $leaveDay, object $employee, string $now, int $leaveId): bool { return true; }
             public function carryTopUp(object $leave, object $balance, float $days, string $now) { return 0.0; }
+            public $sub = null; public $subDays = [];
+            public function substituteDaysBackOn(object $leave, array $days): ?bool { if ($this->sub !== null) $this->subDays = $days; return $this->sub; }
             public function weekLockRecord(int $employeeId, array $days, string $ref): void {}
             public function notifyGivenBack(int $wpUserId, array $facts, int $leaveId): void { $this->notes[] = $facts; }
             public function actorId(): int { return 1; }
@@ -59,6 +61,26 @@ final class HolidayRefundServiceTest extends TestCase
         };
         $clock = new class implements Clock { public function now(): string { return '2026-11-24 10:00:00'; } };
         return new HolidayRefundService($this->store, $this->ports, $this->tx, $this->audit, $clock);
+    }
+
+    /** A leave taken from substitute days (3.31.237): the day itself goes back, and no balance changes. */
+    public function testSubstituteDaysGoBackThemselves(): void
+    {
+        $s = $this->service();
+        $this->store->l->deduct_balance = 0;
+        $used = $this->store->used;
+        $this->assertFalse($s->report(2026)[0]['restorable'], 'a type that costs nothing');
+        $this->store->l->system_key = 'substitute_day';
+        $this->assertTrue($s->report(2026)[0]['restorable']);
+        $this->ports->sub = false;
+        $this->assertSame(1, $s->giveBack([7])['failed']);
+        $this->store->ref = [];
+        $s = $this->service();
+        $this->store->l->deduct_balance = 0;
+        $this->store->l->system_key = 'substitute_day';
+        $this->ports->sub = true;
+        $this->assertSame(['days' => 1, 'leaves' => 1, 'failed' => 0, 'busy' => 0], $s->giveBack([7]));
+        $this->assertSame([['2026-10-06'], $used], [$this->ports->subDays, $this->store->used]);
     }
 
     public function testReportAndGiveBackOnce(): void

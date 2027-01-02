@@ -44,6 +44,17 @@ if (!defined('ABSPATH')) exit;
                     <button type="submit" class="wfo-apv-btn is-ok"><?php esc_html_e('Send the change', 'workforce-one'); ?></button>
                 </form>
             </details>
+            <?php elseif (!empty($it['dow_cancel'])): /* an approved day off worked (3.31.237), called off before its Sign In */ ?>
+            <details class="wfo-apv-withdraw">
+                <summary class="wfo-apv-btn is-bad is-sm"><?php esc_html_e("I can't come", 'workforce-one'); ?></summary>
+                <form method="post" action="<?php echo esc_url($post_url); ?>">
+                    <?php wp_nonce_field('ews_day_off_cancel_' . (int) $it['id']); ?>
+                    <input type="hidden" name="action" value="ews_day_off_cancel"><input type="hidden" name="request_id" value="<?php echo (int) $it['id']; ?>">
+                    <p><?php esc_html_e('Call it off? That day is a day off again, and your manager is told.', 'workforce-one'); ?></p>
+                    <label class="wfo-apv-note"><span><?php esc_html_e('Note (optional)', 'workforce-one'); ?></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+                    <?php if (!empty($rw_keep)): ?><button type="button" class="wfo-apv-btn" data-rw-keep hidden><?php esc_html_e('Keep it', 'workforce-one'); ?></button><?php endif; ?><button type="submit" class="wfo-apv-btn is-bad"><?php esc_html_e('Yes, call it off', 'workforce-one'); ?></button>
+                </form>
+            </details>
             <?php elseif (!empty($it['link']) && $it['state'] === 'waiting'): ?>
             <p class="wfo-apv-link"><a href="<?php echo esc_url($it['link']); ?>"><?php esc_html_e('Open it on the Schedule page', 'workforce-one'); ?></a></p>
             <?php endif; ?>

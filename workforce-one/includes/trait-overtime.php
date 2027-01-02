@@ -124,6 +124,7 @@ trait EWS_Overtime_Trait {
             $facts=['date'=>$date,'today'=>current_time('Y-m-d'),'start'=>$start,'end'=>$end,'reason'=>$reason];
             $error=OvertimeRules::check($facts);
             if($error)$this->overtime_redirect(['overtime_error'=>$error]);
+            if($this->day_off_takes_overtime((int)$emp->id,$date))$this->overtime_redirect(['overtime_error'=>'day_off']);   // asked for as work on a day off (3.31.237)
             $this->ensure_overtime_schema();
             // One request at a time per employee (3.31.91): two requests sent together both passed the
             // overlap check and the same minutes were counted twice. The overlap is checked again after
@@ -453,6 +454,17 @@ trait EWS_Overtime_Trait {
                     +($this->approvals_face?['face'=>['icon'=>'logout','big'=>$this->duration_label((int)$r->leave_minutes),'line'=>date_i18n('D j M',strtotime((string)$r->work_date)),'quote'=>trim((string)$r->reason)]]:[]);   // 3.31.203
                 $out[]=['key'=>['early_leave','early_leave',(int)$r->id],'card'=>$card,'employee_id'=>(int)$r->employee_id,'tone'=>'leave','since'=>(string)$r->requested_at,'wait'=>true,'allow'=>$allow,'active'=>false,
                     'who'=>__('Anyone who can manage Sign In / Out','workforce-one'),'why'=>__('Early leave has no approval workflow, so it is decided as before','workforce-one')];
+            }
+            return $out;
+        }
+
+    /** Who of these has overtime on a day, approved or waiting (Work on a day off, 3.31.237). @param int[] $employee_ids @return array<int,bool> */
+    private function overtime_live_on(array $employee_ids,$date){
+            global $wpdb;$out=[];
+            foreach(array_chunk(array_values(array_unique(array_filter(array_map('intval',$employee_ids)))),500) as $ids){
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders -- the table name is the plugin's own, built from $wpdb->prefix; one placeholder per IN value; the values go to prepare()
+                foreach((array)$wpdb->get_col($wpdb->prepare("SELECT employee_id FROM {$wpdb->prefix}ews_overtime_requests WHERE overtime_date=%s AND status IN ('Pending','Approved') AND employee_id IN (".implode(',',array_fill(0,count($ids),'%d')).")",array_merge([(string)$date],$ids))) as $id)$out[(int)$id]=true;
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders
             }
             return $out;
         }

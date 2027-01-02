@@ -215,6 +215,7 @@ final class LeaveReturnService
         if (!$this->restoreDays($rows, $emp, $now)) return self::out('save');
         $q = $this->store->cancelWhole((int) $r->id, $this->site->actorId(), $now);
         if ($q !== 1) return self::out($q === false ? 'save' : 'done');
+        if (!$this->site->substituteDaysBack($r, null)) return self::out('save');
         $this->site->weekLockRecord((int) $emp->id, array_map(static function ($x) { return (string) $x->work_date; }, $rows), 'leave_cancel', 'leave #' . (int) $r->id);
         return self::out(true);
     }
@@ -243,6 +244,7 @@ final class LeaveReturnService
         $end = gmdate('Y-m-d', (int) strtotime($from . ' -1 day'));
         $q = $this->store->shorten((int) $r->id, $end, max(0.0, (float) $r->requested_days - $back), $this->site->actorId(), $now);
         if ($q !== 1) return self::out($q === false ? 'save' : 'done');
+        if (!$this->site->substituteDaysBack($r, $from)) return self::out('save');
         // A manager's substitute ends when the leave now ends (review 2).
         if (!$this->site->followLeaveEnd((int) $r->id, (string) $r->start_date, $end)) return self::out('save');
         $this->site->weekLockRecord((int) $emp->id, array_map(static function ($x) { return (string) $x->work_date; }, $rows), 'leave_cancel', 'leave #' . (int) $r->id . ' from ' . $from);
@@ -307,6 +309,7 @@ final class LeaveReturnService
         $was = $r->cancellation_status;   // as locked: the update changes the leave only if it is still so
         $q = $this->store->applyReturn((int) $r->id, $set, $was === null ? null : (string) $was);
         if ($q !== 1) return self::out($q === false ? 'save' : 'done');
+        if (!$this->site->substituteDaysBack($r, $whole ? null : $eff)) return self::out('save');
         if (!$whole && !$this->site->followLeaveEnd((int) $r->id, (string) $r->start_date, $newEnd)) return self::out('save');
         // The round's history row: what was asked, what was applied (3.31.161).
         $c = $this->currentChange((int) $r->id);

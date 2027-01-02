@@ -33,6 +33,8 @@ trait EWS_Leave_Admin_Trait {
         if($tab==='holidays' && $this->leave_holidays_on()){$this->print_template('admin/leave-holidays',$this->leave_admin_holidays_view());return;}
         // The most people away, and closed days (3.31.226): its tab, only with the switch on.
         if($tab==='limits' && $this->leave_limits_on()){$this->print_template('admin/leave-limits',$this->leave_limits_view());return;}
+        // Substitute days (3.31.237): its tab, once the company gives them.
+        if($tab==='substitute' && $this->substitute_tab_url()!==''){$this->print_template('admin/substitute-days',$this->substitute_days_view());return;}
         $year=$this->leave_year();
         $years=AdminRecordRules::balanceYears($year);
         $shown_year=absint($_GET['balance_year']??$year);
@@ -41,8 +43,9 @@ trait EWS_Leave_Admin_Trait {
              JOIN %i e ON e.id=b.employee_id AND e.active=1
              JOIN {$wpdb->prefix}ews_leave_types t ON t.id=b.leave_type_id
              WHERE b.leave_year=%d ORDER BY e.name ASC,t.name ASC",$this->employees,$shown_year));
-        $balance_rows=[];
+        $balance_rows=[];$sub=$this->substitute_in_balances([]);   // 3.31.237: on its own tab
         foreach((array)$balances as $b){
+            if($sub && (int)$b->leave_type_id===$sub['type'])continue;
             $balance_rows[]=['employee'=>$b->employee_name,'type'=>$b->type_name,'entitlement'=>(float)$b->entitlement,'used'=>(float)$b->used,'pending'=>(float)$b->pending,
                 'remaining'=>Balance::remaining((float)$b->entitlement,(float)$b->used,(float)$b->pending),
                 'own'=>CarryRules::own($b),'carried'=>(float)($b->carried??0),'key'=>(int)$b->employee_id.'-'.(int)$b->leave_type_id];
@@ -56,7 +59,7 @@ trait EWS_Leave_Admin_Trait {
             'saved'=>isset($_GET['leave_admin_saved']),'recorded'=>isset($_GET['leave_recorded'])?($this->closed_month_done_text('saved')?:'Leave recorded successfully.'):'',
             'record_error'=>isset($_GET['leave_record_error'])?sanitize_text_field(wp_unslash($_GET['leave_record_error'])):'',
             'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),
-            'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url(),'limits_tab'=>$this->leave_limits_tab_url(),'ask'=>$this->leave_limit_ask_view(),
+            'tabs'=>$this->leave_return_on(),'holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url(),'sub_tab'=>$this->substitute_tab_url(),'limits_tab'=>$this->leave_limits_tab_url(),'ask'=>$this->leave_limit_ask_view(),
         ]);
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
     }
@@ -116,6 +119,7 @@ trait EWS_Leave_Admin_Trait {
         if($error==='limit_ask'||$error==='closed_ask')$this->leave_limit_ask($emp,$type,['employee_id'=>$employee_id,'leave_type_id'=>$leave_type_id,'start'=>$start,'end'=>$end,'reason'=>$reason],(array)$question);
         if($error)$this->leave_admin_redirect(['leave_record_error'=>rawurlencode($error)]);
         if($confirmed!==null && $confirmed!=='')$this->leave_limit_recorded($id,$emp);
+        $this->day_off_leave_approved($employee_id,$start,$end);   // 3.31.237
         $this->audit('admin_leave_record','leave_request',$id,$emp->name.OwnRecord::mark((int)$emp->wp_user_id,(int)get_current_user_id()).' / '.$type->name.' / '.$start.' to '.$end.' / '.$days.' working day(s) / direct Admin approval');
         if($closed_yes!=='')delete_transient($this->leave_limit_ask_key());
         // The employee hears of it only when it changes their next pay (3.31.235, owner); otherwise, as before, they are not told.
@@ -132,7 +136,7 @@ trait EWS_Leave_Admin_Trait {
         $save=$this->services()->wholeSave();   // all of it or nothing, also when the connection is lost (3.31.227)
         $done=$save->run(function()use(&$error,&$id,$emp,$type,$start,$end,$days,$reason,$bal,$now,$remaining,$confirmed){
             $id=$this->leave_insert_request($emp,$type,$start,$end,$days,$reason,$bal,$confirmed);
-            if(!is_int($id)){$error=$id==='limit_ask'?'limit_ask':($id==='overlap'||$id==='balance'||$id==='carry_used'?AdminRecordRules::message($id,max(0,$remaining)):'Could not create the leave record.');$id=0;return false;}
+            if(!is_int($id)){$error=$id==='limit_ask'?'limit_ask':($id==='overlap'||$id==='balance'||$id==='carry_used'||$id==='sub_none'?AdminRecordRules::message($id,max(0,$remaining)):'Could not create the leave record.');$id=0;return false;}
             // Direct Admin recording is an immediate approval through the normal final-approval path.
             $final=$this->leave_apply_final_approval($this->leave_request_row($id),$emp,$bal,get_current_user_id(),$now);
             if(is_wp_error($final))$error=$final->get_error_message();
@@ -155,7 +159,9 @@ trait EWS_Leave_Admin_Trait {
         $rules=isset($_POST['kind'])?\WorkforceOne\Leave\TypeRules::fromPost(wp_unslash($_POST)):null;
         if($name==='')wp_die('Leave Type name is required.');
         if($id){
-            if(!$wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d",$table,$id)))wp_die('Leave Type not found.');
+            $was=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d",$table,$id));
+            if(!$was)wp_die('Leave Type not found.');
+            if($this->is_substitute_type($was)){$ent=0;$ded=0;$active=1;$paid=100;$rules=null;}   // only its name is the company's (3.31.237)
             $wpdb->update($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>$active]+($paid===null?[]:['paid_percent'=>$paid])+($rules??[]),['id'=>$id]);
         }else{
             $wpdb->insert($table,['name'=>$name,'annual_entitlement'=>$ent,'deduct_balance'=>$ded,'active'=>1,'paid_percent'=>$paid??100]+($rules??[]));
@@ -177,6 +183,7 @@ trait EWS_Leave_Admin_Trait {
         $type=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ews_leave_types WHERE id=%d",$tid));
         if(!$type)wp_die('Leave Type not found.');
         $table=$wpdb->prefix.'ews_leave_balances';
+        if($this->is_substitute_type($type))wp_die('Substitute days are earned by working on a day off, so they have no yearly balance. See Leaves → Substitute days.');
         $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d",$table,$eid,$tid,$y));
         if(CarryRules::on(TypeRules::config($type)) || ($r && (float)($r->carried??0)>0) || isset($_POST['carry_for']) || (float)wp_unslash($_POST['carried']??0)>0)$this->leave_carry_save($eid,$type,$y,$ent);   // the year's days and the carried ones, apart (3.31.234)
         if($r)$wpdb->update($table,['entitlement'=>$ent,'updated_at'=>current_time('mysql')],['id'=>$r->id],['%f','%s'],['%d']);
@@ -303,7 +310,7 @@ trait EWS_Leave_Admin_Trait {
     private function leave_admin_return_view($tab){
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters and a preview
         $base=['tab'=>$tab,'post_url'=>admin_url('admin-post.php'),'page_url'=>admin_url('admin.php?page=ews31-leaves'),'employees'=>$this->people_active_list(),
-            'error'=>isset($_GET['lr_error'])?$this->leave_admin_return_error(sanitize_key($_GET['lr_error'])):'','limits_tab'=>$this->leave_limits_tab_url(),'done'=>isset($_GET['lr_done'])?sanitize_key($_GET['lr_done']):'','holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url()];
+            'error'=>isset($_GET['lr_error'])?$this->leave_admin_return_error(sanitize_key($_GET['lr_error'])):'','sub_tab'=>$this->substitute_tab_url(),'limits_tab'=>$this->leave_limits_tab_url(),'done'=>isset($_GET['lr_done'])?sanitize_key($_GET['lr_done']):'','holiday_tab'=>$this->leave_holidays_on(),'files_tab'=>$this->leave_files_tab_url()];
         $today=current_time('Y-m-d');
         if($tab==='changed'){
             $from=sanitize_text_field(wp_unslash($_GET['from']??''));$to=sanitize_text_field(wp_unslash($_GET['to']??''));

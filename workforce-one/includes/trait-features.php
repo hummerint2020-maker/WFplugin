@@ -14,6 +14,8 @@ trait EWS_Features_Trait {
     private $ews_fs=null;
     /** @var int change requests to HR closed by this save (3.31.185: the page's answer says so) */
     private $ews_fs_closed=0;
+    /** @var bool Work on a day off went off with My approvals (3.31.237) */
+    private $ews_fs_dow=false;
 
     private function features_redirect($args){
         // A section save (3.31.184): an error names its section, as JSON for the page's own save or back to its card.
@@ -68,6 +70,7 @@ trait EWS_Features_Trait {
                 'substitutes'=>$this->substitutes_enabled(),
                 'advances'=>$this->advances_enabled(),
                 'hr_letters'=>$this->hr_letters_enabled(),
+                'day_off_work'=>$this->dow_enabled(),
                 'occasions'=>$this->occasions_enabled(),
                 'health'=>$this->health_enabled(),
                 'system_messages'=>$this->system_messages_enabled(),
@@ -121,6 +124,7 @@ trait EWS_Features_Trait {
             'announcements'=>$this->announce_features_view(),   // Announcements (3.31.205)
             'journey'=>$this->journey_features_view(),   // Employee journey (3.31.222)
             'office_days'=>$this->office_days_on(),   // the office days report (3.31.220)
+            'day_off_work'=>$this->dow_features_view(),   // work on a day off (3.31.237)
             'leave_limits'=>['on'=>$this->leave_limits_on(),'url'=>$this->leave_limits_tab_url()],   // the most people away, and closed days (3.31.226)
             'whatsapp'=>$this->whatsapp_features_view(),   // WhatsApp notifications (3.31.178)
             'office_minimum'=>$om_tab['settings'],'om_teams'=>$this->om_admin_teams($om_tab['dept']),'om_managers'=>$this->om_admin_managers($om_tab['dept']),'om_statuses'=>$this->schedule_type_names(true),
@@ -223,6 +227,7 @@ trait EWS_Features_Trait {
             'ai_reports'=>$st(!empty($ai['reports'])||!empty($ai['summary']),[$ai['key']!=='set'&&((!empty($ai['reports'])&&$ai['provider']==='gemini')||!empty($ai['summary']))?__('AI on reports: it needs a Gemini key that works','workforce-one'):'']),
             'leave_files'=>$st(!empty($lf['on']),[!empty($lf['on'])&&!empty($lf['exposed'])?__('Leave attachments: private files can be opened by a direct link','workforce-one'):'']),
             'announcements'=>$st(!empty($d['announcements']['on']),[!empty($d['announcements']['on'])&&!empty($d['announcements']['exposed'])?__('Announcements: private files can be opened by a direct link','workforce-one'):'']),
+            'day_off_work'=>$st($on['day_off_work'],[$on['day_off_work']&&!$on['my_approvals']?__('Work on a day off: My approvals is off','workforce-one'):'']),
             'journey'=>$st(!empty($d['journey']['on'])),'office_days'=>$st(!empty($d['office_days'])),'leave_limits'=>$st(!empty($d['leave_limits']['on'])),
             'whatsapp'=>$st(!empty($wa['on']),[!empty($wa['on'])&&$wa_status!==''&&$wa_status!=='ACTIVE'?__('WhatsApp: the number is not connected','workforce-one'):'']),
             'schedule_planner'=>$st(!empty($pl['on']),[!empty($pl['on'])&&empty($pl['types_ok'])?__('Schedule planner: it needs an active Office and WFH schedule type','workforce-one'):'']),
@@ -270,7 +275,7 @@ trait EWS_Features_Trait {
             if($om_error!=='')$this->features_redirect(['features_error'=>'om_'.$om_error]+($om_dept?['om_dept'=>$om_dept]:[]));
         }
         $wl=null;$sc=null;
-        $sc_was=$this->sc_enabled();
+        $sc_was=$this->sc_enabled();$apv_was=$this->dow_enabled()&&$this->my_approvals_enabled();
         // Only someone who may edit a final week may move the cutoff or switch the lock off, or a week could be reopened unaudited.
         $wl_ok=isset($post['week_lock_present'])&&$in('week_lock')&&$this->week_lock_can_override();
         if($wl_ok){
@@ -300,6 +305,7 @@ trait EWS_Features_Trait {
         $an=$this->announce_features_validate($post);   // Announcements (3.31.205): turning it on makes its tables
         $jr=$this->journey_features_validate($post);   // Employee journey (3.31.222): the same
         $ll=$this->leave_limits_features_validate($post);   // the most people away: turning it on makes its table (3.31.226)
+        $dow=$this->dow_features_validate($post);   // work on a day off: choosing a substitute day makes its leave type (3.31.237)
         $od=$this->office_days_features_validate($post);   // the office days report: turning it on makes the tables of its saved results (3.31.221)
         // WhatsApp (3.31.178), checked after everything else: turning it on asks Unlimited Messaging whether the number works.
         $wa=$this->whatsapp_features_validate($post);
@@ -420,6 +426,7 @@ trait EWS_Features_Trait {
         $this->announce_features_save($an);   // Announcements (3.31.205): written only when switched
         $this->journey_features_save($jr);
         $this->leave_limits_features_save($ll);
+        $this->dow_features_save($dow);
         $this->office_days_features_save($od);
         $this->whatsapp_features_save($wa);
         $this->offline_mode_features_save($om_off);
@@ -570,6 +577,11 @@ trait EWS_Features_Trait {
         }
         // Switched off here (its own switch, the week lock or My approvals): the waiting requests close and their managers are told.
         if($sc_was&&!$this->sc_enabled())$this->ews_fs_closed=(int)$this->sc_close_all('off');
+        if($apv_was&&$this->dow_enabled()&&!$this->my_approvals_enabled()){   // My approvals switched off here: nowhere left to ask or decide (3.31.237)
+            $this->dow_features_save([false,$this->dow_settings()]);
+            $this->audit('feature_setting_update','settings',0,'section=my_approvals; setting=ews_feature_day_off_work; Work on a day off: On → Off (My approvals was switched off)');
+            $this->ews_fs_dow=true;
+        }
         if($in('confirm'))update_option('ews_confirmation_actions',FeatureSettings::confirmActions($post['confirm_actions']??[]),false);
         if($rm!==null)$this->ramadan_features_save($rm);
         if($key!=='')return;   // a section save: its own audit rows and answer (features_save_section)
@@ -620,6 +632,7 @@ trait EWS_Features_Trait {
             $this->offline_mode_requirements_changed($key==='corrections'?'Attendance Corrections':'the Offline Screen');
             $also_off[]='offline_mode';
         }
+        if($this->ews_fs_dow)$also_off[]='day_off_work';
         $after=$read();
         $secrets=array_values(array_filter($own,function($o){return (\WorkforceOne\Settings\Options::all()[$o]['kind']??'')==='secret';}));
         $changed=FeatureSections::changes($before,$after,function($name,$v){return \WorkforceOne\Settings\Options::has($name)?\WorkforceOne\Settings\Options::display($name,$v):(is_scalar($v)?(string)$v:'');},$secrets);
@@ -664,6 +677,10 @@ trait EWS_Features_Trait {
      */
     private function features_section_dependents_list($key,array $post){
         $sec=FeatureSections::get($key);$found=[];
+        if($sec && $key==='day_off_work' && $this->dow_enabled() && empty($post['day_off_work_enabled'])){   // what switching it off closes (3.31.237)
+            $open=$this->dow_open_counts();
+            return array_sum($open)?[['section'=>'day_off_work','label'=>$sec['label'],'pending'=>$open]]:[];
+        }
         if(!$sec||!$sec['dependents'])return [];
         $on=['corrections_enabled'=>$this->corrections_enabled(),'offline_enabled'=>$this->offline_enabled(),'my_approvals_enabled'=>$this->my_approvals_enabled(),'week_lock_enabled'=>$this->week_lock_enabled()];
         foreach((array)$sec['dependents'] as $d){
@@ -676,6 +693,8 @@ trait EWS_Features_Trait {
             // Owner (Q5): asked when change requests are waiting to be closed.
             if($other==='schedule_change'&&$this->sc_enabled()&&($open=(int)$this->sc_admin_view()['open'])>0)
                 $found[]=['section'=>'schedule_change','label'=>FeatureSections::get('schedule_change')['label'],'pending'=>['open'=>$open]];
+            // Work on a day off is asked for and decided there (3.31.237): it goes off too.
+            if($other==='day_off_work'&&$this->dow_enabled())$found[]=['section'=>'day_off_work','label'=>FeatureSections::get('day_off_work')['label'],'pending'=>$this->dow_open_counts()];
         }
         return $found;
     }
@@ -693,6 +712,13 @@ trait EWS_Features_Trait {
                 $text=__('Offline mode goes off too.','workforce-one').' '.sprintf(_n('%d Sign Out waiting from an offline phone is kept as a Sign In attempt.','%d Sign Outs waiting from offline phones are kept as Sign In attempts.',(int)$p['waiting'],'workforce-one'),(int)$p['waiting'])
                     /* translators: %d: phones set up to work offline */
                     .' '.sprintf(_n('%d phone set up stops working offline.','%d phones set up stop working offline.',(int)$p['phones'],'workforce-one'),(int)$p['phones']);
+            }elseif($f['section']==='day_off_work'){
+                $n=(int)$p['asked']+(int)$p['pending'];$a=(int)$p['approved'];
+                if(!$n && !$a){$out[]=['section'=>$f['section'],'label'=>$f['label'],'text'=>__('Work on a day off goes off too. Substitute days already earned stay.','workforce-one')];continue;}
+                /* translators: %d: requests */
+                $text=($n?sprintf(_n('%d request waiting for an answer is closed.','%d requests waiting for an answer are closed.',$n,'workforce-one'),$n).' ':'')
+                    /* translators: %d: approved days */
+                    .($a?sprintf(_n('%d approved day to come is called off.','%d approved days to come are called off.',$a,'workforce-one'),$a).' ':'').__('The employees are told. Substitute days already earned stay.','workforce-one');
             }else{
                 /* translators: %d: waiting schedule change requests to HR */
                 $text=sprintf(_n('%d waiting change request to HR is closed and its manager told.','%d waiting change requests to HR are closed and their managers told.',(int)$p['open'],'workforce-one'),(int)$p['open']);
@@ -711,6 +737,7 @@ trait EWS_Features_Trait {
         switch($o){
             case 'ews_advance_settings': return $this->advance_settings();
             case 'ews_hr_letters': return $this->hr_letter_settings();
+            case 'ews_day_off_work': return $this->dow_settings();
             case 'ews_substitute_settings': return $this->substitute_settings();
             case 'ews_face_signin_settings': return FeatureSettings::FACE_DEFAULTS;   // what face_signin_settings() fills in
             case 'ews_pwa_splash_settings': return $this->pwa_splash_settings();

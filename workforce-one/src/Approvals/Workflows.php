@@ -35,6 +35,8 @@ final class Workflows
         'hr_letter' => ['HR Letter', ['NONE', 'LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4']],
         // 3.31.169: a manager's change of a final week; always decided by someone (HR by default), so no "No approval".
         'schedule_change' => ['Schedule Change', ['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4']],
+        // 3.31.237: always decided by someone (the line manager by default), so no "No approval".
+        'day_off_work' => ['Work on a Day Off', ['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4']],
     ];
 
     /** Mode names that read differently for one workflow. */
@@ -66,6 +68,7 @@ final class Workflows
         'salary_advance' => 'The first request sets it to two levels: the direct manager, then Finance.',
         'hr_letter' => 'The first request sets it to one level: HR.',
         'schedule_change' => 'The first request sets it to one level: HR.',
+        'day_off_work' => 'The first request sets it to one level: the direct manager.',
     ];
 
     /** What "No approval" does in each module (they differ). */
@@ -78,6 +81,7 @@ final class Workflows
         'salary_advance' => 'Requests are approved automatically and wait to be paid.',
         'hr_letter' => 'Requests are approved automatically: a type with a template is issued at once (salary certificates included); the others wait for HR.',
         'schedule_change' => '',
+        'day_off_work' => '',
     ];
 
     /** Workflows seeded in the database that no module uses yet. */
@@ -93,7 +97,7 @@ final class Workflows
     ];
 
     /** What a level's condition counts, per workflow ("only if above N …"); the others have no amount. */
-    public const AMOUNT_UNITS = ['vacation' => 'days', 'overtime' => 'hours', 'salary_advance' => 'of the currency'];
+    public const AMOUNT_UNITS = ['vacation' => 'days', 'overtime' => 'hours', 'salary_advance' => 'of the currency', 'day_off_work' => 'hours'];
 
     /**
      * When the approver of a level is the person who made the request: they decide it (allow), it goes

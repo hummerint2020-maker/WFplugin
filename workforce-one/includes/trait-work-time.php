@@ -38,7 +38,9 @@ trait EWS_Work_Time_Trait {
     private function schedule_table_name(){ return (string)$this->schedule; }
 
     private function today_schedule_for_employee($eid,$at=null){
-            return $this->services()->scheduleDays()->day((int)$eid,(string)$this->attendance_day($eid,$at));
+            $day=(string)$this->attendance_day($eid,$at);
+            // An approved request to work on a day off is that day's plan (3.31.237; no query on a site that never used it).
+            return $this->day_off_schedule($eid,$day)??$this->services()->scheduleDays()->day((int)$eid,$day);
         }
 
     private function default_shifts(){
@@ -232,6 +234,11 @@ trait EWS_Work_Time_Trait {
                     if($back){$start_time=(string)$y['start'];$end_time=(string)$y['end'];$overnight=true;$cutoff_minutes=max(0,min(1440,(int)($y['sign_in_cutoff_minutes']??240)));$early=EarlySignIn::minutes($y['sign_in_early_minutes']??0);}
                 }
             }
+            // Approved work on a day off (3.31.237): its own hours, unless the night shift of the day before still runs.
+            if(!$back && $this->dow_used()){
+                $eid=absint($employee_id);if(!$eid){$emp=$this->current_employee();$eid=$emp?(int)$emp->id:0;}
+                if($off=$this->day_off_window($eid,$today))return $off;
+            }
             if($back)$start=strtotime(gmdate('Y-m-d',strtotime($today.' -1 day')).' '.$start_time.':00');
             $end=strtotime(gmdate('Y-m-d',$start).' '.$end_time.':00');
             if($end!==false && $overnight && $end<=$start)$end=strtotime('+1 day',$end);
@@ -267,7 +274,9 @@ trait EWS_Work_Time_Trait {
     private function sign_in_classification($event_at=null,$employee_id=0){
             // The one "late" rule (src/Attendance/Lateness.php), shared with the reports and payroll.
             // The shift and times of that day (3.31.108), not of today.
-            $ts=$event_at?(int)strtotime($event_at):(int)current_time('timestamp'); $day=$event_at?substr((string)$event_at,0,10):''; $cfg=$this->working_hours($employee_id,$day);
+            $ts=$event_at?(int)strtotime($event_at):(int)current_time('timestamp'); $day=$event_at?substr((string)$event_at,0,10):'';
+            if($day!=='' && $this->day_off_listed((int)$employee_id,$day))return 'On Time';   // approved work on a day off (3.31.237): there is no lateness
+            $cfg=$this->working_hours($employee_id,$day);
             return \WorkforceOne\Attendance\Lateness::classify($ts,(string)$cfg['start'],(string)$cfg['end'],!empty($cfg['overnight']),(int)$this->attendance_grace_period($employee_id,$day));
         }
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.31.237
+### Work on a day off: a request, and what the day earns (owner, 2027-01-01; docs/tasks/work-on-day-off.md, mockups docs/mockups/work-on-day-off/)
+Off by default: Feature Configuration → Requests & approvals → Work on a day off. Needs My approvals. Until now overtime could be approved on a day off, but Sign In stayed closed, so nothing was counted without a correction.
+- **The employee asks** in My requests → New request for one of their days off or a public holiday: the hours, where, and why. **Or the manager asks** one or more people of their team in My approvals, and each
+  agrees or declines. The approval is one level, the line manager, until the company sets another in Approval Workflows; a level the asking manager would decide counts as decided when the employee agrees.
+  When every level is only for longer requests ("Only if above N hours"), a shorter one is approved at once.
+- **Once approved, Sign In opens** for that person, on that day, in those hours only, and there is no lateness. It opens 15 minutes before the start; the time counts from the start. The Schedule is not changed, and Auto attendance never signs them in.
+- **The company chooses what the day earns.** *Money*: the hours between Sign In and Sign Out, inside the ones asked for, at the day-off rate of Payroll, whether Overtime is on or not. *A substitute day*: a whole
+  paid day off when they worked the minimum (4 hours to start with), added after Sign Out and good for 60 days to start with.
+- **A substitute day is taken as a leave** of a type of its own, in the same form and approvals. Asking keeps the day, a refused or cancelled leave gives it back with the same last day. Employees see theirs
+  in My requests and are reminded two weeks before one ends; an expired one is not paid in money. Leaves → Substitute days shows HR all of them, what earned nothing and why, and lets HR give more time or
+  take one off, with a reason.
+- **Corrected times are counted again**: a day that falls under the minimum is taken back while it is free; one already promised or taken is left, and HR is told. For a closed payroll month the difference goes to the
+  next open one (3.31.235).
+- **It closes by itself** when nobody decided by the end of the day, when the day becomes a working day or a leave, when the employee leaves, and when the feature is switched off. What was earned stays.
+- **While it is on, overtime on a day off is asked for only here**, so a day is never counted twice. Overtime on working days is as before, and so is what was approved already.
+- Not in this release: work past midnight, and rest days that change from week to week (a schedule type without Sign In on a working weekday); the form says so.
+
+### Internal
+- `src/DayOffWork/` (`DayOffRules`, `DayOffSettings`, `DayOffRequestService`, `DayOffSettleService`, `SubstituteDayService`, `DayOffPorts`, `Data/`), a module of its own in docs/architecture/modules.json. Database update: two tables,
+  `day_off_requests` and `substitute_days`, `leave_types.system_key` and an inactive `day_off_work` workflow. `src/Payroll/` is not touched: the reports give it the day's numbers.
+- Every save of it goes through `WholeSave`: a request and its approval, a worked day and its substitute day, are kept together or not at all, also when the database connection is lost on the way.
+
 ## 3.31.236
 ### Paying the daily workers: what is missing is said, and a payout can be taken back (#125; R38, R39, R40, R51 of #126; owner, 2027-01-01; docs/tasks/daily-worker-payouts.md)
 Only with Daily workers on. Until now paying a period locked its days for good, without a word about a day nobody had recorded.

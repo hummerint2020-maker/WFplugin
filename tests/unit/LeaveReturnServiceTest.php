@@ -50,7 +50,7 @@ final class LeaveReturnServiceTest extends TestCase
         $this->store->balances[1] = (object) ['id' => '1', 'employee_id' => '3', 'leave_type_id' => '2', 'leave_year' => '2026', 'entitlement' => 21.0, 'used' => 5.0, 'pending' => 0.0, 'carried' => 0.0];
         $this->site = new class($this->store) implements LeaveReturnPorts {
             public $store; public $closed = []; public $busy = false; public $closeOpen = true; public $closeWithdrawn = true; public $decided = false; public $round = 55;
-            public $locks = []; public $weeks = []; public $calls = []; public $follow = true;
+            public $locks = []; public $weeks = []; public $calls = []; public $follow = true; public $daysBack = true;
             public function __construct($store) { $this->store = $store; }
             public function cancelFromDay(object $leave): ?string { $a = (string) ($leave->cancel_from ?? ''); return $a !== '' && $a > (string) $leave->start_date ? $a : null; }
             public function today(): string { return '2026-10-05'; }
@@ -59,6 +59,7 @@ final class LeaveReturnServiceTest extends TestCase
             public function balance(object $leave): ?object { return $this->store->balanceById((int) ($leave->balance_id ?? 0)); }
             public function substitutesSyncAtShutdown(): void { $this->calls[] = 'substitutes'; }
             public function followLeaveEnd(int $leaveId, string $start, string $end): bool { $this->calls[] = 'follow:' . $end; return $this->follow; }
+            public function substituteDaysBack(object $leave, ?string $from): bool { $this->calls[] = 'days:' . ($from ?? 'all'); return $this->daysBack; }
             public function weekLockRecord(int $employeeId, array $days, string $source, string $ref): void { $this->weeks[] = [$source, $days, $ref]; }
             public function withEmployeeLock(int $employeeId, callable $fn) { $this->locks[] = $employeeId; return $this->busy ? 'busy' : $fn(); }
             public function closeOpenApproval(int $leaveId) { $this->calls[] = 'closeOpen'; return $this->closeOpen; }
@@ -98,6 +99,14 @@ final class LeaveReturnServiceTest extends TestCase
         return null;
     }
 
+    /** The substitute days of a leave (3.31.237) go back with it, or the cancellation is not saved. */
+    public function testSubstituteDaysThatCannotGoBackStopTheCancellation(): void
+    {
+        $this->site->daysBack = false;
+        $this->store->insertChange(['leave_request_id' => 7, 'employee_id' => 3, 'round' => 1, 'source' => 'employee', 'asked_from' => '2026-10-06', 'status' => 'Pending', 'reason' => null]);
+        $this->assertSame('save', $this->service()->applyCancellation($this->store->leaves[7], $this->emp, $this->store->balances[1], '2026-10-05 10:00:00', true)['result']);
+    }
+
     public function testApprovedChangeGivesBackTheDaysFromTheDayBack(): void
     {
         $this->store->insertChange(['leave_request_id' => 7, 'employee_id' => 3, 'round' => 1, 'source' => 'employee', 'asked_from' => '2026-10-06', 'status' => 'Pending', 'reason' => null]);
@@ -111,7 +120,7 @@ final class LeaveReturnServiceTest extends TestCase
         $this->assertSame(['Vacation', 'Office', 'Office'], [$this->statusOf('2026-10-05'), $this->statusOf('2026-10-06'), $this->statusOf('2026-10-08')]);
         $this->assertCount(2, $this->store->snaps);
         $this->assertSame(['Approved', '2026-10-06', 3.0, '2026-10-05'], [$this->store->changes[1]->status, $this->store->changes[1]->applied_from, $this->store->changes[1]->days_back, $this->store->changes[1]->end_after]);
-        $this->assertSame(['substitutes', 'closeOpen', 'follow:2026-10-05'], $this->site->calls);
+        $this->assertSame(['substitutes', 'closeOpen', 'days:2026-10-06', 'follow:2026-10-05'], $this->site->calls);
         $this->assertSame([['leave_cancel', ['2026-10-06', '2026-10-07', '2026-10-08'], 'leave #7 from 2026-10-06']], $this->site->weeks);
         $this->assertSame('leave_cancelled_from', $this->audit->rows[0][0]);
         $this->assertSame([], $this->tx->log);   // the caller owns the transaction

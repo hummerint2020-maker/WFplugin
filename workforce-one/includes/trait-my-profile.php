@@ -54,7 +54,7 @@ trait EWS_My_Profile_Trait {
         $schedule=$this->today_schedule_for_employee($eid);
         $events=$this->today_events($eid);
         $first_in=$events['sign_in']??($events['late_sign_in']??null);
-        $planned=isset($holidays[$today])?'General Leave':($schedule?(string)$schedule->status:'Not Set');
+        $planned=isset($holidays[$today]) && empty($schedule->day_off_request)?'General Leave':($schedule?(string)$schedule->status:'Not Set');
         if($first_in)$today_result=$this->sign_in_classification_label($first_in->event_type==='late_sign_in'?'Late Arrival':$this->sign_in_classification($first_in->event_at,$eid));
         elseif($planned!=='General Leave' && $this->schedule_type_requires_sign_in($planned))$today_result='Not Signed In';
         else $today_result=$planned;
@@ -76,6 +76,11 @@ trait EWS_My_Profile_Trait {
         $leave_balances=[];
         $this->ensure_leave_schema();
         foreach((array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types WHERE active=1 ORDER BY name") as $t){
+            if($this->is_substitute_type($t)){   // earned days, not a yearly balance (3.31.237)
+                $n=$this->substitute_in_balances([$eid])['free'][$eid]['free']??0;
+                if($n)$leave_balances[]=['name'=>$t->name,'entitlement'=>(float)$n,'available'=>(float)$n,'used'=>0.0,'pending'=>0.0];
+                continue;
+            }
             $b=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}ews_leave_balances WHERE employee_id=%d AND leave_type_id=%d AND leave_year=%d LIMIT 1",$eid,(int)$t->id,$year));
             if($b)$leave_balances[]=['name'=>$t->name,'entitlement'=>(float)$b->entitlement,'available'=>max(0,(float)$b->entitlement-(float)$b->used-(float)$b->pending),'used'=>(float)$b->used,'pending'=>(float)$b->pending];
         }

@@ -21,6 +21,7 @@ stylesheets, fonts and icons from `workforce-one/assets/`.
 - `leave-carry/`: `docs/tasks/leave-carry.md` (`index.html` is standalone; the page of wp-admin, in English)
 - `leave-closed-month/`: `docs/tasks/leave-closed-month.md` (`index.html` is standalone)
 - `net-below-zero/`: `docs/tasks/net-below-zero.md`; `index.html` is standalone
+- `work-on-day-off/`: `docs/tasks/work-on-day-off.md` (`work-on-day-off.css` uses logical properties, so its `-rtl` copy is identical)
 - `week-lock/`: `docs/tasks/week-lock.md` (same Attendance snapshots; `week-lock.css` uses logical properties, so its `-rtl` copy is identical)
 
 Every screen is written twice, `<screen>.ar.html` (RTL) and `<screen>.en.html`, by

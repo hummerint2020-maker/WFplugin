@@ -1,4 +1,4 @@
-"""Runs a "saved whole or not at all" lab (tests/atomic_lab.php) and checks what it says. Used by e2e_leave_atomic.py, e2e_money_atomic.py and e2e_daily_workers_atomic.py."""
+"""Runs a "saved whole or not at all" lab (tests/atomic_lab.php) and checks what it says. Used by e2e_leave_atomic.py, e2e_money_atomic.py, e2e_daily_workers_atomic.py and e2e_day_off_work_atomic.py."""
 import json, os, subprocess, tempfile
 
 from e2e_support import HERE, S, WP, check

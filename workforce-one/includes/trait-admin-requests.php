@@ -66,6 +66,7 @@ trait EWS_Admin_Requests_Trait {
             $r=$row['request'];
             $add('schedule_change',$r->id,$r->requester_employee_id,'Schedule Change',$r->requested_at,$this->sc_hub_details($row),['schedule_change','schedule_change',(int)$r->id]);
         }
+        foreach($this->dow_hub_rows() as $r)$add('day_off_work',$r->id,$r->employee_id,'Work on a Day Off',$r->requested_at,$this->dow_hub_details($r),['day_off_work','day_off_request',(int)$r->id]);   // 3.31.237
         foreach($this->face_reset_requests() as $employee_id=>$r){
             if(!is_array($r)||($r['status']??'')!=='pending')continue;
             $add('face_reset',$employee_id,$employee_id,'Face Reset',$r['requested_at']??'',$r['current_note']??'Reset requested',['face_reset','face_reset_request',(int)$employee_id]);
@@ -455,6 +456,7 @@ trait EWS_Admin_Requests_Trait {
             case 'correction':         $outcome=$this->cx_hub_decide($id,$decision);break;
             case 'hr_letter':          $outcome=$this->hr_letter_hub_decide($id,$decision);break;
             case 'schedule_change':    $outcome=$this->sc_hub_decide($id,$decision);break;
+            case 'day_off_work':       $outcome=$this->dow_hub_decide($id,$decision);break;
             default:                   $outcome=$this->face_reset_decide($id,$decision,true);
         }
         wp_safe_redirect(add_query_arg(['request_notice'=>$outcome]+($outcome===Hub::APPROVED?$this->closed_month_done_arg():[]),admin_url('admin.php?page=ews31-requests')));

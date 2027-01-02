@@ -140,7 +140,11 @@ trait EWS_Reports_Trait {
         $year=(int)substr($e,0,4);
         $people=[];foreach($emps as $x)$people[]=['employee_id'=>(int)$x->id,'employee'=>(string)$x->name,'domain'=>(string)$x->domain_name,'teams'=>(array)($x->_report_teams??[])];
         $requests=(array)$wpdb->get_results($wpdb->prepare("SELECT employee_id,status,requested_days FROM {$wpdb->prefix}ews_leave_requests WHERE start_date<=%s AND end_date>=%s",$e,$s),ARRAY_A);
-        $balances=(array)$wpdb->get_results($wpdb->prepare("SELECT b.employee_id,t.name type,b.entitlement,b.used,b.pending FROM {$wpdb->prefix}ews_leave_balances b JOIN {$wpdb->prefix}ews_leave_types t ON t.id=b.leave_type_id AND t.active=1 WHERE b.leave_year=%d",$year),ARRAY_A);
+        $balances=(array)$wpdb->get_results($wpdb->prepare("SELECT b.employee_id,b.leave_type_id,t.name type,b.entitlement,b.used,b.pending FROM {$wpdb->prefix}ews_leave_balances b JOIN {$wpdb->prefix}ews_leave_types t ON t.id=b.leave_type_id AND t.active=1 WHERE b.leave_year=%d",$year),ARRAY_A);
+        if($sub=$this->substitute_in_balances(array_column($people,'employee_id'))){   // the substitute days free now (3.31.237)
+            $balances=array_values(array_filter($balances,function($b)use($sub){return (int)$b['leave_type_id']!==$sub['type'];}));
+            foreach($sub['free'] as $id=>$n)$balances[]=['employee_id'=>$id,'type'=>$sub['name'],'entitlement'=>$n['free'],'used'=>0,'pending'=>0];
+        }
         $types=array_map('strval',(array)$wpdb->get_col("SELECT name FROM {$wpdb->prefix}ews_leave_types WHERE active=1 ORDER BY name ASC"));
         return [\WorkforceOne\Reports\LeaveReport::byEmployee($people,$rows,$requests,$balances),$types,$year];
     }
@@ -357,6 +361,11 @@ trait EWS_Reports_Trait {
             // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $failed();
         }
+        // Work on a day off (3.31.237): one that earns money counts as approved overtime of a day off, whether Overtime is on or not; one that earns a
+        // substitute day is never overtime, nor in the hours balance. No query on a site that never used it.
+        $dow=$this->day_off_requests_between($ids,$s,$e);
+        foreach($dow as $k=>$list)foreach($list as $day=>$r)if((string)$r->reward==='money')$windows[$k][$day]=[['start'=>(string)$r->start_time,'end'=>(string)$r->end_time]];else unset($windows[$k][$day]);
+        $failed();
         if(!array_key_exists('holidays',$ctx)){
             $ctx['holidays']=$this->company_leave_dates($s,$e);
             $ctx['today']=current_time('Y-m-d');$ctx['now']=current_time('mysql');
@@ -369,9 +378,12 @@ trait EWS_Reports_Trait {
             $eid=(int)$emp->id;
             foreach($dates as $d){
                 $h=$this->working_hours($eid,$d);   // the shift and times of that day (3.31.108)
-                if(!isset($working[$d])){
+                $off=$dow[$eid][$d]??null;$off_day=$off && (string)$off->reward!=='money';
+                if($off)$h=['start'=>substr((string)$off->start_time,0,5),'end'=>substr((string)$off->end_time,0,5),'normal_until'=>substr((string)$off->end_time,0,5),'grace'=>0,'overnight'=>0,'sign_in_early_minutes'=>0]+$h;
+                if(!isset($working[$d]) || ($off && !isset($holidays[$d]))){
                     if(!isset($first[$eid][$d])&&empty($windows[$eid][$d]))continue;
-                    $rows[]=$this->report_off_day($emp,$d,$h,$first[$eid][$d]??null,$last[$eid][$d]??null,(int)($breaks[$eid][$d]??0),$windows[$eid][$d]??[],$today,$now,$ot_on);
+                    $row=$this->report_off_day($emp,$d,$h,$first[$eid][$d]??null,$last[$eid][$d]??null,(int)($breaks[$eid][$d]??0),$windows[$eid][$d]??[],$today,$now,$off?!$off_day:$ot_on);
+                    $rows[]=$off_day?$row+['day_off_minutes'=>$row['net_minutes']]:$row;
                     continue;
                 }
                 $planned=$schedule[$eid][$d]??'';
@@ -387,12 +399,12 @@ trait EWS_Reports_Trait {
                     'first_in'=>$in?$in->event_at:null,'first_in_legacy_late'=>$in&&$in->event_type==='late_sign_in','last_out'=>$out?$out->event_at:null,'break_minutes'=>(int)($breaks[$eid][$d]??0),
                 ]+($ends?['cap_early'=>true]:[])+($early?['from_start'=>true,'windows'=>$windows[$eid][$d]??[],'breaks'=>array_map(function($b){return [(int)strtotime($b[0]),(int)strtotime($b[1]),$b[2]];},$sessions[$eid][$d]??[])]:[]));
                 // A company holiday has no shift: all approved overtime counts, as on a day off.
-                $ot=!$ot_on?['approved'=>0,'actual'=>0,'extra'=>0]:(isset($holidays[$d])?\WorkforceOne\Reports\DayMetrics::offDayOvertime($d,$in?$in->event_at:null,$out?$out->event_at:null,$windows[$eid][$d]??[])
+                $ot=!($off?!$off_day:$ot_on)?['approved'=>0,'actual'=>0,'extra'=>0]:(isset($holidays[$d])?\WorkforceOne\Reports\DayMetrics::offDayOvertime($d,$in?$in->event_at:null,$out?$out->event_at:null,$windows[$eid][$d]??[])
                     :\WorkforceOne\Reports\DayMetrics::overtime($d,$h['start'],$h['end'],$in?$in->event_at:null,$out?$out->event_at:null,$windows[$eid][$d]??[],$ends));
                 $rows[]=$m+['ot_approved'=>$ot['approved'],'ot_actual'=>$ot['actual'],'ot_extra'=>$ot['extra'],'rule'=>$type?$type['attendance_rule']:null,'employee_id'=>$eid,'employee'=>$emp->name,'domain'=>$emp->domain_name,'date'=>$d,'planned'=>$planned!==''?$planned:'Not Set',
                     'bucket'=>$type && $type['attendance_rule']==='business_trip' && $m['result']===$planned?'Business Trip':$m['result'],
                     'holiday'=>$holidays[$d]??'','sign_in'=>$in?date_i18n('H:i',strtotime($in->event_at)):'','sign_out'=>$out?date_i18n('H:i',strtotime($out->event_at)):'',
-                    'other_branch'=>$in&&($in->branch_flag??'')===\WorkforceOne\Attendance\BranchRules::OTHER];
+                    'other_branch'=>$in&&($in->branch_flag??'')===\WorkforceOne\Attendance\BranchRules::OTHER]+($off_day?['day_off_minutes'=>$m['net_minutes']]:[]);
             }
         }
         return $rows;

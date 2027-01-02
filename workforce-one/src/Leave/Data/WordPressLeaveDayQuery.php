@@ -73,4 +73,15 @@ final class WordPressLeaveDayQuery implements LeaveDayQuery
         }
         return $out;
     }
+
+    public function statesOn(array $employeeIds, string $day): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $employeeIds))));
+        $out = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = $this->db->get_results($this->db->prepare("SELECT employee_id,MAX(status='Approved') ok FROM {$this->db->prefix}ews_leave_requests WHERE employee_id IN (" . implode(',', $chunk) . ") AND status IN ('Pending','Approved') AND start_date<=%s AND end_date>=%s GROUP BY employee_id", $day, $day));
+            foreach ((array) $rows as $r) $out[(int) $r->employee_id] = (int) $r->ok ? 'approved' : 'pending';
+        }
+        return $out;
+    }
 }

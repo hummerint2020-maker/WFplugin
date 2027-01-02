@@ -18,7 +18,7 @@ final class SchemaCheck
         'ews_approval_requests', 'ews_approval_steps', 'ews_leave_types', 'ews_leave_balances', 'ews_overtime_requests',
         'ews_early_leave_requests', 'ews_face_profiles', 'ews_push_subscriptions', 'ews_pay_rates', 'ews_payroll_runs',
         'ews_payslips', 'ews_pay_adjustments', 'ews_attendance_corrections', 'ews_employee_branches', 'ews_signin_attempts',
-        'ews_hr_letters', 'ews_schedule_change_requests', 'ews_schedule_change_days',
+        'ews_hr_letters', 'ews_schedule_change_requests', 'ews_schedule_change_days', 'ews_day_off_requests', 'ews_substitute_days',
         'ews_company_calendar', 'ews_leave_schedule_snapshots', 'ews_employee_shift_periods', 'ews_shift_versions', 'ews_salary_advances', 'ews_advance_instalments', 'ews_advance_repayments',
     ];
 
@@ -35,6 +35,8 @@ final class SchemaCheck
     public const MONEY_SINCE = '3.31.109';
     /** Made with their feature, and read for pay only once its option says that they were. */
     public const MONEY_MADE = ['ews_journeys'];
+    /** Read for pay only once a request to work on a day off was made (3.31.237; option ews_day_off_work_ever). */
+    public const MONEY_DAY_OFF = ['ews_day_off_requests'];
 
     /** What the daily workers' money is worked out from (3.31.236). The update makes these on every site, as the ones of MONEY. */
     public const DAILY = [
@@ -50,6 +52,7 @@ final class SchemaCheck
         'ews_api_tokens' => ['grace_uses'],
         'ews_schedule_swaps' => ['decided_by', 'decided_at'],
         'ews_leave_requests' => ['cancel_from'],
+        'ews_leave_types' => ['system_key'],
         'ews_leave_balances' => ['carried', 'carry_cap', 'carry_extra'],
         'ews_employee_achievements' => ['period'],
         'ews_shift_versions' => ['sign_in_early_minutes'],

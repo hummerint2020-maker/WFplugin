@@ -182,7 +182,7 @@ trait EWS_Services_Trait {
             },
             $this->approval_ports(),$this->substitute_ports(),$this->attendance_ports(),$this->letter_ports(),$this->leave_holiday_ports(),$this->leave_return_ports(),$this->schedule_change_ports(),$this->leave_limit_ports(),
             new \WorkforceOne\Platform\Data\WordPressWholeSave($db,function($uncertain,$entity,$id){$this->connection_lost_audit($uncertain,$entity,$id);}),
-            function($table){$this->table_gone_audit($table);},$this->closed_month_ports(),$this->daily_payout_ports());
+            function($table){$this->table_gone_audit($table);},$this->closed_month_ports(),$this->daily_payout_ports(),$this->day_off_ports());
     }
 
     /** A table that every site has is not in the database (3.31.231): named once a day, whatever was being done. */
@@ -233,6 +233,7 @@ trait EWS_Services_Trait {
             public function balance(object $leave): ?object { $b=($this->call)('leave_request_balance',$leave); return is_object($b)?$b:null; }
             public function restoreDay(object $leaveDay,object $employee,string $now,int $leaveId): bool { return (bool)($this->call)('leave_return_restore_day',$leaveDay,$employee,$now,$leaveId); }
             public function carryTopUp(object $leave,object $balance,float $days,string $now) { return ($this->call)('leave_carry_top_up',$leave,$balance,$days,$now); }
+            public function substituteDaysBackOn(object $leave,array $days): ?bool { return ($this->call)('substitute_days_back_on',$leave,$days); }
             public function weekLockRecord(int $employeeId,array $days,string $ref): void { ($this->call)('week_lock_record_request',$employeeId,$days,'leave_holiday_refund',$ref); }
             public function notifyGivenBack(int $wpUserId,array $facts,int $leaveId): void {
                 ($this->call)('notify',$wpUserId,'leave',__('Leave days given back','workforce-one'),
@@ -306,6 +307,7 @@ trait EWS_Services_Trait {
             public function balance(object $leave): ?object { $b=($this->call)('leave_request_balance',$leave); return is_object($b)?$b:null; }
             public function substitutesSyncAtShutdown(): void { ($this->call)('substitutes_sync_at_shutdown'); }
             public function followLeaveEnd(int $leaveId,string $start,string $end): bool { return (bool)($this->call)('services')->substitutes()->followLeaveEnd($leaveId,$start,$end); }
+            public function substituteDaysBack(object $leave,?string $from): bool { return (bool)($this->call)('substitute_days_back',$leave,(string)$from); }
             public function weekLockRecord(int $employeeId,array $days,string $source,string $ref): void { ($this->call)('week_lock_record_request',$employeeId,$days,$source,$ref); }
             public function withEmployeeLock(int $employeeId,callable $fn) { return ($this->call)('ews_with_lock','leave_emp_'.$employeeId,$fn,'busy'); }
             public function closeOpenApproval(int $leaveId) { return ($this->call)('approval_close_open','vacation','leave_cancellation',$leaveId,true); }
@@ -324,6 +326,46 @@ trait EWS_Services_Trait {
             public function actorId(): int { return (int)get_current_user_id(); }
             public function returnOn(): bool { return (bool)($this->call)('leave_return_on'); }
             public function actorName(): string { return (string)wp_get_current_user()->display_name; }
+        };
+    }
+
+    /** Work on a day off (3.31.237): what src/DayOffWork/ reaches in the plugin (the facts and the words live in trait-day-off-work.php). */
+    private function day_off_ports(): \WorkforceOne\DayOffWork\DayOffPorts {
+        $call=function($fn,...$args){return $this->$fn(...$args);};
+        return new class($call) implements \WorkforceOne\DayOffWork\DayOffPorts {
+            private $call;
+            public function __construct(callable $call){ $this->call=$call; }
+            public function enabled(): bool { return (bool)($this->call)('dow_enabled'); }
+            public function settings(): array { return (array)($this->call)('dow_settings'); }
+            public function today(): string { return (string)current_time('Y-m-d'); }
+            public function time(): string { return (string)current_time('H:i'); }
+            public function person(int $employeeId): ?object { $e=($this->call)('people_employee',$employeeId,true); return is_object($e)?$e:null; }
+            public function dayFacts(array $employeeIds,string $date): array { return (array)($this->call)('dow_day_facts',$employeeIds,$date); }
+            public function typeAllowed(string $type): bool { return in_array($type,(array)($this->call)('dow_types'),true); }
+            public function inScope(int $employeeId): bool { return (bool)($this->call)('dow_in_scope',$employeeId); }
+            public function withEmployeeLock(int $employeeId,callable $fn,$busy) { return ($this->call)('ews_with_lock','leave_emp_'.$employeeId,$fn,$busy); }
+            public function withAttendanceLock(int $employeeId,callable $fn,$busy) { return ($this->call)('dow_attendance_locked',$employeeId,$fn,$busy); }
+            public function presence(int $employeeId,string $date): ?array { return ($this->call)('dow_presence',$employeeId,$date); }
+            public function markUsed(): bool { return (bool)($this->call)('dow_mark_used'); }
+            public function workflowReady(): bool { return (bool)($this->call)('dow_workflow_ready'); }
+            public function startApproval(int $requestId,int $employeeId,float $hours): bool { return !is_wp_error(($this->call)('approval_start','day_off_work','day_off_request',$requestId,$employeeId,['amount'=>$hours],false)); }
+            public function findApproval(int $requestId): ?object { $r=($this->call)('approval_find_request','day_off_work','day_off_request',$requestId); return is_object($r)?$r:null; }
+            public function approver(int $approvalRequestId): int { $s=($this->call)('approval_current_step',$approvalRequestId); return is_object($s)?(int)$s->approver_wp_user_id:0; }
+            public function levelMoved(int $approvalRequestId,$posted): bool { return (bool)($this->call)('approval_level_moved',$approvalRequestId,$posted); }
+            public function canAct(int $approvalRequestId,bool $override): bool { return (bool)($this->call)('approval_can_act',$approvalRequestId) || ($override && current_user_can('manage_options')); }
+            public function act(int $approvalRequestId,string $decision,string $note,$posted,bool $override): string {
+                $r=($this->call)('approval_act',$approvalRequestId,$decision,$note,false,$override,$posted);
+                return is_wp_error($r)?(string)($this->call)('approval_error_code',$r):'';
+            }
+            public function actFor(int $approvalRequestId,int $userId,string $note): string {
+                // The employee agreed: the manager who asked decides their own level by having asked.
+                $r=($this->call)('services')->approvals()->act($approvalRequestId,'approve',$note,false,false,null,$userId,true);
+                return $r->ok?'':(string)$r->code;
+            }
+            public function closeApproval(int $requestId,bool $closed) { return ($this->call)('approval_close_open','day_off_work','day_off_request',$requestId,$closed); }
+            public function notify(string $event,object $row,array $detail=[]): void { ($this->call)('dow_notify',$event,$row,$detail); }
+            public function personName(int $employeeId): string { return (string)($this->call)('people_name',$employeeId); }
+            public function actorId(): int { return (int)get_current_user_id(); }
         };
     }
 
@@ -469,7 +511,7 @@ trait EWS_Services_Trait {
                 public function breakEnabled(): bool { return (bool)($this->call)('break_enabled'); }
                 public function clearBreakEvents(int $breakId): void { ($this->call)('break_clear_events',$breakId); }
                 public function ensureBreakTable(): void { ($this->call)('ensure_break_schema'); }
-                public function dayClosed(array $employeeIds,string $day): void { ($this->call)('achievement_evaluate_people',$employeeIds,$day); }
+                public function dayClosed(array $employeeIds,string $day): void { ($this->call)('achievement_evaluate_people',$employeeIds,$day);foreach($employeeIds as $id)($this->call)('day_off_settle',$id,$day); }
             },
             new class($call) implements ManualRecordSite {
                 private $call;

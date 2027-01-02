@@ -24,7 +24,7 @@ if (!defined('ABSPATH')) exit;
 use WorkforceOne\Ui\Icons;
 // phpcs:disable WordPress.Security.EscapeOutput -- Icons::svg() is static markup; $avatar prints escaped text
 $num = static function ($n): string { return number_format_i18n((float) $n, floor((float) $n) == (float) $n ? 0 : 1); };
-$icons = ['leave' => 'leave', 'overtime' => 'overtime', 'correction' => 'clock', 'swap' => 'swap', 'advance' => 'cash', 'letter' => 'file', 'schedule' => 'calendar', 'face' => 'camera'];
+$icons = ['leave' => 'leave', 'overtime' => 'overtime', 'correction' => 'clock', 'swap' => 'swap', 'advance' => 'cash', 'letter' => 'file', 'schedule' => 'calendar', 'face' => 'camera', 'dayoff' => 'dayplus'];
 $avatar = static function (string $name, string $picture, string $icon): string {
     $ini = '';
     foreach (array_slice(preg_split('/\s+/u', trim($name)) ?: [], 0, 2) as $w) $ini .= function_exists('mb_substr') ? mb_substr($w, 0, 1) : substr($w, 0, 1);
@@ -66,6 +66,7 @@ $older_url = static function (int $n) use ($base_url): string { return add_query
     <?php endif; ?>
 
     <div class="wfo-ao-main">
+<?php if (!empty($dow) && $first_page): include __DIR__ . '/day-off-team.php'; endif; /* ask the team to work on a day off (3.31.237; no indent: nothing printed without it) */ ?>
     <?php if ($first_page && !$items): ?>
     <div class="wfo-ao-box wfo-ao-empty"><span aria-hidden="true"><?php echo Icons::svg('check', 26, 2.2); ?></span><strong><?php echo $all ? esc_html__('Nothing of this kind is waiting.', 'workforce-one') : esc_html__('Nothing is waiting for you.', 'workforce-one'); ?></strong><small><?php echo esc_html($week ? sprintf(/* translators: %s: number of requests */ _n('You decided %s in the last 7 days.', 'You decided %s in the last 7 days.', $week, 'workforce-one'), $num($week)) : __('Requests that need your decision show here, from every page.', 'workforce-one')); ?></small></div>
     <?php endif; ?>

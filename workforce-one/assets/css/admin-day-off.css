@@ -1,0 +1,32 @@
+/* wp-admin → Leaves → Substitute days (3.31.237). Logical properties only, so admin-day-off-rtl.css is the same file. */
+.wfo-dow-hr{max-width:760px}
+.wfo-dow-nums{display:flex;gap:8px;margin:14px 0}
+.wfo-dow-nums>div{flex:1;padding:12px;border:1px solid #dcdcde;border-radius:12px;background:#fff}
+.wfo-dow-nums b{display:block;font-size:24px;line-height:1.2}
+.wfo-dow-nums span{display:block;color:#50575e;font-size:12.5px;line-height:1.5}
+.wfo-dow-hr-l{list-style:none;margin:0;padding:0}
+.wfo-dow-hr-l>li{margin:0 0 8px;padding:12px 14px;border:1px solid #dcdcde;border-inline-start:4px solid #8c8f94;border-radius:10px;background:#fff}
+.wfo-dow-hr-l>li.is-ok{border-inline-start-color:#1e8a4c}
+.wfo-dow-hr-l>li.is-hold{border-inline-start-color:#dba617}
+.wfo-dow-hr-l>li.is-bad,.wfo-dow-hr-l>li.is-wait{border-inline-start-color:#d63638}
+.wfo-dow-hr-l p{margin:3px 0 0;color:#50575e}
+.wfo-dow-hr-h{display:flex;align-items:center;gap:8px}
+.wfo-dow-hr-h b{flex:1;font-size:14.5px}
+.wfo-dow-hr-h span{max-width:170px;padding:3px 9px;border-radius:10px;background:#f0f0f1;font-size:12px;font-weight:600;line-height:1.5}
+.wfo-dow-hr-l .is-ok .wfo-dow-hr-h span{background:#e5f5ec;color:#0b5234}
+.wfo-dow-hr-l .is-hold .wfo-dow-hr-h span{background:#fcf0d9;color:#6b4300}
+.wfo-dow-hr-l .is-bad .wfo-dow-hr-h span,.wfo-dow-hr-l .is-wait .wfo-dow-hr-h span{background:#fde7e7;color:#8a1f1f}
+.wfo-dow-hr-a{display:flex;gap:8px;margin-top:8px}
+.wfo-dow-hr-l>li.is-used{border-inline-start-color:#2271b1}
+.wfo-dow-hr-f{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 14px}
+.wfo-dow-hr-f label span{display:block;font-size:12.5px;color:#50575e}
+.wfo-dow-hr-none{padding:16px;border:1px solid #dcdcde;border-radius:10px;background:#fff}
+.wfo-dow-hr-l p.wfo-dow-hr-w{color:#8a1f1f}
+.wfo-dow-hr-a{flex-wrap:wrap}
+.wfo-dow-hr-a summary{list-style:none}
+.wfo-dow-hr-a summary::-webkit-details-marker{display:none}
+.wfo-dow-hr-a details[open]{flex-basis:100%}
+.wfo-dow-hr-a details form{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:8px}
+.wfo-dow-hr-a details input[type=text]{display:block;width:100%;max-width:420px}
+.wfo-dow-hr-a details input[type=date]{display:block}
+.wfo-dow-hr-p{display:flex;align-items:center;gap:10px}

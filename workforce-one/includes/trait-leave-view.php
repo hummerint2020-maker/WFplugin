@@ -179,10 +179,11 @@ trait EWS_Leave_View_Trait {
         global $wpdb;$this->ensure_leave_schema();$today=current_time('Y-m-d');
         $types=[];$lf=$this->leave_files_on();   // leave attachments (3.31.174): each type's rule, only while on
         foreach((array)$wpdb->get_results("SELECT * FROM {$wpdb->prefix}ews_leave_types WHERE active=1 ORDER BY id ASC") as $lt){
-            $available=null;
-            if($emp){$b=$this->ensure_leave_balance($emp->id,$lt->id);if($b)$available=max(0,(float)$b->entitlement-(float)$b->used-(float)$b->pending);}
+            $available=null;$b=null;$sub=null;
+            if($this->is_substitute_type($lt) && !($sub=$this->substitute_form_type($emp?(int)$emp->id:0)))continue;   // substitute days: only for who has one (3.31.237)
+            if($emp && !$sub){$b=$this->ensure_leave_balance($emp->id,$lt->id);if($b)$available=max(0,(float)$b->entitlement-(float)$b->used-(float)$b->pending);}
             $tc=\WorkforceOne\Leave\TypeRules::config($lt);
-            $types[]=['id'=>(int)$lt->id,'name'=>(string)$lt->name,'deducts'=>(bool)$lt->deduct_balance,'available'=>$available===null?'':Format::number($available),'of'=>$emp && $b?Format::number((float)$b->entitlement):'',
+            $types[]=($sub??[])+['id'=>(int)$lt->id,'name'=>(string)$lt->name,'deducts'=>(bool)$lt->deduct_balance,'available'=>$available===null?'':Format::number($available),'of'=>$b?Format::number((float)$b->entitlement):'',
                 'unplanned'=>$tc['kind']==='unplanned','after'=>$tc['after_days'],'earliest'=>\WorkforceOne\Leave\TypeRules::earliestStart($tc,$today)]+($lf?['files'=>$this->leave_file_rule((int)$lt->id)]:[]);
         }
         return $types;

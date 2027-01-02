@@ -200,6 +200,9 @@ trait EWS_Time_Report_Trait {
         $this->time_closed_told($days);
         if($was)$this->achievement_best_forget((int)$was->employee_id,(string)$was->work_date);
         $this->achievement_day_corrected($employee_id,$work_date);
+        // Work on a day off (3.31.237): the day, and the one the record was moved from, are worked out again.
+        if($old && ((int)$old->employee_id!==$employee_id || (string)$old->work_date!==$work_date))$this->day_off_settle((int)$old->employee_id,(string)$old->work_date);
+        $this->day_off_settle($employee_id,$work_date);
         $this->time_report_redirect($back+['time_notice'=>'saved']+$this->closed_month_done_arg());
     }
 
@@ -220,6 +223,7 @@ trait EWS_Time_Report_Trait {
         [$deleted,$break_deleted]=$r[1];
         $this->time_closed_told($days);
         $this->achievement_best_forget($employee_id,$date);
+        $this->day_off_settle($employee_id,$date);   // work on a day off (3.31.237)
         $this->time_report_redirect(['start'=>$date,'end'=>$date,'time_reset'=>$deleted,'break_reset'=>$break_deleted]+$this->closed_month_done_arg());
     }
 

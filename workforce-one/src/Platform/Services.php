@@ -75,6 +75,15 @@ use WorkforceOne\Schedule\PlanApplyService;
 use WorkforceOne\Schedule\ScheduleDayService;
 use WorkforceOne\Schedule\ScheduleNotifier;
 use WorkforceOne\Schedule\WeekLockService;
+use WorkforceOne\DayOffWork\DayOffPorts;
+use WorkforceOne\DayOffWork\DayOffRequestService;
+use WorkforceOne\DayOffWork\DayOffSettleService;
+use WorkforceOne\DayOffWork\SubstituteDayService;
+use WorkforceOne\DayOffWork\Data\DayOffRequestStore;
+use WorkforceOne\DayOffWork\Data\DayOffWorkSchema;
+use WorkforceOne\DayOffWork\Data\SubstituteDayStore;
+use WorkforceOne\DayOffWork\Data\WordPressDayOffRequestStore;
+use WorkforceOne\DayOffWork\Data\WordPressSubstituteDayStore;
 use WorkforceOne\Schedule\ScheduleChangePorts;
 use WorkforceOne\Schedule\ScheduleChangeService;
 use WorkforceOne\Schedule\Data\ScheduleChangeSchema;
@@ -97,6 +106,8 @@ use WorkforceOne\Leave\Data\WordPressLeaveFileStore;
 use WorkforceOne\Leave\Data\WordPressLeaveDayQuery;
 use WorkforceOne\Leave\Data\LeaveHolidayStore;
 use WorkforceOne\Leave\Data\WordPressLeaveHolidayStore;
+use WorkforceOne\Leave\Data\SystemLeaveTypeStore;
+use WorkforceOne\Leave\Data\WordPressSystemLeaveTypeStore;
 use WorkforceOne\Leave\HolidayRefundPorts;
 use WorkforceOne\Platform\Data\CompleteRead;
 use WorkforceOne\DailyWorkers\Data\WordPressPayoutStore;
@@ -176,6 +187,8 @@ final class Services
     private $leaveReturnPorts;
     /** @var ScheduleChangePorts|null */
     private $scheduleChangePorts;
+    /** @var DayOffPorts|null */
+    private $dayOffPorts;
     /** @var LimitPorts|null */
     private $limitPorts;
     /** @var WholeSave|null */
@@ -195,8 +208,9 @@ final class Services
     public function __construct(\wpdb $db, array $tables, AuditLog $audit, Clock $clock, PeoplePorts $peoplePorts, OnceClaim $claim, ScheduleNotifier $scheduleNotifier,
         Transaction $tx, Permissions $permissions, ApprovalPorts $approvalPorts, SubstitutePorts $substitutePorts, AttendancePorts $attendancePorts, ?LetterPorts $letterPorts = null,
         ?HolidayRefundPorts $holidayRefundPorts = null, ?LeaveReturnPorts $leaveReturnPorts = null, ?ScheduleChangePorts $scheduleChangePorts = null, ?LimitPorts $limitPorts = null,
-        ?WholeSave $wholeSave = null, ?callable $onTableGone = null, ?ClosedMonthPorts $closedMonthPorts = null, ?PayoutPorts $payoutPorts = null)
+        ?WholeSave $wholeSave = null, ?callable $onTableGone = null, ?ClosedMonthPorts $closedMonthPorts = null, ?PayoutPorts $payoutPorts = null, ?DayOffPorts $dayOffPorts = null)
     {
+        $this->dayOffPorts = $dayOffPorts;
         $this->wholeSave = $wholeSave;
         $this->onTableGone = $onTableGone;
         $this->closedMonthPorts = $closedMonthPorts;
@@ -230,7 +244,7 @@ final class Services
     /** Reads that decide money (3.31.228): whether one of them failed. A new one each time: one inside another each look at their own statements. */
     public function completeRead(): CompleteRead
     {
-        return new CompleteRead($this->db, array_merge(SchemaCheck::MONEY, SchemaCheck::MONEY_MADE), $this->onTableGone);
+        return new CompleteRead($this->db, array_merge(SchemaCheck::MONEY, SchemaCheck::MONEY_MADE, SchemaCheck::MONEY_DAY_OFF), $this->onTableGone);
     }
 
     /** As completeRead(), for the daily workers' money (3.31.236). */
@@ -459,6 +473,13 @@ final class Services
     public function leaveHolidayStore(): LeaveHolidayStore
     {
         if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressLeaveHolidayStore($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** The leave types a feature makes (3.31.237). */
+    public function systemLeaveTypes(): SystemLeaveTypeStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressSystemLeaveTypeStore($this->db);
         return $this->made[__FUNCTION__];
     }
 
@@ -716,6 +737,59 @@ final class Services
             if (!$this->scheduleChangePorts) throw new \LogicException('Schedule change requests: no ports were given');
             $this->made[__FUNCTION__] = new ScheduleChangeService($this->scheduleChangeStore(), $this->scheduleChangePorts, $this->scheduleDays(), $this->tx, $this->audit, $this->clock);
         }
+        return $this->made[__FUNCTION__];
+    }
+
+    /** The tables of "Work on a day off" (3.31.237): an upgrade step. */
+    public function dayOffWorkSchema(): void
+    {
+        DayOffWorkSchema::create($this->db);
+    }
+
+    /** Both tables are there; what is missing is made. */
+    public function dayOffWorkReady(): bool
+    {
+        if (DayOffWorkSchema::there($this->db)) return true;
+        DayOffWorkSchema::create($this->db);
+        return DayOffWorkSchema::there($this->db);
+    }
+
+    public function dayOffRequestStore(): DayOffRequestStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressDayOffRequestStore($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
+    public function substituteDayStore(): SubstituteDayStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressSubstituteDayStore($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
+    private function dayOffPorts(): DayOffPorts
+    {
+        if (!$this->dayOffPorts) throw new \LogicException('Work on a day off: no ports were given');
+        return $this->dayOffPorts;
+    }
+
+    /** Requests to work on a day off (3.31.237). */
+    public function dayOffRequests(): DayOffRequestService
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new DayOffRequestService($this->dayOffRequestStore(), $this->dayOffPorts(), $this->wholeSave(), $this->audit, $this->clock);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** What a worked day off came to. */
+    public function dayOffSettle(): DayOffSettleService
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new DayOffSettleService($this->dayOffRequestStore(), $this->substituteDayStore(), $this->dayOffPorts(), $this->wholeSave(), $this->audit, $this->clock);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** The substitute days worked days off earned. */
+    public function substituteDays(): SubstituteDayService
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new SubstituteDayService($this->substituteDayStore(), $this->dayOffPorts(), $this->wholeSave(), $this->audit, $this->clock);
         return $this->made[__FUNCTION__];
     }
 

@@ -34,12 +34,19 @@ $rules_fields = static function ($t) use ($num): string {
 };
 ?>
 <div class="wrap"><h1>Leave Management</h1>
-<?php if (!empty($tabs) || !empty($holiday_tab) || !empty($files_tab) || !empty($limits_tab)): ?><nav class="nav-tab-wrapper" style="margin-bottom:12px"><a class="nav-tab nav-tab-active" href="<?php echo esc_url($page_url); ?>"><?php esc_html_e('Types and balances', 'workforce-one'); ?></a><?php if (!empty($tabs)): ?><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'return', $page_url)); ?>"><?php esc_html_e('Back at work', 'workforce-one'); ?></a><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'changed', $page_url)); ?>"><?php esc_html_e('Changed leave days', 'workforce-one'); ?></a><?php endif; ?><?php if (!empty($holiday_tab)): ?><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'holidays', $page_url)); ?>"><?php esc_html_e('Company holidays', 'workforce-one'); ?></a><?php endif; ?><?php if (!empty($limits_tab)): ?><a class="nav-tab" href="<?php echo esc_url($limits_tab); ?>"><?php esc_html_e('Limits and closed days', 'workforce-one'); ?></a><?php endif; ?><?php if (!empty($files_tab)): ?><a class="nav-tab" href="<?php echo esc_url($files_tab); ?>"><?php esc_html_e('Leave attachments', 'workforce-one'); ?></a><?php endif; ?></nav><?php endif; ?>
+<?php if (!empty($tabs) || !empty($holiday_tab) || !empty($files_tab) || !empty($limits_tab) || !empty($sub_tab)): ?><nav class="nav-tab-wrapper" style="margin-bottom:12px"><a class="nav-tab nav-tab-active" href="<?php echo esc_url($page_url); ?>"><?php esc_html_e('Types and balances', 'workforce-one'); ?></a><?php if (!empty($tabs)): ?><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'return', $page_url)); ?>"><?php esc_html_e('Back at work', 'workforce-one'); ?></a><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'changed', $page_url)); ?>"><?php esc_html_e('Changed leave days', 'workforce-one'); ?></a><?php endif; ?><?php if (!empty($holiday_tab)): ?><a class="nav-tab" href="<?php echo esc_url(add_query_arg('tab', 'holidays', $page_url)); ?>"><?php esc_html_e('Company holidays', 'workforce-one'); ?></a><?php endif; ?><?php if (!empty($limits_tab)): ?><a class="nav-tab" href="<?php echo esc_url($limits_tab); ?>"><?php esc_html_e('Limits and closed days', 'workforce-one'); ?></a><?php endif; ?><?php if (!empty($sub_tab)): ?><a class="nav-tab" href="<?php echo esc_url($sub_tab); ?>"><?php esc_html_e('Substitute days', 'workforce-one'); ?></a><?php endif; ?><?php if (!empty($files_tab)): ?><a class="nav-tab" href="<?php echo esc_url($files_tab); ?>"><?php esc_html_e('Leave attachments', 'workforce-one'); ?></a><?php endif; ?></nav><?php endif; ?>
 <p>Configure Leave Types and annual employee balances. Balances renew every 1 January. <strong>Planned</strong> leave is asked before its day; <strong>unplanned</strong> leave (sick, emergency) can be asked on the day or up to the days you set after it, and uses its own balance. What is left at year end is not carried over unless you choose so for a type.</p>
 <?php if ($saved): ?><div class="notice notice-success is-dismissible"><p>Leave configuration saved.</p></div><?php endif; ?>
 
 <div style="background:#fff;border:1px solid #dcdcde;padding:20px;margin-top:16px;max-width:1000px"><h2>Leave Types</h2>
 <?php foreach ($types as $t): ?>
+<?php if (!empty($t->system_key)): /* made by Work on a day off (3.31.237): only its name is the company's */ ?>
+    <form method="post" action="<?php echo esc_url($post_url); ?>" style="border-top:1px solid #eee;padding:16px 0" data-system-type="<?php echo esc_attr($t->system_key); ?>">
+        <?php wp_nonce_field('ews_leave_type_save'); ?><input type="hidden" name="action" value="ews_leave_type_save"><input type="hidden" name="id" value="<?php echo (int) $t->id; ?>">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end"><label>Name<br><input name="name" value="<?php echo esc_attr($t->name); ?>" required></label> <button class="button button-primary">Save</button></div>
+        <p class="description"><?php esc_html_e('Made by Work on a day off. It has no yearly balance: each day is earned by working on a day off, is fully paid, and has its own last day.', 'workforce-one'); ?></p>
+    </form>
+<?php continue; endif; ?>
     <form method="post" action="<?php echo esc_url($post_url); ?>" style="border-top:1px solid #eee;padding:16px 0">
         <?php wp_nonce_field('ews_leave_type_save'); ?><input type="hidden" name="action" value="ews_leave_type_save"><input type="hidden" name="id" value="<?php echo (int) $t->id; ?>">
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
@@ -91,7 +98,7 @@ $rules_fields = static function ($t) use ($num): string {
                 <?php foreach ($employees as $e): ?><option value="<?php echo (int) $e->id; ?>"><?php echo esc_html($e->name); ?></option><?php endforeach; ?>
             </select></label>
             <label><strong>Leave Type</strong><br><select name="leave_type_id" required style="width:100%;margin-top:5px"><option value="">Select leave type</option>
-                <?php foreach ($types as $t): if ((int) $t->active !== 1) continue; ?><option value="<?php echo (int) $t->id; ?>"><?php echo esc_html($t->name . ((int) $t->deduct_balance ? ' — balance deducted' : ' — no balance deduction')); ?></option><?php endforeach; ?>
+                <?php foreach ($types as $t): if ((int) $t->active !== 1) continue; ?><option value="<?php echo (int) $t->id; ?>"><?php echo esc_html($t->name . (!empty($t->system_key) ? ' — a day earned for each' : ((int) $t->deduct_balance ? ' — balance deducted' : ' — no balance deduction'))); ?></option><?php endforeach; ?>
             </select></label>
             <label><strong>From Date</strong><br><input type="date" name="start_date" required style="width:100%;margin-top:5px"></label>
             <label><strong>To Date</strong><br><input type="date" name="end_date" required style="width:100%;margin-top:5px"></label>
@@ -108,7 +115,7 @@ $rules_fields = static function ($t) use ($num): string {
             <?php foreach ($employees as $e): ?><option value="<?php echo (int) $e->id; ?>"><?php echo esc_html($e->name); ?></option><?php endforeach; ?>
         </select></label>
         <label>Leave Type <select name="leave_type_id" required><option value="">Select</option>
-            <?php foreach ($types as $t): ?><option value="<?php echo (int) $t->id; ?>"><?php echo esc_html($t->name); ?></option><?php endforeach; ?>
+            <?php foreach ($types as $t): if (!empty($t->system_key)) continue; ?><option value="<?php echo (int) $t->id; ?>"><?php echo esc_html($t->name); ?></option><?php endforeach; ?>
         </select></label>
         <label>Year <select name="leave_year">
             <?php foreach ($years as $y): ?><option value="<?php echo (int) $y; ?>" <?php selected($y, $year); ?>><?php echo (int) $y; ?></option><?php endforeach; ?>
@@ -127,7 +134,7 @@ $rules_fields = static function ($t) use ($num): string {
             <?php foreach ($employees as $e): ?><option value="<?php echo (int) $e->id; ?>" <?php selected($cf['employee_id'] ?? 0, (int) $e->id); ?>><?php echo esc_html($e->name); ?></option><?php endforeach; ?>
         </select></label>
         <label>Leave Type<br><select name="leave_type_id" required><option value="">Select</option>
-            <?php foreach ($types as $t): ?><option value="<?php echo (int) $t->id; ?>" <?php selected($cf['type_id'] ?? 0, (int) $t->id); ?>><?php echo esc_html($t->name); ?></option><?php endforeach; ?>
+            <?php foreach ($types as $t): if (!empty($t->system_key)) continue; ?><option value="<?php echo (int) $t->id; ?>" <?php selected($cf['type_id'] ?? 0, (int) $t->id); ?>><?php echo esc_html($t->name); ?></option><?php endforeach; ?>
         </select></label>
         <label>Year<br><select name="leave_year">
             <?php foreach ($years as $y): ?><option value="<?php echo (int) $y; ?>" <?php selected($y, $cf['year'] ?? $year); ?>><?php echo (int) $y; ?></option><?php endforeach; ?>

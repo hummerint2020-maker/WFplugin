@@ -17,6 +17,7 @@
  * @var array{on:bool,exposed:bool,roles_url:string} $announcements  announcements (3.31.205)
  * @var array{on:bool,url:string} $journey  employee journey (3.31.222)
  * @var bool $office_days  the office days report (3.31.220)
+ * @var array<string,mixed> $day_off_work  work on a day off (3.31.237): dow_features_view()
  * @var array{on:bool,url:string} $leave_limits  the most people away on one day, and closed days (3.31.226)
  * @var array<string,mixed> $leave_files  leave attachments (3.31.174): on, months, choices, can, exposed, leaves_url, roles_url
  * @var array<string,mixed> $planner      schedule planner (3.31.170): on, gemini, settings, key (none|set|unreadable), can, sodium, types_ok
@@ -453,7 +454,23 @@ $occ_fields = ['card_title' => [__('Greeting card title', 'workforce-one'), 60],
 </ul><p><?php esc_html_e('Never sent: email, phone, national ID, login, pay, leave reasons, Sign In places and times, request reasons and notes, amounts and overtime hours, leave types. On the free tier Google may use this data to improve its products.', 'workforce-one'); ?></p></div>
 </fieldset></div>
 
-<?php $lfv = $leave_files; /* leave attachments (3.31.174, docs/tasks/leave-attachments.md) */ ?>
+<?php $lfv = $leave_files; /* leave attachments (3.31.174, docs/tasks/leave-attachments.md) */ $dow = $day_off_work; /* work on a day off (3.31.237, docs/tasks/work-on-day-off.md) */ ?>
+<?php $mark('day_off_work'); ?><div class="wfo-feature-section" id="ews-day-off-work"><div class="wfo-feature-head">
+    <div><div class="wfo-feature-title"><?php esc_html_e('Work on a day off', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('An employee asks to work on a day off or a public holiday, or the manager asks and the employee agrees. Once approved, Sign In opens for that person on that day only. The day earns money or a whole substitute day, as you choose. Off by default.', 'workforce-one'); ?> <a href="<?php echo esc_url($dow['workflow_url']); ?>"><?php esc_html_e('Who approves', 'workforce-one'); ?></a><?php if ($dow['days_url'] !== ''): ?> · <a href="<?php echo esc_url($dow['days_url']); ?>"><?php esc_html_e('Substitute days', 'workforce-one'); ?></a><?php endif; ?></div></div>
+    <input type="hidden" name="day_off_work_present" value="1"><?php $switch('day_off_work_enabled', $dow['on']); ?>
+</div>
+<?php if ($dow['on'] && !$dow['my_approvals']): ?><div class="notice notice-warning inline"><p><?php esc_html_e('My approvals and My requests is off: employees will have nowhere to ask.', 'workforce-one'); ?></p></div><?php endif; ?>
+<div class="wfo-feature-fields">
+    <div role="radiogroup" aria-labelledby="ews-dow-earns"><span class="wfo-field-label" id="ews-dow-earns"><?php esc_html_e('What does the day earn?', 'workforce-one'); ?></span>
+        <label><input type="radio" name="dow_reward" value="money" <?php checked($dow['s']['reward'], 'money'); ?>> <strong><?php esc_html_e('Money', 'workforce-one'); ?></strong>: <?php esc_html_e('the hours are paid at the day-off rate (from Payroll\'s settings).', 'workforce-one'); ?></label><br>
+        <label><input type="radio" name="dow_reward" value="day" <?php checked($dow['s']['reward'], 'day'); ?>> <strong><?php esc_html_e('A substitute day', 'workforce-one'); ?></strong>: <?php esc_html_e('a whole paid day off, with a balance of its own.', 'workforce-one'); ?></label></div>
+    <label><span class="wfo-field-label"><?php esc_html_e('Fewest hours to earn the substitute day', 'workforce-one'); ?></span><input type="number" name="dow_min_hours" min="0.5" max="12" step="0.25" value="<?php echo esc_attr((string) $dow['s']['min_hours']); ?>"></label>
+    <label><span class="wfo-field-label"><?php esc_html_e('Days to take it, from the day worked', 'workforce-one'); ?></span><input type="number" name="dow_expire_days" min="7" max="365" step="1" value="<?php echo (int) $dow['s']['expire_days']; ?>"></label>
+    <label><input type="checkbox" name="dow_holidays" value="1" <?php checked(!empty($dow['s']['holidays'])); ?>> <?php esc_html_e('Public holidays can be asked for too', 'workforce-one'); ?></label>
+    <label><input type="checkbox" name="dow_manager_asks" value="1" <?php checked(!empty($dow['s']['manager_asks'])); ?>> <?php esc_html_e('The manager can ask an employee, who agrees or declines', 'workforce-one'); ?></label>
+</div>
+<p class="description"><?php esc_html_e('Below the fewest hours there is no substitute day, and HR is told. The employee is reminded two weeks before the day ends; one that expires is not paid in money. A change here is for new requests only. While this is on, overtime on a day off is asked for only here, so a day is never counted twice.', 'workforce-one'); ?></p></div>
+
 <?php $mark('leave_limits'); ?><div class="wfo-feature-section" id="ews-leave-limits"><div class="wfo-feature-head">
     <div><div class="wfo-feature-title"><?php esc_html_e('Leave limits and closed days', 'workforce-one'); ?></div><div class="wfo-feature-desc"><?php esc_html_e('The most people who may be away on one day, for a department or the whole company, and days that are closed for leave. A full day stops the request, or only warns the approver, as you choose. Employees see that a day is full, never who is away; approvers see the names. Sick and other unplanned leave is never stopped. Off by default.', 'workforce-one'); ?><?php if ($leave_limits['url'] !== ''): ?> <a href="<?php echo esc_url($leave_limits['url']); ?>"><?php esc_html_e('Set the limits', 'workforce-one'); ?></a><?php endif; ?></div></div>
     <input type="hidden" name="leave_limits_present" value="1"><?php $switch('leave_limits_enabled', $leave_limits['on']); ?>

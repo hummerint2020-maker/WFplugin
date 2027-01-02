@@ -28,7 +28,7 @@ final class WordPressLeaveHolidayStore implements LeaveHolidayStore
             $ids = $this->db->get_col($this->db->prepare(
                 "SELECT DISTINCT s.leave_request_id FROM {$p}ews_leave_schedule_snapshots s JOIN {$p}ews_leave_requests r ON r.id=s.leave_request_id
                  JOIN {$p}ews_leave_types lt ON lt.id=r.leave_type_id LEFT JOIN {$p}ews_leave_balances b ON b.id=r.balance_id
-                 WHERE s.work_date IN ({$in}) AND r.status='Approved' AND lt.deduct_balance=1
+                 WHERE s.work_date IN ({$in}) AND r.status='Approved' AND (lt.deduct_balance=1 OR lt.system_key IS NOT NULL)
                    AND (b.leave_year>=%d OR (b.id IS NULL AND YEAR(r.requested_at)>=%d))", array_merge($chunk, [$fromYear, $fromYear])));
             foreach ((array) $ids as $id) $out[(int) $id] = true;
         }
@@ -42,7 +42,7 @@ final class WordPressLeaveHolidayStore implements LeaveHolidayStore
         foreach (array_chunk(array_values(array_unique(array_map('intval', $ids))), 300) as $chunk) {
             $in = implode(',', array_fill(0, count($chunk), '%d'));
             foreach ((array) $this->db->get_results($this->db->prepare(
-                "SELECT r.id,r.employee_id,r.start_date,r.end_date,r.requested_days,r.status,r.cancellation_status,lt.name type_name,lt.deduct_balance
+                "SELECT r.id,r.employee_id,r.start_date,r.end_date,r.requested_days,r.status,r.cancellation_status,lt.name type_name,lt.deduct_balance,lt.system_key
                  FROM {$p}ews_leave_requests r JOIN {$p}ews_leave_types lt ON lt.id=r.leave_type_id WHERE r.id IN ({$in})", $chunk)) as $r) $out[] = $r;
         }
         return $out;
@@ -63,7 +63,7 @@ final class WordPressLeaveHolidayStore implements LeaveHolidayStore
     public function lockLeave(int $id): ?object
     {
         $p = $this->db->prefix;
-        $r = $this->db->get_row($this->db->prepare("SELECT r.*,lt.name type_name,lt.deduct_balance,lt.kind,lt.carry_mode,lt.carry_max FROM {$p}ews_leave_requests r
+        $r = $this->db->get_row($this->db->prepare("SELECT r.*,lt.name type_name,lt.deduct_balance,lt.system_key,lt.kind,lt.carry_mode,lt.carry_max FROM {$p}ews_leave_requests r
             JOIN {$p}ews_leave_types lt ON lt.id=r.leave_type_id WHERE r.id=%d LIMIT 1" . $this->lock(), $id));
         return is_object($r) ? $r : null;
     }

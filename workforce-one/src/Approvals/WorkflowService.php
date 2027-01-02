@@ -50,6 +50,7 @@ final class WorkflowService
             'salary_advance' => ['Salary Advance', 'NONE'],
             'hr_letter' => ['HR Letter', 'NONE'],
             'schedule_change' => ['Schedule Change', 'LEVEL_1'],
+            'day_off_work' => ['Work on a Day Off', 'LEVEL_1'],
         ];
         foreach ($defaults as $key => $def) {
             if ($this->workflows->idByKey($key)) continue;
@@ -69,17 +70,18 @@ final class WorkflowService
      * the checks are Workflows::plan().
      * @param array<int,array<string,mixed>> $stepConfigs
      * @param array<int,string>|null $supported
+     * @param bool $manageTransaction false: the caller has one, and takes it back when this fails (3.31.237)
      */
-    public function configure(string $key, string $mode, array $stepConfigs, ?array $supported): ApprovalResult
+    public function configure(string $key, string $mode, array $stepConfigs, ?array $supported, bool $manageTransaction = true): ApprovalResult
     {
         $workflow = $this->workflows->byKey($key);
         if (!$workflow) return ApprovalResult::error('workflow_not_found', 'Workflow not found.');
         $plan = Workflows::plan($mode, $stepConfigs, $supported);
         if (!$plan['ok']) return ApprovalResult::error($plan['code'], $plan['message']);
         $now = $this->clock->now();
-        if (!$this->tx->begin()) return ApprovalResult::error('db_error', 'Could not start configuration transaction.');
-        if ($this->workflows->setModeActive((int) $workflow->id, $mode, $now) === false) return $this->failed();
-        if ($this->workflows->deleteSteps((int) $workflow->id) === false) return $this->failed();
+        if ($manageTransaction && !$this->tx->begin()) return ApprovalResult::error('db_error', 'Could not start configuration transaction.');
+        if ($this->workflows->setModeActive((int) $workflow->id, $mode, $now) === false) return $this->failed($manageTransaction);
+        if ($this->workflows->deleteSteps((int) $workflow->id) === false) return $this->failed($manageTransaction);
         foreach ($plan['steps'] as $step) {
             $row = ['workflow_id' => (int) $workflow->id, 'step_order' => $step['step_order'], 'step_type' => $step['step_type'], 'resolver_type' => $step['resolver_type'], 'resolver_value' => $step['resolver_value'], 'required' => 1, 'active' => 1, 'created_at' => $now, 'updated_at' => $now];
             $fmt = ['%d', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s'];
@@ -87,9 +89,9 @@ final class WorkflowService
                 $row['min_amount'] = $step['min_amount'];
                 $fmt[] = '%f';
             }
-            if ($this->workflows->insertStep($row, $fmt) === false) return $this->failed();
+            if ($this->workflows->insertStep($row, $fmt) === false) return $this->failed($manageTransaction);
         }
-        if (!$this->tx->commit()) {
+        if ($manageTransaction && !$this->tx->commit()) {
             $this->tx->rollback();
             return ApprovalResult::error('db_error', 'Could not commit workflow configuration: ' . ($this->workflows->lastError() ?: 'database commit failed') . '.');
         }
@@ -97,9 +99,9 @@ final class WorkflowService
     }
 
     /** Rolls back, then reports the database's message (read after the rollback, as the old code did). */
-    private function failed(): ApprovalResult
+    private function failed(bool $manageTransaction): ApprovalResult
     {
-        $this->tx->rollback();
+        if ($manageTransaction) $this->tx->rollback();
         return ApprovalResult::error('db_error', $this->workflows->lastError());
     }
 }

@@ -21,7 +21,7 @@ trait EWS_Attendance_Api_Trait {
         $day=(string)$state->get('day');
         $shift=null;
         if($state->get('requires_sign_in') && !$state->get('general_leave')){
-            $built=ScheduleDays::build([$day],[$day=>(string)$state->get('status')],[],[(string)$state->get('status')=>true],[$day=>$this->working_hours($eid,$day)],[],$this->working_days(),wp_timezone());
+            $built=ScheduleDays::build([$day],[$day=>(string)$state->get('status')],[],[(string)$state->get('status')=>true],[$day=>$this->day_off_hours($eid,$day)??$this->working_hours($eid,$day)],[],$this->working_days(),wp_timezone());
             $shift=$built[0]['shift'];
         }
         $b=$this->branch_today($eid);

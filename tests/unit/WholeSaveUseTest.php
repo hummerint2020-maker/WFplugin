@@ -75,4 +75,25 @@ final class WholeSaveUseTest extends TestCase
             $this->assertMatchesRegularExpression('/function ' . $fn . '\([^{]*\)\{ return \$this->dw_told\(/', $code, $fn);
         }
     }
+
+    /** Work on a day off (3.31.237, docs/tasks/work-on-day-off.md); behaviour: tests/e2e_day_off_work_atomic.py. */
+    public function test_every_save_of_work_on_a_day_off_goes_through_whole_save(): void
+    {
+        $root = dirname(__DIR__, 2) . '/workforce-one/';
+        $files = array_merge((array) glob($root . 'includes/trait-day-off*.php'), (array) glob($root . 'src/DayOffWork/*.php'), (array) glob($root . 'src/DayOffWork/Data/*.php'));
+        $this->assertGreaterThan(12, count($files));
+        $n = 0;
+        foreach ($files as $f) {
+            $code = (string) file_get_contents((string) $f);
+            foreach (['START TRANSACTION', "'COMMIT'", "'ROLLBACK'", 'Platform\\Transaction', '->begin('] as $x) $this->assertStringNotContainsString($x, $code, (string) $f);
+            foreach (array_slice(preg_split('/save->(?:run|one)\(/', $code) ?: [], 1) as $i => $part) {
+                $n++;
+                $this->assertMatchesRegularExpression('/save->about\(|\$this->agree\(/', substr($part, 0, 460), $f . ' save ' . $i);
+            }
+        }
+        $this->assertSame(10, $n);
+        // A store writes only from inside one: no service calls a write of a store outside it, but the leave's own (hold, use, give back), which run in the leave's save.
+        $code = (string) file_get_contents($root . 'src/Platform/Services.php');
+        foreach (['DayOffRequestService', 'DayOffSettleService', 'SubstituteDayService'] as $c) $this->assertMatchesRegularExpression('/new ' . $c . '\([^;]*\$this->wholeSave\(\)/', $code);
+    }
 }

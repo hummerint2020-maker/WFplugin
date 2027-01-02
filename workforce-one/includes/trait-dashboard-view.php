@@ -75,6 +75,7 @@ trait EWS_Dashboard_View_Trait {
                 $upcoming[]=['date'=>date_i18n('D, d M',strtotime($r->work_date)),'status'=>$st,'branch'=>$branch_names&&$r->location_id&&$this->schedule_type_requires_location($st)?($branch_names[(int)$r->location_id]??''):''];
             }
         }
+        if(!empty($sch->day_off_request))$holidays=[];   // approved work on a day off, a public holiday too (3.31.237)
         $status=$this->dashboard_day_status($sch?$sch->status:'',$today,$holidays);
         $sign_in=$events['sign_in']->event_at??($events['late_sign_in']->event_at??null);
         $sign_out=$events['sign_out']->event_at??null;
