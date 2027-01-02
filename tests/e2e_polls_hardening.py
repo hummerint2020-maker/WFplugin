@@ -472,7 +472,7 @@ check('6 ...and nobody hears of it once it has ended', len(told(m2)) == len(t1) 
 php("$wpdb->query(\"DELETE FROM {$p}ews_employees WHERE domain_name LIKE 'crowd%%'\");$wpdb->query(\"DELETE FROM {$wpdb->users} WHERE user_login LIKE 'crowd%%'\");".replace('%%', '%'))
 
 # A phone: one person has a device whose push service cannot be reached, the other has none.
-php("""$wpdb->insert($p.'ews_push_subscriptions',['user_id'=>%d,'endpoint'=>'https://127.0.0.1:9/none','endpoint_hash'=>hash('sha256','none'),'p256dh'=>'x','auth'=>'x','created_at'=>'2026-01-01 00:00:00','updated_at'=>'2026-01-01 00:00:00']);""" % users[ids['emp']])
+php("""$wpdb->insert($p.'ews_push_subscriptions',['user_id'=>%d,'endpoint'=>'https://push.example.invalid/none','endpoint_hash'=>hash('sha256','none'),'p256dh'=>'x','auth'=>'x','created_at'=>'2026-01-01 00:00:00','updated_at'=>'2026-01-01 00:00:00']);""" % users[ids['emp']])
 ph = new('On the phone?', starts_at=day(2), notify='1', audience_department_id=ids['ops'])
 begins(ph)
 job()

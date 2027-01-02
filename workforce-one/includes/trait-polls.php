@@ -27,7 +27,6 @@ trait EWS_Polls_Trait {
         if(!$this->services()->pollStore()->made()){$this->ews_step_errors[]='polls: the new columns or the table of who is told are not there';delete_option('ews_polls_made');return;}   // the update runs again
         if($this->option('ews_polls_made')!=='3.31.238')update_option('ews_polls_made','3.31.238',true);
         $this->polls_names_known();
-        $this->polls_permissions_once();
     }
 
     /** The polls' own tables are as this version needs them, also while the update of another part of the plugin has not finished (autoloaded: no query). */
@@ -49,8 +48,9 @@ trait EWS_Polls_Trait {
     }
 
     /** The two permissions of 3.31.238 go once to whoever has Manage Settings: our roles by roles_matrix(), here the site's other roles and the people who have it by name. */
-    private function polls_permissions_once(){
-        if(get_option('ews_polls_permissions_made'))return;
+    public function polls_permissions_once(){
+        // init: the update itself runs before WordPress knows its users' functions. Autoloaded, so nothing is read once it is done.
+        if($this->option('ews_polls_permissions_made') || !$this->polls_ready() || get_transient('ews_polls_permissions_retry'))return;
         $both=['ews_manage_polls','ews_export_polls'];$ok=true;
         foreach(wp_roles()->role_objects as $slug=>$role){
             if(isset($this->role_defs()[$slug]) || empty($role->capabilities['ews_manage_settings']))continue;
@@ -58,7 +58,6 @@ trait EWS_Polls_Trait {
         }
         global $wpdb;
         foreach($this->access_ids(['meta_query'=>[['key'=>$wpdb->get_blog_prefix().'capabilities','value'=>'"ews_manage_settings"','compare'=>'LIKE']]]) as $uid){ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- once, in the update
-            // The user's permissions as they are kept: the update can run before WordPress knows its users' functions (WP-CLI, a cron request).
             $caps=$this->access_caps($uid);
             if($caps===null){$ok=false;continue;}   // written now, these would be all that is left of their permissions
             if(!array_key_exists('ews_manage_settings',$caps))continue;
@@ -66,8 +65,8 @@ trait EWS_Polls_Trait {
             foreach($both as $cap)if(!array_key_exists($cap,$want))$want[$cap]=(bool)$caps['ews_manage_settings'];
             if($want!==$caps && update_user_meta($uid,$wpdb->get_blog_prefix().'capabilities',$want)===false)$ok=false;
         }
-        if($ok && $wpdb->last_error==='')update_option('ews_polls_permissions_made',1,false);
-        else $this->ews_step_errors[]='polls: the two new permissions could not be given to everyone who has Manage Settings';
+        if($ok && $wpdb->last_error==='')update_option('ews_polls_permissions_made',1,true);
+        else set_transient('ews_polls_permissions_retry',1,5*MINUTE_IN_SECONDS);   // tried again, but not by every request
     }
 
     private function polls_now(){
