@@ -384,7 +384,8 @@ private function ensure_break_schema(){
         /** @var string[] errors a step kept itself, because its later queries clear $wpdb->last_error */
         private $ews_step_errors=[];
 
-        private function ews_schema_target(){ return '3.31.236'; }   // 3.31.236: a daily workers' payout can be cancelled: ews_dw_payouts.cancel_slot and its key, ews_dw_lines.rate, ews_dw_advances.from_payout
+        private function ews_schema_target(){ return '3.31.238'; }   // 3.31.238: polls: ews_poll_notices; ews_polls.rev, closed_at, notify, admin_results, min_votes, names_withheld, unseen; the permissions ews_manage_polls, ews_export_polls
+        // 3.31.236: a daily workers' payout can be cancelled: ews_dw_payouts.cancel_slot and its key, ews_dw_lines.rate, ews_dw_advances.from_payout
         // 3.31.234: days carried into the next leave year: ews_leave_balances.carry_cap, carry_extra
         // 3.31.233: an advance paid back outside payroll: ews_advance_repayments
         // 3.31.225: Sign In before the shift: ews_shift_versions.sign_in_early_minutes

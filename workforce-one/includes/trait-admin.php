@@ -61,12 +61,14 @@ trait EWS_Admin_Trait {
             wp_style_add_data('workforce-one-admin-hr-letters', 'rtl', 'replace');
             wp_enqueue_script('workforce-one-admin-hr-letters', $this->plugin_url('assets/js/admin-hr-letters.js'), [], EWS_ASSET_VERSION, true);
         }
-        if(substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls'){
+        // Or the plugin's first page, for somebody who may open no other (3.31.238).
+        $polls=substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls' || ($hook_suffix==='toplevel_page_ews31' && $this->admin_home_route()==='admin_polls');
+        if($polls){
             wp_enqueue_style('workforce-one-admin-polls', $this->plugin_url('assets/css/admin-polls.css'), [], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-polls', 'rtl', 'replace');
             wp_enqueue_script('workforce-one-admin-polls', $this->plugin_url('assets/js/admin-polls.js'), [], EWS_ASSET_VERSION, true);
         }
-        if(substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls'||substr((string)$hook_suffix,-strlen('ews31-departments'))==='ews31-departments'||substr((string)$hook_suffix,-strlen('ews31-teams'))==='ews31-teams'||substr((string)$hook_suffix,-strlen('ews31-auto-attendance'))==='ews31-auto-attendance'){
+        if($polls||substr((string)$hook_suffix,-strlen('ews31-departments'))==='ews31-departments'||substr((string)$hook_suffix,-strlen('ews31-teams'))==='ews31-teams'||substr((string)$hook_suffix,-strlen('ews31-auto-attendance'))==='ews31-auto-attendance'){
             wp_enqueue_script('workforce-one-admin-organization', $this->plugin_url('assets/js/admin-organization.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-multi-locations'))==='ews31-multi-locations'){
@@ -152,7 +154,7 @@ trait EWS_Admin_Trait {
             add_submenu_page('ews31','Employee Moments','Employee Moments','ews_manage_settings','ews31-moments',[$this,'admin_employee_moments']);
             add_submenu_page('ews31','Smart Nudges','Smart Nudges','ews_manage_settings','ews31-smart-nudges',[$this,'admin_smart_nudges']);
             add_submenu_page('ews31','Achievements','Achievements','ews_manage_settings','ews31-achievements',[$this,'admin_achievements']);
-            add_submenu_page('ews31','Employee Polls','Employee Polls','ews_manage_settings','ews31-polls',[$this,'admin_polls']);
+            add_submenu_page('ews31','Employee Polls','Employee Polls',current_user_can('ews_manage_polls')?'ews_manage_polls':'ews_export_polls','ews31-polls',[$this,'admin_polls']);   // 3.31.238: two permissions of its own
             add_submenu_page('ews31','Recognition','Recognition','ews_manage_settings','ews31-recognition',[$this,'admin_recognition']);
 
             add_submenu_page('ews31','Roles & Permissions','Roles & Permissions','ews_manage_roles','ews31-roles',[$this,'admin_roles']);

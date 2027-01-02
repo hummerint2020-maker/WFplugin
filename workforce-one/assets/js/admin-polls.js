@@ -1,12 +1,10 @@
 /* wp-admin → Employee Polls (templates/admin/polls.php): add / remove choices (at least two), and
-   confirm before archiving. */
+   the privacy options of an anonymous poll. The question before Archive, Close now and Hide: admin-organization.js. */
 (function () {
     'use strict';
-    document.addEventListener('click', function (e) {
-        var link = e.target && e.target.closest ? e.target.closest('a[data-ews-confirm]') : null;
-        if (link && !window.confirm(link.getAttribute('data-ews-confirm'))) e.preventDefault();
-    });
     function init() {
+        var anonymous = document.getElementById('wfo-poll-anonymous'), privacy = document.getElementById('wfo-poll-privacy');
+        if (anonymous && privacy) anonymous.addEventListener('change', function () { privacy.hidden = !anonymous.checked; });
         var box = document.getElementById('wfo-poll-options'), add = document.getElementById('wfo-poll-add');
         if (!box || !add) return;
         add.addEventListener('click', function () {

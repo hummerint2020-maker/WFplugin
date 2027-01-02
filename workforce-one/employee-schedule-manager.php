@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Workforce One
  * Description: Workforce management platform for schedules, attendance, reporting and employee operations.
- * Version: 3.31.236
+ * Version: 3.31.238
  * Author: Wfoneapp.com
  * Author URI: https://wfoneapp.com
  * Text Domain: workforce-one
@@ -13,7 +13,7 @@
  * Copyright: (c) 2026 Wfoneapp.com. All rights reserved.
  */
 if (!defined('ABSPATH')) exit;
-if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.236');
+if (!defined('EWS_VERSION')) define('EWS_VERSION', '3.31.238');
 // The version of the plugin's files in their addresses (?ver=) and in the app's offline cache (owner's test, 2026-11-30): the version
 // and the date of this file, so a build that keeps the version number (a test zip, a hotfix) still reaches every browser and the
 // installed app, instead of their copies of the old scripts. The version itself (the API, System Health) stays EWS_VERSION.
@@ -182,6 +182,7 @@ class EWS_Manager_V31_1 {
             // An archived or inactive employee's account (3.31.230): their role opens nothing of ours, in wp-admin, the app or the API.
             add_filter('user_has_cap',[$this,'closed_account_caps'],PHP_INT_MAX,4);
             add_action('init',[$this,'access_marks_once'],0);
+            add_action('init',[$this,'polls_permissions_once'],1);   // 3.31.238, once
             add_action('ews_privacy_cleanup',[$this,'access_marks_sync'],10,0);
             add_action('set_user_role',[$this,'access_role_given'],10,2);
             add_action('add_user_role',[$this,'access_role_given'],10,2);
@@ -371,6 +372,7 @@ class EWS_Manager_V31_1 {
             if(wp_next_scheduled('ews_approvals_tick')===false) wp_schedule_event(time()+300,'hourly','ews_approvals_tick');
             if(wp_next_scheduled('ews_office_minimum_tick')===false) wp_schedule_event(time()+270,'ews_auto_five_minutes','ews_office_minimum_tick');
             if(wp_next_scheduled('ews_week_lock_tick')===false) wp_schedule_event(time()+285,'ews_auto_five_minutes','ews_week_lock_tick');
+            if(wp_next_scheduled('ews_polls_tick')===false) wp_schedule_event(time()+210,'ews_auto_five_minutes','ews_polls_tick');   // 3.31.238: people are told when a poll opens
             $this->office_days_upgrade();   // the office days report's saved results (3.31.221): only while on and their tables are not made yet; no query else
             $this->announce_schedule();   // Announcements (3.31.205): only while on; no query while off
             $this->journey_schedule();   // Employee journey (3.31.222): the same

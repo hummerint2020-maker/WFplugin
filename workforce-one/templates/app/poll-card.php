@@ -55,9 +55,10 @@ $total = $poll['results'] ? (int) $poll['results']['total'] : 0;
             <?php if ($poll['changing']): ?><details><summary><?php echo Icons::svg('swap', 15); ?><?php esc_html_e('Change vote', 'workforce-one'); ?></summary><?php endif; ?>
             <fieldset class="ews-poll-options wfo-poll-options">
                 <legend class="screen-reader-text"><?php echo esc_html($poll['question']); ?></legend>
-                <?php foreach ($poll['choices'] as $i => $o): ?><label class="ews-poll-option"><input type="radio" name="option_id" value="<?php echo (int) $o->id; ?>" <?php checked($poll['mine'] ? (int) $o->id === (int) $poll['mine'] : $i === 0); ?>><span class="ews-poll-radio" aria-hidden="true"></span><span class="wfo-poll-option-text" dir="auto"><?php echo esc_html($o->option_text); ?></span></label><?php endforeach; ?>
+                <?php foreach ($poll['choices'] as $o): ?><label class="ews-poll-option"><input type="radio" name="option_id" value="<?php echo (int) $o->id; ?>" <?php checked((int) $o->id === (int) $poll['mine']); ?> required><span class="ews-poll-radio" aria-hidden="true"></span><span class="wfo-poll-option-text" dir="auto"><?php echo esc_html($o->option_text); ?></span></label><?php endforeach; ?>
             </fieldset>
             <div class="ews-poll-footer wfo-poll-footer"><span><?php echo $poll['changing'] ? esc_html__('You can change your vote until the poll closes.', 'workforce-one') : esc_html__('Be part of the decision', 'workforce-one'); ?></span><button class="ews-btn wfo-poll-submit" type="submit"><?php echo Icons::svg('check', 16, 2.4); ?><?php echo $poll['changing'] ? esc_html__('Change vote', 'workforce-one') : esc_html__('Vote', 'workforce-one'); ?></button></div>
+            <?php if ($poll['anonymous']): ?><p class="wfo-poll-private"><?php echo Icons::svg('lock', 13, 2); ?><?php esc_html_e('Your name is not shown with your vote.', 'workforce-one'); ?></p><?php endif; ?>
             <?php if ($poll['changing']): ?></details><?php endif; ?>
         </form>
     <?php endif; ?>

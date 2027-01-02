@@ -3,7 +3,7 @@ Tags: attendance, schedule, employees, hr, payroll
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.31.236
+Stable tag: 3.31.238
 License: Proprietary (commercial, see LICENSE.txt)
 
 Workforce management for schedules, attendance, leave, requests, reports and payroll, with an employee app.
@@ -38,6 +38,15 @@ PHP 7.4 or newer. Push notifications need HTTPS and the PHP cURL and OpenSSL ext
 In CHANGELOG.md, in the plugin folder.
 
 == Changelog ==
+
+= 3.31.238 =
+* Polls: a vote, a change of a poll and its choices are saved whole or not at all, also when two people act at the same moment or the database connection is lost. A vote that was not saved is no longer thanked for.
+* Once somebody has voted, the question, the description, the choices, who it is for and Anonymous can no longer change. Before this, an anonymous poll could be made named afterwards, and its file then named the voters. Old named polls that were saved again after a vote keep their totals, and their file has no names.
+* Draft / Hidden, Scheduled, Open, Closed and Archived are told apart, each with its own buttons. An archived poll can be restored (it comes back closed) and a closed one reopened, with the votes it had.
+* A poll that starts later tells its employees when it opens. Until now nobody was told. Many people are told in the background, each once, and nobody after the poll closed.
+* No choice is ticked beforehand. Participation counts the people a poll is for now, and says apart how many votes came from others. 20 polls a page.
+* Two permissions of their own, Manage polls and Export poll results: whoever had Manage Settings has both. For anonymous polls you can keep the results until the poll closes, or until enough people voted (off by default).
+* No poll and no vote is changed by the update.
 
 = 3.31.236 =
 * Daily workers: before a period is paid, the payout says what is missing from it (a day without a sheet, a worker without a mark, a change still waiting), by name, and asks before locking it. The printed sheet says it too.

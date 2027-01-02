@@ -182,7 +182,7 @@ trait EWS_Services_Trait {
             },
             $this->approval_ports(),$this->substitute_ports(),$this->attendance_ports(),$this->letter_ports(),$this->leave_holiday_ports(),$this->leave_return_ports(),$this->schedule_change_ports(),$this->leave_limit_ports(),
             new \WorkforceOne\Platform\Data\WordPressWholeSave($db,function($uncertain,$entity,$id){$this->connection_lost_audit($uncertain,$entity,$id);}),
-            function($table){$this->table_gone_audit($table);},$this->closed_month_ports(),$this->daily_payout_ports());
+            function($table){$this->table_gone_audit($table);},$this->closed_month_ports(),$this->daily_payout_ports(),$this->poll_ports(),$this->poll_notice_ports());
     }
 
     /** A table that every site has is not in the database (3.31.231): named once a day, whatever was being done. */
@@ -207,7 +207,7 @@ trait EWS_Services_Trait {
         }
         if(get_transient('ews_connection_lost'))return;
         set_transient('ews_connection_lost',1,DAY_IN_SECONDS);
-        $this->audit('connection_lost','settings',0,'Something was not saved (leave, an advance, payroll or daily workers): the database connection was lost while it was being saved, and nothing of it was kept.'.$ask);
+        $this->audit('connection_lost','settings',0,'Something was not saved (leave, an advance, payroll, daily workers or a poll): the database connection was lost while it was being saved, and nothing of it was kept.'.$ask);
     }
 
     /**

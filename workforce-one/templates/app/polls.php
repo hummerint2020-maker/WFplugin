@@ -7,6 +7,8 @@
  * @var string[] $open   rendered poll cards (templates/app/poll-card.php)
  * @var string[] $past
  * @var string $error    a refused vote for a poll that is not listed ('' = none)
+ * @var string $newer    the address of the newer / older past polls ('' = none)
+ * @var string $older
  */
 if (!defined('ABSPATH')) exit;
 use WorkforceOne\Ui\Icons;
@@ -22,10 +24,11 @@ use WorkforceOne\Ui\Icons;
             <div class="wfo-polls-grid"><?php foreach ($open as $card) echo $card; ?></div>
         <?php endif; ?>
     </section>
-    <?php if ($past): ?>
+    <?php if ($past || $newer !== ''): ?>
     <section class="wfo-polls-section" aria-labelledby="wfo-polls-past">
         <div class="wfo-polls-head"><span class="wfo-polls-head-icon is-slate"><?php echo Icons::svg('check', 20, 2); ?></span><h2 id="wfo-polls-past"><?php esc_html_e('Past polls', 'workforce-one'); ?></h2><span class="wfo-polls-count"><?php echo (int) count($past); ?></span></div>
         <div class="wfo-polls-grid"><?php foreach ($past as $card) echo $card; ?></div>
+        <?php if ($newer !== '' || $older !== ''): ?><div class="wfo-polls-paging"><?php if ($newer !== ''): ?><a href="<?php echo esc_url($newer); ?>"><?php esc_html_e('Newer', 'workforce-one'); ?></a><?php endif; ?><?php if ($older !== ''): ?><a href="<?php echo esc_url($older); ?>"><?php esc_html_e('Older', 'workforce-one'); ?></a><?php endif; ?></div><?php endif; ?>
     </section>
     <?php endif; ?>
 </div>
