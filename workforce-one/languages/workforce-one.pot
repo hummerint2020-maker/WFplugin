@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T19:59:25+00:00\n"
+"POT-Creation-Date: 2027-01-02T11:06:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: workforce-one\n"
@@ -1192,7 +1192,7 @@ msgstr ""
 #: includes/trait-advances.php:162
 #: includes/trait-announcements.php:296
 #: includes/trait-day-off-admin.php:86
-#: includes/trait-day-off-work.php:329
+#: includes/trait-day-off-work.php:333
 #: includes/trait-hr-letters.php:156
 #: includes/trait-schedule-change.php:71
 msgid "It could not be saved. Try again."
@@ -1205,7 +1205,7 @@ msgid "It could not be decided. Try again."
 msgstr ""
 
 #: includes/trait-advances.php:163
-#: includes/trait-day-off-work.php:330
+#: includes/trait-day-off-work.php:334
 #: includes/trait-frontend.php:250
 #: includes/trait-frontend.php:273
 #: includes/trait-hr-letters.php:157
@@ -1217,7 +1217,7 @@ msgstr ""
 
 #: includes/trait-advances.php:163
 #: includes/trait-corrections.php:720
-#: includes/trait-day-off-work.php:331
+#: includes/trait-day-off-work.php:335
 #: includes/trait-frontend.php:250
 #: includes/trait-frontend.php:273
 #: includes/trait-hr-letters.php:158
@@ -1237,11 +1237,11 @@ msgstr ""
 
 #: includes/trait-advances.php:191
 #: includes/trait-advances.php:253
-#: includes/trait-day-off-work.php:364
-#: includes/trait-day-off-work.php:376
-#: includes/trait-day-off-work.php:410
-#: includes/trait-day-off-work.php:423
-#: includes/trait-day-off-work.php:436
+#: includes/trait-day-off-work.php:368
+#: includes/trait-day-off-work.php:380
+#: includes/trait-day-off-work.php:414
+#: includes/trait-day-off-work.php:427
+#: includes/trait-day-off-work.php:440
 #: includes/trait-face-reset.php:255
 #: includes/trait-hr-letters.php:197
 #: includes/trait-hr-letters.php:211
@@ -2993,7 +2993,7 @@ msgid "You were at %s, not the branch planned for today; your manager will see t
 msgstr ""
 
 #: includes/trait-attendance.php:111
-#: includes/trait-day-off-work.php:308
+#: includes/trait-day-off-work.php:312
 msgid "Attendance tracking is disabled for your employee profile."
 msgstr ""
 
@@ -4402,7 +4402,7 @@ msgstr ""
 
 #. translators: %s: holiday name
 #: includes/trait-day-off-views.php:47
-#: includes/trait-day-off-work.php:280
+#: includes/trait-day-off-work.php:284
 #, php-format
 msgid "Public holiday: %s"
 msgstr ""
@@ -4415,7 +4415,7 @@ msgstr ""
 
 #. translators: %s: holiday name
 #: includes/trait-day-off-views.php:47
-#: includes/trait-day-off-work.php:280
+#: includes/trait-day-off-work.php:284
 msgid "A day off"
 msgstr ""
 
@@ -4484,7 +4484,7 @@ msgstr ""
 
 #. translators: %s: day
 #: includes/trait-day-off-views.php:114
-#: includes/trait-day-off-work.php:574
+#: includes/trait-day-off-work.php:578
 msgid "Ask for an attendance correction, so the day can be counted."
 msgstr ""
 
@@ -4500,8 +4500,8 @@ msgstr ""
 
 #. translators: %s: reason
 #: includes/trait-day-off-views.php:125
-#: includes/trait-day-off-work.php:543
-#: includes/trait-day-off-work.php:554
+#: includes/trait-day-off-work.php:547
+#: includes/trait-day-off-work.php:558
 #: includes/trait-hr-letters.php:256
 #: includes/trait-schedule-change.php:351
 #: templates/admin/org-chart.php:124
@@ -4539,6 +4539,10 @@ msgstr ""
 #. translators: %s: day
 #: includes/trait-day-off-views.php:145
 msgid "Removed by HR"
+msgstr ""
+
+#: includes/trait-day-off-views.php:156
+msgid "Approved: Sign In opens for you on that day."
 msgstr ""
 
 #: includes/trait-day-off-views.php:156
@@ -4684,66 +4688,66 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of hours
-#: includes/trait-day-off-work.php:287
+#: includes/trait-day-off-work.php:291
 #, php-format
 msgid "%s hour"
 msgid_plural "%s hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/trait-day-off-work.php:292
+#: includes/trait-day-off-work.php:296
 msgid "Already asked for that day"
 msgstr ""
 
-#: includes/trait-day-off-work.php:292
+#: includes/trait-day-off-work.php:296
 msgid "On leave, or a leave is waiting"
 msgstr ""
 
-#: includes/trait-day-off-work.php:292
+#: includes/trait-day-off-work.php:296
 msgid "A working day"
 msgstr ""
 
-#: includes/trait-day-off-work.php:293
+#: includes/trait-day-off-work.php:297
 msgid "Their schedule that day needs no Sign In"
 msgstr ""
 
-#: includes/trait-day-off-work.php:293
+#: includes/trait-day-off-work.php:297
 msgid "Public holidays cannot be asked for"
 msgstr ""
 
-#: includes/trait-day-off-work.php:293
+#: includes/trait-day-off-work.php:297
 msgid "Overtime is asked for that day"
 msgstr ""
 
-#: includes/trait-day-off-work.php:294
+#: includes/trait-day-off-work.php:298
 msgid "Attendance is off for them"
 msgstr ""
 
-#: includes/trait-day-off-work.php:294
+#: includes/trait-day-off-work.php:298
 msgid "Not employed on that day"
 msgstr ""
 
-#: includes/trait-day-off-work.php:294
+#: includes/trait-day-off-work.php:298
 msgid "Not in your team"
 msgstr ""
 
-#: includes/trait-day-off-work.php:295
+#: includes/trait-day-off-work.php:299
 msgid "Their night shift ends after that time"
 msgstr ""
 
-#: includes/trait-day-off-work.php:295
+#: includes/trait-day-off-work.php:299
 msgid "Busy now: ask again"
 msgstr ""
 
-#: includes/trait-day-off-work.php:296
+#: includes/trait-day-off-work.php:300
 msgid "It could not be asked"
 msgstr ""
 
-#: includes/trait-day-off-work.php:303
+#: includes/trait-day-off-work.php:307
 msgid "Work on a day off is not available, or you cannot do that."
 msgstr ""
 
-#: includes/trait-day-off-work.php:304
+#: includes/trait-day-off-work.php:308
 #: includes/trait-frontend.php:250
 #: includes/trait-frontend.php:255
 #: includes/trait-frontend.php:273
@@ -4754,337 +4758,337 @@ msgstr ""
 msgid "Your account is not linked to an active employee."
 msgstr ""
 
-#: includes/trait-day-off-work.php:305
+#: includes/trait-day-off-work.php:309
 msgid "Choose the day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:306
+#: includes/trait-day-off-work.php:310
 msgid "That day has passed."
 msgstr ""
 
-#: includes/trait-day-off-work.php:307
+#: includes/trait-day-off-work.php:311
 msgid "Choose a day within a year from today."
 msgstr ""
 
-#: includes/trait-day-off-work.php:309
+#: includes/trait-day-off-work.php:313
 msgid "The employee does not work here on that day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:310
+#: includes/trait-day-off-work.php:314
 msgid "There is already a request for that day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:311
+#: includes/trait-day-off-work.php:315
 msgid "There is a leave on that day, or one waiting for a decision."
 msgstr ""
 
-#: includes/trait-day-off-work.php:312
+#: includes/trait-day-off-work.php:316
 msgid "Public holidays cannot be asked for."
 msgstr ""
 
-#: includes/trait-day-off-work.php:313
+#: includes/trait-day-off-work.php:317
 msgid "That day is a working day, so nothing needs to be asked."
 msgstr ""
 
-#: includes/trait-day-off-work.php:314
+#: includes/trait-day-off-work.php:318
 msgid "That day is a working day of the company that the schedule marks as needing no Sign In. Only the weekly days off and public holidays can be asked for."
 msgstr ""
 
-#: includes/trait-day-off-work.php:315
+#: includes/trait-day-off-work.php:319
 msgid "Overtime is already asked for on that day."
 msgstr ""
 
 #. translators: %s: hours
-#: includes/trait-day-off-work.php:316
+#: includes/trait-day-off-work.php:320
 #: templates/app/day-off-fields.php:21
 msgid "The end must be after the start, on the same day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:317
+#: includes/trait-day-off-work.php:321
 msgid "Those hours are over already."
 msgstr ""
 
-#: includes/trait-day-off-work.php:318
+#: includes/trait-day-off-work.php:322
 msgid "Start after the night shift of the day before has ended."
 msgstr ""
 
 #. translators: %s: hours, e.g. "4 hours"
-#: includes/trait-day-off-work.php:320
+#: includes/trait-day-off-work.php:324
 #: templates/app/day-off-fields.php:21
 #, php-format
 msgid "Ask for at least %s: fewer earn no substitute day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:321
+#: includes/trait-day-off-work.php:325
 msgid "Choose where the work will be."
 msgstr ""
 
-#: includes/trait-day-off-work.php:322
+#: includes/trait-day-off-work.php:326
 #: includes/trait-leave.php:484
 msgid "Write the reason."
 msgstr ""
 
-#: includes/trait-day-off-work.php:323
+#: includes/trait-day-off-work.php:327
 msgid "Choose at least one person."
 msgstr ""
 
 #. translators: %d: people
-#: includes/trait-day-off-work.php:325
+#: includes/trait-day-off-work.php:329
 #, php-format
 msgid "At most %d people can be asked at once."
 msgstr ""
 
-#: includes/trait-day-off-work.php:326
+#: includes/trait-day-off-work.php:330
 msgid "Nobody was asked."
 msgstr ""
 
-#: includes/trait-day-off-work.php:327
+#: includes/trait-day-off-work.php:331
 #: includes/trait-schedule-change.php:66
 msgid "The request could not be sent for approval. Try again."
 msgstr ""
 
-#: includes/trait-day-off-work.php:328
+#: includes/trait-day-off-work.php:332
 msgid "Another request is being saved. Try again."
 msgstr ""
 
-#: includes/trait-day-off-work.php:332
+#: includes/trait-day-off-work.php:336
 #: includes/trait-schedule-change.php:74
 msgid "This request is no longer waiting: it was already decided, withdrawn or closed."
 msgstr ""
 
-#: includes/trait-day-off-work.php:333
+#: includes/trait-day-off-work.php:337
 msgid "There is a Sign In on that day already, so it can no longer be called off."
 msgstr ""
 
-#: includes/trait-day-off-work.php:340
+#: includes/trait-day-off-work.php:344
 msgid "Nobody decided it by the end of the day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:340
+#: includes/trait-day-off-work.php:344
 msgid "The day is a working day now."
 msgstr ""
 
-#: includes/trait-day-off-work.php:340
+#: includes/trait-day-off-work.php:344
 msgid "There is an approved leave on that day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:341
+#: includes/trait-day-off-work.php:345
 msgid "The employee no longer works here on that day."
 msgstr ""
 
-#: includes/trait-day-off-work.php:341
+#: includes/trait-day-off-work.php:345
 msgid "Work on a day off was switched off."
 msgstr ""
 
-#: includes/trait-day-off-work.php:502
+#: includes/trait-day-off-work.php:506
 msgid "It is paid at the day-off rate."
 msgstr ""
 
 #. translators: %s: hours, e.g. "4 hours"
-#: includes/trait-day-off-work.php:504
+#: includes/trait-day-off-work.php:508
 #, php-format
 msgid "You get a whole day off for it, if you work %s or more."
 msgstr ""
 
 #. translators: 1: manager, 2: day
-#: includes/trait-day-off-work.php:519
+#: includes/trait-day-off-work.php:523
 #, php-format
 msgid "%1$s asks: can you work on %2$s?"
 msgstr ""
 
 #. translators: 1: manager, 2: day
-#: includes/trait-day-off-work.php:519
+#: includes/trait-day-off-work.php:523
 msgid "Answer in My approvals."
 msgstr ""
 
-#: includes/trait-day-off-work.php:524
+#: includes/trait-day-off-work.php:528
 msgid "A request to work on a day off waits for you"
 msgstr ""
 
 #. translators: 1: employee, 2: day, 3: times
-#: includes/trait-day-off-work.php:526
+#: includes/trait-day-off-work.php:530
 #, php-format
 msgid "%1$s asks to work on %2$s, %3$s. Open My approvals."
 msgstr ""
 
 #. translators: 1: employee, 2: day
-#: includes/trait-day-off-work.php:530
+#: includes/trait-day-off-work.php:534
 #, php-format
 msgid "%1$s agreed to work on %2$s"
 msgstr ""
 
 #. translators: 1: employee, 2: day
-#: includes/trait-day-off-work.php:530
+#: includes/trait-day-off-work.php:534
 msgid "It is approved: Sign In opens for them on that day."
 msgstr ""
 
 #. translators: 1: employee, 2: day
-#: includes/trait-day-off-work.php:530
+#: includes/trait-day-off-work.php:534
 msgid "It now waits for the next approval."
 msgstr ""
 
 #. translators: 1: employee, 2: day
-#: includes/trait-day-off-work.php:534
+#: includes/trait-day-off-work.php:538
 #, php-format
 msgid "%1$s cannot work on %2$s"
 msgstr ""
 
 #. translators: 1: employee, 2: day
-#: includes/trait-day-off-work.php:534
+#: includes/trait-day-off-work.php:538
 msgid "You can ask somebody else."
-msgstr ""
-
-#. translators: %s: day
-#: includes/trait-day-off-work.php:538
-#, php-format
-msgid "Your work on %s is approved"
-msgstr ""
-
-#. translators: 1: day, 2: times
-#: includes/trait-day-off-work.php:538
-#, php-format
-msgid "Sign In opens for you on %1$s, %2$s."
 msgstr ""
 
 #. translators: %s: day
 #: includes/trait-day-off-work.php:542
 #, php-format
+msgid "Your work on %s is approved"
+msgstr ""
+
+#. translators: 1: day, 2: times
+#: includes/trait-day-off-work.php:542
+#, php-format
+msgid "Sign In opens for you on %1$s, %2$s."
+msgstr ""
+
+#. translators: %s: day
+#: includes/trait-day-off-work.php:546
+#, php-format
 msgid "Work on %s was not approved"
 msgstr ""
 
 #. translators: %s: reason
-#: includes/trait-day-off-work.php:543
+#: includes/trait-day-off-work.php:547
 msgid "That day stays a day off."
 msgstr ""
 
 #. translators: 1: employee, 2: day
-#: includes/trait-day-off-work.php:551
+#: includes/trait-day-off-work.php:555
 #, php-format
 msgid "%1$s will not come on %2$s"
 msgstr ""
 
 #. translators: 1: employee, 2: day
-#: includes/trait-day-off-work.php:551
+#: includes/trait-day-off-work.php:555
 msgid "They called it off."
 msgstr ""
 
 #. translators: %s: day
-#: includes/trait-day-off-work.php:554
+#: includes/trait-day-off-work.php:558
 #, php-format
 msgid "Your work on %s was called off"
 msgstr ""
 
 #. translators: %s: reason
-#: includes/trait-day-off-work.php:554
+#: includes/trait-day-off-work.php:558
 msgid "That day is a day off again."
 msgstr ""
 
 #. translators: %s: day
-#: includes/trait-day-off-work.php:559
+#: includes/trait-day-off-work.php:563
 #, php-format
 msgid "The request for %s was closed"
 msgstr ""
 
 #. translators: 1: day, 2: time worked, 3: hours
-#: includes/trait-day-off-work.php:568
+#: includes/trait-day-off-work.php:572
 msgid "No substitute day was added"
 msgstr ""
 
 #. translators: 1: day, 2: time worked, 3: hours
-#: includes/trait-day-off-work.php:568
+#: includes/trait-day-off-work.php:572
 #, php-format
 msgid "%1$s: you worked %2$s, and the minimum is %3$s. If the times are wrong, ask for a correction."
 msgstr ""
 
 #. translators: 1: employee, 2: day, 3: time worked, 4: hours
-#: includes/trait-day-off-work.php:570
+#: includes/trait-day-off-work.php:574
 msgid "A day off worked for too few hours"
 msgstr ""
 
 #. translators: 1: employee, 2: day, 3: time worked, 4: hours
-#: includes/trait-day-off-work.php:570
+#: includes/trait-day-off-work.php:574
 #, php-format
 msgid "%1$s worked %3$s on %2$s; the minimum for a substitute day is %4$s."
 msgstr ""
 
 #. translators: %s: day
-#: includes/trait-day-off-work.php:574
+#: includes/trait-day-off-work.php:578
 #, php-format
 msgid "You did not sign out on %s"
 msgstr ""
 
-#: includes/trait-day-off-work.php:583
+#: includes/trait-day-off-work.php:587
 msgid "A substitute day was added"
 msgstr ""
 
 #. translators: 1: day worked, 2: last day
-#: includes/trait-day-off-work.php:583
+#: includes/trait-day-off-work.php:587
 #, php-format
 msgid "For %1$s. You can take it until %2$s."
 msgstr ""
 
 #. translators: 1: day worked, 2: last day
-#: includes/trait-day-off-work.php:584
+#: includes/trait-day-off-work.php:588
 msgid "Your substitute day ends soon"
 msgstr ""
 
 #. translators: 1: day worked, 2: last day
-#: includes/trait-day-off-work.php:584
-#: includes/trait-day-off-work.php:586
+#: includes/trait-day-off-work.php:588
+#: includes/trait-day-off-work.php:590
 #, php-format
 msgid "The one of %1$s can be taken until %2$s."
 msgstr ""
 
 #. translators: 1: day worked, 2: last day
-#: includes/trait-day-off-work.php:585
+#: includes/trait-day-off-work.php:589
 msgid "A substitute day has expired"
 msgstr ""
 
 #. translators: 1: day worked, 2: last day
-#: includes/trait-day-off-work.php:585
+#: includes/trait-day-off-work.php:589
 #, php-format
 msgid "The one of %1$s could be taken until %2$s."
 msgstr ""
 
 #. translators: 1: day worked, 2: last day
-#: includes/trait-day-off-work.php:586
+#: includes/trait-day-off-work.php:590
 msgid "Your substitute day has a new last day"
 msgstr ""
 
 #. translators: 1: day worked, 2: reason
-#: includes/trait-day-off-work.php:588
+#: includes/trait-day-off-work.php:592
 msgid "A substitute day was removed"
 msgstr ""
 
 #. translators: 1: day worked, 2: reason
-#: includes/trait-day-off-work.php:588
+#: includes/trait-day-off-work.php:592
 #, php-format
 msgid "The one of %1$s. Reason: %2$s"
 msgstr ""
 
-#: includes/trait-day-off-work.php:589
+#: includes/trait-day-off-work.php:593
 msgid "A substitute day was taken back"
 msgstr ""
 
 #. translators: 1: day worked, 2: time worked
-#: includes/trait-day-off-work.php:589
+#: includes/trait-day-off-work.php:593
 #, php-format
 msgid "The times of %1$s changed to %2$s, which is under the minimum."
 msgstr ""
 
 #. translators: 1: employee, 2: day worked
-#: includes/trait-day-off-work.php:592
+#: includes/trait-day-off-work.php:596
 #, php-format
 msgid "%1$s: the hours of %2$s are now under the minimum, but its substitute day is already promised to a leave or taken."
 msgstr ""
 
 #. translators: 1: employee, 2: day worked
-#: includes/trait-day-off-work.php:594
+#: includes/trait-day-off-work.php:598
 #, php-format
 msgid "%1$s: the substitute day of %2$s had already expired when it was earned."
 msgstr ""
 
-#: includes/trait-day-off-work.php:595
+#: includes/trait-day-off-work.php:599
 msgid "A substitute day to check"
 msgstr ""
 
@@ -9790,21 +9794,21 @@ msgstr ""
 msgid "No employees to show."
 msgstr ""
 
-#: includes/trait-schema.php:576
+#: includes/trait-schema.php:578
 msgid "Some of this site's records are missing."
 msgstr ""
 
 #. translators: 1: date and time, 2: names of database tables
-#: includes/trait-schema.php:577
+#: includes/trait-schema.php:579
 #, php-format
 msgid "These tables were not in the database on %1$s and were made again, empty: %2$s. Restore them from a backup before you close a payroll month."
 msgstr ""
 
-#: includes/trait-schema.php:581
+#: includes/trait-schema.php:583
 msgid "The Workforce One database update did not finish."
 msgstr ""
 
-#: includes/trait-schema.php:582
+#: includes/trait-schema.php:584
 msgid "It is tried again every 10 minutes. If this stays, send this to your host or developer:"
 msgstr ""
 

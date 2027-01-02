@@ -153,7 +153,7 @@ trait EWS_Day_Off_Views_Trait {
     /** What My requests says after a step of this feature. @return array{type:string,text:string}|null */
     private function dow_requests_notice(){
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only
-        if(isset($_GET['dow_sent']))return ['type'=>'success','text'=>__('Request sent. You will be told when it is decided.','workforce-one')];
+        if(isset($_GET['dow_sent']))return ['type'=>'success','text'=>$_GET['dow_sent']==='approved'?__('Approved: Sign In opens for you on that day.','workforce-one'):__('Request sent. You will be told when it is decided.','workforce-one')];
         if(isset($_GET['dow_done']))return ['type'=>'success','text'=>$this->dow_done_text(sanitize_key($_GET['dow_done']))];
         if(isset($_GET['dow_error']))return ['type'=>'error','text'=>$this->dow_error_text(sanitize_key($_GET['dow_error']))];
         // phpcs:enable

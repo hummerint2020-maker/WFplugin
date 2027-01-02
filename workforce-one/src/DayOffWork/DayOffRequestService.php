@@ -126,12 +126,13 @@ final class DayOffRequestService
 
     /**
      * The employee asks for themselves. @param array<string,mixed> $input date, start, end, type, reason
-     * @return array{id:int,error:string} error: '' | access | employee | a DayOffRules refusal | approval | busy | save
+     * @return array{id:int,error:string,approved:bool} error: '' | access | employee | a DayOffRules refusal | approval | busy | save; approved: no level asks
+     * for a request this short, so it is approved already
      */
     public function ask(?object $employee, int $userId, array $input, ?object $on = null): array
     {
         $on = $on ?? $this->save->connection();
-        $stop = function (string $code) use ($on): array { return ['id' => 0, 'error' => $this->told($on, $code)]; };
+        $stop = function (string $code) use ($on): array { return ['id' => 0, 'error' => $this->told($on, $code), 'approved' => false]; };
         if (!$this->site->enabled()) return $stop('access');
         if (!$employee || !(int) $employee->id) return $stop('employee');
         $eid = (int) $employee->id;
@@ -143,34 +144,50 @@ final class DayOffRequestService
         $r = $this->site->withEmployeeLock($eid, function () use ($eid, $userId, $in, $on) {
             // Asked again under the lock a leave request is saved under: one of the two waits and sees the other.
             $no = $this->refusal($eid, $in);
-            return $no !== '' ? ['id' => 0, 'error' => $no] : $this->insert($this->row($eid, $userId, $in, 'employee', DayOffRules::PENDING), $in, $on);
-        }, ['id' => 0, 'error' => 'busy']);
+            return $no !== '' ? ['id' => 0, 'error' => $no, 'approved' => false] : $this->insert($this->row($eid, $userId, $in, 'employee', DayOffRules::PENDING), $in, $on);
+        }, ['id' => 0, 'error' => 'busy', 'approved' => false]);
         if ($r['error'] !== '') return $stop($r['error']);
         $row = $this->store->find($r['id']);
-        $this->audit->record('day_off_request', 'day_off_request', $r['id'], sprintf('%s · %s %s–%s · %s · "%s"', $this->site->personName($eid), $in['date'], $in['start'], $in['end'], $in['type'], mb_substr($in['reason'], 0, 300)));
-        if ($row) $this->site->notify('pending', $row);
+        $this->audit->record('day_off_request', 'day_off_request', $r['id'], sprintf('%s · %s %s–%s · %s · "%s"', $this->site->personName($eid), $in['date'], $in['start'], $in['end'], $in['type'], mb_substr($in['reason'], 0, 300)) . ($r['approved'] ? ' (approved: no level asks for it)' : ''));
+        if ($row) $this->site->notify($r['approved'] ? 'approved' : 'pending', $row);
         return $r;
     }
 
-    /** A new request, with its approval when it waits for one already. @param array<string,mixed> $row @param array<string,string> $in @return array{id:int,error:string} error: '' | live | approval | save */
+    /** A new request, with its approval when it waits for one already. @param array<string,mixed> $row @param array<string,string> $in @return array{id:int,error:string,approved:bool} error: '' | live | approval | save */
     private function insert(array $row, array $in, ?object $on): array
     {
         $id = 0;
-        $error = self::code($this->save->run(function () use ($row, $in, &$id) {
+        $status = (string) $row['status'];
+        $error = self::code($this->save->run(function () use ($row, $in, &$id, &$status) {
             $id = $this->store->insert($row);
             if (!$id) return $this->store->lastWasDuplicate() ? 'live' : WholeSave::FAILED;
             $this->save->about('day_off_request', $id);
-            return $row['status'] !== DayOffRules::PENDING || $this->start($id, (int) $row['employee_id'], $in) ? true : 'approval';
-        }, function () use (&$id, $row) { return $this->kept($id, ['status' => (string) $row['status'], 'employee_id' => (string) $row['employee_id'], 'requested_at' => (string) $row['requested_at']]); }, $on));
-        return ['id' => $error === '' ? $id : 0, 'error' => $error];
+            if ($row['status'] !== DayOffRules::PENDING) return true;
+            $ar = $this->start($id, (int) $row['employee_id'], $in);
+            if ($ar === '') return 'approval';
+            if (self::waits($ar)) return true;
+            $status = DayOffRules::APPROVED;
+            return $this->approvedBy(null, $id, (string) $row['requested_at']);
+        }, function () use (&$id, &$status, $row) { return $this->kept($id, ['status' => $status, 'employee_id' => (string) $row['employee_id'], 'requested_at' => (string) $row['requested_at']]); }, $on));
+        return ['id' => $error === '' ? $id : 0, 'error' => $error, 'approved' => $error === '' && $status === DayOffRules::APPROVED];
     }
 
-    /** The engine starts inside the caller's transaction, and waits for a level. @param array<string,string> $in start, end */
-    private function start(int $id, int $employeeId, array $in): bool
+    /** A waiting request becomes approved without a decision of its own, in its caller's save. @param int|null $by the manager who asked, or nobody when no level asked @return true|string */
+    private function approvedBy(?int $by, int $id, string $now)
     {
-        if (!$this->site->startApproval($id, $employeeId, round(DayOffRules::minutes(substr($in['start'], 0, 5), substr($in['end'], 0, 5)) / 60, 2))) return false;
+        return $this->store->claim($id, [DayOffRules::PENDING], ['status' => DayOffRules::APPROVED, 'decided_by' => $by, 'decided_at' => $now, 'updated_at' => $now]) === 1 ? true : WholeSave::FAILED;
+    }
+
+    /**
+     * The engine starts inside the caller's transaction. @param array<string,string> $in start, end
+     * @return string what it says: waiting for a level, or APPROVED when every level is only for longer requests ("only if above N hours"); '' = it did not start
+     */
+    private function start(int $id, int $employeeId, array $in): string
+    {
+        if (!$this->site->startApproval($id, $employeeId, round(DayOffRules::minutes(substr($in['start'], 0, 5), substr($in['end'], 0, 5)) / 60, 2))) return '';
         $ar = $this->site->findApproval($id);
-        return $ar && self::waits((string) $ar->status);
+        $status = $ar ? (string) $ar->status : '';
+        return self::waits($status) || $status === 'APPROVED' ? $status : '';
     }
 
     /**
@@ -197,8 +214,8 @@ final class DayOffRequestService
             if (!$this->site->markUsed()) return ['error' => 'save'] + $out;
             $r = $this->site->withEmployeeLock($eid, function () use ($eid, $userId, $in, $on) {
                 $no = $this->refusal($eid, $in);
-                return $no !== '' ? ['id' => 0, 'error' => $no] : $this->insert($this->row($eid, $userId, $in, 'manager', DayOffRules::ASKED), $in, $on);
-            }, ['id' => 0, 'error' => 'busy']);
+                return $no !== '' ? ['id' => 0, 'error' => $no, 'approved' => false] : $this->insert($this->row($eid, $userId, $in, 'manager', DayOffRules::ASKED), $in, $on);
+            }, ['id' => 0, 'error' => 'busy', 'approved' => false]);
             if ($r['error'] !== '') { $out['refused'][$eid] = $this->told($on, $r['error']); continue; }
             $id = $r['id'];
             $out['sent'][] = $id;
@@ -242,8 +259,8 @@ final class DayOffRequestService
                 function () use ($id, $now, &$done) { return $this->kept($id, ['status' => $done !== '' ? DayOffRules::APPROVED : DayOffRules::PENDING, 'answered_at' => $now]); }, $on));
         }, 'busy');
         if ($error !== '') return $this->told($on, (string) $error);
-        $this->audit->record('day_off_agreed', 'day_off_request', $id, sprintf('%s · %s · agreed', $this->site->personName($employeeId), (string) $r->work_date) . ($done !== '' ? ' (approved: the manager who asked decides it)' : ''));
         $fresh = $this->store->find($id) ?: $r;
+        $this->audit->record('day_off_agreed', 'day_off_request', $id, sprintf('%s · %s · agreed', $this->site->personName($employeeId), (string) $r->work_date) . ($done !== '' ? (($fresh->decided_by ?? null) ? ' (approved: the manager who asked decides it)' : ' (approved: no level asks for it)') : ''));
         $this->site->notify('agreed', $fresh, ['approved' => $done !== '']);
         $this->site->notify($done !== '' ? 'approved' : 'pending', $fresh);
         return $done;
@@ -255,17 +272,17 @@ final class DayOffRequestService
         $n = $this->store->claim($id, [DayOffRules::ASKED], ['status' => DayOffRules::PENDING, 'answered_at' => $now, 'updated_at' => $now]);
         if ($n !== 1) return $n === false ? WholeSave::FAILED : 'done';
         $this->save->about('day_off_request', $id);
-        if (!$this->start($id, $employeeId, ['start' => (string) $r->start_time, 'end' => (string) $r->end_time])) return 'approval';
+        $started = $this->start($id, $employeeId, ['start' => (string) $r->start_time, 'end' => (string) $r->end_time]);
+        if ($started === '') return 'approval';
+        if (!self::waits($started)) { $done = 'approved'; return $this->approvedBy(null, $id, $now); }
         $asker = (int) $r->requested_by;
         for ($i = 0; $i < 8; $i++) {
             $ar = $this->site->findApproval($id);
             if (!$ar) return 'approval';
             if (!self::waits((string) $ar->status)) {
                 if ((string) $ar->status !== 'APPROVED') return 'approval';
-                $n = $this->store->claim($id, [DayOffRules::PENDING], ['status' => DayOffRules::APPROVED, 'decided_by' => $asker ?: null, 'decided_at' => $now]);
-                if ($n !== 1) return WholeSave::FAILED;
                 $done = 'approved';
-                break;
+                return $this->approvedBy($asker ?: null, $id, $now);
             }
             if (!$asker || $this->site->approver((int) $ar->id) !== $asker) break;
             if ($this->site->actFor((int) $ar->id, $asker, '') !== '') return 'approval';

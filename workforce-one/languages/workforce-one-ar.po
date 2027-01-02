@@ -18057,6 +18057,9 @@ msgstr "الموارد البشرية شالته"
 msgid "Request sent. You will be told when it is decided."
 msgstr "الطلب اتبعت. هيوصلك إشعار لما يتقرّر."
 
+msgid "Approved: Sign In opens for you on that day."
+msgstr "اتوافق عليه: الحضور هيفتحلك في اليوم ده."
+
 msgid "You agreed. It now goes to the approver, and you will be told."
 msgstr "إنت وافقت. الطلب راح للي بيوافق، وهيوصلك إشعار."
 

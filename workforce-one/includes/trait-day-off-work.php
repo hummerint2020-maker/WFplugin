@@ -108,11 +108,15 @@ trait EWS_Day_Off_Work_Trait {
         return $me && $this->day_off_request_on((int)$me->id,$date)!==null;
     }
 
-    /** The approved requests of these people in a period, as the reports read them. @param int[] $employee_ids @return array<int,array<string,object>> employee id => date => request */
+    /** The approved requests of these people in a period, as the reports read them; after a failed read $wpdb->last_error says so, as for every read of a report. @param int[] $employee_ids @return array<int,array<string,object>> employee id => date => request */
     private function day_off_requests_between(array $employee_ids,$from,$to){
         if(!$this->dow_used() || !$employee_ids)return [];
         $out=[];
-        foreach(array_chunk(array_map('intval',$employee_ids),500) as $part)foreach((array)$this->services()->dayOffRequestStore()->approvedBetween($part,(string)$from,(string)$to) as $r)$out[(int)$r->employee_id][(string)$r->work_date]=$r;
+        foreach(array_chunk(array_map('intval',$employee_ids),500) as $part){
+            $rows=$this->services()->dayOffRequestStore()->approvedBetween($part,(string)$from,(string)$to);
+            if($rows===null)break;   // not read: the next read would clear last_error, and a report would be made without these days
+            foreach($rows as $r)$out[(int)$r->employee_id][(string)$r->work_date]=$r;
+        }
         return $out;
     }
 
@@ -368,7 +372,7 @@ trait EWS_Day_Off_Work_Trait {
         $r=$this->services()->dayOffRequests()->ask($this->current_employee(),(int)get_current_user_id(),$this->dow_posted(),$on);
         $this->day_off_forget();
         if($r['error']!=='')$this->dow_stop('requests',$r['error'],$on);
-        $this->dow_go('requests',['dow_sent'=>1]);
+        $this->dow_go('requests',['dow_sent'=>$r['approved']?'approved':1]);
     }
 
     /** admin-post ews_day_off_ask_people: the manager asks people of their team (My approvals). */

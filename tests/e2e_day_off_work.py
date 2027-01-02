@@ -121,7 +121,7 @@ def ask(sess, date, start='09:00', end='15:00', typ='Office', reason='Stock coun
     if not f:
         f = {'action': 'ews_day_off_ask', '_wpnonce': nonce or 'x'}
     qs = send(sess, f, dow_date=date, dow_start=start, dow_end=end, dow_type=typ, reason=reason)
-    return qs.get('dow_error') or ('sent' if 'dow_sent' in qs else str(qs))
+    return qs.get('dow_error') or ({'1': 'sent'}.get(qs['dow_sent'], qs['dow_sent']) if 'dow_sent' in qs else str(qs))
 
 
 def ask_people(sess, people, date, start='09:00', end='15:00', typ='Office', reason='Stock count'):
@@ -682,7 +682,24 @@ check('two levels, asked by the manager: after "I agree" it still waits for HR',
 f = fields(adm, '/wp-admin/admin.php?page=ews31-requests', 'name="request_type" value="day_off_work"', 'name="request_id" value="%s"' % req(ADEL, S3)['id'])
 r = send(adm, f, decision='reject')
 check('...HR says no: both are told', req(ADEL, S3)['status'] == 'rejected' and told(AUID, 'was not approved') and told(KUID, 'not approved'), (told(KUID, '')[-2:], told(AUID, '')[-2:], r, req(ADEL, S3)))
-php("$wpdb->query(\"DELETE FROM {$p}ews_approval_workflow_steps WHERE workflow_id=%d AND step_order=2\");$wpdb->update($p.'ews_approval_workflows',['approval_mode'=>'LEVEL_1'],['id'=>%d]);" % (W, W))
+# every level "only if above 6 hours": a shorter request is approved at once, as overtime is, and a longer one asks both levels
+php("$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests WHERE work_date='%s'\");$wpdb->query(\"UPDATE {$p}ews_approval_workflow_steps SET min_amount=6 WHERE workflow_id=%d\");" % (S3, W))
+waiting = len(told(KUID, 'waits for you'))
+r = ask(mona, S3)
+check('no level asks for 6 hours or fewer: approved at once', r == 'approved' and req(MONA, S3)['status'] == 'approved' and req(MONA, S3)['decided_by'] is None and req(MONA, S3)['decided_at'], (r, req(MONA, S3)))
+check('...she is told so, nobody is told that it waits, and the page says it', bool(told(MUID, 'is approved')) and len(told(KUID, 'waits for you')) == waiting and 'Approved: Sign In opens for you on that day.' in text(app(mona, 'requests', dow_sent='approved')), told(MUID, '')[-2:])
+check('...its Sign In opens', call('day_off_request_on', MONA, S3) not in (None, False))
+# 501 people in one group of an export, so their approved days are read in two parts; the first read fails
+r = php(CALL + "$e=$wpdb->get_row(\"SELECT * FROM {$p}ews_employees WHERE id=%d\");$all=[$e];for($i=1;$i<=500;$i++){$c=clone $e;$c->id=9000000+$i;$all[]=$c;}$n=0;$wpdb->suppress_errors(true);" % MONA
+        + "add_filter('query',function($q)use(&$n,$p){return strpos($q,\"{$p}ews_day_off_requests\")!==false && strpos($q,\"status='approved'\")!==false && $n++===0?'SELECT broken FROM nowhere':$q;});"
+        + "try{foreach($f('report_days_each',$all,'%s','%s',true,1000000) as $b){}echo \"\\nread\";}catch(RuntimeException $x){echo \"\\nstopped\";}" % (DAY, S3))
+check('a large export whose first read of the approved days fails is stopped, not written without them', r.splitlines()[-1] == 'stopped', r[-300:])
+ask_people(karim, [ADEL], S3)
+check('the manager asks for such a day and the employee agrees: approved', answer(adel, req(ADEL, S3)['id'], 'agree') == 'agreed_approved' and req(ADEL, S3)['status'] == 'approved', req(ADEL, S3))
+php("$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests WHERE work_date='%s'\");" % S3)
+check('7 hours ask the first level, then the second', ask(mona, S3, end='16:00') == 'sent' and req(MONA, S3)['status'] == 'pending' and decide(karim, req(MONA, S3)['id']) == 'advanced', req(MONA, S3))
+php("$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests WHERE work_date='%s'\");$wpdb->query(\"DELETE a,s FROM {$p}ews_approval_requests a JOIN {$p}ews_approval_steps s ON s.approval_request_id=a.id WHERE a.entity_type='day_off_request' AND a.entity_id NOT IN (SELECT id FROM {$p}ews_day_off_requests)\");" % S3)
+php("$wpdb->query(\"UPDATE {$p}ews_approval_workflow_steps SET min_amount=NULL WHERE workflow_id=%d\");$wpdb->query(\"DELETE FROM {$p}ews_approval_workflow_steps WHERE workflow_id=%d AND step_order=2\");$wpdb->update($p.'ews_approval_workflows',['approval_mode'=>'LEVEL_1'],['id'=>%d]);" % (W, W, W))
 ask(adel, S4)
 rid = req(ADEL, S4)['id']
 call('approval_reassign_supervisor', ADEL, KARIM, NOUR)   # what the Org chart's Move calls
@@ -979,6 +996,8 @@ h = state('')
 check('...and the next try completes it', h[0] == [True, True, True, 1] and h[1] == TARGET and not h[2], h)
 check('...then it can be switched on', switch().get('ok') is True and switch().get('ok') is True)
 SUB = int(q("SELECT id FROM {p}ews_leave_types WHERE system_key='substitute_day' ORDER BY id DESC LIMIT 1")[0]['id'])
+r = php("$wpdb->suppress_errors(true);$a=$wpdb->insert($p.'ews_leave_types',['name'=>'Second','system_key'=>'substitute_day']);$b=$wpdb->insert($p.'ews_leave_types',['name'=>'DOW own 1']);$c=$wpdb->insert($p.'ews_leave_types',['name'=>'DOW own 2']);$wpdb->query(\"DELETE FROM {$p}ews_leave_types WHERE name IN ('Second','DOW own 1','DOW own 2')\");echo \"\\n\".wp_json_encode([$a,$b,$c]);")
+check('the database itself refuses a second "Substitute day" type, and takes any number of the company\'s own', r.splitlines()[-1] == '[false,1,1]', r[-200:])
 
 # ------------------------------------------------------------------ the pages, in Arabic and in the other layouts
 php("$wpdb->query(\"DELETE FROM {$p}ews_leave_requests\");$wpdb->query(\"DELETE FROM {$p}ews_substitute_days\");$wpdb->query(\"DELETE FROM {$p}ews_day_off_requests\");$wpdb->query(\"DELETE FROM {$p}ews_approval_steps\");$wpdb->query(\"DELETE FROM {$p}ews_approval_requests\");")

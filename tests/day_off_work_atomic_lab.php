@@ -160,6 +160,10 @@ try {
     $L->scenario('two levels: approve the first', $waiting, $decide('m1', 'approve'), true);
     $L->scenario('two levels: approve the last', function () use ($approved) { return $approved(); }, $decide('m2', 'approve'), true);
     $L->scenario('two levels: the employee agrees, the second still decides', $asked, $answer('agree'), true);
+    // No level asks for a request this short: it is approved in the save that makes it.
+    $wpdb->query("UPDATE {$p}ews_approval_workflow_steps SET min_amount=8 WHERE workflow_id=$wf");
+    $L->scenario('no level asks for it: the employee asks', null, $just($ask), true);
+    $L->scenario('no level asks for it: the employee agrees', $asked, $answer('agree'), true);
     $levels(1, $wf);
     // The very first request of a site: the two rules, the workflow and "used once" are saved before it, and it is never there without them.
     $L->ends = 2;

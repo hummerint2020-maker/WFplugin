@@ -13,6 +13,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from atomic_front import run_lab  # noqa: E402
 from e2e_support import results  # noqa: E402
 
-run_lab('day_off_work_atomic_lab.php', 37, 1600, ('the first request of a site',))
+run_lab('day_off_work_atomic_lab.php', 39, 1680, ('the first request of a site',))
 print('%d / %d' % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)

@@ -181,6 +181,8 @@ trait EWS_Schema_Trait {
                 // phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
             // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- schema upkeep on the plugin's own tables: names from $wpdb->prefix, columns and definitions from fixed lists in the code
+            // 3.31.237: one type per key; the company's own have none (NULL), and there can be any number of those.
+            if(!in_array('system_key',(array)$wpdb->get_col("SHOW INDEX FROM {$types}",2),true))$wpdb->query("ALTER TABLE {$types} ADD UNIQUE KEY system_key (system_key)");
             if(!in_array('carried',(array)$wpdb->get_col("SHOW COLUMNS FROM {$bal}",0),true))$wpdb->query("ALTER TABLE {$bal} ADD COLUMN `carried` DECIMAL(8,2) NOT NULL DEFAULT 0");
             // 3.31.234: carried days that HR set itself: the most that may be carried, or days on top of the rule's.
             if(!in_array('carry_cap',(array)$wpdb->get_col("SHOW COLUMNS FROM {$bal}",0),true))$wpdb->query("ALTER TABLE {$bal} ADD COLUMN `carry_cap` DECIMAL(8,2) NULL");

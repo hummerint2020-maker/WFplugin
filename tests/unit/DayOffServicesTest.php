@@ -35,6 +35,7 @@ final class DayOffServicesTest extends TestCase
     public $approver = 50;             // the user the first level waits for
     public $actError = '';
     public $startFails = false;
+    public $allSkipped = false;        // every level has "only if above N hours", and the request is shorter: the engine approves at once
     /** @var string[] */
     public $told = [];
     public $actor = 50;
@@ -105,7 +106,7 @@ final class DayOffServicesTest extends TestCase
             public function presence(int $e, string $d): ?array { return array_key_exists("$e|$d", $this->t->came) ? $this->t->came["$e|$d"] : ['in' => null, 'out' => null]; }
             public function markUsed(): bool { if ($this->t->unmarked) return false; $this->t->used++; return true; }
             public function workflowReady(): bool { return true; }
-            public function startApproval(int $id, int $e, float $h): bool { if ($this->t->startFails) return false; $this->t->ar[$id] = (object) ['id' => 100 + $id, 'status' => 'WAITING_FOR_LEVEL_1', 'hours' => $h]; return true; }
+            public function startApproval(int $id, int $e, float $h): bool { if ($this->t->startFails) return false; $this->t->ar[$id] = (object) ['id' => 100 + $id, 'status' => $this->t->allSkipped ? 'APPROVED' : 'WAITING_FOR_LEVEL_1', 'hours' => $h]; return true; }
             public function findApproval(int $id): ?object { return isset($this->t->ar[$id]) ? clone $this->t->ar[$id] : null; }
             public function approver(int $a): int { return substr($this->t->ar[$a - 100]->status, -1) === '1' ? $this->t->approver : 77; }
             public function levelMoved(int $a, $posted): bool { return $posted !== null && (int) $posted === 999; }
@@ -163,6 +164,35 @@ final class DayOffServicesTest extends TestCase
         $this->cfg['reward'] = 'money';
         $m = $this->ask(['date' => '2027-01-09', 'end' => '10:00']);
         $this->assertSame([0, 0, 'money'], [$this->req->rows[$m['id']]->min_minutes, $this->req->rows[$m['id']]->expire_days, $this->req->rows[$m['id']]->reward]);
+    }
+
+    public function test_no_level_asks_for_it_so_it_is_approved_at_once(): void
+    {
+        $this->allSkipped = true;
+        $r = $this->ask();
+        $this->assertSame(['', true], [$r['error'], $r['approved']]);
+        $row = $this->req->rows[$r['id']];
+        $this->assertSame(['approved', null, $this->now, '7|2027-01-08'], [$row->status, $row->decided_by, $row->decided_at, $row->open_key]);
+        $this->assertSame(['approved'], $this->told, 'nobody is told that it waits for them');
+        $this->assertTrue($this->worked('2027-01-08', '09:00:00', '15:00:00'));
+        $this->assertCount(1, $this->days->rows);
+
+        $this->setUp();
+        $this->now = '2027-01-01 10:00:00';
+        $this->requests()->askPeople(50, [7], ['date' => '2027-01-15'] + self::IN);
+        $this->assertSame('approved', $this->requests()->answer(1, 7, true));
+        $this->assertSame(['approved', null], [$this->req->rows[1]->status, $this->req->rows[1]->decided_by], 'no level, so nobody decided it');
+    }
+
+    public function test_approved_at_once_and_the_connection_is_lost(): void
+    {
+        $this->allSkipped = true;
+        $this->lost = 'work';
+        $this->assertSame(['save', []], [$this->ask()['error'], $this->req->rows]);
+        $this->assertSame([], $this->told);
+        $this->lost = 'answer';
+        $r = $this->ask();
+        $this->assertSame(['', 'approved'], [$r['error'], $this->req->rows[$r['id']]->status]);
     }
 
     public function test_refused_and_nothing_is_written(): void

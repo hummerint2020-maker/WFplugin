@@ -806,6 +806,7 @@ return [
 'Approved. It now goes to the next level.'=>['m'=>'day_off_work','r'=>['includes/trait-day-off-views.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Approved. The payroll of %1$s was closed, so the difference in pay was added to %2$s.'=>['m'=>'payroll','r'=>['includes/trait-closed-month.php'],'n'=>1,'c'=>'translators: 1: the closed month, 2: the month the difference went to','p'=>0,'j'=>0,'k'=>'ui'],
 'Approved. The swap now waits for the next approver.'=>['m'=>'schedule','r'=>['includes/trait-swap.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'error'],
+'Approved: Sign In opens for you on that day.'=>['m'=>'day_off_work','r'=>['includes/trait-day-off-views.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Approved: the day is corrected.'=>['m'=>'attendance','r'=>['templates/admin/corrections.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Approved: the days were applied and each employee was told.'=>['m'=>'schedule','r'=>['includes/trait-schedule-change.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
 'Approved; moved to the next level'=>['m'=>'whatsapp','r'=>['includes/trait-whatsapp-log.php'],'n'=>1,'c'=>'','p'=>0,'j'=>0,'k'=>'ui'],
