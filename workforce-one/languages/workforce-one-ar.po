@@ -17930,3 +17930,21 @@ msgstr[2] "%1$s: %2$d عامل من غير علامة"
 msgstr[3] "%1$s: %2$d عمال من غير علامة"
 msgstr[4] "%1$s: %2$d عامل من غير علامة"
 msgstr[5] "%1$s: %2$d عامل من غير علامة"
+
+msgid "Your name is not shown with your vote."
+msgstr "لا يظهر اسمك مع صوتك."
+
+msgid "Your vote was not saved. Please try again."
+msgstr "لم يُسجَّل صوتك. حاول مرة أخرى."
+
+msgid "Too few people voted, so the results are not shown."
+msgstr "عدد من صوّتوا قليل، لذلك لا تُعرض النتائج."
+
+msgid "Results will be shown once at least %d person has voted."
+msgid_plural "Results will be shown once at least %d people have voted."
+msgstr[0] "ستظهر النتائج بعد أن يصوّت %d شخص على الأقل."
+msgstr[1] "ستظهر النتائج بعد أن يصوّت %d شخص على الأقل."
+msgstr[2] "ستظهر النتائج بعد أن يصوّت %d شخصين على الأقل."
+msgstr[3] "ستظهر النتائج بعد أن يصوّت %d أشخاص على الأقل."
+msgstr[4] "ستظهر النتائج بعد أن يصوّت %d شخصًا على الأقل."
+msgstr[5] "ستظهر النتائج بعد أن يصوّت %d شخص على الأقل."

@@ -75,4 +75,27 @@ final class WholeSaveUseTest extends TestCase
             $this->assertMatchesRegularExpression('/function ' . $fn . '\([^{]*\)\{ return \$this->dw_told\(/', $code, $fn);
         }
     }
+
+    /** The polls (3.31.238, docs/tasks/polls-hardening.md); behaviour: tests/e2e_polls_atomic.py. */
+    public function test_every_save_of_a_poll_goes_through_whole_save(): void
+    {
+        $root = dirname(__DIR__, 2) . '/workforce-one/';
+        $trait = (string) file_get_contents($root . 'includes/trait-polls.php');
+        foreach (array_merge([$root . 'includes/trait-polls.php'], (array) glob($root . 'src/Polls/*.php'), (array) glob($root . 'src/Polls/Data/*.php')) as $f) {
+            $code = (string) file_get_contents((string) $f);
+            foreach (['START TRANSACTION', "'COMMIT'", "'ROLLBACK'"] as $sql) $this->assertStringNotContainsString($sql, $code, (string) $f);
+        }
+        $this->assertDoesNotMatchRegularExpression('/\$wpdb->(?:insert|update|delete|replace|query)\(/', $trait);
+        // Each save says which poll it is, and holds its row before it reads anything else.
+        $saves = 0;
+        foreach (['PollService.php', 'PollNotices.php'] as $f) {
+            foreach (array_slice(preg_split('/->run\((?:\$on, )?function \(\)/', (string) file_get_contents($root . 'src/Polls/' . $f)) ?: [], 1) as $part) {
+                $saves++;
+                $this->assertMatchesRegularExpression('/^[^{]*\{\s*\$this->save->about\(\'poll\', \$id\);/', $part, $f . ' ' . $saves);
+            }
+        }
+        $this->assertSame(9, $saves);
+        // What a person asks for begins with the connection, so that a right or a poll that was not read is never the answer.
+        foreach (['poll_save', 'poll_move', 'poll_export', 'poll_vote'] as $fn) $this->assertMatchesRegularExpression('/function ' . $fn . '\([^)]*\)\{\s*\$on=\$this->services\(\)->wholeSave\(\)->connection\(\);/', $trait, $fn);
+    }
 }

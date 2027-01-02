@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.31.238
+### Polls: votes saved whole, anonymity that cannot change, and a clear life for each poll (#148; R137 of #132, R140, R141 and the polls of R138 of #136; docs/tasks/polls-hardening.md)
+Always on. The update changes no poll, choice or vote.
+- **Anonymous or named is fixed by the first vote.** Until now an anonymous poll could be made named after people had voted, and its file then named them. An old named poll that was saved
+  again after its first vote, or whose beginning is no longer in the Audit Log, may have been anonymous then: its file has the totals and says why there are no names.
+- **Saved whole.** A vote, a save with its choices and every move of a poll are one transaction (`WholeSave`) that holds the poll's row, and everything is checked again inside it. Two people at
+  the same moment, a refused write or a lost connection leave no poll without choices and no vote without its choice, and nobody is thanked for a vote that is not there.
+- **What people vote on is fixed** once there is one vote: question, description, choices, who it is for. Choices whose text stays keep their id.
+- **Five states, and a button for each way out:** Publish, Hide, Close now, Archive, Restore (an archived poll comes back closed) and Reopen (only when the dates allow it). There is no switch that
+  turns whatever it finds into the other thing. A page that is out of date changes nothing, and says so.
+- **A poll that starts later tells its employees when it opens** (every five minutes, 50 at a time, each in their own language). Until now the tick was lost. Nobody hears twice, whoever could not
+  be told is tried again, and nobody hears of it after it closed. The list says how many were told.
+- **Checked on the server:** dates that exist, an end still to come, an active department, no two choices the same, 2 to 30 choices, lengths.
+- **No choice is ticked** for somebody who has not voted.
+- **Participation** is the people a poll is for now and how many of them voted. Votes of people it is no longer for are said beside it. How many an old poll was for then was never recorded, and is not made up.
+- **Pages of 20 by state** in wp-admin, with a fixed number of queries; in the app open polls are always there, whatever came after them.
+- **Manage polls and Export poll results** are permissions of their own. Whoever had Manage Settings gets both, once. Both are for the whole company's polls.
+- **Anonymous polls:** no line in the Audit Log says who voted, and the page no longer shows the old ones (they are kept). Two options, off by default: results only after it closes, for administrators
+  too, and results only from so many votes on. The form says what anonymous does not cover: the database keeps each person's vote.
+- **A file's totals and names** are of the same moment, and somebody whose record is gone is still counted in both.
+
+### Internal
+- `src/Polls/PollService.php`, `PollNotices.php` (ports, `Data/PollStore`, `PollQuery`, `PollSchema`); layered slice `engagement.polls`. Database update: `ews_poll_notices`, and seven columns of `ews_polls`.
+  Jobs `ews_polls_tick` and `ews_polls_notify`.
+
 ## 3.31.236
 ### Paying the daily workers: what is missing is said, and a payout can be taken back (#125; R38, R39, R40, R51 of #126; owner, 2027-01-01; docs/tasks/daily-worker-payouts.md)
 Only with Daily workers on. Until now paying a period locked its days for good, without a word about a day nobody had recorded.

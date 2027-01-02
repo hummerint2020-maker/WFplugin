@@ -44,6 +44,14 @@ use WorkforceOne\Approvals\Data\WordPressWorkflowStore;
 use WorkforceOne\Approvals\Data\WorkflowStore;
 use WorkforceOne\Approvals\WorkflowService;
 use WorkforceOne\Payroll\ClosedMonthCarry;
+use WorkforceOne\Polls\Data\PollQuery;
+use WorkforceOne\Polls\Data\PollStore;
+use WorkforceOne\Polls\Data\WordPressPollQuery;
+use WorkforceOne\Polls\Data\WordPressPollStore;
+use WorkforceOne\Polls\PollNoticePorts;
+use WorkforceOne\Polls\PollNotices;
+use WorkforceOne\Polls\PollPorts;
+use WorkforceOne\Polls\PollService;
 use WorkforceOne\Payroll\ClosedMonthPorts;
 use WorkforceOne\Payroll\Data\WordPressAdjustmentStore;
 use WorkforceOne\People\Data\DepartmentStore;
@@ -186,6 +194,10 @@ final class Services
     private $closedMonthPorts;
     /** @var PayoutPorts|null */
     private $payoutPorts;
+    /** @var PollPorts|null */
+    private $pollPorts;
+    /** @var PollNoticePorts|null */
+    private $pollNoticePorts;
     /** @var array<string,string> the plugin's table names (by short name), where the old code used them */
     private $tables;
     /** @var array<string,object> */
@@ -195,12 +207,15 @@ final class Services
     public function __construct(\wpdb $db, array $tables, AuditLog $audit, Clock $clock, PeoplePorts $peoplePorts, OnceClaim $claim, ScheduleNotifier $scheduleNotifier,
         Transaction $tx, Permissions $permissions, ApprovalPorts $approvalPorts, SubstitutePorts $substitutePorts, AttendancePorts $attendancePorts, ?LetterPorts $letterPorts = null,
         ?HolidayRefundPorts $holidayRefundPorts = null, ?LeaveReturnPorts $leaveReturnPorts = null, ?ScheduleChangePorts $scheduleChangePorts = null, ?LimitPorts $limitPorts = null,
-        ?WholeSave $wholeSave = null, ?callable $onTableGone = null, ?ClosedMonthPorts $closedMonthPorts = null, ?PayoutPorts $payoutPorts = null)
+        ?WholeSave $wholeSave = null, ?callable $onTableGone = null, ?ClosedMonthPorts $closedMonthPorts = null, ?PayoutPorts $payoutPorts = null,
+        ?PollPorts $pollPorts = null, ?PollNoticePorts $pollNoticePorts = null)
     {
         $this->wholeSave = $wholeSave;
         $this->onTableGone = $onTableGone;
         $this->closedMonthPorts = $closedMonthPorts;
         $this->payoutPorts = $payoutPorts;
+        $this->pollPorts = $pollPorts;
+        $this->pollNoticePorts = $pollNoticePorts;
         $this->limitPorts = $limitPorts;
         $this->scheduleChangePorts = $scheduleChangePorts;
         $this->leaveReturnPorts = $leaveReturnPorts;
@@ -245,6 +260,39 @@ final class Services
         if (!isset($this->made[__FUNCTION__])) {
             if (!$this->payoutPorts) throw new \LogicException('Daily payouts: no ports were given');
             $this->made[__FUNCTION__] = new PayoutService(new WordPressPayoutStore($this->db), $this->wholeSave(), $this->payoutPorts, $this->audit);
+        }
+        return $this->made[__FUNCTION__];
+    }
+
+    public function pollStore(): PollStore
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressPollStore($this->db, static function () { throw new SaveBroken(false, false); });
+        return $this->made[__FUNCTION__];
+    }
+
+    /** What the polls' pages and files read (3.31.238). */
+    public function pollQuery(): PollQuery
+    {
+        if (!isset($this->made[__FUNCTION__])) $this->made[__FUNCTION__] = new WordPressPollQuery($this->db);
+        return $this->made[__FUNCTION__];
+    }
+
+    /** Saving a poll, its moves, votes and files (3.31.238). */
+    public function polls(): PollService
+    {
+        if (!isset($this->made[__FUNCTION__])) {
+            if (!$this->pollPorts) throw new \LogicException('Polls: no ports were given');
+            $this->made[__FUNCTION__] = new PollService($this->pollStore(), $this->pollQuery(), $this->wholeSave(), $this->pollPorts, $this->audit);
+        }
+        return $this->made[__FUNCTION__];
+    }
+
+    /** Telling people that a poll is open (3.31.238). */
+    public function pollNotices(): PollNotices
+    {
+        if (!isset($this->made[__FUNCTION__])) {
+            if (!$this->pollNoticePorts) throw new \LogicException('Poll notices: no ports were given');
+            $this->made[__FUNCTION__] = new PollNotices($this->pollStore(), $this->wholeSave(), $this->pollNoticePorts);
         }
         return $this->made[__FUNCTION__];
     }

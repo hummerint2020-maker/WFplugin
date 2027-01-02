@@ -16,7 +16,7 @@ trait EWS_Admin_Dashboard_Trait {
         if($this->can('ews_view_dashboard')){$this->admin_home();return;}
         $routes=['ews_manage_employees'=>'admin_employees','ews_manage_attendance'=>'admin_attendance','ews_view_reports'=>'admin_reports',
             'ews_manage_locations'=>'admin_multi_locations_v321','ews_manage_settings'=>'admin_schedule_config','ews_manage_time'=>'admin_time_report',
-            'ews_manage_auto_attendance'=>'admin_auto_attendance','ews_view_audit_log'=>'admin_audit','ews_manage_roles'=>'admin_roles','ews_manage_payroll'=>'admin_payroll'];
+            'ews_manage_auto_attendance'=>'admin_auto_attendance','ews_view_audit_log'=>'admin_audit','ews_manage_roles'=>'admin_roles','ews_manage_payroll'=>'admin_payroll','ews_manage_polls'=>'admin_polls','ews_export_polls'=>'admin_polls'];
         foreach($routes as $cap=>$method){
             if($this->can($cap) && method_exists($this,$method)){$this->{$method}();return;}
         }
@@ -115,7 +115,10 @@ trait EWS_Admin_Dashboard_Trait {
         if($action!==''){$where[]='a.action = %s';$args[]=$action;}
         // Employee journey (3.31.224): never the rows of the reader's own leaving before they were told.
         [$hide,$hidden]=$this->journey_audit_hidden();
-        if($hide!==''){$where[]=$hide;$args=array_merge($args,$hidden);}
+        // Polls (3.31.238): nor the rows that say who voted in an anonymous one.
+        [$votes,$polls]=$this->poll_audit_hidden();
+        $hide=$hide===''?$votes:$hide.' AND '.$votes;$hidden=array_merge($hidden,$polls);
+        $where[]=$hide;$args=array_merge($args,$hidden);
         $condition=$where?' WHERE '.implode(' AND ',$where):'';
         $count_sql="SELECT COUNT(*) FROM {$this->audit} a".$condition;
         // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- the SQL is fixed text and prepare() fragments built in this function
@@ -134,7 +137,7 @@ trait EWS_Admin_Dashboard_Trait {
             if($paging['page']<$paging['pages'])$page_links[]=['label'=>'Next »','url'=>add_query_arg($filters+['audit_page'=>$paging['page']+1],admin_url('admin.php')),'current'=>false];
         }
         // The lists to choose from leave out what is hidden too: an action that is offered and finds nothing would say it.
-        $only=$hide!==''?' WHERE '.$hide:'';
+        $only=' WHERE '.$hide;
         // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $only is fixed text with its own placeholders (journey_audit_hidden())
         $this->print_template('admin/audit',[
             'from'=>$from,'to'=>$to,'user_id'=>$user_id,'action'=>$action,'total'=>$total,'paging'=>$paging,'page_links'=>$page_links,

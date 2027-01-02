@@ -100,7 +100,7 @@ def send(sess, path, data=None, headers=None):
         r = sess.op.open(urllib.request.Request(B + path, data=body, headers=headers or {}), timeout=60)
         return r.status, r.read().decode('utf-8', 'replace'), ''
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode('utf-8', 'replace'), html.unescape(e.headers.get('Location', '') or '').replace(B, '')
+        return e.code, e.read().decode('utf-8', 'replace'), (e.headers.get('Location', '') or '').replace(B, '')
 
 
 def asked(loc):

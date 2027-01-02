@@ -1101,6 +1101,8 @@
         "push_devices_by_user",
         "push_flush",
         "notification_in_app_allowed",
+        "notification_push_allowed",
+        "push_report",
         "notification_read_about",
         "notification_ids_about",
         "notification_forget"
@@ -1415,7 +1417,8 @@
         "kudos",
         "polls",
         "poll_options",
-        "poll_votes"
+        "poll_votes",
+        "poll_notices"
       ],
       "api": [
         "achievement_evaluate_attendance",
@@ -1430,7 +1433,46 @@
         "achievement_month_label",
         "achievement_month_on",
         "achievement_evaluate_swap_acceptance",
-        "achievement_evaluate_swap_milestones"
+        "achievement_evaluate_swap_milestones",
+        "poll_ports",
+        "poll_notice_ports",
+        "poll_audit_hidden"
+      ],
+      "layered": [
+        {
+          "slice": "polls",
+          "namespace": [
+            "Polls"
+          ],
+          "tables": [
+            "polls",
+            "poll_options",
+            "poll_votes",
+            "poll_notices"
+          ],
+          "store": [
+            "workforce-one/src/Polls/Data/WordPressPollStore.php"
+          ],
+          "services": [
+            "workforce-one/src/Polls/PollService.php",
+            "workforce-one/src/Polls/PollNotices.php"
+          ],
+          "reads": [
+            {
+              "file": "workforce-one/src/Polls/Data/WordPressPollQuery.php",
+              "tables": [
+                "polls",
+                "poll_options",
+                "poll_votes",
+                "poll_notices",
+                "employees",
+                "audit_log"
+              ]
+            }
+          ],
+          "moved": [],
+          "traits_clean": []
+        }
       ]
     },
     "reports": {
@@ -1582,7 +1624,8 @@
         "whatsapp_log_export",
         "whatsapp_cleanup_while_off",
         "whatsapp_reach",
-        "whatsapp_requeue"
+        "whatsapp_requeue",
+        "whatsapp_settings"
       ],
       "layered": []
     },

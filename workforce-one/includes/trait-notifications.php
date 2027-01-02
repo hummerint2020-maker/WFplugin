@@ -247,6 +247,29 @@ trait EWS_Notifications_Trait {
     }
 
     /**
+     * Sends a batch now and says for whom it arrived (3.31.238, the polls): false = none of their devices took it, try again. Someone without a device, or with
+     * expired ones only, has nothing to try again. @param list<array<string,mixed>> $batch as push_deliver() takes it, one line a person @return array<int,bool> by user
+     */
+    private function push_report(array $batch){
+        $users=array_map(function($p){return (int)$p['user_id'];},$batch);
+        $here=$this->still_here($users);$devices=$this->push_devices_by_user($here);
+        $jobs=[];$out=array_fill_keys($users,true);
+        foreach($batch as $p)if(in_array((int)$p['user_id'],$here,true))foreach($this->push_jobs_for_user((int)$p['user_id'],(string)$p['title'],(string)$p['message'],(string)$p['category'],(int)$p['entity_id'],(string)$p['url'],$devices) as $device_id=>$job)$jobs[(int)$p['user_id'].':'.$device_id]=$job;
+        if(!$jobs)return $out;
+        $took=$refused=$errors=[];$sent=0;$failed=0;
+        foreach($this->push_send_many($jobs) as $k=>$r){
+            [$uid,$device_id]=array_map('intval',explode(':',(string)$k));
+            $t=$this->push_tally([$device_id=>$r]);
+            if($t['sent'])$took[$uid]=true;
+            if($t['failed'])$refused[$uid]=true;
+            $sent+=$t['sent'];$failed+=$t['failed'];foreach($t['errors'] as $e)$errors[]=$e;
+        }
+        foreach(array_diff_key($refused,$took) as $uid=>$no)$out[$uid]=false;
+        update_option('ews_push_last_delivery',['at'=>current_time('mysql'),'sent'=>$sent,'failed'=>$failed,'errors'=>array_slice(array_values(array_unique($errors)),0,5)],false);
+        return $out;
+    }
+
+    /**
      * Sends one push to every device of a user, now (the policy for $type permitting).
      * notify() queues pushes; this is for the cron jobs and the admin tests that send directly.
      */

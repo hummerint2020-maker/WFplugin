@@ -7,6 +7,8 @@
         if (link && !window.confirm(link.getAttribute('data-ews-confirm'))) e.preventDefault();
     });
     function init() {
+        var anonymous = document.getElementById('wfo-poll-anonymous'), privacy = document.getElementById('wfo-poll-privacy');
+        if (anonymous && privacy) anonymous.addEventListener('change', function () { privacy.hidden = !anonymous.checked; });
         var box = document.getElementById('wfo-poll-options'), add = document.getElementById('wfo-poll-add');
         if (!box || !add) return;
         add.addEventListener('click', function () {

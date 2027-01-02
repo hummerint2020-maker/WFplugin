@@ -20,6 +20,7 @@ final class SchemaCheck
         'ews_payslips', 'ews_pay_adjustments', 'ews_attendance_corrections', 'ews_employee_branches', 'ews_signin_attempts',
         'ews_hr_letters', 'ews_schedule_change_requests', 'ews_schedule_change_days',
         'ews_company_calendar', 'ews_leave_schedule_snapshots', 'ews_employee_shift_periods', 'ews_shift_versions', 'ews_salary_advances', 'ews_advance_instalments', 'ews_advance_repayments',
+        'ews_polls', 'ews_poll_options', 'ews_poll_votes', 'ews_poll_notices',
     ];
 
     /**
@@ -56,6 +57,7 @@ final class SchemaCheck
         'ews_dw_payouts' => ['cancel_slot', 'cancelled_by', 'cancelled_at', 'cancel_reason', 'photos_before'],
         'ews_dw_lines' => ['rate'],
         'ews_dw_advances' => ['from_payout'],
+        'ews_polls' => ['rev', 'closed_at', 'notify', 'admin_results', 'min_votes', 'names_withheld', 'unseen'],
     ];
 
     /** A key that replaced another one: table => [the new key, the one that must be gone]. dbDelta drops none, and a failed ALTER is easy to miss. */

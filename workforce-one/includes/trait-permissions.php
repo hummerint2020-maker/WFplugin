@@ -22,6 +22,9 @@ trait EWS_Permissions_Trait {
                 'ews_view_audit_log'=>'View Audit Log',
                 'ews_manage_locations'=>'Manage Locations',
                 'ews_manage_settings'=>'Manage Settings',
+                // 3.31.238, both for the whole company's polls. Until then Manage Settings; whoever had it got them once.
+                'ews_manage_polls'=>'Manage polls',
+                'ews_export_polls'=>'Export poll results',
                 'ews_manage_tasks'=>'Manage Tasks',
                 'ews_manage_roles'=>'Manage Roles & Permissions',
                 'ews_manage_payroll'=>'Manage Payroll',

@@ -83,7 +83,7 @@ Choices of a poll without votes: the ones whose text stays keep their id; the ot
 
 ## 5. Anonymous polls, and what that word covers
 
-No name beside a vote on the page, in the file or in the Audit Log: votes of an anonymous poll are not written in the log at all. **Not promised:** the votes table keeps who chose what, because one person has one vote and may change it. Someone who reads the
+No name beside a vote on the page, in the file or in the Audit Log: votes in an anonymous poll are not written in the log at all. **Not promised:** the votes table keeps who chose what, because one person has one vote and may change it. Someone who reads the
 database can see it, and the texts on the form say so. Results seen again and again while people vote can also tell who voted what; that is what the two options are for (off by default, anonymous polls only):
 - **Results only after it closes**, for administrators too.
 - **At least N votes** (3 to 1,000) before anybody sees results or a file of them. Fewer when it closes: they are never shown, only how many voted.

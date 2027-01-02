@@ -22,6 +22,8 @@ trait EWS_Settings_Pages_Trait {
             $role=get_role($slug);
             $current=$role?(array)$role->capabilities:[];
             foreach(array_keys($this->role_permission_defs()) as $cap){
+                // The polls' two permissions (3.31.238): a role that was never asked about them has them if it has Manage Settings, which they were part of.
+                if(in_array($cap,['ews_manage_polls','ews_export_polls'],true)){$matrix[$slug][$cap]=RolePermissions::desired(is_array($saved[$slug]??null)?$saved[$slug]:null,$current,$cap,$matrix[$slug]['ews_manage_settings']);continue;}
                 $matrix[$slug][$cap]=RolePermissions::desired(is_array($saved[$slug]??null)?$saved[$slug]:null,$current,$cap,in_array($cap,$def['caps'],true) || in_array($cap,$this->announce_role_defaults()[$slug]??[],true) || in_array($cap,$this->office_days_role_defaults()[$slug]??[],true));
             }
         }
