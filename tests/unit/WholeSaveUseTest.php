@@ -91,7 +91,9 @@ final class WholeSaveUseTest extends TestCase
         foreach (['PollService.php', 'PollNotices.php'] as $f) {
             foreach (array_slice(preg_split('/->run\((?:\$on, )?function \(\)/', (string) file_get_contents($root . 'src/Polls/' . $f)) ?: [], 1) as $part) {
                 $saves++;
-                $this->assertMatchesRegularExpression('/^[^{]*\{\s*\$this->save->about\(\'poll\', \$id\);/', $part, $f . ' ' . $saves);
+                // (a vote says it after the row: of an anonymous poll it does not)
+                $this->assertMatchesRegularExpression('/^[^{]*\{\s*(?:\$this->save->about\(\'poll\', \$id\);|\$poll = \$this->store->lock\(\$id\);)/', $part, $f . ' ' . $saves);
+                $this->assertStringContainsString('$this->save->about(\'poll\', $id);', substr($part, 0, 480), $f . ' ' . $saves);
             }
         }
         $this->assertSame(9, $saves);

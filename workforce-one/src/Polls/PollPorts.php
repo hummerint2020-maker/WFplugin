@@ -13,4 +13,6 @@ interface PollPorts
     /** The active employee of a WordPress user: id, name, department_id. */
     public function employee(int $userId): ?object;
     public function departmentActive(int $id): bool;
+    /** Who a poll is for now and can be told. @return list<array{0:int,1:int}> employee, user */
+    public function audience(int $department): array;
 }

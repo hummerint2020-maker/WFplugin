@@ -247,24 +247,28 @@ trait EWS_Notifications_Trait {
     }
 
     /**
-     * Sends a batch now and says for whom it arrived (3.31.238, the polls): false = none of their devices took it, try again. Someone without a device, or with
-     * expired ones only, has nothing to try again. @param list<array<string,mixed>> $batch as push_deliver() takes it, one line a person @return array<int,bool> by user
+     * Sends a batch now and says for whom it arrived (3.31.238, the polls): false = none of their devices took it, try again; null = sent,
+     * but no answer came. Someone without a device, or with expired ones only, has nothing to try again. @param list<array<string,mixed>> $batch as push_deliver() takes it, one line a person @return array<int,bool|null> by user
      */
     private function push_report(array $batch){
         $users=array_map(function($p){return (int)$p['user_id'];},$batch);
+        global $wpdb;
         $here=$this->still_here($users);$devices=$this->push_devices_by_user($here);
+        if($wpdb->last_error!=='')return array_fill_keys($users,false);   // not read: nobody's devices are known
         $jobs=[];$out=array_fill_keys($users,true);
         foreach($batch as $p)if(in_array((int)$p['user_id'],$here,true))foreach($this->push_jobs_for_user((int)$p['user_id'],(string)$p['title'],(string)$p['message'],(string)$p['category'],(int)$p['entity_id'],(string)$p['url'],$devices) as $device_id=>$job)$jobs[(int)$p['user_id'].':'.$device_id]=$job;
         if(!$jobs)return $out;
-        $took=$refused=$errors=[];$sent=0;$failed=0;
+        $took=$refused=$unsure=$errors=[];$sent=0;$failed=0;
         foreach($this->push_send_many($jobs) as $k=>$r){
             [$uid,$device_id]=array_map('intval',explode(':',(string)$k));
             $t=$this->push_tally([$device_id=>$r]);
             if($t['sent'])$took[$uid]=true;
-            if($t['failed'])$refused[$uid]=true;
+            if(!empty($r['unsure']))$unsure[$uid]=true;
+            elseif($t['failed'])$refused[$uid]=true;
             $sent+=$t['sent'];$failed+=$t['failed'];foreach($t['errors'] as $e)$errors[]=$e;
         }
-        foreach(array_diff_key($refused,$took) as $uid=>$no)$out[$uid]=false;
+        foreach(array_diff_key($refused,$took,$unsure) as $uid=>$no)$out[$uid]=false;
+        foreach(array_diff_key($unsure,$took) as $uid=>$no)$out[$uid]=null;
         update_option('ews_push_last_delivery',['at'=>current_time('mysql'),'sent'=>$sent,'failed'=>$failed,'errors'=>array_slice(array_values(array_unique($errors)),0,5)],false);
         return $out;
     }
@@ -873,7 +877,7 @@ trait EWS_Notifications_Trait {
     private function push_finish($ch,$errno){
         // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_error,WordPress.WP.AlternativeFunctions.curl_curl_strerror,WordPress.WP.AlternativeFunctions.curl_curl_getinfo -- Web Push: the connection is pinned to the address checked above (CURLOPT_RESOLVE, HTTPS only, no redirects) and up to 20 pushes go at once with curl_multi; the WordPress HTTP API offers neither
         $error=$errno?(curl_error($ch)?:curl_strerror($errno)):'';$code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);
-        if($errno){ $this->push_debug('cURL failed',['error'=>$error]); return ['ok'=>false,'error'=>'cURL error: '.$error]; }
+        if($errno){ $this->push_debug('cURL failed',['error'=>$error]); return ['ok'=>false,'error'=>'cURL error: '.$error,'unsure'=>curl_getinfo($ch,CURLINFO_SIZE_UPLOAD)>0]; }   // unsure: it was sent, and the answer never came
         if($code>=200&&$code<300){ $this->push_debug('Push accepted',['code'=>$code]); return ['ok'=>true,'code'=>$code]; }
         if($code===404||$code===410)return ['ok'=>false,'expired'=>true,'code'=>$code,'error'=>'Push subscription is expired or no longer valid.'];
         $this->push_debug('Push rejected',['code'=>$code]); return ['ok'=>false,'code'=>$code,'error'=>'Push service returned HTTP '.$code.'.'];

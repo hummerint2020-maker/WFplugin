@@ -21,6 +21,6 @@ interface PollNoticePorts
     public function kept(): void;
     /** It is not: nothing of it leaves. */
     public function dropped(): void;
-    /** @param array<int,string> $urls user => address @return array<int,bool> user => false: no device took it, try again */
+    /** @param array<int,string> $urls user => address @return array<int,bool|null> user => false: no device took it, try again; null: sent, and no answer came */
     public function push(object $poll, array $urls): array;
 }

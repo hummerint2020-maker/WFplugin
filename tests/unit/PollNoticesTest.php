@@ -23,7 +23,7 @@ final class PollNoticesTest extends TestCase
         $this->store = new MemoryPollStore();
         $this->save = new MemoryWholeSave();
         $this->ports = new class implements PollNoticePorts {
-            public $now = '2027-01-02 12:00:00'; public $people = []; public $told = []; public $pushed = []; public $fail = []; public $deaf = []; public $off = false; public $out = [];
+            public $now = '2027-01-02 12:00:00'; public $people = []; public $told = []; public $pushed = []; public $fail = []; public $deaf = []; public $mute = []; public $off = false; public $out = [];
             public function now(): string { return $this->now; }
             public function after(int $m): string { return gmdate('Y-m-d H:i:s', strtotime($this->now . ' UTC') + 60 * $m); }
             public function audience(int $d): array { $r = []; foreach ($this->people as $e => $x) if (!$d || $x[1] === $d) $r[] = [$e, $x[0]]; return $r; }
@@ -32,7 +32,7 @@ final class PollNoticesTest extends TestCase
             public function tell(int $u, object $p) { if ($this->off) return false; if (in_array($u, $this->fail, true)) return null; $this->told[] = $u; return 'url' . $u; }
             public function kept(): void { $this->out[] = 'kept'; }
             public function dropped(): void { $this->out[] = 'dropped'; }
-            public function push(object $p, array $urls): array { $this->pushed[] = $urls; return array_map(function ($u) { return !in_array($u, $this->deaf, true); }, array_combine(array_keys($urls), array_keys($urls))); }
+            public function push(object $p, array $urls): array { $this->pushed[] = $urls; return array_map(function ($u) { return in_array($u, $this->mute, true) ? null : !in_array($u, $this->deaf, true); }, array_combine(array_keys($urls), array_keys($urls))); }
         };
         foreach ([1, 2, 3] as $e) $this->ports->people[$e] = [10 + $e, $e === 3 ? 8 : 7];
         $this->notices = new PollNotices($this->store, $this->save, $this->ports);
@@ -127,8 +127,9 @@ final class PollNoticesTest extends TestCase
         $this->notices->fill();
         $this->notices->tell();
         $this->ports->deaf = [12];
+        $this->ports->mute = [13];   // sent, and no answer came: not sent again
         $this->notices->push();
-        $this->assertSame([1 => 'sent', 2 => 'push', 3 => 'sent'], $this->states());
+        $this->assertSame([1 => 'sent', 2 => 'push', 3 => 'unsure'], $this->states());
         $this->assertSame(0, $this->notices->push());
         $this->ports->now = '2027-01-02 12:05:00';
         $this->ports->deaf = [];
@@ -147,13 +148,28 @@ final class PollNoticesTest extends TestCase
         $this->store->refuse = ['markPerson'];
         $this->assertNull($this->notices->tell());
         $this->assertSame('dropped', end($this->ports->out));
+        $this->assertSame(0, $this->notices->tell());   // the next poll's turn: this one waits for the next run
         $this->store->refuse = [];
-        $this->notices->tell();
+        $next = new PollNotices($this->store, $this->save, $this->ports);
+        $next->tell();
         $this->store->refuse = ['markPerson'];
-        $this->assertNull($this->notices->push());
+        $this->assertNull($next->push());
         $this->assertSame([], $this->ports->pushed);
         $this->store->refuse = [];
         $this->store->broken = true;
         $this->assertSame([false, null], [$this->notices->fill(), $this->notices->tell()]);
+    }
+
+    public function test_a_poll_that_cannot_be_saved_does_not_keep_the_others_waiting(): void
+    {
+        $one = $this->store->poll(['notify' => 1]);
+        $two = $this->store->poll(['notify' => 1]);
+        $this->notices->fill();
+        $this->store->refuse = ['markPerson'];
+        $this->assertNull($this->notices->tell());
+        $this->store->refuse = [];
+        $this->assertSame([3, 0], [$this->notices->tell(), $this->notices->tell()]);
+        $states = []; foreach ($this->store->people as $p) $states[$p['poll_id']][$p['state']] = true;
+        $this->assertSame([$one => ['wait' => true], $two => ['push' => true]], $states);
     }
 }

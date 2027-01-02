@@ -25,6 +25,8 @@ final class PollNotices
     private $save;
     /** @var PollNoticePorts */
     private $ports;
+    /** @var array<int,true> polls that could not be saved in this request: the others go on without them */
+    private $failed = [];
 
     public function __construct(PollStore $store, WholeSave $save, PollNoticePorts $ports)
     {
@@ -33,11 +35,12 @@ final class PollNotices
         $this->ports = $ports;
     }
 
-    /** Writes down who is told of each poll that is open now and was not announced. @return bool false: the database failed, nothing of that poll is kept */
+    /** Writes down who is told of each poll that is open now and was not announced. @return bool false: one of them could not be saved, and nothing of it is kept */
     public function fill(): bool
     {
         $polls = $this->store->toTell($this->ports->now());
         if ($polls === null) return false;
+        $all = true;
         foreach ($polls as $id) {
             $done = $this->save->run(function () use ($id) {
                 $this->save->about('poll', $id);
@@ -48,15 +51,15 @@ final class PollNotices
                 $this->store->sure();
                 return $this->store->addPeople($id, $people, $now) && $this->store->markTold($id, $now) ? true : WholeSave::FAILED;
             }, function () use ($id) { return $this->store->wasTold($id); });
-            if ($done !== true) return false;
+            if ($done !== true) $all = false;
         }
-        return true;
+        return $all;
     }
 
     /** One batch of one poll ($only: this one). @return int|null people looked at, 0 = nobody is due; null: the database failed and nothing of it is kept */
     public function tell(int $only = 0): ?int
     {
-        $id = $only ?: $this->store->nextPoll('wait', $this->ports->now());
+        $id = $only ?: $this->store->nextPoll('wait', $this->ports->now(), array_keys($this->failed));
         if (!$id) return $id;
         $seen = 0;
         $this->ports->begin();
@@ -87,6 +90,7 @@ final class PollNotices
         });
         if ($done !== true) {
             $this->ports->dropped();
+            $this->failed[$id] = true;
             return null;
         }
         $this->ports->kept();
@@ -98,7 +102,7 @@ final class PollNotices
     {
         $now = $this->ports->now();
         $this->store->giveUpSending($now);
-        $id = $this->store->nextPoll('push', $now);
+        $id = $this->store->nextPoll('push', $now, array_keys($this->failed));
         if (!$id) return $id;
         $poll = null;
         $rows = $send = [];
@@ -119,16 +123,26 @@ final class PollNotices
             }
             return true;
         });
-        if ($done !== true) return null;
+        if ($done !== true) {
+            $this->failed[$id] = true;
+            return null;
+        }
         if (!$send) return count($rows);
         $took = $this->ports->push($poll, array_map(static function ($r) { return (string) $r->push_url; }, $send));
         $saved = $this->save->run(function () use ($id, $send, $took) {
             $this->save->about('poll', $id);
             $now = $this->ports->now();
-            foreach ($send as $user => $r) if (!$this->store->markPerson((int) $r->id, (($took[$user] ?? true) ? ['state' => 'sent'] : $this->again((int) $r->tries + 1, 'push')) + ['updated_at' => $now])) return WholeSave::FAILED;
+            foreach ($send as $user => $r) if (!$this->store->markPerson((int) $r->id, self::after($took, $user, $this->again((int) $r->tries + 1, 'push')) + ['updated_at' => $now])) return WholeSave::FAILED;
             return true;
         });
         return $saved === true ? count($rows) : null;   // not saved: they stay "pushing" and are given up later, never sent again
+    }
+
+    /** @param array<int,bool|null> $took @param array<string,mixed> $again @return array<string,mixed> */
+    private static function after(array $took, int $user, array $again): array
+    {
+        $it = array_key_exists($user, $took) ? $took[$user] : true;
+        return $it === false ? $again : ['state' => $it === null ? 'unsure' : 'sent'];
     }
 
     /** @return array<string,mixed> after the try number $tries failed */

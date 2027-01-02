@@ -78,8 +78,15 @@ final class PollService
                 $told = (string) ($old->notified_at ?? '') !== '';
                 $again = !$voted && $told && ((int) $in['department'] !== (int) $old->audience_department_id || ($in['starts_at'] !== null && $in['starts_at'] > $now && $in['starts_at'] !== (string) $old->starts_at));
                 if ($again) {   // other people, or later: told when it opens (who heard already does not hear twice)
+                    // Told by a version before 3.31.238, which wrote down nobody: the people it was for then have heard.
+                    if (!$this->store->anybody($made)) {
+                        $heard = $this->ports->audience((int) $old->audience_department_id);
+                        $this->store->sure();
+                        if (!$this->store->addPeople($made, $heard, $now, 'sent')) return WholeSave::FAILED;
+                    }
                     if (!$this->store->forgetWaiting($made)) return WholeSave::FAILED;
                     $row['notified_at'] = null;
+                    $row['notify'] = 1;
                 } elseif (!$told) {
                     $row['notify'] = (int) $in['notify'];
                 }
@@ -142,9 +149,10 @@ final class PollService
         $who = 0;
         $at = '';
         return $this->run($on, function () use ($id, $user, $choice, &$who, &$at) {
-            $this->save->about('poll', $id);
             $poll = $this->store->lock($id);
             if (!$poll) return 'closed';
+            // A COMMIT nobody can be sure of is written in the log with its number and who pressed: of an anonymous poll that would say who voted in it.
+            if (PollRules::named($poll)) $this->save->about('poll', $id);
             $e = $this->ports->employee($user);   // who they are now: active, and in which department
             $this->store->sure();
             if (!$e) return 'not_for_you';
@@ -156,6 +164,8 @@ final class PollService
             if (!array_key_exists($choice, $this->store->choices($id))) return 'choice';
             if ($mine !== $choice) {
                 if (!($mine ? $this->store->changeVote($id, $who, $choice, $at) : $this->store->addVote($id, $choice, $who, $user, $at))) return WholeSave::FAILED;
+                // Somebody voted in it while it was anonymous: no file of it ever has names, whatever happens to that setting.
+                if ((int) $poll->anonymous && (int) ($poll->names_withheld ?? 0) !== 1 && !$this->store->savePoll($id, ['names_withheld' => 1])) return WholeSave::FAILED;
                 // Who voted in an anonymous poll is not written in the log, not even without what they chose.
                 if (PollRules::named($poll)) $this->audit->record($mine ? 'poll_vote_changed' : 'poll_vote', 'poll', $id, $e->name . ($mine ? ' changed their vote in employee poll #' : ' voted in employee poll #') . $id);
             }

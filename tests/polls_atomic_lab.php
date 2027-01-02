@@ -101,6 +101,13 @@ try {
         $r = $L->call('poll_notices')->tell();
         return $r === null ? 'save' : 'told ' . (int) $r;
     }), false);
+    // Who is told is written down. (A batch of pushes is two saves, marked before it is sent: tests/e2e_polls_hardening.py.)
+    $L->scenario('write down who is told', function () use ($make, $L) {
+        return $make('Lab?', method_exists($L->o, 'polls_tick') ? ['notify' => 1] : [])[0];
+    }, $just(function () use ($L) {
+        if (!method_exists($L->o, 'polls_tick')) return 'there is no polls_tick';
+        return $L->call('poll_notices')->fill() ? 'done' : 'save';
+    }), false);
     $fatal = false;
 } catch (Throwable $e) {
     echo 'LAB ERROR ', $e->getMessage(), ' ', $e->getFile(), ':', $e->getLine(), "\n", $e->getTraceAsString(), "\n";

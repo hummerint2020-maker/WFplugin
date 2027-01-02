@@ -24,10 +24,14 @@ trait EWS_Polls_Trait {
         global $wpdb;
         require_once ABSPATH.'wp-admin/includes/upgrade.php';
         foreach(PollSchema::sql($wpdb->prefix,$wpdb->get_charset_collate()) as $sql)dbDelta($sql);
-        if($wpdb->last_error!=='')return;   // the columns below may not be there: the update says what failed and runs again
+        if(!$this->services()->pollStore()->made()){$this->ews_step_errors[]='polls: the new columns or the table of who is told are not there';delete_option('ews_polls_made');return;}   // the update runs again
+        if($this->option('ews_polls_made')!=='3.31.238')update_option('ews_polls_made','3.31.238',true);
         $this->polls_names_known();
         $this->polls_permissions_once();
     }
+
+    /** The polls' own tables are as this version needs them, also while the update of another part of the plugin has not finished (autoloaded: no query). */
+    private function polls_ready(){ return $this->option('ews_polls_made')==='3.31.238'; }
 
     /**
      * The polls there were before 3.31.238: may a file name who voted? Of an anonymous poll never; of a named one with votes only when the Audit Log shows that it
@@ -39,7 +43,8 @@ trait EWS_Polls_Trait {
         $trail=$polls?$this->services()->pollQuery()->trail():[];
         if($polls===null || $trail===null){$this->ews_step_errors[]='polls: whether old named polls were anonymous once could not be read';return;}
         $no=[];
-        foreach($polls as $id=>$voted)if($voted && !PollRules::namedAllAlong(...($trail[$id]??[0,0,0])))$no[]=(int)$id;
+        // An anonymous one is marked too: its names stay out also when an older version, put back for a while, lets somebody untick Anonymous.
+        foreach($polls as $id=>$kind)if($kind==='anonymous' || ($kind==='named' && !PollRules::namedAllAlong(...($trail[$id]??[0,0,0]))))$no[]=(int)$id;
         if(!$store->setWithheld($no,true) || !$store->setWithheld(array_values(array_diff(array_map('intval',array_keys($polls)),$no)),false))$this->ews_step_errors[]='polls: whether old named polls were anonymous once could not be saved';
     }
 
@@ -53,11 +58,13 @@ trait EWS_Polls_Trait {
         }
         global $wpdb;
         foreach($this->access_ids(['meta_query'=>[['key'=>$wpdb->get_blog_prefix().'capabilities','value'=>'"ews_manage_settings"','compare'=>'LIKE']]]) as $uid){ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- once, in the update
-            $caps=$this->access_caps($uid);$user=get_userdata($uid);
-            if($caps===null || !$user){$ok=false;continue;}   // written now, these would be all that is left of their permissions
+            // The user's permissions as they are kept: the update can run before WordPress knows its users' functions (WP-CLI, a cron request).
+            $caps=$this->access_caps($uid);
+            if($caps===null){$ok=false;continue;}   // written now, these would be all that is left of their permissions
             if(!array_key_exists('ews_manage_settings',$caps))continue;
-            $user->caps=$caps;
-            foreach($both as $cap)if(!array_key_exists($cap,$caps))$user->add_cap($cap,(bool)$caps['ews_manage_settings']);
+            $want=$caps;
+            foreach($both as $cap)if(!array_key_exists($cap,$want))$want[$cap]=(bool)$caps['ews_manage_settings'];
+            if($want!==$caps && update_user_meta($uid,$wpdb->get_blog_prefix().'capabilities',$want)===false)$ok=false;
         }
         if($ok && $wpdb->last_error==='')update_option('ews_polls_permissions_made',1,false);
         else $this->ews_step_errors[]='polls: the two new permissions could not be given to everyone who has Manage Settings';
@@ -76,10 +83,18 @@ trait EWS_Polls_Trait {
             public function __construct(callable $call,callable $department){ $this->call=$call;$this->department=$department; }
             public function now(): string { return (string)($this->call)('polls_now'); }
             public function actorId(): int { return (int)get_current_user_id(); }
-            public function schemaReady(): bool { return (bool)($this->call)('ews_schema_is_current'); }
+            public function schemaReady(): bool { return (bool)($this->call)('polls_ready'); }
             public function employee(int $userId): ?object { $e=($this->call)('people_employee_by_user',$userId); return is_object($e)?$e:null; }
             public function departmentActive(int $id): bool { return $id>0 && (bool)($this->department)($id); }
+            public function audience(int $department): array { return ($this->call)('poll_people',$department); }
         };
+    }
+
+    /** Who a poll is for and can be told: active, with an app account. @return list<array{0:int,1:int}> employee, user */
+    private function poll_people($department){
+        $out=[];
+        foreach($this->people_active_users() as $e)if(!$department || (int)$e->department_id===$department)$out[]=[(int)$e->id,(int)$e->wp_user_id];
+        return $out;
     }
 
     /** What PollNotices reaches in the plugin. */
@@ -90,11 +105,7 @@ trait EWS_Polls_Trait {
             public function __construct(callable $call){ $this->call=$call; }
             public function now(): string { return (string)($this->call)('polls_now'); }
             public function after(int $minutes): string { return gmdate('Y-m-d H:i:s',(int)strtotime($this->now().' UTC')+$minutes*60); }
-            public function audience(int $department): array {
-                $out=[];
-                foreach(($this->call)('people_active_users') as $e)if(!$department || (int)$e->department_id===$department)$out[]=[(int)$e->id,(int)$e->wp_user_id];
-                return $out;
-            }
+            public function audience(int $department): array { return ($this->call)('poll_people',$department); }
             public function here(array $employees): array { return (array)($this->call)('people_by_ids',$employees,true); }
             public function begin(): void { ($this->call)('poll_queues_leave'); }
             public function tell(int $user,object $poll){ return ($this->call)('poll_tell',$user,$poll); }
@@ -114,16 +125,21 @@ trait EWS_Polls_Trait {
 
     private function poll_queues_drop(){ self::$ews_push_queue=[];self::$ews_wa_queue=[]; }
 
+    /** It may be over before a WhatsApp line that is queued now goes out. */
+    private function poll_ends_soon($ends_at){
+        return $ends_at && strtotime((string)$ends_at)<=strtotime($this->polls_now())+(int)$this->whatsapp_settings()['notify_ttl_hours']*3600;
+    }
+
     /** One person's notification, in their language. @return string|null|false PollNoticePorts::tell() */
     private function poll_tell($uid,$poll){
         $app=$this->notification_in_app_allowed('poll');
-        // A WhatsApp line waits in its queue for up to its own hours: none for a poll that may be over by then.
-        $whatsapp=$this->whatsapp_on() && (!$poll->ends_at || strtotime((string)$poll->ends_at)>strtotime($this->polls_now())+(int)$this->whatsapp_settings()['notify_ttl_hours']*3600);
+        // A WhatsApp line waits in its queue for up to its own hours: none for a poll that may be over by then, and none that could not be taken back (by its notification).
+        $whatsapp=$app && $this->whatsapp_on() && !$this->poll_ends_soon($poll->ends_at);
         if(!$this->still_here([$uid]) || (!$app && !$whatsapp && !$this->notification_push_allowed('poll')))return false;
         $push=count(self::$ews_push_queue);$wa=count(self::$ews_wa_queue);
         $switched=switch_to_locale(get_user_locale($uid));
-        $id=$this->notify($uid,'poll',__('New poll','workforce-one'),(string)$poll->question,['entity_id'=>(int)$poll->id,'url'=>add_query_arg('ews_view','polls',$this->app_home_url()),'whatsapp'=>$whatsapp]);
-        if($switched)restore_previous_locale();
+        try{ $id=$this->notify($uid,'poll',__('New poll','workforce-one'),(string)$poll->question,['entity_id'=>(int)$poll->id,'url'=>add_query_arg('ews_view','polls',$this->app_home_url()),'whatsapp'=>$whatsapp]); }
+        finally{ if($switched)restore_previous_locale(); }
         $mine=array_splice(self::$ews_push_queue,$push);   // sent by poll_push(), which knows whether a device took it
         if(!$id && $app){array_splice(self::$ews_wa_queue,$wa);return null;}
         return $mine?(string)$mine[0]['url']:'';
@@ -142,15 +158,15 @@ trait EWS_Polls_Trait {
 
     /** Every five minutes, and when a poll that was asked to be announced opens: whoever is due hears of it, in batches. One run at a time. */
     public function polls_tick(){
-        if(!$this->ews_schema_is_current())return;
+        if(!$this->polls_ready())return;
         $failed=false;
         $this->ews_with_lock('poll_notify',function()use(&$failed){
             $n=$this->poll_notices();$until=time()+25;
             $failed=!$n->fill();
-            while(!$failed && time()<$until){
-                $told=$n->tell();$pushed=$told===null?null:$n->push();
-                $failed=$pushed===null;
-                if(!$told && !$pushed)break;
+            for($bad=0;$bad<5 && time()<$until;){   // a poll that cannot be saved does not keep the others waiting
+                $told=$n->tell();$pushed=$n->push();
+                if($told===null || $pushed===null){$failed=true;$bad++;}
+                elseif(!$told && !$pushed)break;
             }
         },null,0);
         $this->polls_next($failed);
@@ -174,7 +190,7 @@ trait EWS_Polls_Trait {
         $seen=0;
         $this->ews_with_lock('poll_notify',function()use($id,&$seen){
             $n=$this->poll_notices();
-            if($n->fill())$seen=(int)$n->tell((int)$id);
+            $n->fill();$seen=(int)$n->tell((int)$id);
         },null,0);
         $this->polls_next();
         if(!$seen)return [];
@@ -240,7 +256,7 @@ trait EWS_Polls_Trait {
         static $memo=[];
         $key=(int)$emp->id.'|'.(int)$emp->department_id;
         if(isset($memo[$key]))return $memo[$key];
-        $rows=$this->services()->pollQuery()->forEmployee((int)$emp->id,(int)$emp->department_id,$this->polls_now(),$this->ews_schema_is_current());
+        $rows=$this->services()->pollQuery()->forEmployee((int)$emp->id,(int)$emp->department_id,$this->polls_now(),$this->polls_ready());
         $open=[];$past=[];
         foreach($rows as $p)if((int)$p->open_now)$open[]=$p;else $past[]=$p;
         usort($open,function($a,$b){return [(int)$a->answered,-(int)$a->id]<=>[(int)$b->answered,-(int)$b->id];});
@@ -290,7 +306,7 @@ trait EWS_Polls_Trait {
         wp_enqueue_style('workforce-one-polls-page');
         $size=self::$polls_a_page;$page=max(1,min(100000,absint($_GET['polls_page']??1)));
         // All of them are read already unless there are very many; then this page of them is asked for.
-        $past=$more && $this->ews_schema_is_current()?$this->services()->pollQuery()->past((int)$emp->id,(int)$emp->department_id,$this->polls_now(),$size+1,($page-1)*$size):array_slice($all,($page-1)*$size,$size+1);
+        $past=$more && $this->polls_ready()?$this->services()->pollQuery()->past((int)$emp->id,(int)$emp->department_id,$this->polls_now(),$size+1,($page-1)*$size):array_slice($all,($page-1)*$size,$size+1);
         $older=count($past)>$size;$past=array_slice($past,0,$size);
         $cards=$this->poll_cards(array_merge($open,$past),$emp);
         $card=function($p)use($cards){return $this->render_template('app/poll-card',['poll'=>$cards[(int)$p->id],'more'=>0,'polls_url'=>'','flash'=>$this->poll_flash((int)$p->id)]);};
@@ -325,7 +341,7 @@ trait EWS_Polls_Trait {
         $polls=$read->page($state,$now,$size,($page-1)*$size);
         $ids=array_map(static function($p){return (int)$p->id;},$polls);
         $asked=array_values(array_unique(array_merge($ids,$edit?[$edit_id]:[])));
-        $choices=$read->choices($asked);$votes=$read->tallies($asked);$voted=$read->votedNow($ids);$audiences=$read->audiences();$told=$this->ews_schema_is_current()?$read->told($ids):[];
+        $choices=$read->choices($asked);$votes=$read->tallies($asked);$voted=$read->votedNow($ids);$audiences=$read->audiences();$told=$this->polls_ready()?$read->told($ids):[];
         $base=admin_url('admin.php?page=ews31-polls');
         $code=sanitize_key($_GET['poll_error']??'');
         $tabs=[''=>['label'=>'All','count'=>array_sum($counts),'url'=>$base]];
@@ -349,8 +365,8 @@ trait EWS_Polls_Trait {
         $n=absint($_GET['notified']??0);$w=absint($_GET['waiting']??0);
         $told=$n||$w?' '.$n.' employees were told it is open.'.($w?' '.$w.' more are told in the next minutes.':''):'';
         if(isset($_GET['poll_saved']))return 'Poll saved successfully.'.$told;
-        if(isset($_GET['poll_deleted']))return 'Poll archived. Its votes are kept and employees see it under past polls.';
-        $done=['publish'=>'Poll published.','hide'=>'Poll hidden from employees. Its votes are kept.','close'=>'Poll closed. Nobody can vote in it any more; its votes are kept.',
+        if(isset($_GET['poll_deleted']))return absint($_GET['poll_deleted'])===2?'Poll archived. Employees never saw it, and do not see it now.':'Poll archived. Its votes are kept and employees see it under past polls.';
+        $done=['publish'=>'Poll published.','publish_closed'=>'Employees see the poll again, as a closed one. Use Reopen to let people vote (after giving it a later end, if its end has passed).','hide'=>'Poll hidden from employees. Its votes are kept.','close'=>'Poll closed. Nobody can vote in it any more; its votes are kept.',
             'restore'=>'Poll restored as closed, with its votes. Reopen it to let people vote again.','reopen'=>'Poll reopened, with the votes it had.','homepage'=>'The Dashboard setting was saved.'];
         $what=sanitize_key($_GET['poll_status']??'');
         return isset($done[$what])?$done[$what].$told:'';
@@ -402,7 +418,12 @@ trait EWS_Polls_Trait {
             'notify'=>!empty($_POST['notify']),'publish'=>!empty($_POST['active']),
         ],isset($_POST['rev'])?$text('rev'):null,$on);
         if($r['error']!=='')$this->polls_admin_redirect(['poll_error'=>$this->save_answer($on,$r['error'])]+($id?['poll_id'=>$id]:[]));
-        $this->polls_admin_redirect(['poll_saved'=>1]+$this->poll_announce($r['id']));
+        $told=$this->poll_announce($r['id']);
+        if($id && $this->option('ews_whatsapp_tables')){   // an end that is near now: the WhatsApp lines still waiting would come after it
+            $p=$this->services()->pollQuery()->one($id);
+            if($p && $this->poll_ends_soon($p->ends_at))$this->poll_whatsapp_drop($id);
+        }
+        $this->polls_admin_redirect(['poll_saved'=>1]+$told);
     }
 
     /** One of the moves (PollRules::MOVES), from its link on the page. */
@@ -414,7 +435,9 @@ trait EWS_Polls_Trait {
         $error=$what==='homepage'?$this->services()->polls()->homepage($id,!empty($_GET['to']),$rev,$on):$this->services()->polls()->move($id,$what,$rev,$on);
         if($error!=='')$this->polls_admin_redirect(['poll_error'=>$this->save_answer($on,$error)]);
         if(in_array($what,['hide','close','archive'],true))$this->poll_whatsapp_drop($id);
-        $this->polls_admin_redirect(($what==='archive'?['poll_deleted'=>1]:['poll_status'=>$what])+(in_array($what,['publish','reopen'],true)?$this->poll_announce($id):[]));
+        $p=$this->services()->pollQuery()->one($id);   // as it is now: what the page says of it
+        $closed=$what==='publish' && $p && PollRules::of($p,$this->polls_now())==='closed';
+        $this->polls_admin_redirect(($what==='archive'?['poll_deleted'=>$p && !empty($p->unseen)?2:1]:['poll_status'=>$closed?'publish_closed':$what])+(in_array($what,['publish','reopen'],true)?$this->poll_announce($id):[]));
     }
 
     public function poll_publish(){ $this->poll_move('publish'); }
@@ -449,7 +472,7 @@ trait EWS_Polls_Trait {
             fputcsv($f,[]);fputcsv($f,['Employee','Employee ID','Choice','Voted at']);
             foreach($file['people'] as $v)fputcsv($f,\WorkforceOne\Support\Csv::row($v));
         }elseif(!(int)$file['poll']->anonymous){
-            fputcsv($f,[]);fputcsv($f,['There are no names: this poll is from before version 3.31.238, and it may have been anonymous when people voted.']);
+            fputcsv($f,[]);fputcsv($f,['There are no names: this poll may have been anonymous when people voted.']);
         }
         rewind($f);$csv=stream_get_contents($f);
         nocache_headers();header('Content-Type:text/csv; charset=utf-8');header('Content-Disposition:attachment; filename=poll_'.$id.'.csv');\WorkforceOne\Support\Download::starting();echo "\xEF\xBB\xBF".$csv;exit; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a CSV file download, not HTML
@@ -477,6 +500,6 @@ trait EWS_Polls_Trait {
      * not written. @return array{0:string,1:list<mixed>} a condition and its arguments
      */
     private function poll_audit_hidden($a='a'){
-        return $this->services()->pollQuery()->hiddenVotes($a,$this->ews_schema_is_current());
+        return $this->services()->pollQuery()->hiddenVotes($a,$this->polls_ready());
     }
 }

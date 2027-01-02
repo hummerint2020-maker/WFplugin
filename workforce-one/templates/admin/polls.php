@@ -28,7 +28,7 @@ $dt = static function ($v) { return $v ? gmdate((int) gmdate('s', strtotime($v))
 $moves = ['publish' => 'Publish', 'hide' => 'Hide', 'close' => 'Close now', 'reopen' => 'Reopen', 'restore' => 'Restore'];
 $ask = ['close' => 'Close this poll now? Nobody can vote in it any more; its votes are kept.', 'hide' => 'Hide this poll? Employees do not see it any more; its votes are kept.'];
 $anonymous = !$edit || !empty($edit->anonymous);
-$lock = $locked ? ' disabled' : '';
+$lock = $locked ? ' disabled' : '';   // not sent, and what is not sent stays as it is
 $step = static function ($v) { return $v && (int) gmdate('s', strtotime($v)) ? ' step="1"' : ''; };   // a time with seconds: the browser takes it back as it is
 ?>
 <div class="wrap"><h1>Employee Polls</h1>
@@ -41,16 +41,15 @@ $step = static function ($v) { return $v && (int) gmdate('s', strtotime($v)) ? '
     <input type="hidden" name="ews_poll_nonce" value="<?php echo esc_attr(wp_create_nonce('ews_poll_save')); ?>"><input type="hidden" name="action" value="ews_poll_save"><input type="hidden" name="poll_id" value="<?php echo $edit ? (int) $edit->id : 0; ?>"><input type="hidden" name="rev" value="<?php echo esc_attr($edit->rev ?? ''); ?>">
     <div class="wfo-poll-grid"><div>
         <?php if ($locked): ?><p class="wfo-poll-locked">Employees have voted, so the question, the description, the choices, who it is for and Anonymous are locked. Everything else can still change.</p><?php endif; ?>
-        <label for="wfo-poll-question">Question</label><input id="wfo-poll-question" type="text" name="question" required maxlength="500" value="<?php echo esc_attr($edit->question ?? ''); ?>" placeholder="What should we choose for Thursday?"<?php echo $locked ? ' readonly' : ''; ?>>
-        <label for="wfo-poll-description" style="margin-top:14px">Description <span class="wfo-poll-muted">(optional)</span></label><textarea id="wfo-poll-description" name="description" rows="3" maxlength="1000" placeholder="Let’s make it a great day!"<?php echo $locked ? ' readonly' : ''; ?>><?php echo esc_textarea($edit->description ?? ''); ?></textarea>
+        <label for="wfo-poll-question">Question</label><input id="wfo-poll-question" type="text" name="question" required maxlength="500" value="<?php echo esc_attr($edit->question ?? ''); ?>" placeholder="What should we choose for Thursday?"<?php echo esc_attr($lock); ?>>
+        <label for="wfo-poll-description" style="margin-top:14px">Description <span class="wfo-poll-muted">(optional)</span></label><textarea id="wfo-poll-description" name="description" rows="3" maxlength="1000" placeholder="Let’s make it a great day!"<?php echo esc_attr($lock); ?>><?php echo esc_textarea($edit->description ?? ''); ?></textarea>
         <label style="margin-top:14px">Choices <span class="wfo-poll-muted">(2 to 30, no two the same)</span></label>
         <div id="wfo-poll-options">
-            <?php foreach ($choices as $v): ?><div class="wfo-poll-option-row"><input type="text" name="options[]" maxlength="255" required value="<?php echo esc_attr($v); ?>" placeholder="Choice" aria-label="Choice"<?php echo $locked ? ' readonly' : ''; ?>><?php if (!$locked): ?><button type="button" class="button wfo-poll-remove">Remove</button><?php endif; ?></div><?php endforeach; ?>
+            <?php foreach ($choices as $v): ?><div class="wfo-poll-option-row"><input type="text" name="options[]" maxlength="255" required value="<?php echo esc_attr($v); ?>" placeholder="Choice" aria-label="Choice"<?php echo esc_attr($lock); ?>><?php if (!$locked): ?><button type="button" class="button wfo-poll-remove">Remove</button><?php endif; ?></div><?php endforeach; ?>
         </div>
         <?php if (!$locked): ?><button type="button" class="button wfo-poll-add" id="wfo-poll-add">+ Add choice</button><?php endif; ?>
     </div><div>
         <label for="wfo-poll-audience">Who is it for?</label><select id="wfo-poll-audience" name="audience_department_id"<?php echo esc_attr($lock); ?>><option value="0">Everyone</option><?php foreach ($departments as $d): ?><option value="<?php echo (int) $d->id; ?>" <?php selected((int) ($edit->audience_department_id ?? 0), (int) $d->id); ?>><?php echo esc_html($d->name); ?> department<?php echo (int) $d->active ? '' : ' (archived)'; ?></option><?php endforeach; ?></select>
-        <?php if ($locked): ?><input type="hidden" name="audience_department_id" value="<?php echo (int) $edit->audience_department_id; ?>"><?php endif; ?>
         <label for="wfo-poll-results" style="margin-top:14px">Show results to employees</label><select id="wfo-poll-results" name="results_visibility"><?php foreach ($visibility as $k => $l): ?><option value="<?php echo esc_attr($k); ?>" <?php selected($edit->results_visibility ?? 'after_vote', $k); ?>><?php echo esc_html($l); ?></option><?php endforeach; ?></select>
         <label style="margin-top:14px">Voting</label>
         <label class="wfo-poll-check"><input type="checkbox" name="allow_change" value="1" <?php checked(!empty($edit->allow_change)); ?>> Employees can change their vote until it closes</label>

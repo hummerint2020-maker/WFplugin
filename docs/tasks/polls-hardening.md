@@ -78,7 +78,9 @@ Choices of a poll without votes: the ones whose text stays keep their id; the ot
 - **Preferences:** the Notifications settings of "Polls" (in the app, push, WhatsApp), as everywhere. In the reader's own language.
 - **Failures:** a database error keeps nothing of the batch and it runs again. A notification that is refused, or a push that no device of the person took, is tried again after 5, 15, 60 and 240 minutes, five times in all. A push is marked before it is
   sent: if the request stops in the middle nobody knows whether it went, and it is not sent again. The poll is looked at again before each batch of pushes and each new try. Somebody without a device, or with expired ones only, counts as told.
-- **WhatsApp** waits in its own queue for up to its own hours: a poll that ends before that sends no WhatsApp line.
+- **WhatsApp** waits in its own queue for up to its own hours: a poll that may be over by then sends none, and the lines still waiting are dropped when the poll is closed, hidden, archived or given an end that is near.
+  They are taken back by their notification in the app, so with that one switched off for Polls there is no WhatsApp line either.
+- **Another poll that cannot be saved** does not keep the others waiting. A push that was sent and whose answer never came is not sent again.
 - The list shows how many were told, wait and failed.
 
 ## 5. Anonymous polls, and what that word covers
@@ -92,7 +94,7 @@ database can see it, and the texts on the form say so. Results seen again and ag
 
 A named poll with votes from before this version may have been anonymous when they were cast, and nothing in the database says so. Its names stay in the file only when the Audit Log shows that it was not: the row of its creation and that of its first vote are
 there, and no save comes after that vote (by the order of the rows, not by the clock). Otherwise the file has the totals, and says why there are no names (`names_withheld`). Only polls nobody looked at yet (NULL) are worked out, by the update; until then, or
-when the log cannot be read, no names. Totals, votes and the page stay as they were. An anonymous poll stays anonymous.
+when the log cannot be read, no names. Totals, votes and the page stay as they were. An anonymous poll stays anonymous, and is marked too (at the update, and by every first vote in it): its names stay out also when an older version is put back for a while and somebody unticks Anonymous there.
 
 The Audit Log page no longer shows the rows "X voted in employee poll #N" of anonymous polls and of these. They are not deleted.
 
@@ -139,4 +141,5 @@ written first and run on 3.31.236 on GitHub. Unit: `PollRulesTest`, `PollService
 
 ## 14. Limits, written down
 
+An older version put back knows none of this: there a named poll can be made anonymous, voted in and made named again, and its later file here would have the names.
 Site times are local times, as before: in the night the clock goes back, a poll that ended in the repeated hour is open again until that time comes the second time. Reopening a poll whose results were seen, then closing it again, shows what changed in between.

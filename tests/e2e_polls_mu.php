@@ -2,7 +2,7 @@
 /**
  * Test only (tests/e2e_polls_hardening.py), never part of the plugin: what a request asks for with its own headers, "nth|milliseconds|regex" on the SQL.
  * X-Polls-Pause: waits before that statement (two people at the same moment). X-Polls-Refuse: the database refuses it. X-Polls-Cut: the connection is closed just
- * before it. X-Polls-Count: the number of queries at the end of the page.
+ * before it. X-Polls-Count: the number of queries at the end of the page. X-Polls-Nonce: answers the signed-in person's own nonce of that name.
  */
 if (!defined('ABSPATH')) exit;
 $GLOBALS['wfo_polls_ask'] = [];   // read now: later WordPress adds slashes to $_SERVER
@@ -25,3 +25,4 @@ if ($GLOBALS['wfo_polls_ask']) add_filter('query', function ($sql) {
     return $sql;
 }, 10);
 if (!empty($_SERVER['HTTP_X_POLLS_COUNT'])) add_action('shutdown', function () { global $wpdb; echo '<!--POLLSQ=' . (int) $wpdb->num_queries . '-->'; }, 0);
+if (!empty($_SERVER['HTTP_X_POLLS_NONCE'])) add_action('init', function () { echo 'NONCE=' . wp_create_nonce((string) wp_unslash($_SERVER['HTTP_X_POLLS_NONCE'])); exit; }, 999);

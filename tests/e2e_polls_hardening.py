@@ -166,16 +166,35 @@ def go(u, headers=None, sess=None):
 
 
 def act(what, pid, headers=None):
-    return go(link(adm.req(PAGE)[1], what, pid), headers)
+    return go(link(listed(pid), what, pid), headers)
+
+
+def listed(pid, sess=None, page=''):
+    """The page of the list this poll is on."""
+    for n in range(1, 9):
+        if 'data-poll="%d"' % pid in page:
+            break
+        page = (sess or adm).req(PAGE + '&paged=%d' % n)[1]
+    return page
+
+
+def own(sess, action, **fields):
+    """A form or link made by hand, with this person's own valid nonce. @return the answer (status, body, where it goes)"""
+    name = action + ('_%d' % fields['poll_id'] if action != 'ews_poll_save' else '')
+    nonce = re.search(r'NONCE=(\w+)', send(sess, '/wp-admin/admin-ajax.php', None, {'X-Polls-Nonce': name})[1])
+    data = dict(fields, action=action, ews_poll_nonce=nonce.group(1) if nonce else 'none')
+    if action == 'ews_poll_save':
+        return send(sess, '/wp-admin/admin-post.php', [(k, str(v)) for k, v in data.items() if k != 'options'] + [('options[]', o) for o in data['options']])
+    return send(sess, '/wp-admin/admin-post.php?' + urllib.parse.urlencode(data))
 
 
 def row(pid, page=None):
-    m = re.search(r'<tr data-poll="%d".*?</tr>' % pid, page or adm.req(PAGE)[1], re.S)
+    m = re.search(r'<tr data-poll="%d".*?</tr>' % pid, listed(pid, None, page or ''), re.S)
     return html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', m.group(0)))) if m else ''
 
 
 def pill(pid, page=None):
-    m = re.search(r'<tr data-poll="%d".*?</tr>' % pid, page or adm.req(PAGE)[1], re.S)
+    m = re.search(r'<tr data-poll="%d".*?</tr>' % pid, listed(pid, None, page or ''), re.S)
     m = m and re.search(r'wfo-poll-pill wfo-poll-(\w+)">([^<]*)<', m.group(0))
     return (m.group(1), html.unescape(m.group(2))) if m else ('', '')
 
@@ -194,7 +213,7 @@ def said(r, sess=None):
 
 
 def export(pid, sess=None, headers=None, u=None):
-    u = u or link((sess or adm).req(PAGE)[1], 'export', pid)
+    u = u or link(listed(pid, sess), 'export', pid)
     if not u:
         return ''
     st, body, loc = send(sess or adm, u, None, headers)
@@ -334,7 +353,7 @@ go(old_hide)
 go(old_hide)
 check('4 an old Hide link never brings an archived poll back', poll(t)['status'] == 'archived', poll(t)['status'])
 sql("$wpdb->update($p.'ews_polls',['status'=>'archived'],['id'=>%d]);" % t)
-restore = link(adm.req(PAGE)[1], 'restore', t)
+restore = link(listed(t), 'restore', t)
 go(restore)
 check('4 Restore brings an archived poll back closed, with its votes', pill(t)[0] == 'closed' and votes(t) == {ids['emp']: 'A'}, (pill(t), votes(t)))
 check('4 ...and nobody can vote in it', not form_of(ola.req('/app/?ews_view=polls')[1], 'ews_poll_vote', poll_id=t) and pill(t)[0] == 'closed')
@@ -452,6 +471,32 @@ for _ in range(3):
 check('6 ...and nobody hears of it once it has ended', len(told(m2)) == len(t1) <= 50, (len(t1), len(told(m2))))
 php("$wpdb->query(\"DELETE FROM {$p}ews_employees WHERE domain_name LIKE 'crowd%%'\");$wpdb->query(\"DELETE FROM {$wpdb->users} WHERE user_login LIKE 'crowd%%'\");".replace('%%', '%'))
 
+# A phone: one person has a device whose push service cannot be reached, the other has none.
+php("""$wpdb->insert($p.'ews_push_subscriptions',['user_id'=>%d,'endpoint'=>'https://127.0.0.1:9/none','endpoint_hash'=>hash('sha256','none'),'p256dh'=>'x','auth'=>'x','created_at'=>'2026-01-01 00:00:00','updated_at'=>'2026-01-01 00:00:00']);""" % users[ids['emp']])
+ph = new('On the phone?', starts_at=day(2), notify='1', audience_department_id=ids['ops'])
+begins(ph)
+job()
+PHONE = "SELECT employee_id,state,tries FROM {p}ews_poll_notices WHERE poll_id=%d"
+at = {int(r['employee_id']): (r['state'], r['tries']) for r in q(PHONE % ph)}
+check('6 a push that no device took waits to be tried again, and nobody waits for a phone that is not there', at == {ids['emp']: ('push', '1'), ids['ola']: ('sent', '1')}, at)
+for _ in range(5):
+    due()
+    job()
+at = {int(r['employee_id']): (r['state'], r['tries']) for r in q(PHONE % ph)}
+check('6 ...five times in all, and the list says that somebody could not be told; the notification itself is there once', at.get(ids['emp']) == ('failed', '5') and '1 could not be told' in row(ph) and told(ph) == {users[ids['emp']]: 1, users[ids['ola']]: 1}, (at, row(ph), told(ph)))
+php("$wpdb->query(\"DELETE FROM {$p}ews_push_subscriptions\");")
+mid = new('Stopped while sending?', starts_at=day(2), notify='1', audience_department_id=ids['ops'])
+begins(mid)
+job("add_filter('query',function($q){return preg_match('/UPDATE .*ews_poll_notices.*.state. = .sent./s',$q)?'SELECT refused FROM':$q;});")
+one = {r['state'] for r in q(PHONE % mid)}
+sql("$wpdb->query(\"UPDATE {$p}ews_poll_notices SET next_at='2001-01-01 00:00:00' WHERE state='pushing'\");")
+job()
+check('6 pushes whose end nobody could write down are not sent again', one == {'pushing'} and {r['state'] for r in q(PHONE % mid)} == {'unsure'} and told(mid) == {users[ids['emp']]: 1, users[ids['ola']]: 1}, (one, q(PHONE % mid)))
+wd = new('Another department?', notify='1', audience_department_id=ids['ops'])
+save(wd, audience_department_id=ids['sales'])
+job()
+check('6 a poll that is given to other people before anybody voted tells them too, and nobody twice', told(wd) == {u: 1 for u in users.values()}, told(wd))
+
 # ---------------------------------------------------------------- 7. checks on the server
 BAD = {'a start that is no date': {'starts_at': 'soon'}, 'a day that does not exist': {'starts_at': '2030-02-31T10:00'}, 'an hour that does not exist': {'ends_at': '2030-01-01T25:00'}, 'an end without a time': {'ends_at': '2030-01-01'},
        'an end at the start': {'starts_at': day(3), 'ends_at': day(3)}, 'an end that has passed': {'ends_at': '2020-01-01T10:00'}, 'a department that does not exist': {'audience_department_id': 999999},
@@ -493,7 +538,7 @@ r = row(p9)
 check('9 somebody who moved away is not counted among the people it is for now', '1 of 1 voted (100%)' in r, r)
 check('9 ...and their vote still counts, and is said', re.search(r'\b1 (more )?vote\b', r) is not None and '50%' in r, r)
 check('14 guard: an old form does not let them vote in their former department\'s poll', vote(emp, p14, 'A', None, pg).get('poll_error') == 'not_for_you' and not votes(p14), votes(p14))
-go(link(adm.req(PAGE)[1], 'archive', p9))
+go(link(listed(p9), 'archive', p9))
 check('14 guard: nor see its results, now that they are in another', p9 not in cards(emp.req('/app/?ews_view=polls')[1]))
 check('14 guard: their vote stays in the results and in the file', votes(p9).get(ids['emp']) == 'A' and counted(export(p9)) == (2, 2), counted(export(p9)))
 check('9 an old poll does not say how many it was for then', 'of the people it is for today' in row(p9), row(p9))
@@ -509,7 +554,7 @@ sql("$wpdb->update($p.'ews_employees',['active'=>1],['id'=>%d]);" % ids['ola'])
 # ---------------------------------------------------------------- 13. one moment
 p13 = new('One moment?', anonymous=None)
 vote(ola, p13, 'A')
-u13, pg = link(adm.req(PAGE)[1], 'export', p13), emp.req('/app/?ews_view=polls')[1]
+u13, pg = link(listed(p13), 'export', p13), emp.req('/app/?ews_view=polls')[1]
 text, _ = both(lambda: export(p13, u=u13, headers=pause('SELECT.*voted_at.*FROM.*ews_poll_votes')), lambda: vote(emp, p13, 'B', None, pg))
 check('13 the totals and the names of a file are of the same moment', counted(text)[0] == counted(text)[1] > 0, (counted(text), text[:300]))
 
@@ -520,6 +565,7 @@ vote(emp, p12, 'A')
 vote(emp, p12, 'B')
 log = q("SELECT user_id,action,details FROM {p}ews_audit_log WHERE entity='poll' AND entity_id=%d AND action LIKE 'poll_vote%%'" % p12)
 check('12 the Audit Log does not say who voted in an anonymous poll', not log, log)
+check('12 ...and the poll remembers that somebody voted in it while it was anonymous', poll(p12).get('names_withheld') == '1', poll(p12).get('names_withheld'))
 p12n = new('Not secret?', anonymous=None)
 vote(emp, p12n, 'A')
 check('12 guard: of a named poll it does', len(q("SELECT id FROM {p}ews_audit_log WHERE entity='poll' AND entity_id=%d AND action='poll_vote'" % p12n)) == 1)
@@ -547,11 +593,26 @@ check('12 ...from that number on they do', 'data-votes="2"' in c2 and 'A,2' in e
 
 # ---------------------------------------------------------------- 11. two permissions
 mk, fl, se = Session('pmake', 'pmakepass'), Session('pfile', 'pfilepass'), Session('pset', 'psetpass')
-mp, fp = mk.req(PAGE)[1], fl.req(PAGE)[1]
+mp, fp = listed(p13, mk), listed(p13, fl)
 check('11 Manage polls: the form and the moves, without the files', bool(form(0, mk)) and bool(link(mp, 'archive', p13)) and not link(mp, 'export', p13))
 check('11 ...a file asked for with somebody else\'s address is refused', 'Emp One' not in export(p13, mk, None, u13))
 check('11 Export poll results: the files, and nothing to change', 'Emp One' in export(p13, fl) and not form(0, fl) and not link(fp, ['archive', 'hide', 'close'], p13))
 check('11 ...and an employee has neither', not form(0, emp) and not export(p13, emp, None, u13))
+
+new_poll = {'poll_id': 0, 'question': 'By hand?', 'options': ['A', 'B'], 'active': '1'}
+check('11 guard: the same requests made by hand, with a nonce of their own, work for who may', asked(own(mk, 'ews_poll_save', **new_poll)[2]).get('poll_saved') == '1' and 'Emp One' in own(fl, 'ews_poll_export', poll_id=p13)[1])
+byhand = int(q("SELECT MAX(id) id FROM {p}ews_polls WHERE question='By hand?'")[0]['id'] or 0)
+refused = {}
+for who, sess, what in (('files only', fl, ['save', 'publish', 'hide', 'close', 'archive', 'restore', 'reopen', 'homepage']), ('polls only', mk, ['export']), ('employee', emp, ['save', 'export', 'hide', 'close', 'archive', 'homepage'])):
+    for w in what:
+        for_it = dict(new_poll, question='Not allowed?') if w == 'save' else {'poll_id': byhand, 'rev': poll(byhand)['rev'], 'to': '0'}
+        st_, body_, loc_ = own(sess, 'ews_poll_' + w, **for_it)
+        if 'Access denied' not in body_ or loc_:
+            refused[who, w] = (st_, loc_, body_[:80])
+check('11 ...and are refused to everybody else: each form, move and file', byhand and not refused, refused)
+check('11 ...and changed nothing', poll(byhand)['status'] == 'active' and poll(byhand)['show_homepage'] == '0' and not q("SELECT id FROM {p}ews_polls WHERE question='Not allowed?'"), poll(byhand))
+front = fl.req('/wp-admin/admin.php?page=ews31')[1]
+check('11 somebody who has only the polls comes in at the polls, with their style', 'Employee Polls</h1>' in front and 'admin-polls' in front.split('</head>')[0])
 
 # ---------------------------------------------------------------- 10. pages
 oldest = new('The oldest open one?', audience_department_id=ids['ops'])
@@ -614,6 +675,9 @@ check('1 a named poll that was saved again after people voted may have been anon
 check('1 ...and so may one whose beginning is no longer in the Audit Log', 'A,1' in e4 and 'Emp One' not in e4, e4)
 check('1 guard: one that was named all along has them', 'Emp One' in e1 and 'Emp One' in e2, (e1, e2))
 check('1 guard: an anonymous one never does', 'A,1' in e3 and 'Emp One' not in e3, e3)
+php("$wpdb->update($p.'ews_polls',['anonymous'=>0],['id'=>%d]);" % up['ids'][3])   # what an older version, put back for a while, would let somebody do
+check('1 ...also when somebody unticked Anonymous in an older version that was put back', 'Emp One' not in export(up['ids'][3]), export(up['ids'][3]))
+php("$wpdb->update($p.'ews_polls',['anonymous'=>1],['id'=>%d]);" % up['ids'][3])
 logs = adm.req('/wp-admin/admin.php?page=ews31-audit')[1]
 check('12 the Audit Log page no longer shows who voted in an anonymous poll before this version', 'voted in employee poll #%d<' % up['ids'][1] in logs.replace(' <', '<') and 'voted in employee poll #%d<' % up['ids'][3] not in logs.replace(' <', '<'))
 check('12 guard: nothing was taken out of the log itself', len(q("SELECT id FROM {p}ews_audit_log WHERE action='poll_vote'")) == 5)

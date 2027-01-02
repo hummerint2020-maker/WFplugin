@@ -63,18 +63,21 @@ final class MemoryPollStore implements PollStore
         return $this->broken ? null : array_keys(array_filter($this->polls, static function ($p) use ($now) { return $p['status'] === 'active' && $p['notify'] && !$p['notified_at'] && (!$p['starts_at'] || $p['starts_at'] <= $now) && (!$p['ends_at'] || $p['ends_at'] >= $now); }));
     }
 
-    public function addPeople(int $poll, array $people, string $now): bool
+    public function anybody(int $poll): bool { return in_array($poll, array_column($this->people, 'poll_id'), true); }
+    public function made(): bool { return true; }
+
+    public function addPeople(int $poll, array $people, string $now, string $state = 'wait'): bool
     {
         if ($this->no('addPeople')) return false;
         foreach ($people as [$employee, $user]) {
             foreach ($this->people as $p) if ($p['poll_id'] === $poll && $p['employee_id'] === $employee) continue 2;
-            $this->people[++$this->next] = ['id' => $this->next, 'poll_id' => $poll, 'employee_id' => $employee, 'user_id' => $user, 'state' => 'wait', 'tries' => 0, 'next_at' => $now, 'push_url' => null];
+            $this->people[++$this->next] = ['id' => $this->next, 'poll_id' => $poll, 'employee_id' => $employee, 'user_id' => $user, 'state' => $state, 'tries' => 0, 'next_at' => $now, 'push_url' => null];
         }
         return true;
     }
 
     public function markTold(int $poll, string $now): bool { $this->polls[$poll]['notified_at'] = $now; return true; }
-    public function nextPoll(string $state, string $now): ?int { if ($this->broken) return null; foreach ($this->people as $p) if ($p['state'] === $state && $p['next_at'] <= $now) return $p['poll_id']; return 0; }
+    public function nextPoll(string $state, string $now, array $but = []): ?int { if ($this->broken) return null; foreach ($this->people as $p) if ($p['state'] === $state && !in_array($p['poll_id'], $but, true) && $p['next_at'] <= $now) return $p['poll_id']; return 0; }
 
     public function due(int $poll, string $state, string $now, int $limit): array
     {

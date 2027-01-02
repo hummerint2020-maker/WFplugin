@@ -89,6 +89,12 @@ final class WordPressPollStore implements PollStore
         return (bool) $this->db->get_var($this->db->prepare('SELECT id FROM %i WHERE id=%d AND notified_at IS NOT NULL', $this->polls(), $poll));
     }
 
+    public function made(): bool
+    {
+        $has = function (string $table, array $want): bool { return !array_diff($want, (array) $this->db->get_col($this->db->prepare('SHOW COLUMNS FROM %i', $table))); };
+        return $has($this->polls(), ['rev', 'closed_at', 'notify', 'admin_results', 'min_votes', 'names_withheld', 'unseen']) && $has($this->people(), ['poll_id', 'employee_id', 'user_id', 'state', 'tries', 'next_at', 'push_url']);
+    }
+
     public function addPoll(array $row): int
     {
         return $this->db->insert($this->polls(), $row) === false ? 0 : (int) $this->db->insert_id;
@@ -131,13 +137,20 @@ final class WordPressPollStore implements PollStore
         return (string) $this->db->last_error === '' ? array_values(array_map('intval', $ids)) : null;
     }
 
-    public function addPeople(int $poll, array $people, string $now): bool
+    public function anybody(int $poll): bool
+    {
+        $there = (bool) $this->db->get_var($this->db->prepare('SELECT id FROM %i WHERE poll_id=%d LIMIT 1', $this->people(), $poll));
+        $this->sure();
+        return $there;
+    }
+
+    public function addPeople(int $poll, array $people, string $now, string $state = 'wait'): bool
     {
         foreach (array_chunk($people, 500) as $part) {
             $args = [$this->people()];
-            foreach ($part as [$employee, $user]) array_push($args, $poll, $employee, $user, $now, $now);
+            foreach ($part as [$employee, $user]) array_push($args, $poll, $employee, $user, $state, $now, $now);
             // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- fixed text, one group of placeholders for each person
-            if ($this->db->query($this->db->prepare('INSERT IGNORE INTO %i (poll_id,employee_id,user_id,state,tries,next_at,updated_at) VALUES ' . implode(',', array_fill(0, count($part), "(%d,%d,%d,'wait',0,%s,%s)")), $args)) === false) return false;
+            if ($this->db->query($this->db->prepare('INSERT IGNORE INTO %i (poll_id,employee_id,user_id,state,tries,next_at,updated_at) VALUES ' . implode(',', array_fill(0, count($part), '(%d,%d,%d,%s,0,%s,%s)')), $args)) === false) return false;
         }
         return true;
     }
@@ -147,9 +160,10 @@ final class WordPressPollStore implements PollStore
         return $this->db->update($this->polls(), ['notified_at' => $now], ['id' => $poll], ['%s'], ['%d']) !== false;
     }
 
-    public function nextPoll(string $state, string $now): ?int
+    public function nextPoll(string $state, string $now, array $but = []): ?int
     {
-        $id = (int) $this->db->get_var($this->db->prepare('SELECT poll_id FROM %i WHERE state=%s AND next_at<=%s ORDER BY next_at,id LIMIT 1', $this->people(), $state, $now));
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared in in()
+        $id = (int) $this->db->get_var($this->in('SELECT poll_id FROM %i WHERE state=%s AND next_at<=%s AND poll_id NOT IN ({ids}) ORDER BY next_at,id LIMIT 1', [$this->people(), $state, $now], $but ?: [0]));
         return (string) $this->db->last_error === '' ? $id : null;
     }
 
@@ -209,7 +223,7 @@ final class WordPressPollStore implements PollStore
     public function unsureNames(): ?array
     {
         $out = [];
-        foreach ((array) $this->db->get_results($this->db->prepare('SELECT p.id,p.anonymous,(SELECT COUNT(*) FROM %i v WHERE v.poll_id=p.id) votes FROM %i p WHERE p.names_withheld IS NULL', $this->votesTable(), $this->polls())) as $r) $out[(int) $r->id] = !(int) $r->anonymous && (int) $r->votes > 0;
+        foreach ((array) $this->db->get_results($this->db->prepare('SELECT p.id,p.anonymous,(SELECT COUNT(*) FROM %i v WHERE v.poll_id=p.id) votes FROM %i p WHERE p.names_withheld IS NULL', $this->votesTable(), $this->polls())) as $r) $out[(int) $r->id] = (int) $r->votes > 0 ? ((int) $r->anonymous ? 'anonymous' : 'named') : '';
         return (string) $this->db->last_error === '' ? $out : null;
     }
 

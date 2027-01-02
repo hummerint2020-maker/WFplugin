@@ -207,7 +207,7 @@ trait EWS_Services_Trait {
         }
         if(get_transient('ews_connection_lost'))return;
         set_transient('ews_connection_lost',1,DAY_IN_SECONDS);
-        $this->audit('connection_lost','settings',0,'Something was not saved (leave, an advance, payroll or daily workers): the database connection was lost while it was being saved, and nothing of it was kept.'.$ask);
+        $this->audit('connection_lost','settings',0,'Something was not saved (leave, an advance, payroll, daily workers or a poll): the database connection was lost while it was being saved, and nothing of it was kept.'.$ask);
     }
 
     /**

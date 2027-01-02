@@ -26,6 +26,8 @@ interface PollStore
     public function hasRev(int $poll, string $rev): bool;
     public function hasVote(int $poll, int $employee, int $choice, string $at): bool;
     public function wasTold(int $poll): bool;
+    /** Whether what 3.31.238 added to the tables is there. */
+    public function made(): bool;
 
     /** @param array<string,mixed> $row @return int its id, 0 = refused */
     public function addPoll(array $row): int;
@@ -40,11 +42,13 @@ interface PollStore
 
     /** Open polls whose people are still to be written down. @return list<int>|null null: not read */
     public function toTell(string $now): ?array;
+    /** Whether somebody of this poll is written down. @throws SaveBroken */
+    public function anybody(int $poll): bool;
     /** @param list<array{0:int,1:int}> $people employee, user; the ones already there stay as they are */
-    public function addPeople(int $poll, array $people, string $now): bool;
+    public function addPeople(int $poll, array $people, string $now, string $state = 'wait'): bool;
     public function markTold(int $poll, string $now): bool;
-    /** The next poll with somebody due: in state wait (to tell) or push (to send to their phone). @return int|null 0 = none, null: not read */
-    public function nextPoll(string $state, string $now): ?int;
+    /** The next poll with somebody due: in state wait (to tell) or push (to send to their phone). @param list<int> $but not these @return int|null 0 = none, null: not read */
+    public function nextPoll(string $state, string $now, array $but = []): ?int;
     /** @return list<object> of one poll, the first of them @throws SaveBroken */
     public function due(int $poll, string $state, string $now, int $limit): array;
     /** Of these employees, those who voted. @param list<int> $employees @return array<int,true> @throws SaveBroken */
@@ -64,7 +68,7 @@ interface PollStore
     /** When the next poll with a notification to send begins, null = none. */
     public function nextStart(string $now): ?string;
 
-    /** Polls whose names were not looked at since the update. @return array<int,bool> id => a named one with votes */
+    /** Polls whose names were not looked at since the update. @return array<int,string>|null id => named | anonymous (somebody voted in it) | '' (nobody did); null: not read */
     public function unsureNames(): ?array;
     /** @param list<int> $polls */
     public function setWithheld(array $polls, bool $withheld): bool;

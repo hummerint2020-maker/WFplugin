@@ -32,6 +32,7 @@ final class PollServiceTest extends TestCase
             public function schemaReady(): bool { return $this->ready; }
             public function employee(int $u): ?object { return isset($this->people[$u]) ? (object) array_combine(['id', 'name', 'department_id'], $this->people[$u]) : null; }
             public function departmentActive(int $id): bool { return in_array($id, $this->departments, true); }
+            public function audience(int $d): array { $r = []; foreach ($this->people as $u => $x) if (!$d || $x[2] === $d) $r[] = [$x[0], $u]; return $r; }
             public function record(string $a, string $e, int $id, string $d): void { $this->log[] = [$a, $id, $d]; }
         };
         $store = $this->store;
@@ -177,6 +178,11 @@ final class PollServiceTest extends TestCase
         $old = $this->store->poll(['anonymous' => 0, 'names_withheld' => 1]);
         $this->assertSame(['', ''], [$this->polls->vote($id, 11, $this->choice($id, 'A')), $this->polls->vote($old, 11, $this->choice($old, 'A'))]);
         $this->assertSame([], $this->ports->log);
+        // Nor a COMMIT nobody can be sure of: what is being saved is not said.
+        $this->assertNull($this->save->about);
+        // And no file of it ever has names, also when an older version lets somebody untick Anonymous.
+        $this->store->polls[$id]['anonymous'] = 0;
+        $this->assertSame([1, null], [$this->store->polls[$id]['names_withheld'], $this->polls->file($id)['people']]);
     }
 
     public function test_a_file(): void
@@ -207,6 +213,11 @@ final class PollServiceTest extends TestCase
         $this->store->people = [91 => ['id' => 91, 'poll_id' => $id, 'employee_id' => 1, 'user_id' => 11, 'state' => 'sent', 'tries' => 0, 'next_at' => '', 'push_url' => null], 92 => ['id' => 92, 'poll_id' => $id, 'employee_id' => 2, 'user_id' => 12, 'state' => 'wait', 'tries' => 0, 'next_at' => '', 'push_url' => null]];
         $this->assertSame('', $this->polls->save($id, $this->form(['department' => 7]), 'r0')['error']);
         $this->assertSame([null, [91]], [$this->store->polls[$id]['notified_at'], array_keys($this->store->people)]);
+        // Announced by a version that wrote down nobody: the people it was for then have heard, and the others are told.
+        $id = $this->store->poll(['notified_at' => '2026-12-01 00:00:00', 'audience_department_id' => 7]);
+        $this->assertSame('', $this->polls->save($id, $this->form(['department' => 0]), 'r0')['error']);
+        $this->assertSame([null, 1], [$this->store->polls[$id]['notified_at'], $this->store->polls[$id]['notify']]);
+        $this->assertSame([1 => 'sent', 2 => 'sent'], array_column(array_filter($this->store->people, static function ($p) use ($id) { return $p['poll_id'] === $id; }), 'state', 'employee_id'));
     }
 
     public function test_nothing_is_written_while_the_database_is_older_than_the_code(): void

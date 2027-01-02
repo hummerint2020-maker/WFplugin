@@ -61,12 +61,14 @@ trait EWS_Admin_Trait {
             wp_style_add_data('workforce-one-admin-hr-letters', 'rtl', 'replace');
             wp_enqueue_script('workforce-one-admin-hr-letters', $this->plugin_url('assets/js/admin-hr-letters.js'), [], EWS_ASSET_VERSION, true);
         }
-        if(substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls'){
+        // Or the plugin's first page, for somebody who may open no other (3.31.238).
+        $polls=substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls' || ($hook_suffix==='toplevel_page_ews31' && $this->admin_home_route()==='admin_polls');
+        if($polls){
             wp_enqueue_style('workforce-one-admin-polls', $this->plugin_url('assets/css/admin-polls.css'), [], EWS_ASSET_VERSION);
             wp_style_add_data('workforce-one-admin-polls', 'rtl', 'replace');
             wp_enqueue_script('workforce-one-admin-polls', $this->plugin_url('assets/js/admin-polls.js'), [], EWS_ASSET_VERSION, true);
         }
-        if(substr((string)$hook_suffix,-strlen('ews31-polls'))==='ews31-polls'||substr((string)$hook_suffix,-strlen('ews31-departments'))==='ews31-departments'||substr((string)$hook_suffix,-strlen('ews31-teams'))==='ews31-teams'||substr((string)$hook_suffix,-strlen('ews31-auto-attendance'))==='ews31-auto-attendance'){
+        if($polls||substr((string)$hook_suffix,-strlen('ews31-departments'))==='ews31-departments'||substr((string)$hook_suffix,-strlen('ews31-teams'))==='ews31-teams'||substr((string)$hook_suffix,-strlen('ews31-auto-attendance'))==='ews31-auto-attendance'){
             wp_enqueue_script('workforce-one-admin-organization', $this->plugin_url('assets/js/admin-organization.js'), [], EWS_ASSET_VERSION, true);
         }
         if(substr((string)$hook_suffix,-strlen('ews31-multi-locations'))==='ews31-multi-locations'){
